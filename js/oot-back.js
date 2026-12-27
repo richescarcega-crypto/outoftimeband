@@ -150,6 +150,9 @@
   /** Start over (the person went somewhere, or finished a job): everything above a running walkthrough goes. */
   function dropAll() { var g = guideRunning(); rets = g >= 0 ? rets.slice(0, g + 1) : []; }
 
+  // Each press of a finger, mouse button or key: a click from a new press is a new tap, however soon it comes.
+  var presses = 0;
+  ['pointerdown', 'mousedown', 'touchstart', 'keydown'].forEach(function (k) { doc.addEventListener(k, function (e) { if (e.isTrusted) presses += 1; }, true); });
   doc.addEventListener('click', function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
@@ -167,12 +170,15 @@
     // A tab in the tab bar, or the trail's ‹ Back to …: the person went somewhere; nothing to come back to.
     if (!reopening && t.closest('[id^="tb-"], #oot-trail-back')) dropAll();
     // A tap elsewhere before the row's screen came up (the row opened a panel in the tab, and the person carried on
-    // from there): that row isn't where the next screen came from.
+    // from there): that row isn't where the next screen came from. Any later press counts, however quick (MENU-RETURN-
+    // FAST: it waited 50 ms, so a tap that soon kept the row, and a ⋮ menu opened in the panel then brought the
+    // Calendar ⋮ back over the list when it closed); only a click from the row's own press is passed over.
     var lastR = rets[rets.length - 1];
-    if (lastR && !lastR.child && now() - lastR.at > 50 && !(lastR.bd.isConnected && lastR.bd.contains(t))) rets.pop();
+    if (lastR && !lastR.child && lastR.press !== presses && !(lastR.bd.isConnected && lastR.bd.contains(t))) rets.pop();
     var row = t.closest(ROW), bd = row && row.closest('.oot-action-backdrop');
     if (bd) {
-      pushRet(bd, bd._ootReopen ? function () { bd._ootReopen(); var all = doc.querySelectorAll('.oot-action-backdrop'); return all.length ? all[all.length - 1] : null; } : function () { doc.body.appendChild(bd); return bd; }, '.oot-action-sheet');
+      var nr = pushRet(bd, bd._ootReopen ? function () { bd._ootReopen(); var all = doc.querySelectorAll('.oot-action-backdrop'); return all.length ? all[all.length - 1] : null; } : function () { doc.body.appendChild(bd); return bd; }, '.oot-action-sheet');
+      nr.press = presses;
     }
     // FIND-BACK: Find anything → Take me there (or a song, gig, mate or lesson it found) → close it → Find, same words.
     var fgo = t.closest('#oot-find .fnd-go, #oot-find .fnd-body [data-l], #oot-find .fnd-body [data-k]');

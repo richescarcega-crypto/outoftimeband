@@ -6856,3 +6856,20 @@ real worker code in stub mode on localhost, and type the words instead of saying
   separate timing). **Who would be stuck if it is real:** a bandmate
   reading the band chat as a share arrives would be taken out of the conversation. **Proof would be** the CS1
   assertion naming the screen when it next happens.
+- [x] **MENU-RETURN-FAST** (found Dec 27, CI run 52034498295: rehdelete RDL2 timed out with the Calendar ⋮ over the
+  Rehearsal proposals list). A row in a ⋮ menu that opens a panel in the tab (Calendar ⋮ → Rehearsal proposals) is only
+  forgotten when the person's next tap comes more than 50 ms later. CI tapped a card's ⋮ about 30 ms after the row, so the
+  row was kept, the card's ⋮ counted as the screen it opened, and closing that ⋮ brought the Calendar ⋮ back over the list.
+  **Who gets stuck:** nobody with a finger (two taps 50 ms apart, with the list drawn between them, can't be done by hand);
+  only the browser suite, now and then. **Fix:** js/oot-back.js counts presses (finger, mouse button, key) instead of time:
+  any click from a new press after the row is a new tap. Only a click from the row's own press is passed over. **Proof:**
+  RDL2 now sends the row tap and the card's ⋮ tap as raw input in one go (about 30 ms apart, like CI). Closing the ⋮ leaves
+  the list in front with no Calendar ⋮. This fails on the old code with CI's exact error and passes 3 of 3 with the fix.
+  Shortcut named in the file: the two taps sent as raw input, quicker than a finger.
+- [x] **SAFE-DATE-CLASH** (found Dec 27, same CI run: hostiletext SAFE1 and SAFE2 "could not open" almost every screen).
+  The test's important date sat 12 days out, so on Dec 27 it landed on the gig's Friday (Jan 8). The day's sheet listed it
+  first, the walk opened its custom-date editor instead of the gig, and the walk's close step doesn't close that editor.
+  It depended on the calendar date only: the same app code failed locally today and passed in CI on Dec 26. **Who gets
+  stuck:** nobody. A person sees both items on the day sheet and closes the editor with its ✕. **Fix:** test only. The
+  important date, the vote dates and the away day are each placed on a day of their own, never on the gig's or the
+  rehearsal's day. **Proof:** SAFE1 and SAFE2 pass locally on Dec 27. They failed before the change.

@@ -22,6 +22,7 @@
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - `?accounts=1` and the emulator test build; each phone is its own emulated browser context; the invite link is
 //     handed from Pat's phone to the others by the test;
+//   - RDL2 sends one pair of taps (a menu row, then a card's ⋮) as raw input in one go, quicker than a finger can;
 //   - position checks read the page with page.evaluate (read-only probes); the light pictures flip body.light (pictures
 //     only); the database is read with the emulator's admin access to prove the proposal is gone. Every action is a tap.
 // Pictures: OOT_REHDEL_SHOTS=<dir> writes them (390 px, dark and light).
@@ -124,6 +125,16 @@ async function openList(page) {
 }
 async function closeList(page) {
   if (await page.locator('#proposals-list .r828-proposal-close-btn').isVisible().catch(() => false)) await page.click('#proposals-list .r828-proposal-close-btn');
+}
+/** Closing a ⋮ opened in the list leaves the list: the Calendar ⋮ doesn't come back over it (read-only probe). */
+async function listUncovered(page, label) {
+  await page.waitForTimeout(400);
+  const st = await page.evaluate(() => {
+    const b = document.querySelector('#proposals-list .reh-card .reh-open-status'); if (!b) return 'no card';
+    const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { menu: !!document.getElementById('cal-more-menu'), hit: !!hit && b.contains(hit) };
+  });
+  assert.deepEqual(st, { menu: false, hit: true }, label + ': the list is in front, no Calendar ⋮ over it');
 }
 const menuRows = async (page) => (await page.$$eval('.oot-action-backdrop > .reh-more-menu .songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim())));
 async function bannerSays(page, title, label) {
@@ -247,6 +258,20 @@ test('RDL2 Rehearsal proposals list: a member who proposed it has Delete as the 
   assert.equal(rows[rows.length - 1], 'Delete proposal', 'Delete is the ⋮’s last row: ' + rows.join(' | '));
   assert.ok(!rows.includes('Cancel proposal'), 'no Cancel proposal');
   await sp.click('.reh-more-menu .songs-sheet-x');
+  await listUncovered(sp, 'after the card ⋮ closes');
+  // MENU-RETURN-FAST: the same two taps with no pause between them (Calendar ⋮ → Rehearsal proposals, then the card's
+  // ⋮ at once): closing the card's ⋮ still leaves the list, not the Calendar ⋮ over it (CI hit this at ~30 ms apart).
+  const more = await card.locator('.reh-more').boundingBox();
+  await closeList(sp);
+  await sp.click('#cal-viewbar .cal-more');
+  const row = await sp.locator('#cal-more-menu [data-k="proposals"]').boundingBox();
+  const cdp = await sp.context().newCDPSession(sp);
+  const ev = (type, b) => cdp.send('Input.dispatchMouseEvent', { type, x: b.x + b.width / 2, y: b.y + b.height / 2, button: 'left', clickCount: 1 });
+  await Promise.all([ev('mousePressed', row), ev('mouseReleased', row), ev('mousePressed', more), ev('mouseReleased', more)]);   // SHORTCUT: two real taps sent in one go, quicker than a finger
+  await cdp.detach();
+  await sp.waitForSelector('.oot-action-backdrop > .reh-more-menu');
+  await sp.click('.reh-more-menu .songs-sheet-x');
+  await listUncovered(sp, 'after a quick card ⋮ closes');
   // His status sheet: the can, and its ⋮ doesn't repeat Delete.
   await card.locator('.reh-open-status').click();
   await opened(sp, 'Horn Sectional', 'sam status');

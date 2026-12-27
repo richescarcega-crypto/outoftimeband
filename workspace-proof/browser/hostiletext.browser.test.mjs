@@ -83,15 +83,20 @@ async function hostileCopies(page, collections, F) {
     const ymd = (n) => { const d = new Date(today); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
     const local = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     const gigAt = new Date(today.getFullYear(), today.getMonth() + gigMonths, gigDay), busyDays = [local(gigAt), local(new Date(gigAt.getFullYear(), gigAt.getMonth(), gigAt.getDate() + 1))];
-    let away = 14; while (busyDays.includes(ymd(away)) || busyDays.includes(local(new Date(today.getFullYear(), today.getMonth(), today.getDate() + away)))) away++;
+    // Days of their own, off the gig and the rehearsal: an important date 12 days out landed on the gig's Friday on some
+    // dates (Dec 27 → Jan 8), so the day's sheet listed it first and the walk opened its editor instead of the gig.
+    const taken = (n) => busyDays.includes(ymd(n)) || busyDays.includes(local(new Date(today.getFullYear(), today.getMonth(), today.getDate() + n)));
+    let away = 14; while (taken(away)) away++;
+    let marked = 12; while (taken(marked) || marked === away) marked++;
+    let voteOn = 9; while ([voteOn, voteOn + 1].some((n) => taken(n) || n === away || n === marked)) voteOn++;
     const own = [
       ['members/' + me, 'update', { name: mark('Rue Park', 'members.name'), inst: mark('Bass', 'members.inst') }],
       // A colour that isn't a colour is refused by the band's rules (roster hardening, Dec 22); written on its own so
       // the name and instrument above are still saved and checked.
       ['members/' + me + '#color', 'update', { color: '#4a9eff;"><img src=x onerror=__xh(' + (fields.push('members.color') - 1) + ')>' }],
       ['suggestions/sug' + Date.now(), 'set', { title: mark('Night Ferry', 'suggestions.title'), artist: mark('June Vale', 'suggestions.artist'), note: mark('Good opener', 'suggestions.note'), by: me, byName: mark('Rue Park', 'suggestions.byName'), createdAt: Date.now(), yes: [me], no: [], status: 'open' }],
-      ['importantDates/d' + Date.now(), 'set', { title: mark('Rue birthday', 'importantDates.title'), date: ymd(12), note: mark('Cake after', 'importantDates.note') }],
-      ['proposals/p' + Date.now(), 'set', { id: 'p' + Date.now(), type: 'rehearsal', title: mark('Extra run', 'proposals.title'), location: mark('Rue garage', 'proposals.location'), notes: mark('Bring cables', 'proposals.notes'), options: [{ date: ymd(9), start: '19:00', end: '21:00' }, { date: ymd(10), start: '19:00', end: '21:00' }], votes: { [me]: {} }, responses: { [me]: 'yes' }, expectedResponderIds: [], date: ymd(9), status: 'open', proposedBy: me, proposedAt: Date.now(), reminderState: {} }],
+      ['importantDates/d' + Date.now(), 'set', { title: mark('Rue birthday', 'importantDates.title'), date: ymd(marked), note: mark('Cake after', 'importantDates.note') }],
+      ['proposals/p' + Date.now(), 'set', { id: 'p' + Date.now(), type: 'rehearsal', title: mark('Extra run', 'proposals.title'), location: mark('Rue garage', 'proposals.location'), notes: mark('Bring cables', 'proposals.notes'), options: [{ date: ymd(voteOn), start: '19:00', end: '21:00' }, { date: ymd(voteOn + 1), start: '19:00', end: '21:00' }], votes: { [me]: {} }, responses: { [me]: 'yes' }, expectedResponderIds: [], date: ymd(voteOn), status: 'open', proposedBy: me, proposedAt: Date.now(), reminderState: {} }],
       ['events/' + (Date.now() + 99), 'set', { id: Date.now() + 99, type: 'blackout', title: mark('Rue away', 'events.blackout.title'), note: mark('Family trip', 'events.blackout.note'), date: ymd(away), memberId: me, scope: 'member', updatedBy: me, onBehalf: false }]
     ];
     for (const [path, how, data] of own) {
