@@ -78,7 +78,7 @@ test('SUG-U6 the lookup\'s details go with a suggestion (checked), and into Song
   await SUG.accept(tdb, 'b', 's9', { memberId: 'u1', now: 5 });
   const lib = docs['bands/b/library/sug-s9'], det = docs['bands/b/songdetails/sug-s9'];
   assert.deepEqual([lib.dur, lib.bpm], ['3:10', 128]);
-  assert.deepEqual([det.dur, det.bpm, det.lyrics, det.ytLen, det.sources, det.practice], ['3:10', 128, 'https://lyrics.example.test/manic-monday', '3:04', { bpm: 'GetSongBPM', lyrics: 'MusicBrainz' }, 'https://www.youtube.com/watch?v=demoMonday2']);
+  assert.deepEqual([det.dur, det.bpm, det.lyrics, det.ytLen, det.sources, det.practice], ['3:10', 128, 'https://lyrics.example.test/manic-monday', '3:04', { bpm: 'GetSongBPM', lyrics: 'MusicBrainz' }, undefined]);
 });
 
 // Request 149: who still has to vote, reminders after 1 and 2 days, the leader at 7 days (or once

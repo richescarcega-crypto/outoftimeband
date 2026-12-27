@@ -71,3 +71,19 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5) .oot-action-sheet.song-menu .songs-sheet-btn:disabled{ opacity: 1 !important; cursor: default; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5) .oot-action-sheet.song-menu .songs-sheet-btn:disabled .songs-sheet-btn-label{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5) .oot-action-sheet.song-menu .songs-sheet-btn:disabled .songs-sheet-btn-icon{ opacity: .55; }
+
+/* How lyrics work (the song's ⋮): four steps, in the order a band does them. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #oot-lyrhow{ align-items: center !important; }
+#oot-lyrhow .lh-top{ position: sticky; top: 0; z-index: 2; background: var(--sh-bg); }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #oot-lyrhow .lh-back{ flex: 0 0 44px !important; width: 44px !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important; display: inline-flex !important; align-items: center; justify-content: center; background: var(--sh-quiet-bg) !important; color: var(--sh-quiet-ink) !important; -webkit-text-fill-color: currentColor !important; box-shadow: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #oot-lyrhow .lh-head{ margin: 18px 0 8px !important; font: 700 15px/1.3 'Exo 2', sans-serif !important; color: var(--sh-title) !important; -webkit-text-fill-color: var(--sh-title) !important; text-transform: none !important; letter-spacing: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #oot-lyrhow .lh-top + .lh-head{ margin-top: 0 !important; }
+#oot-lyrhow .lh-step{ display: flex; gap: 12px; padding: 12px; margin: 0 0 10px; border: 1px solid var(--sh-line); border-radius: 12px; background: var(--sh-field); }
+#oot-lyrhow .lh-dot{ flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--sh-quiet-bg); color: var(--sh-quiet-ink); font: 700 16px/1 'Exo 2', sans-serif; }
+#oot-lyrhow .lh-dot svg{ width: 19px; height: 19px; }
+#oot-lyrhow .lh-text{ flex: 1; min-width: 0; }
+#oot-lyrhow .lh-text b{ display: block; font-size: 17px; font-weight: 700; line-height: 1.3; color: var(--sh-value); }
+#oot-lyrhow .lh-text p{ margin: 3px 0 0; font-size: 15px; line-height: 1.4; color: var(--sh-muted); }
+#oot-lyrhow .lh-text .lh-done{ display: flex; align-items: center; gap: 6px; color: var(--sh-title); font-weight: 600; }
+#oot-lyrhow .lh-done svg{ width: 18px; height: 18px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #oot-lyrhow .lh-watch{ width: auto !important; min-height: 44px !important; margin: 10px 0 0 !important; padding: 0 16px !important; font-size: 15px !important; }

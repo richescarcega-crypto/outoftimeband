@@ -110,7 +110,7 @@ test('SPG1 the page reads name, facts, Add to, Notes, links; the ⋮ has the res
   await songMenu(k);
   await k.waitForSelector('.song-menu .sd-lyr-add');
   assert.deepEqual(await k.$$eval('.song-menu .sm-group', (e) => e.map((x) => x.textContent)), ['Lyrics', 'This song']);
-  assert.deepEqual(await labels(k), ['Add lyrics', 'Import a chord file', 'Practice this song', 'Find missing details', 'Edit name or artist', 'Send feedback', 'Delete song…']);
+  assert.deepEqual(await labels(k), ['Add lyrics', 'Import a chord file', 'Practice this song', 'How lyrics work', 'Find missing details', 'Edit name or artist', 'Send feedback', 'Delete song…']);
   assert.equal(await k.locator('.song-menu .sd-add-setlist, .song-menu .sd-add-reh').count(), 0, 'the Add buttons are on the page only');
   await shots(k, 'menu-new');
   await k.click('.song-menu .sd-lyr-add');
@@ -148,6 +148,37 @@ test('SPG1 the page reads name, facts, Add to, Notes, links; the ⋮ has the res
   await saveBoth('', '');
   assert.equal(await k.isVisible('#si-practice'), false, 'cleared: back behind its button');
   assert.equal(await songMenuText(k, '.sd-lyr-play'), 'Practice this song Lyrics scroll with the recording');
+
+  // How lyrics work: what is done for this song; a Watch button only for a filmed lesson; Back returns to the song's menu.
+  await songMenu(k, '.sd-lyr-how');
+  await k.waitForSelector('#oot-lyrhow .lh-step');
+  assert.deepEqual(await k.$$eval('#oot-lyrhow .lh-text b', (e) => e.map((x) => x.textContent)), ['Add lyrics', 'Set lyrics to scroll', 'Practice this song', 'Stage mode']);
+  assert.equal(await k.locator('#oot-lyrhow .lh-done').count(), 1, 'lyrics are in; not set to scroll yet');
+  const filmed = await k.evaluate(() => ['lyrics-timing', 'play-along', 'stage-mode'].filter((id) => OOT_HELP.byId(OOT_HELP.TUTORIALS, id).file));
+  assert.deepEqual(await k.$$eval('#oot-lyrhow .lh-watch', (e) => e.map((x) => x.getAttribute('data-l'))), filmed);
+  assert.equal(await k.$eval('#oot-lyrhow .oot-sheet-card', (c) => c.scrollWidth <= c.clientWidth + 1), true);
+  await shots(k, 'how');
+  await k.click('#oot-lyrhow .lh-back');
+  await k.waitForSelector('#oot-lyrhow', { state: 'detached' });
+  await k.waitForSelector('.song-menu .sd-lyr-how');   // the menu it was opened from (CLOSE-BACK-ALL), over the song
+  await k.click('.song-menu .sd-lyr-how'); await k.waitForSelector('#oot-lyrhow'); await k.waitForTimeout(400);
+  await k.goBack();   // the phone's own Back
+  await k.waitForSelector('#oot-lyrhow', { state: 'detached' });
+  assert.ok(await k.isVisible('#song-info-modal.on'), 'still on the song');
+  await k.waitForSelector('.song-menu .songs-sheet-x'); await k.click('.song-menu .songs-sheet-x');
+  // A filmed lesson plays over the page and closes back onto it (the file is named here; the lessons aren't filmed yet).
+  const wasFile = await k.evaluate(() => { const l = OOT_HELP.byId(OOT_HELP.TUTORIALS, 'lyrics-timing'), w = [l.file, l.len]; if (!l.file) { l.file = 'tutorials/overview'; l.len = '1:10'; } return w; });
+  await songMenu(k, '.sd-lyr-how');
+  await k.click('#oot-lyrhow .lh-watch[data-l="lyrics-timing"]');
+  await k.waitForSelector('#oot-help .hlp-card.hlp-playing');
+  await k.locator('#oot-help [aria-label^="Close"]').first().click();
+  await k.waitForTimeout(500);
+  if (await k.isVisible('#oot-help')) await k.locator('#oot-help [aria-label^="Close"]').first().click();
+  await k.waitForSelector('#oot-help', { state: 'hidden' });
+  assert.ok(await k.isVisible('#oot-lyrhow'), 'back on How lyrics work');
+  await k.evaluate((w) => { const l = OOT_HELP.byId(OOT_HELP.TUTORIALS, 'lyrics-timing'); l.file = w[0]; l.len = w[1]; }, wasFile);
+  await k.click('#oot-lyrhow .lh-back');
+  await k.waitForSelector('.song-menu .songs-sheet-x'); await k.click('.song-menu .songs-sheet-x');
 
   await songMenu(k, '.sd-names');
   await k.waitForFunction(() => document.activeElement && document.activeElement.id === 'si-title-edit');
@@ -187,6 +218,7 @@ test('SPG3 Help says what each thing means and takes you to it', async () => {
   assert.match(await said('practice recording'), /^Another recording\n[^]*If your version is in the YouTube link, you don’t need it\./);
   await shots(p, 'help-search');
   assert.match(await said('youtube link'), /The version your band plays\. Practice uses it\./);
+  assert.match(await said('how do lyrics work'), /^How lyrics work\n/);
   assert.match(await said('fix the timing'), /^Set lyrics to scroll\n[^]*Tap along with the song once/);
   assert.match(await said('stage mode lyrics'), /^Stage mode\n[^]*while the band plays/);
   assert.match(await said('play along'), /^Practice this song\n[^]*At a gig, use Stage mode\./);   // its old name still finds it

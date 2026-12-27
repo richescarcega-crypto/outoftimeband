@@ -5,7 +5,7 @@
  *
  * The page: the name and artist in the header, the facts, ＋ Setlist and ＋ Rehearsal ("put that back on the detail page
  * above notes but make the buttons a little smaller"), the notes, then the three links, each with its open button.
- * The ⋮: practice this song, the band's lyrics and their timing, find missing details, edit its name or artist, send feedback,
+ * The ⋮: the band's lyrics and setting them to scroll, practice this song, how lyrics work, find missing details, edit its name or artist, send feedback,
  * delete. Title and Artist boxes show only after "Edit name or artist" (Add new song
  * shows them from the start). The page itself is in index.html (#song-info-modal), its look in css/oot-song-page.css.
  *
@@ -35,6 +35,7 @@
     timeNoWords: ['Set lyrics to scroll', 'Needs the lyrics first'],
     checking:    ['Checking for lyrics…', 'This can take a moment on a weak signal'],
     failed:      ['Couldn’t check for lyrics', 'No signal? Tap to try again'],
+    how:         ['How lyrics work', ''],
     missing:     ['Find missing details', ''],
     names:       ['Edit name or artist', ''],
     remove:      ['Delete song…', ''],
@@ -60,6 +61,8 @@
     chat: svg('<path d="M4 5h16v11H9l-5 4z"/>'),
     bin: svg('<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>'),
     out: svg('<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>'),
+    help: svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.1-2.5 3.8M12 17v.1"/>'),
+    back: svg('<path d="M15 5l-7 7 7 7"/>'), tick: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), home: svg('<path d="M4 11l8-7 8 7v9H4z"/>'),
     listen: svg('<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/>')
   };
 
@@ -84,6 +87,10 @@
   }
   /** The lyrics rows: always the same number for one person, so the menu never moves when the answer comes. */
   function lyricRows(s) {
+    var rows = answerRows(s);
+    return rows.length ? rows.concat([row('how', 'help', 'sd-lyr-item sd-lyr-how', howLyricsWork)]) : rows;
+  }
+  function answerRows(s) {
     if (lyr.id !== String(s.id)) look(s);
     var L = W.OOT_LYRICS; if (!L || lyr.state === 'none') return [];
     var edit = false; try { edit = W._ootCan ? W._ootCan('library.create') : true; } catch (e) {}
@@ -105,6 +112,47 @@
     if (!edit) return [play, row('see', 'mic', 'sd-lyr-edit' + c, function () { L.openEditor(s); })];
     var time = row(L.timingFor(doc) ? 'timeDone' : doc.timing ? 'timeAgain' : 'time', 'clock', 'sd-lyr-time' + c, function () { L.openTiming(s); });
     return [row('edit', 'mic', 'sd-lyr-edit' + c, function () { L.openEditor(s); }), time, play];
+  }
+
+  // ── How lyrics work ("I don't even understand the difference between stage mode and play along and fix timing") ──────────
+  // The four things in the order a band does them. Whoever only reads the lyrics gets the first two said their way.
+  var HOW = [
+    { head: 'For each song, one time' },
+    { n: '1', name: 'Add lyrics', edit: 'Paste in the words.', view: 'Whoever edits the songs pastes in the words.', done: 'lyrics' },
+    { n: '2', name: 'Set lyrics to scroll', edit: 'Play the song and tap when each line starts. After that, the lyrics scroll by themselves in every setlist.',
+      view: 'Whoever edits the songs taps along once. After that, the lyrics scroll by themselves in every setlist.', done: 'timing', lesson: 'lyrics-timing' },
+    { head: 'To learn it' },
+    { icon: 'home', name: 'Practice this song', edit: 'Hear the recording while the lyrics scroll.', lesson: 'play-along' },
+    { head: 'On gig night' },
+    { icon: 'mic', name: 'Stage mode', edit: 'Open your setlist and tap Stage mode. The lyrics scroll, song after song, while the band plays.', lesson: 'stage-mode' }
+  ];
+  function el(tag, cls, text) { var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  /** The lesson, once it is filmed (Help's own list): no button before that. */
+  function lesson(id) { var H = W.OOT_HELP, l = null; try { l = H && id ? H.byId(H.TUTORIALS, id) : null; } catch (e) {} return l && l.file ? l : null; }
+  function howLyricsWork() {
+    var s = song(), old = $('oot-lyrhow'); if (old) old.remove();
+    var edit = true; try { edit = W._ootCan ? W._ootCan('library.create') : true; } catch (e) {}
+    var doc = s && lyr.id === String(s.id) ? lyr.doc : null, done = { lyrics: !!doc, timing: !!(doc && W.OOT_LYRICS.timingFor(doc)) };
+    var ov = el('div', 'oot-sheet-ov'), card = el('div', 'onb-card oot-sheet-card'), top = el('div', 'lh-top'), back = el('button', 'lh-back onb-back');
+    ov.id = 'oot-lyrhow'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', WORDS.how[0]);
+    back.type = 'button'; back.setAttribute('aria-label', 'Back'); back.innerHTML = ICON.back; back.onclick = function () { ov.remove(); };
+    top.appendChild(back); top.appendChild(el('div', 'onb-brand', WORDS.how[0])); card.appendChild(top);
+    HOW.forEach(function (x) {
+      if (x.head) { card.appendChild(el('h3', 'lh-head', x.head)); return; }
+      var r = el('div', 'lh-step'), dot = el('div', 'lh-dot', x.n || ''), t = el('div', 'lh-text'), l = lesson(x.lesson);
+      if (x.icon) dot.innerHTML = ICON[x.icon];
+      t.appendChild(el('b', '', x.name)); t.appendChild(el('p', '', (!edit && x.view) || x.edit));
+      if (x.done && done[x.done]) { var d = el('p', 'lh-done'); d.innerHTML = ICON.tick; d.appendChild(D.createTextNode('Done for this song')); t.appendChild(d); }
+      if (l) {
+        var w = el('button', 'lh-watch onb-secondary'); w.type = 'button'; w.setAttribute('data-l', x.lesson); w.innerHTML = '<span aria-hidden="true">▶</span> ';
+        w.appendChild(D.createTextNode('Watch the lesson' + (l.len ? ' · ' + l.len : ''))); w.setAttribute('aria-label', 'Watch the lesson: ' + x.name);
+        w.onclick = function () { W._ootOpenHelp({ play: x.lesson }); };
+        t.appendChild(w);
+      }
+      r.appendChild(dot); r.appendChild(t); card.appendChild(r);
+    });
+    ov.appendChild(card); ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
+    D.body.appendChild(ov); try { back.focus({ preventScroll: true }); } catch (e) {}
   }
 
   // ── The ⋮ ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -216,5 +264,5 @@
   function opened(s) { recOpen = false; links(); adds(s); look(s); }
   function lyricsChanged(id) { var s = song(); if (s && String(s.id) === String(id)) look(s); }
 
-  W.OOT_SONG_PAGE = { WORDS: WORDS, menu: menu, mode: mode, opened: opened, links: links, names: names, filled: filled, lyricsChanged: lyricsChanged };
+  W.OOT_SONG_PAGE = { WORDS: WORDS, menu: menu, mode: mode, opened: opened, links: links, names: names, filled: filled, howLyricsWork: howLyricsWork, lyricsChanged: lyricsChanged };
 })();
