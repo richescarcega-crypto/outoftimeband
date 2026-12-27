@@ -251,7 +251,7 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   saveCut(R, pat, hg, (day) => {
     if (document.getElementById('gig-detail-modal').classList.contains('on')) return false;
     const w = document.getElementById('cal-next-gig-widget'); if (!w || !/^Next gig: Pier Street Social\b/.test(w.title || '')) return false;
-    const d = [...document.querySelectorAll('#sc-cal .dc')].find((c) => { const n = c.querySelector('.dn'); return n && n.textContent.trim() === day; });
+    const d = [...document.querySelectorAll('#sc-cal .dc')].find((c) => { const n = c.querySelector('.dn'); return n && n.textContent.trim() === String(day); });
     return !!(d && d.querySelector('[data-evt="gig"], .cal-evt-gig'));
   }, DAY, () => clearTapRing(p));;
   await R.tap(pat, '#gig-detail-modal #gd-body button.sb', 'Add gig');   // no toast: the new gig opens on its date (checked below)

@@ -224,7 +224,10 @@ export function saveCut(R, s, holder, fresh, arg = null, then = null) {
   const src = typeof fresh === 'function' ? fresh.toString() : fresh, expr = `(${src})(${JSON.stringify(arg)})`;
   R.saveArmed();
   if (RECORD) s.page.evaluate(`window.__qaFreshFn = (${src}); window.__qaFreshArg = ${JSON.stringify(arg)};`).catch(() => {});
-  trimNextTap(R, s, holder, async () => { await s.page.waitForFunction(expr, null, { timeout: 15000, polling: 'raf' }); if (then) await then(); });
+  const ready = async () => { await s.page.waitForFunction(expr, null, { timeout: 15000, polling: 'raf' }); if (then) await then(); };
+  // A plain run never calls a tap's afterNextTap; the updated screen is still waited for, so the check runs there too.
+  if (!RECORD) R.plainNextTap(ready);
+  else trimNextTap(R, s, holder, ready);
 }
 export function recorder(L) {
   const { LINE, dur } = L; const spoken = L.spoken || dur;
@@ -339,6 +342,9 @@ export function recorder(L) {
     if (RECORD && SAVE_WORDS.test(label)) { if (!saveOk) unsaved.push(`${cur && cur.id}: "${label}"`); else if (saveOk !== 'cut') console.log(`# SAVE-NO-CUT ${L.slug} ${cur && cur.id} "${label}": ${saveOk}`); }
     saveOk = null;
   };
+  let plainNext = null;
+  const plainNextTap = (fn) => { plainNext = fn; };
+  const plainAfter = async () => { const f = plainNext; plainNext = null; if (f) await f(); };
   const tap = async (s, sel, label, frac = 0.85, labelSel) => {
     if (label) saveCheck(label);
     count();
@@ -346,7 +352,7 @@ export function recorder(L) {
     await el.waitFor({ state: 'visible', timeout: 15000 });
     if (label) await sameLabel(s, labelSel || el, label);
     if (RECORD) await pressed(s, el);
-    else await el.click();
+    else { await el.click(); await plainAfter(); }
   };
   /** A tap the line doesn't name (a ⋮, a row): a short outline so the eye can follow. */
   const quick = async (s, loc) => { count(); await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) await pressed(s, loc); else await loc.click(); };
@@ -448,7 +454,7 @@ export function recorder(L) {
     if (RECORD) { for (const x of tapTimes) console.log(`TAP-TIME ${L.slug} ${x.line} ${x.d >= 0 ? '+' : ''}${x.d.toFixed(2)} s (ring up ${x.ringUp.toFixed(2)} s before the words ended)${x.free ? ' (free)' : ''}`); assert.deepEqual(tapProblems(tapTimes), [], 'TAKE-QA F: every narrated tap lands within 0.15 s of its line\'s last word'); } for (const l of L.SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t); };
   /** TAKE-QA: read every phone's fault log now (await it before a phone is closed early). */
   const qaDrain = (s) => (RECORD ? qa.drain(s) : Promise.resolve());
-  return { at, say, commit, closing, until, untilWords, untilPause, sameLabel, spot, unspot, tap, quick, closeTap, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap, earlyNextTap, freeNextTap, qaDrain, saveArmed, noSaveCut, saveCheck };
+  return { at, say, commit, closing, until, untilWords, untilPause, sameLabel, spot, unspot, tap, quick, closeTap, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap, earlyNextTap, freeNextTap, qaDrain, saveArmed, noSaveCut, saveCheck, plainNextTap };
 }
 
 // ── Cutting the clip (footage only): phone segments in story order, a name label when the phone changes, a closing
@@ -604,6 +610,15 @@ window.__spot = function (r) {
   if (!r) { if (s) { s.style.borderColor = 'transparent'; window.__spotOff = setTimeout(function () { var x = document.getElementById('__spot'); if (x) x.remove(); }, 260); } return; }
   // Lesson review r10: a ring on something as wide as the screen (the band photo) is pulled inside the screen, 6 px in,
   // so all four sides show (it hugged the edges and only its bottom line was seen).
+  // TAKE-QA A (band-look take, Dec 27): a box running under the pinned tab bar (Home's band photo) was ringed through
+  // the tab labels. The ring stops above a fixed bar that covers the box's foot.
+  (function () {
+    var yb = Math.min(innerHeight - 1, r.y + r.height - 2), xc = Math.min(innerWidth - 1, Math.max(0, r.x + r.width / 2));
+    for (var e = document.elementFromPoint(xc, yb); e && e !== document.body; e = e.parentElement) {
+      if (e.id === '__spot') break;
+      if (getComputedStyle(e).position === 'fixed') { var bt = e.getBoundingClientRect().top; if (bt > r.y + 40 && bt < r.y + r.height) r = { x: r.x, y: r.y, width: r.width, height: bt - 6 - r.y }; break; }
+    }
+  })();
   window.__ringR = { x: r.x, y: r.y, width: r.width, height: r.height };   // TAKE-QA D: the box as asked, before the pull-in
   window.__ringT = performance.now();   // when this ring went up (typeInLine waits 0.5 s on it before typing)
   // TAKE-QA A (timing review, Dec 27): the 7 px padding covered the words above or below a one-line box (a label, a

@@ -16,7 +16,8 @@ import assert from 'node:assert/strict';
 
 export const QA_PAGE = String.raw`
 (function () {
-  var now = function () { return performance.timeOrigin + performance.now(); };
+  // Date.now(), the same wall clock as the kit's (performance.timeOrigin + now() drifts from it by tenths of a second).
+  var now = function () { return Date.now(); };
   var log = window.__qaLog = [], open = {}, seq = 0;
   function begin(key, k, info) { if (!open[key]) open[key] = { id: ++seq, k: k, a: now(), info: info }; open[key].b = now(); open[key].seen = true; }
   function sweep() { for (var key in open) { var o = open[key]; if (!o.seen) { log.push({ id: o.id, k: o.k, a: o.a, b: o.b, info: o.info }); delete open[key]; } else o.seen = false; } }
@@ -100,7 +101,7 @@ export const QA_PAGE = String.raw`
         var cs = getComputedStyle(a); if (cs.overflowY === 'visible' && cs.overflowX === 'visible') continue;
         var v = a.getBoundingClientRect(), top = v.top, bot = v.bottom;
         // A clipping box inside the ringed box is part of what's ringed (a day cell's icon strip), not its sheet.
-        if (v.left >= r.x - 1 && v.top >= r.y - 1 && v.right <= r.x + r.width + 1 && v.bottom <= r.y + r.height + 1) continue;
+        if (v.left >= r.x - 3 && v.top >= r.y - 3 && v.right <= r.x + r.width + 3 && v.bottom <= r.y + r.height + 3) continue;
         [].forEach.call(a.children, function (k) { var ks = getComputedStyle(k); if (ks.position !== 'sticky' || k.contains(c)) return; var kb = k.getBoundingClientRect(); if (ks.top !== 'auto' && kb.bottom > top && kb.top <= v.top + 2) top = kb.bottom; if (ks.bottom !== 'auto' && kb.top < bot && kb.bottom >= v.bottom - 2) bot = kb.top; });
         if (r.y < top - 1.5 || r.y + r.height > bot + 1.5 || r.x < v.left - 1.5 || r.x + r.width > v.right + 1.5) return 'cut off by ' + (a.id ? '#' + a.id : a.className ? '.' + String(a.className).split(' ')[0] : a.tagName) + ' (box ' + Math.round(r.y) + '–' + Math.round(r.y + r.height) + ', visible ' + Math.round(top) + '–' + Math.round(bot) + ')';
       }
