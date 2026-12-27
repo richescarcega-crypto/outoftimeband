@@ -90,9 +90,13 @@ export const QA_PAGE = String.raw`
     var pts = [[r.x + r.width / 2, r.y + r.height / 2], [r.x + 2, r.y + 2], [r.x + r.width - 2, r.y + 2], [r.x + 2, r.y + r.height - 2], [r.x + r.width - 2, r.y + r.height - 2]];
     var hits = pts.map(function (q) { return document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, q[0])), Math.min(innerHeight - 1, Math.max(0, q[1]))); }).filter(function (h) { return h && h !== document.body && h !== document.documentElement && !h.closest('#__spot, .__ripple'); });
     if (!hits.length) return 'nothing under it';
+    // The ringed thing's own containers only: a corner can fall past a rounded edge onto the page beneath (a toast over
+    // a sheet), whose sheet doesn't hold what's ringed.
+    var c0 = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.x + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, r.y + r.height / 2)));
     for (var hi = 0; hi < hits.length; hi++) {
       var c = hits[hi];
       for (var a = c; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+        if (c0 && !a.contains(c0)) continue;
         var cs = getComputedStyle(a); if (cs.overflowY === 'visible' && cs.overflowX === 'visible') continue;
         var v = a.getBoundingClientRect(), top = v.top, bot = v.bottom;
         // A clipping box inside the ringed box is part of what's ringed (a day cell's icon strip), not its sheet.
