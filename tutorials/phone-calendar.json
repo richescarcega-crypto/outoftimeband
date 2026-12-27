@@ -1,25 +1,25 @@
 {
- "seconds": 142.6,
+ "seconds": 147.2,
  "voices": [
   "af_bella"
  ],
- "len": "2:22",
- "rev": "1a61a044",
+ "len": "2:27",
+ "rev": "90741a07",
  "logo": "786adb65",
  "photo": "ae908326",
- "cues": 30,
+ "cues": 31,
  "zooms": 0,
  "segments": [
   {
    "who": "sam",
    "off": 0,
-   "len": 142.6,
+   "len": 147.2,
    "zooms": 0
   }
  ],
  "labels": [
   "+ Add event",
-  "A bandmate\u2026",
+  "A bandmate…",
   "Agenda",
   "Bands",
   "Date",
