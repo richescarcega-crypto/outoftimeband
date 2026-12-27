@@ -63,10 +63,10 @@
     },
     {
       "id": "pat",
-      "text": "On Pat's phone, in Pay, Pat taps Who’s owed.",
+      "text": "On Pat's phone, in Pay, Pat taps 4 bandmates to pay.",
       "who": "pat",
       "taps": [
-        "Who’s owed"
+        "4 bandmates to pay"
       ]
     },
     {

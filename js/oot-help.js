@@ -171,7 +171,7 @@
         { id: 'phone-setup', title: 'Get ' + NAME + ' on your phone', aud: ALL },   // Show me: Home Screen, then alerts ('install', 'alerts': ALIASES)
         { id: 'profile-photo', title: 'Add your profile photo', aud: ALL, file: 'tutorials/profile-photo', len: '1:15', rev: 'd7929f73', burned: false },
         { id: 'unavailable', title: 'Mark the dates you can\'t make', aud: ALL },
-        { id: 'pay-me', title: 'Tell the band how to pay you', aud: ALL, file: 'tutorials/pay-me', len: '1:15', rev: 'e185c8e9', burned: false }
+        { id: 'pay-me', title: 'Tell the band how to pay you', aud: ALL, file: 'tutorials/pay-me', len: '1:15', rev: '05d542ce', burned: false }
       ] },
       { id: 'band', title: 'Your band & members', lessons: [
         { id: 'quick-start', title: 'Set up your band: songs, a gig, invites', aud: LEADER },

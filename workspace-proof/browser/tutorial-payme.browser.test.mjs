@@ -196,7 +196,7 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   R.say(pat, 'pat');
   // Take-7 review: "in Pay" rings the Pay tab, then Who's owed for the tap.
   if (RECORD) { await R.spot(pat, p.locator('#tb-pay')); await RR.untilWord(pat, 'pat', ' Pat taps'); }
-  await P.tap(pat, '#pay-balances .pb-toggle');   // PAY-REWORK: the notice reads "N bandmates to pay", not the line's "Who’s owed" (to re-film: CHECKLIST PAY-REWORK)
+  await P.tap(pat, '#pay-balances .pb-toggle', '4 bandmates to pay', '#pay-balances .pb-owed .pb-who');   // PAY-REWORK: the owed notice
   await p.waitForSelector('#oot-pay-owed .po-row');
   R.say(pat, 'patsam');
   await P.quick(pat, p.locator('#oot-pay-owed .po-row', { hasText: 'Sam Okafor' }));

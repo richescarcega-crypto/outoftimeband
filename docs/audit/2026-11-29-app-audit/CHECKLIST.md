@@ -6521,6 +6521,9 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
     pay, then Pay ⋮ → Pay log. Kit checks, TS-QUIET and tutorial-pay pass; frames watched.
   - [x] settle-up re-filmed Dec 26 (3:20, rev 0b3fb258): "4 bandmates to pay" and $850 on Pat's Pay, Sam's Pay ⋮ →
     Pay log, Edit payout and the fixed report. Kit checks, TS-QUIET and tutorial-settleup pass; frames watched.
+  - [x] pay-me re-filmed Dec 27 (1:15, rev 05d542ce): Sam's Pay ⋮ → How to pay me; on Pat's phone "4 bandmates to pay" → Sam
+    → Settle up with Pay $300.00 with Venmo. Kit checks, TS-QUIET and tutorial-payme pass; frames watched. The
+    overview's Pay section is the last part of this item.
 - [ ] **PAY-ASSIST-MUSICIAN** The Assistant's Split gig pay is already leaders-only (js/oot-assist-schema.js
   `roles: LEADERS`); not changed in this slice (another agent owns js/oot-assist*). No gap found; listed so it is checked
   when that work lands.
