@@ -61,6 +61,10 @@ the lesson automatically; the rest are checked by hand in every review, every ti
    filler; the opening card says only what it will show (a hands-on one adds, once, that the member does each step). Every
    wording change goes past language reviewers (a radio-script editor, a UX writer and a plain-language musician) before
    it is filmed. *Checked:* unit test TS-NOMETA (every Show me card as the member sees it, and every lesson line).
+   **Approved exceptions (Rich, Dec 27: "Keep"):** a line may send the viewer to another lesson when that lesson
+   answers the question the line raises. Kept as they are: the overview's "See the Getting paid lessons to record a
+   payment and clear what's owed." and sub-gig's "Rosa doesn't see Pay. To add Rosa's fee, watch Split the gig pay."
+   These are not filler; a new pointer of this kind needs the same yes.
 
 Distilled from his notes on Videos 1–12 (REQUESTS-LOG items 18–60). The rules in TUT-RECUT.md still apply. This page is
 the *judgment* behind them: read it before writing a script, and review every cut against it before it's sent.
