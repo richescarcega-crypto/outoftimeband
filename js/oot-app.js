@@ -8435,7 +8435,8 @@ function _ootApplyEventRows(rows){
           var dt = new Date(ev.date + 'T00:00:00');
           d = dt.toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'});
         } catch(e){}
-        var msg = (ev.title || '') + (ev.note ? ' — ' + ev.note : '') + ' · ' + d;
+        // ASSIST-GIG-NAME-DUP: the venue is left out when it is the gig's name ("Lantern Room — Lantern Room").
+        var msg = (ev.title || '') + (ev.note && !_ootSameName(ev.note, ev.title) ? ' — ' + ev.note : '') + ' · ' + d;
         showAppBanner({
           title: label,
           message: msg,
@@ -11814,6 +11815,12 @@ function _ootRehShowNotices(st){
 // a bandmate's entry ("on behalf", recorded) and add whole-band blackouts. The database
 // rules enforce the same. The r968 shared `availability` list is not used.
 var _ootAvEditor = null;   // { ev, draft, roleAtOpen }
+
+/** ASSIST-GIG-NAME-DUP: two names are the same once case, spaces and a leading "The" are set aside. */
+function _ootSameName(a, b){
+  function k(x){ return String(x == null ? '' : x).toLowerCase().replace(/^\s*the\s+/, '').replace(/\s+/g, ' ').trim(); }
+  return !!k(a) && k(a) === k(b);
+}
 
 /** My live band role: the roster mirrors the membership, so a role change shows up at once. */
 function _ootMyBandRole(){
@@ -24820,7 +24827,7 @@ function saveGigSheet(evId, isNew, opts){
     _ootBandScopedCollection('gigdetails').doc(String(id)).set(det);
     if(!opts.quiet) clM('gig-detail-modal');
     var prettyDate = fmtGigDateForNotif(dateStr);
-    var msgTail = prettyDate + (det.venue ? ' — ' + det.venue : '');
+    var msgTail = prettyDate + (det.venue && !_ootSameName(det.venue, name) ? ' — ' + det.venue : '');
     notifyBand('gigs',
       (isNew ? 'New gig: ' : 'Gig updated: ') + name,
       msgTail);

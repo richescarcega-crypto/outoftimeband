@@ -152,6 +152,16 @@ test('ASSIST-P0 each form opens filled and marked; Clear all restores it; nothin
   await mo.page.waitForFunction(() => window.__banners.some((b) => /^New gig \| Maple Hall Saturday/.test(b)), null, { timeout: 15000 });
   assert.ok(await mo.page.evaluate(() => events.some((e) => e.title === 'Maple Hall Saturday')), 'the gig is on Mo\'s calendar');
   await J.closeOverlays(p);
+  // ASSIST-GIG-NAME-DUP (found filming the Assistant lesson): a gig named after its venue reads once on Mo's banner,
+  // not "Lantern Room — Lantern Room".
+  await open(p, 'gig', { date: F.sat, title: 'Lantern Room', venue: 'the Lantern Room', settime: '9pm' });
+  await waitNote(p);
+  await p.click('#gig-detail-modal #gd-body button.oot-add-gig-save');
+  await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 });
+  await mo.page.waitForFunction(() => window.__banners.some((b) => /^New gig \| Lantern Room/.test(b)), null, { timeout: 15000 });
+  const lantern = await mo.page.evaluate(() => window.__banners.filter((b) => /^New gig \| Lantern Room/.test(b)));
+  assert.ok(lantern.every((b) => !/—/.test(b)), 'the venue is not repeated after the name: ' + JSON.stringify(lantern));
+  await J.closeOverlays(p);
   data = await bandData(B);
 
   // ── Payment terms on the booked gig (Edit gig → Payment · private) ──

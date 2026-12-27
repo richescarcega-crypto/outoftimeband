@@ -6816,7 +6816,7 @@ real worker code in stub mode on localhost, and type the words instead of saying
   last line becomes "Next: Ask the Assistant." (one re-voiced line, TS1) and this lesson keeps "That's the last
   lesson…". **Who gets stuck:** a bandleader who wants to learn the Assistant finds only the overview's section.
   **Proof:** HELP-U3 lists it last; TS1 passes; the row plays the video.
-- [ ] **ASSIST-GIG-NAME-DUP** (found filming the Assistant lesson) The Assistant fills New gig's Gig name with the venue
+- [x] **ASSIST-GIG-NAME-DUP** (fixed Dec 27: the in-app banner and the band notice leave the venue out when it is the gig's name, ignoring case and a leading "The" (`_ootSameName` in js/oot-app.js). Proof: browser/assist ASSIST-P0 books "Lantern Room" at "the Lantern Room" and Mo's banner reads the name once; it fails on the old code. **Still open:** the closed-app phone alert (staging/push-worker event-added) still adds the venue after the date; fixing it needs a worker deploy, which goes with the next worker release.) (found filming the Assistant lesson) The Assistant fills New gig's Gig name with the venue
   ("Lantern Room"), so every bandmate's "New gig" banner reads "Lantern Room — Lantern Room · Fri, Jan 15". **Who gets
   stuck:** bandmates reading a doubled name on every Assistant-booked gig. **Fix (proposal):** the banner leaves the
   venue out when it matches the gig's name (or the Assistant leaves Gig name empty for the leader to name). **Proof:**
