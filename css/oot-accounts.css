@@ -1841,6 +1841,9 @@ body.light #oot-help .hlp-next>span{color:#6b4b00;}
 body.light #home-action-sheet .hm-glword { aspect-ratio:298/105; background:#0d2050; -webkit-mask:url(../brand/GigLine-wordmark.png) center/contain no-repeat; mask:url(../brand/GigLine-wordmark.png) center/contain no-repeat; }
 #home-action-sheet .hm-group { padding:14px 8px 4px; font:600 12.5px 'Exo 2',sans-serif; letter-spacing:.04em; color:var(--sh-label, #f5c518); }
 #home-action-sheet .hm-group:first-of-type { padding-top:6px; }
+/* MATES-MENU-ORDER (request 493): the Mates ⋮ groups, and a gap above Lessons for this tab. */
+#band-roster-action-sheet .rm-group { font:700 14px/1.2 'Exo 2',sans-serif; color:var(--sh-title,#f5c518); padding:12px 8px 4px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #band-roster-action-sheet .rm-group ~ .oot-help-tab-entry { margin-top:12px !important; }
 /* HELP-ROW-GOLD (Dec 12, the bandleader: "go with dark proposal and matching white"): Help & tutorials is a filled gold card in
    dark and light, always (not only until the overview is watched), with navy text and a navy ▶, like the overview card in Help.
    The dot still shows only until the overview is watched. */

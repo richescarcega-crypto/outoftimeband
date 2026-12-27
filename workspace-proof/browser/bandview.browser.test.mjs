@@ -247,7 +247,7 @@ test('BV-NAME the owner renames the band from Mates ⋮; a bandmate\'s open app 
   await mates(pp);
   await pp.click('#band-roster-menu-btn');
   const item = pp.locator('#band-roster-action-sheet [data-action="band-name"]');
-  assert.match((await item.innerText()).replace(/\s+/g, ' '), /Band name Harbour Stret Band · change it for everyone in the band/);
+  assert.match((await item.innerText()).replace(/\s+/g, ' '), /Band name Harbour Stret Band$/);
   await item.click();
   await pp.waitForSelector('#app-prompt-input', { state: 'visible' });
   assert.equal(await pp.inputValue('#app-prompt-input'), 'Harbour Stret Band', 'the current name, ready to fix');

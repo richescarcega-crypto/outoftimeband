@@ -236,7 +236,7 @@ test('SLP1 Who can change setlists: a new band keeps setlists to owners and admi
   await J.openTab(p, 'band', '#band-roster-menu-btn');
   await p.click('#band-roster-menu-btn');
   const mates = await labels(p, '#band-roster-action-sheet');
-  assert.ok(mates.indexOf('Who can change setlists') === mates.indexOf('Roles') + 1, 'Mates ⋮: right after Roles: ' + mates);
+  assert.ok(mates.indexOf('Who can change setlists') === mates.indexOf('My profile photo') + 1, 'Mates ⋮: first of the band settings: ' + mates);
   assert.equal((await p.locator('#band-roster-action-sheet [data-action="setlist-perms"] .songs-sheet-btn-sub').innerText()).trim(), 'Now: Everyone in the band');
   await p.locator('#band-roster-action-sheet [data-action="setlist-perms"]').click();
   assert.deepEqual((await settingSheet(p)).chosen, ['Everyone in the band']);

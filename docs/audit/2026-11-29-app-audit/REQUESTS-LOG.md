@@ -1823,3 +1823,9 @@ it in other places too: sentence structure and word choice.
   Seven colour pairs shown on the whole Home; the bandleader picked number 1: navy rehearsal with a sky-blue edge, royal-blue gig with
   a gold edge and title. Both start at the same height, booked or empty; titles and dates always show whole on narrow phones.
   Several events in one day now read NEXT GIG / "2 gigs" / "Tomorrow · Load-in 4:30 PM". Test: homepills.browser.test.mjs (HP1). Built, not published.
+
+## Request 493 (Dec 27)
+
+- **493 (MATES-MENU-ORDER)** Mates ⋮: "we want the most important most used stuff up front stuff that's not used as frequently goes down at
+  the bottom"; then "I'll just go with the order of your team picked". Leaders: People, You, Band settings, then Lessons and Send feedback.
+  Bandmates: the same order without headings. Shorter second lines; an eye for Who sees the band's money. Built, not published.

@@ -30980,32 +30980,40 @@ function toggleBandRosterMenu(ev){
       '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Band options</div>' +
-        '<div class="songs-sheet-sub">' + (!_ootIsBandMode() || _ootCanInvite() ? 'Add members, send invites, or manage roster tools' : 'Your profile photo, how to get paid' + (_ootCan('contacts.read') ? ', and band contacts' : '')) + '</div>' +
+        '<div class="songs-sheet-sub">' + (!_ootIsBandMode() ? 'Add members, send invites, or manage roster tools' : _ootCanInvite() ? 'Invite musicians and set up the band' : _ootCan('contacts.read') ? 'Contacts, how to get paid, and your photo' : 'How to get paid, and your photo') + '</div>' +
       '</div>' +
     '</div>';
 
+  // MATES-MENU-ORDER (request 493): what's used most comes first, set-once items lower. A leader's long menu has three
+  // headed groups (People, You, Band settings); a bandmate's short one is a plain list in the same order.
   // Private bands: bandmates join by invitation (Invite a musician, for owners and admins), so no Add member.
-  if(_ootIsBandMode() && _ootCanInvite()){
+  var add = function(b, cls, act){ if(cls) b.classList.add(cls); if(act) b.setAttribute('data-action', act); sheet.appendChild(b); };
+  if(_ootIsBandMode()){
+    var admin = _ootIsBandAdmin();
+    var group = function(t){ if(!admin) return; var h = document.createElement('div'); h.className = 'rm-group'; h.textContent = t; sheet.appendChild(h); };
+    group('People');
     // MENU-SHEET-GAP (cancel-invite take-2 frame review, Dec 24): Mates showed bright for a frame between the menu and
     // the Invite sheet, whose card comes once the invitations load; the menu now stays up until that card is in.
-    var ib = btn('Invite a musician', 'Send a link by text or email to join ' + _ootE(_ootBandName()) + ', or see pending invitations', '✉', function(){ _ootOpenInviteSheet(); }, '#oot-invite .inv-card'); ib.classList.add('rm-invite'); sheet.appendChild(ib);
-    if(_ootR968Roster().length){ var rb = btn('Musicians from the original app', 'Who is linked, who needs an invitation or your confirmation', '↺', function(){ _ootOpenR968Links(); }); rb.classList.add('rm-r968'); sheet.appendChild(rb); }
-  }
-  if(!_ootIsBandMode()) sheet.appendChild(btn('Add member', 'Create a new band member profile', '+', function(){ if(typeof opM === 'function') opM('mm'); }));
-  if(_ootCan('contacts.read')) sheet.appendChild(btn('Share contacts', 'Send or download members and contacts as a contacts file (.vcf)', '⇧', function(){ if(typeof exportContactsVCF === 'function') exportContactsVCF(); }));   // GUEST-UI
-  if(_ootIsBandMode()){
-    var pb = btn('My profile photo', 'Your picture next to your name on Mates and in Chat', '☺', function(){ _ootOpenMediaEditor('portrait'); }); pb.classList.add('rm-photo'); sheet.appendChild(pb);
-    if(window.OOT_PAY_UI) sheet.appendChild(btn('How to pay me', 'Venmo, Cash App, PayPal or Zelle: only you and the band\'s owners and admins see it', '$', function(){ window.OOT_PAY_UI.handlesSheet(); }));
-    if(_ootIsBandAdmin()){
-      sheet.appendChild(btn('Roles', 'Make a bandmate an admin, musician or guest', '★', function(){ _ootOpenRolesSheet(); }));
-      if(window.OOT_SETLIST_PERMS){ var wb = btn('Who can change setlists', OOT_SETLIST_PERMS.rowSub(), '⚿', function(){ OOT_SETLIST_PERMS.open(); }); wb.setAttribute('data-action', 'setlist-perms'); sheet.appendChild(wb); }   // SETLIST-MEMBER-EDIT
-      if(window.OOT_PAY_OPEN){ var pob = btn(OOT_PAY_OPEN.TITLE, OOT_PAY_OPEN.rowSub(), '$', function(){ OOT_PAY_OPEN.open(); }); pob.setAttribute('data-action', 'pay-open'); sheet.appendChild(pob); }   // PAY-OPEN-SETTING
-      if(_ootCan('band.update')){ var nb = btn('Band name', _ootE(_ootBandName()) + ' · change it for everyone in the band', '✎', function(){ _ootRenameBand(); }); nb.setAttribute('data-action', 'band-name'); sheet.appendChild(nb); }   // OV-4, owner only (the rules' band update)
-      sheet.appendChild(btn('Band photo', 'The photo on everyone\'s Home', '▣', function(){ _ootOpenMediaEditor('home'); }));
-      sheet.appendChild(btn('Band logo', 'Shown on Home and on new flyers', '◆', function(){ _ootOpenMediaEditor('logo'); }));
+    if(_ootCanInvite()) add(btn('Invite a musician', 'Send a link, or see who hasn’t joined', '✉', function(){ _ootOpenInviteSheet(); }, '#oot-invite .inv-card'), 'rm-invite');
+    if(admin) add(btn('Roles', 'Who’s an admin, musician or guest', '★', function(){ _ootOpenRolesSheet(); }));
+    if(_ootCan('contacts.read')) add(btn('Share contacts', 'Send phone numbers and emails', '⇧', function(){ if(typeof exportContactsVCF === 'function') exportContactsVCF(); }));   // GUEST-UI
+    if(_ootCanInvite() && _ootR968Roster().length) add(btn('Musicians from the original app', 'Who still needs to join', '↺', function(){ _ootOpenR968Links(); }), 'rm-r968');
+    group('You');
+    if(window.OOT_PAY_UI) add(btn('How to pay me', 'Venmo, Zelle… Only band leaders see it', '$', function(){ window.OOT_PAY_UI.handlesSheet(); }));
+    add(btn('My profile photo', 'Shows on Mates and in Chat', '☺', function(){ _ootOpenMediaEditor('portrait'); }), 'rm-photo');
+    if(admin){
+      group('Band settings');
+      if(window.OOT_SETLIST_PERMS) add(btn('Who can change setlists', OOT_SETLIST_PERMS.rowSub(), '⚿', function(){ OOT_SETLIST_PERMS.open(); }), '', 'setlist-perms');   // SETLIST-MEMBER-EDIT
+      if(window.OOT_PAY_OPEN) add(btn(OOT_PAY_OPEN.TITLE, OOT_PAY_OPEN.rowSub(), '👁\uFE0E', function(){ OOT_PAY_OPEN.open(); }), '', 'pay-open');   // PAY-OPEN-SETTING
+      add(btn('Band logo', 'On Home and new flyers', '◆', function(){ _ootOpenMediaEditor('logo'); }));
+      add(btn('Band photo', 'On everyone’s Home', '▣', function(){ _ootOpenMediaEditor('home'); }));
+      if(_ootCan('band.update')) add(btn('Band name', _ootE(_ootBandName()), '✎', function(){ _ootRenameBand(); }), '', 'band-name');   // OV-4, owner only (the rules' band update)
     }
+  } else {
+    add(btn('Add member', 'Create a new band member profile', '+', function(){ if(typeof opM === 'function') opM('mm'); }));
+    add(btn('Share contacts', 'Send or download members and contacts as a contacts file (.vcf)', '⇧', function(){ if(typeof exportContactsVCF === 'function') exportContactsVCF(); }));
+    add(btn('Send invite', 'Invite a member to join the app', '✉', function(){ toast('Send invite coming soon', {tone:'success', duration:3500}); }));
   }
-  else sheet.appendChild(btn('Send invite', 'Invite a member to join the app', '✉', function(){ toast('Send invite coming soon', {tone:'success', duration:3500}); }));
   _ootHelpSheetEntry(sheet, closeBandRosterMenu, 'mates'); _ootFbSheetEntry(sheet, closeBandRosterMenu);
 
   wrap.appendChild(sheet);

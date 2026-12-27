@@ -95,6 +95,8 @@ async function roster(page) {
   return page.$$eval('#ml [data-mid]', (hs) => hs.filter((h) => h.querySelector('.mbr-col')).map((h) => h.innerText.replace(/\s+/g, ' ').trim()));
 }
 
+const ORDER = () => [...document.querySelectorAll('#band-roster-action-sheet .rm-group, #band-roster-action-sheet .songs-sheet-btn-label')].map((e) => e.textContent.trim());
+
 test('RM1 invite → join → correct the roster name → move a gig and Save and tell → alert opens the gig → Got it → leader sees who acknowledged → remove → the next change reaches only who remains', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const sender = await startPushSender({ origin: server.origin });
@@ -156,7 +158,10 @@ async function rm1(sender) {
   // Mates ⋮ says the invitations are under Invite a musician. (CLOSE-BACK-ALL: closing Invite brings back the ⋮ it was
   // opened from, at once since MENU-RETURN-FLASH; a quick tap on ⋮ used to land in the 200 ms before it came back.)
   await page.locator('#band-roster-action-backdrop[data-oot-returned] #band-roster-action-sheet').waitFor({ state: 'visible', timeout: 4000 });
-  assert.match(await page.innerText('#band-roster-action-sheet .rm-invite'), /or see pending invitations/);
+  assert.match(await page.innerText('#band-roster-action-sheet .rm-invite'), /or see who hasn’t joined/);
+  // MATES-MENU-ORDER (request 493): the leader's menu, most used first, set-once items lower.
+  assert.deepEqual(await page.evaluate(ORDER), ['People', 'Invite a musician', 'Roles', 'Share contacts', 'You', 'How to pay me', 'My profile photo',
+    'Band settings', 'Who can change setlists', 'Who sees the band’s money', 'Band logo', 'Band photo', 'Band name', 'Lessons for this tab', 'Send feedback']);
   await page.locator('#band-roster-action-sheet .rm-invite').click();
   await page.locator('#oot-invite .inv-row[data-status="pending"]', { hasText: 'Wrong person' }).locator('.inv-revoke').click();
   // The "Who is it for?" note is quoted in the message, not run into the title.
@@ -173,7 +178,9 @@ async function rm1(sender) {
   // A musician's Mates ⋮ describes what a musician has there (no "Add members, send invites").
   await J.openTab(sam.page, 'band', '#band-roster-menu-btn');
   await sam.page.click('#band-roster-menu-btn');
-  assert.equal((await sam.page.innerText('#band-roster-action-sheet .songs-sheet-sub')).trim(), 'Your profile photo, how to get paid, and band contacts');
+  assert.equal((await sam.page.innerText('#band-roster-action-sheet .songs-sheet-sub')).trim(), 'Contacts, how to get paid, and your photo');
+  // MATES-MENU-ORDER (request 493): the bandmate's short list, no headings.
+  assert.deepEqual(await sam.page.evaluate(ORDER), ['Share contacts', 'How to pay me', 'My profile photo', 'Lessons for this tab', 'Send feedback']);
   assert.equal(await sam.page.locator('#band-roster-action-sheet .rm-invite').count(), 0);
   await sam.page.click('#band-roster-action-sheet .songs-sheet-x');
 
