@@ -13,6 +13,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const H = require('../../js/oot-help.js');
+import { MENU_LINE_PENDING } from '../browser/tutorial-kit.mjs';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const SAMPLES = path.join(ROOT, 'docs/audit/2026-11-29-app-audit/samples/tutorials');
 const strict = process.env.OOT_TUT_RECUT_STRICT === '1';
@@ -182,4 +183,28 @@ test('TS-QUIET no lesson is quiet for more than 3.5 s', () => {
   }
   if (todo.length) console.log('# TS-QUIET pending re-film:', todo.join(' | '));
   assert.deepEqual(bad, []);
+});
+
+// TS-NOMETA (HARD RULE 15: no talk about the walkthrough or the app's lessons; every line teaches a step or a result. the bandleader, Dec 27, on the Show me opening card "It moves on by itself. Tap Pause any
+// time.": "some of the worst use of the English language I've ever seen… just play the thing"): no Show me card and no
+// lesson line talks about the walkthrough itself (that it moves on, that you can pause it). Every opening card is
+// checked as the member sees it (stepsFor), tours and hands-on ones alike.
+test('TS-NOMETA no Show me card or lesson line talks about the walkthrough itself', () => {
+  const vm = require('node:vm');
+  const ctx = { window: {}, document: undefined, module: undefined };
+  ctx.self = ctx.window; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/oot-guide.js'), 'utf8'), ctx);
+  const gdir = path.join(ROOT, 'js/guides');
+  for (const f of fs.readdirSync(gdir).filter((x) => x.endsWith('.js'))) vm.runInContext(fs.readFileSync(path.join(gdir, f), 'utf8'), ctx);
+  const G = ctx.window.OOT_GUIDE, said = [];
+  for (const id of Object.keys(G.GUIDES)) for (const s of G.stepsFor(id, true)) { said.push([id + ':' + (s.pre || s._n), s.text]); if (s.say) said.push([id + ':' + s._n + ' voice', s.say]); }
+  for (const d of fs.readdirSync(SAMPLES)) {
+    const f = path.join(SAMPLES, d, 'script.json');
+    if (fs.existsSync(f)) for (const l of JSON.parse(fs.readFileSync(f, 'utf8')).lines) said.push([d + ':' + l.id, l.text]);
+  }
+  assert.ok(said.some(([k]) => k === 'quick-start:intro'), 'the tour\'s opening card was read');
+  const META = /\bmoves on by itself\b|\btap pause\b|\bpause any time\b|\bthis one[’']s hands-on\b|\bexplore the other options\b/i;
+  // The retired menu line stays only in the lessons still to be re-filmed (MENU_LINE_PENDING, request 477).
+  const pending = (k) => MENU_LINE_PENDING.has(k.split(':')[0]);
+  assert.deepEqual(said.filter(([k, t]) => META.test(t) && !(pending(k) && /explore the other options/i.test(t))).map(([k, t]) => k + ' — ' + t), []);
 });

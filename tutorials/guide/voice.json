@@ -4,8 +4,8 @@
   "propose-song": [
    {
     "clip": "intro.mp3",
-    "text": "Let\u2019s suggest a song to the band. This one\u2019s hands-on: you do each step yourself. Tap what\u2019s ringed in gold, and the next step appears.",
-    "seconds": 8.19
+    "text": "Let\u2019s suggest a song to the band. You do each step yourself. Tap Start, then tap what\u2019s circled in gold.",
+    "seconds": 6.46
    },
    {
     "clip": "nav/songs.mp3",
@@ -34,8 +34,8 @@
    },
    {
     "clip": "5.mp3",
-    "text": "Add a note for the band if you like. It\u2019s optional.",
-    "seconds": 2.77
+    "text": "Add a note for the band, if you like.",
+    "seconds": 2.03
    },
    {
     "clip": "6.mp3",
@@ -44,15 +44,15 @@
    },
    {
     "clip": "7.mp3",
-    "text": "Done. Your suggestion is in Song suggestions, where the band votes and the leader accepts it into Songs.",
-    "seconds": 6.51
+    "text": "Done. Your suggestion is in Song suggestions. The band votes, and the bandleader decides whether to add it to Songs.",
+    "seconds": 7.51
    }
   ],
   "book-gig": [
    {
     "clip": "intro.mp3",
-    "text": "Let\u2019s book a gig on the calendar. This one\u2019s hands-on: you do each step yourself. Tap what\u2019s ringed in gold, and the next step appears.",
-    "seconds": 7.91
+    "text": "Let\u2019s book a gig on the calendar. You do each step yourself. Tap Start, then tap what\u2019s circled in gold.",
+    "seconds": 6.17
    },
    {
     "clip": "nav/cal.mp3",
@@ -81,8 +81,8 @@
    },
    {
     "clip": "5.mp3",
-    "text": "Add the load-in time if you know it. It\u2019s optional.",
-    "seconds": 2.69
+    "text": "Add the load-in time, if you know it.",
+    "seconds": 2.09
    },
    {
     "clip": "6.mp3",
@@ -98,8 +98,8 @@
   "build-setlist": [
    {
     "clip": "intro.mp3",
-    "text": "Let\u2019s build a setlist. This one\u2019s hands-on: you do each step yourself. Tap what\u2019s ringed in gold, and the next step appears.",
-    "seconds": 7.62
+    "text": "Let\u2019s build a setlist. You do each step yourself. Tap Start, then tap what\u2019s circled in gold.",
+    "seconds": 5.55
    },
    {
     "clip": "nav/sets.mp3",
@@ -150,8 +150,8 @@
   "chat": [
    {
     "clip": "intro.mp3",
-    "text": "Let\u2019s send a text to the whole band. This one\u2019s hands-on: you do each step yourself. Tap what\u2019s ringed in gold, and the next step appears.",
-    "seconds": 8.45
+    "text": "Let\u2019s send a message to the whole band. You do each step yourself. Tap Start, then tap what\u2019s circled in gold.",
+    "seconds": 6.72
    },
    {
     "clip": "1.mp3",
@@ -165,20 +165,20 @@
    },
    {
     "clip": "3.mp3",
-    "text": "Type your text, then tap the send arrow.",
-    "seconds": 2.33
+    "text": "Type your message, then tap the send arrow.",
+    "seconds": 2.41
    },
    {
     "clip": "4.mp3",
-    "text": "Sent. Everyone in the band sees your text in Band Chat.",
-    "seconds": 3.24
+    "text": "Sent. Everyone in the band sees your message in Band Chat.",
+    "seconds": 3.35
    }
   ],
   "feedback": [
    {
     "clip": "intro.mp3",
-    "text": "Let\u2019s look at how to send feedback. This one\u2019s hands-on: you do each step yourself. Tap what\u2019s ringed in gold, and the next step appears.",
-    "seconds": 8.15
+    "text": "Let\u2019s send your feedback to the app team. You do each step yourself. Tap Start, then tap what\u2019s circled in gold.",
+    "seconds": 6.66
    },
    {
     "clip": "1.mp3",
@@ -217,20 +217,20 @@
    },
    {
     "clip": "8.mp3",
-    "text": "Done. Your feedback is here, with any reply and what happened to it.",
-    "seconds": 3.86
+    "text": "Done. Your feedback is listed here, with any reply from the team.",
+    "seconds": 3.99
    }
   ],
   "fill-details": [
    {
     "clip": "intro.mp3",
-    "text": "Let\u2019s fill in missing song details, like length and lyrics. This one\u2019s hands-on: you do each step yourself. Tap what\u2019s ringed in gold, and the next step appears.",
-    "seconds": 9.81
+    "text": "Let\u2019s fill in missing song details, like length and lyrics. You do each step yourself. Tap Start, then tap what\u2019s circled in gold.",
+    "seconds": 7.98
    },
    {
     "clip": "nav/songs.mp3",
     "text": "Tap Songs at the bottom.",
-    "seconds": 1.37
+    "seconds": null
    },
    {
     "clip": "1.mp3",
@@ -239,13 +239,13 @@
    },
    {
     "clip": "2.mp3",
-    "text": "Each song with a blank is looked up online. Keep the app open.",
-    "seconds": 3.63
+    "text": "The app looks up each missing detail online. Keep the app open.",
+    "seconds": 3.88
    },
    {
     "clip": "3.mp3",
-    "text": "A green check means that detail is already saved in the song. Then tap Next step.",
-    "seconds": 5.08
+    "text": "A green check means that detail is already saved. Tap Next step.",
+    "seconds": 3.93
    },
    {
     "clip": "4.mp3",
@@ -259,8 +259,8 @@
    },
    {
     "clip": "6.mp3",
-    "text": "Type the detail in, or for BPM use Tap tempo. Then tap Save.",
-    "seconds": 4.46
+    "text": "Type the detail in. For the tempo, you can use Tap tempo. Then tap Save.",
+    "seconds": 4.69
    },
    {
     "clip": "7.mp3",
@@ -269,25 +269,20 @@
    },
    {
     "clip": "8.mp3",
-    "text": "Done. Your songs now have their lengths, BPM and lyrics pages.",
-    "seconds": 4.29
+    "text": "Done. Your songs now have their lengths, tempos and lyrics pages.",
+    "seconds": 4.16
    },
    {
     "clip": "none.mp3",
-    "text": "Every song has its details, so there\u2019s nothing to fill in. When one needs a detail, Songs shows how to add it.",
-    "seconds": 6.7
-   },
-   {
-    "clip": "1-done.mp3",
-    "text": "The online lookup is done. Tap See what\u2019s left.",
-    "seconds": 2.82
+    "text": "Every song already has its details, so there\u2019s nothing to fill in.",
+    "seconds": 3.75
    }
   ],
   "gig-day": [
    {
     "clip": "intro.mp3",
-    "text": "Let\u2019s see what you need on the day of a gig. This one\u2019s hands-on: you do each step yourself. Tap what\u2019s ringed in gold, and the next step appears.",
-    "seconds": 8.49
+    "text": "Let\u2019s see what you need on the day of a gig. You do each step yourself. Tap Start, then tap what\u2019s circled in gold.",
+    "seconds": 6.68
    },
    {
     "clip": "1.mp3",
@@ -365,13 +360,13 @@
   "phone-calendar": [
    {
     "clip": "intro.mp3",
-    "text": "Let\u2019s put a gig in your phone\u2019s own calendar. This one\u2019s hands-on: you do each step yourself. Tap what\u2019s ringed in gold, and the next step appears.",
-    "seconds": 8.77
+    "text": "Let\u2019s put a gig in your phone\u2019s calendar app. That\u2019s the iPhone\u2019s Calendar app or Google Calendar. You do each step yourself. Tap Start, then tap what\u2019s circled in gold.",
+    "seconds": 10.43
    },
    {
     "clip": "nav/cal.mp3",
     "text": "Tap Calendar at the bottom.",
-    "seconds": null
+    "seconds": 1.54
    },
    {
     "clip": "1.mp3",
@@ -395,15 +390,15 @@
    },
    {
     "clip": "5.mp3",
-    "text": "Done. Open the downloaded file and your phone\u2019s native calendar (the iPhone\u2019s Calendar app or Google Calendar) adds the gig. If the gig changes, download it again.",
-    "seconds": 11.18
+    "text": "Done. Open the downloaded file, and your phone\u2019s calendar app adds the gig. If the gig changes, download it again.",
+    "seconds": 7.57
    }
   ],
   "profile-photo": [
    {
     "clip": "intro.mp3",
-    "text": "Let\u2019s add your profile photo. This one\u2019s hands-on: you do each step yourself. Tap what\u2019s ringed in gold, and the next step appears.",
-    "seconds": 7.89
+    "text": "Let\u2019s add your profile photo. You do each step yourself. Tap Start, then tap what\u2019s circled in gold.",
+    "seconds": 6.23
    },
    {
     "clip": "nav/band.mp3",
@@ -422,8 +417,8 @@
    },
    {
     "clip": "3.mp3",
-    "text": "Tap Choose a photo, then choose a photo from your phone.",
-    "seconds": 2.94
+    "text": "Tap Choose a photo, then pick one from your phone.",
+    "seconds": 2.67
    },
    {
     "clip": "4.mp3",
@@ -444,13 +439,13 @@
   "propose-rehearsal": [
    {
     "clip": "intro.mp3",
-    "text": "Let\u2019s vote on rehearsal dates. This one\u2019s hands-on: you do each step yourself. Tap what\u2019s ringed in gold, and the next step appears.",
-    "seconds": 8.09
+    "text": "Let\u2019s vote on rehearsal dates. You do each step yourself. Tap Start, then tap what\u2019s circled in gold.",
+    "seconds": 6.27
    },
    {
     "clip": "nav/cal.mp3",
     "text": "Tap Calendar at the bottom.",
-    "seconds": 1.54
+    "seconds": null
    },
    {
     "clip": "1.mp3",
@@ -479,8 +474,8 @@
    },
    {
     "clip": "6.mp3",
-    "text": "Done. Your vote is on the proposal. The bandleader picks the date that works for everyone, and it goes on the calendar.",
-    "seconds": 7.0
+    "text": "Done. Your vote is on the proposal. When the bandleader picks a date, it goes on the calendar.",
+    "seconds": 5.48
    },
    {
     "clip": "none.mp3",
@@ -491,8 +486,8 @@
   "quick-start": [
    {
     "clip": "intro.mp3",
-    "text": "Here\u2019s a quick tour for bandleaders: invite your musicians, add your songs, and book your first gig. It moves on by itself. Tap Pause any time.",
-    "seconds": 9.02
+    "text": "Here\u2019s a quick tour for bandleaders: invite your musicians, add your songs, and book your first gig.",
+    "seconds": 5.82
    },
    {
     "clip": "1.mp3",
@@ -526,15 +521,15 @@
    },
    {
     "clip": "7.mp3",
-    "text": "That\u2019s the start. Your band\u2019s Home shows everyone what\u2019s next. Help has a Show me for each step.",
-    "seconds": 5.5
+    "text": "That\u2019s it. Home shows everyone what\u2019s coming up. Help has a Show me for each task.",
+    "seconds": 4.84
    }
   ],
   "second-band": [
    {
     "clip": "intro.mp3",
-    "text": "Let\u2019s look at playing in a second band. This one\u2019s hands-on: you do each step yourself. Tap what\u2019s ringed in gold, and the next step appears.",
-    "seconds": 8.55
+    "text": "Let\u2019s start a second band. You do each step yourself. Tap Start, then tap what\u2019s circled in gold.",
+    "seconds": 5.99
    },
    {
     "clip": "1.mp3",
@@ -543,8 +538,8 @@
    },
    {
     "clip": "2.mp3",
-    "text": "Tap Create another band. (Invited to a band instead? Just open the invitation link.)",
-    "seconds": 5.59
+    "text": "Tap Create another band. If you were invited to a band, just open the invitation link instead.",
+    "seconds": 6.04
    },
    {
     "clip": "3.mp3",
@@ -558,8 +553,8 @@
    },
    {
     "clip": "5.mp3",
-    "text": "This is your new band\u2019s Home. To go back to your first band, tap Switch at the top.",
-    "seconds": 4.84
+    "text": "This is your new band\u2019s Home. To go back to your first band, tap Bands at the top.",
+    "seconds": 4.91
    },
    {
     "clip": "6.mp3",
@@ -568,15 +563,15 @@
    },
    {
     "clip": "7.mp3",
-    "text": "Done. You\u2019re back in your first band. Switch at the top moves between your bands any time.",
-    "seconds": 5.08
+    "text": "Done. You\u2019re back in your first band. Bands, at the top, moves you between your bands any time.",
+    "seconds": 5.46
    }
   ],
   "unavailable": [
    {
     "clip": "intro.mp3",
-    "text": "Let\u2019s mark a date you can\u2019t make. This one\u2019s hands-on: you do each step yourself. Tap what\u2019s ringed in gold, and the next step appears.",
-    "seconds": 7.98
+    "text": "Let\u2019s mark a date you can\u2019t make. You do each step yourself. Tap Start, then tap what\u2019s circled in gold.",
+    "seconds": 6.21
    },
    {
     "clip": "nav/cal.mp3",
@@ -595,8 +590,8 @@
    },
    {
     "clip": "3.mp3",
-    "text": "Away for more than one day? Pick the last day under Until date. It\u2019s optional.",
-    "seconds": 4.54
+    "text": "Away for more than one day? Pick the last day under Until date.",
+    "seconds": 3.5
    },
    {
     "clip": "4.mp3",
@@ -605,8 +600,8 @@
    },
    {
     "clip": "5.mp3",
-    "text": "Add a note if you like, such as Work or Travel. It\u2019s optional.",
-    "seconds": 3.67
+    "text": "Add a note if you like, such as Work or Travel.",
+    "seconds": 2.65
    },
    {
     "clip": "6.mp3",
@@ -649,8 +644,8 @@
   "phone-setup": [
    {
     "clip": "intro.mp3",
-    "text": "Let\u2019s get the app on your phone, so the band can reach you. This one\u2019s hands-on: you do each step yourself. Tap what\u2019s ringed in gold, and the next step appears.",
-    "seconds": 9.3
+    "text": "Let\u2019s get the app on your phone, so the band can reach you. You do each step yourself. Tap Start, then tap what\u2019s circled in gold.",
+    "seconds": 7.4
    },
    {
     "clip": "1.mp3",
@@ -669,8 +664,8 @@
    },
    {
     "clip": "4.mp3",
-    "text": "Tap Turn on phone alerts, then Allow. If it already says On, alerts are on.",
-    "seconds": 4.61
+    "text": "Tap Turn on phone alerts, then Allow. If it already says On, you\u2019re set.",
+    "seconds": 4.05
    },
    {
     "clip": "5.mp3",
@@ -684,8 +679,8 @@
    },
    {
     "clip": "7.mp3",
-    "text": "Done. Open the app from its new Home Screen icon, then run this Show me there to turn on alerts.",
-    "seconds": 5.97
+    "text": "Done. Open the app from its new Home Screen icon, then play this Show me again there to turn on alerts.",
+    "seconds": 6.29
    },
    {
     "clip": "8.mp3",

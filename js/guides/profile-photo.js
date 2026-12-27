@@ -8,7 +8,7 @@
     steps: [
       { tab: 'band', target: '#band-roster-menu-btn', text: 'Tap ⋮ for the Mates options.', say: 'Tap the three dots for the Mates options.' },
       { target: '#band-roster-action-sheet .rm-photo', text: 'Tap My profile photo.' },
-      { target: '#oot-media .pc-pick-choose', text: 'Tap Choose a photo, then choose a photo from your phone.',
+      { target: '#oot-media .pc-pick-choose', text: 'Tap Choose a photo, then pick one from your phone.',
         done: function () { var s = document.querySelector('#oot-media .med-stage'); return !!(s && s.getBoundingClientRect().height > 0); } },
       { target: '#oot-media .med-stage', text: 'Drag the photo so your face sits in the middle.', next: true },
       { target: '#oot-media .med-save', text: 'Tap Save.', done: function () { return !media(); } },

@@ -51,10 +51,10 @@
           done: function () { return !!document.querySelector('#oot-sugg .sg-result'); } },
         { target: '#oot-sugg .sg-results', text: 'Tap the version the band should learn. Its length and lyrics fill in for you.',
           done: function () { var t = document.querySelector('#oot-sugg .sg-title'); return !!(t && t.value && !document.querySelector('#oot-sugg .sg-result')); } },
-        { target: '#oot-sugg .sg-note', text: 'Add a note for the band if you like. It’s optional.', next: true },
+        { target: '#oot-sugg .sg-note', text: 'Add a note for the band, if you like.', next: true },
         { target: '#oot-sugg .sg-save', text: 'Tap Suggest song. Your bandmates can listen and vote.',
           done: function () { return !document.querySelector('#oot-sugg .sg-save'); } },
-        { target: '#oot-sugg .sg-row', text: 'Done. Your suggestion is in Song suggestions, where the band votes and the leader accepts it into Songs.', final: true }
+        { target: '#oot-sugg .sg-row', text: 'Done. Your suggestion is in Song suggestions. The band votes, and the bandleader decides whether to add it to Songs.', final: true }
       ]
     }
   };
@@ -67,21 +67,22 @@
     'phone-setup': 'Let’s get the app on your phone, so the band can reach you.',
     'book-gig': 'Let’s book a gig on the calendar.',
     'build-setlist': 'Let’s build a setlist.',
-    'chat': 'Let’s send a text to the whole band.',
-    'feedback': 'Let’s look at how to send feedback.',
+    'chat': 'Let’s send a message to the whole band.',
+    'feedback': 'Let’s send your feedback to the app team.',
     'fill-details': 'Let’s fill in missing song details, like length and lyrics.',
     'gig-day': 'Let’s see what you need on the day of a gig.',
     'pay-me': 'Let’s set up how bandmates can pay you.',
     'pay-open': 'Let’s choose who in the band sees its money.',
-    'phone-calendar': 'Let’s put a gig in your phone’s own calendar.',
+    'phone-calendar': 'Let’s put a gig in your phone’s calendar app. That’s the iPhone’s Calendar app or Google Calendar.',
     'profile-photo': 'Let’s add your profile photo.',
     'propose-rehearsal': 'Let’s vote on rehearsal dates.',
-    'second-band': 'Let’s look at playing in a second band.',
+    'second-band': 'Let’s start a second band.',
     'unavailable': 'Let’s mark a date you can’t make.',
     'quick-start': 'Here’s a quick tour for bandleaders: invite your musicians, add your songs, and book your first gig.'
   };
-  var HANDS_ON = 'This one’s hands-on: you do each step yourself. Tap what’s ringed in gold, and the next step appears.';
-  var TOUR = 'It moves on by itself. Tap Pause any time.';
+  // LANG-PASS (Dec 27, the bandleader: "just play the thing"): a tour's opening card only says what it shows; no talk
+  // about the walkthrough itself. A hands-on one says, once, that the member does each step (Dec 14: "interactive").
+  var HANDS_ON = 'You do each step yourself. Tap Start, then tap what’s circled in gold.';
   var TAB_NAME = { home: 'Home', cal: 'Calendar', songs: 'Songs', sets: 'Setlists', chat: 'Chat', band: 'Mates', pay: 'Pay' };
   /** The cards a walkthrough opens with (its intro on Home, then the tap to its tab), then its own steps. */
   function stepsFor(id, all) {
@@ -90,7 +91,7 @@
     var own = G.steps.map(function (s, k) { var o = Object.create(s); o._n = k + 1; return o; })
       .filter(function (s) { if (all || !s.skip) return true; try { return !s.skip(); } catch (e) { return true; } });
     var first = own[0] || {};
-    var line = (INTRO[id] || ('Let’s look at ' + G.title + '.')) + ' ' + (G.auto ? TOUR : HANDS_ON);
+    var line = (INTRO[id] || ('Let’s look at ' + G.title + '.')) + (G.auto ? '' : ' ' + HANDS_ON);
     // REQUEST 205: started while "Choose a band" is up (the band's Home is underneath), open a band first.
     var ob = typeof document !== 'undefined' ? document.getElementById('oot-onboard') : null;
     if (ob && ob.style.display !== 'none' && ob.getAttribute('data-onb') === 'choose-band')
@@ -206,7 +207,7 @@
     var now = q(s.target); frame(now); g.classList.toggle('gd-wait', !now && !s.pre);
     // A card that waits for the member says so (Dec 14: "I'm staring at a screen waiting for it to go to the next screen").
     var turn = g.querySelector('.gd-turn');
-    turn.textContent = st.auto || s.final || s.start ? '' : s.demo ? '👀 Watch the example.' : s.next ? '👆 Your turn. Tap Next step when you’re done.' : '👆 Your turn: tap what’s ringed in gold.';
+    turn.textContent = st.auto || s.final || s.start ? '' : s.demo ? '👀 Watch the example.' : s.next ? '👆 Your turn. Tap Next step when you’re done.' : '👆 Your turn: tap what’s circled in gold.';
     var acts = g.querySelector('.gd-acts');
     if (st.auto) {
       // A tour: Back and Pause, and Finish on the last card. No Next: each card moves on by itself.
@@ -312,10 +313,10 @@
     if (g) g.classList.toggle('gd-wait', !el && !s.pre);
     // A step whose control never shows (this band has nothing for it right now) doesn't leave the member staring at a
     // card that can't move on (the bandleader, Dec 14: "I think the link is broken"): after 12 s it says so.
-    var tn = g && g.querySelector('.gd-turn'), STUCK = 'Not on your screen? It may not apply to your band right now. Tap Exit to leave.';
+    var tn = g && g.querySelector('.gd-turn'), STUCK = 'Don’t see it? It may not apply to your band yet. Tap Exit to leave.';
     if (tn && !st.auto && !s.final && !s.pre && !s.next && !s.start) {
       if (!el && Date.now() - st.shownAt > 12000) { if (tn.textContent !== STUCK) tn.textContent = STUCK; }
-      else if (tn.textContent === STUCK) tn.textContent = s.demo ? '👀 Watch the example.' : '👆 Your turn: tap what’s ringed in gold.';
+      else if (tn.textContent === STUCK) tn.textContent = s.demo ? '👀 Watch the example.' : '👆 Your turn: tap what’s circled in gold.';
     }
   }
   function start(id, o) {

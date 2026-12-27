@@ -24,7 +24,7 @@
       { target: '#evm button[data-type="gig"]', text: 'Tap Gig.' },
       { target: '#gd-name', text: 'Type the gig’s name.', done: function () { return typed('#gd-name'); } },
       { target: '#gd-venue', text: 'Type the venue.', done: function () { return typed('#gd-venue'); } },
-      { target: '#gd-loadin', text: 'Add the load-in time if you know it. It’s optional.', next: true },
+      { target: '#gd-loadin', text: 'Add the load-in time, if you know it.', next: true },
       { target: '#gig-detail-modal.on #gd-body button.sb', text: 'Tap Add gig.',
         done: function () {
           var d = document.getElementById('gd-date'); if (d && /^\d{4}-\d\d-\d\d$/.test(d.value)) mem.day = String(Number(d.value.slice(8)));

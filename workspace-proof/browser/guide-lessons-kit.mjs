@@ -39,7 +39,7 @@ export async function openFromHelp(J, p, group, id) {
 }
 /** Every walkthrough opens on Home with a card that says what it shows (the bandleader, Dec 14). A hands-on one is
  *  started with Start, then asks for the tap to its tab ("Your turn"), which is tapped here like a person would. A tour
- *  moves on by itself. */
+ *  card has Pause and no Start. */
 /** Screenshots only (OOT_GD_SHOTS): the card in the dark theme, then light (body.light set in the page, a shortcut). */
 export async function bothShots(p, name) {
   await p.screenshot({ path: path.join(SHOTS, name + '.png') });
@@ -54,8 +54,13 @@ export async function passIntro(p) {
   assert.match(txt, /^(Let’s|Here’s) /, 'the opening card says what the walkthrough shows: ' + txt);
   const start = p.locator('#oot-guide .gd-go');
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.waitForTimeout(500); await bothShots(p, 'intro'); }
-  if (!(await start.count())) { assert.match(txt, /moves on by itself/); return; }
-  assert.match(txt, /hands-on/, 'a hands-on walkthrough says so');
+  // LANG-PASS (Dec 27): a tour's card only says what it shows (no "it moves on by itself"); it has Pause and no Start.
+  if (!(await start.count())) {
+    assert.doesNotMatch(txt, /moves on by itself|Tap Pause/, 'no talk about the walkthrough itself: ' + txt);
+    assert.equal(await p.locator('#oot-guide .gd-pause').count(), 1, 'a tour card has Pause');
+    return;
+  }
+  assert.match(txt, /You do each step yourself/, 'a hands-on walkthrough says so');
   assert.equal((await start.innerText()).trim(), 'Start');
   await p.waitForTimeout(300);
   await start.click();

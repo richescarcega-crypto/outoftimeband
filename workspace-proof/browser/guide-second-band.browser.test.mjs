@@ -1,7 +1,7 @@
 // Browser story GD-2BAND ("Show me": Start or join a second band, and switch between them). Pat Rivera starts Harbor
 // Street Band; Sam Rivers joins it with her invitation (a musician). On his own phone Sam follows the walkthrough:
 // Home ⋮ → Create another band (the menu offers an existing member Create another band; joining another band is done
-// from its invitation link) → types Lakeside Duo → Create my band → lands on Lakeside Duo's Home → Switch at the top →
+// from its invitation link) → types Lakeside Duo → Create my band → lands on Lakeside Duo's Home → Bands at the top →
 // Harbor Street Band. It ends on Harbor Street Band's Home, with its name. Pat's phone still shows only her band.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
@@ -111,7 +111,7 @@ test('GD-2BAND-CHOOSER started from Choose a band: the first card rings the band
   await p.locator('#oot-onboard .onb-band', { hasText: 'Harbor Street Band' }).click();
   await J.homeShows(p, 'Harbor Street Band');
   await p.waitForFunction(() => document.getElementById('oot-guide')?.getAttribute('data-step') === 'intro', null, { timeout: 15000 });
-  assert.match((await p.innerText('#oot-guide .gd-text')).trim(), /^Let’s look at playing in a second band/);
+  assert.match((await p.innerText('#oot-guide .gd-text')).trim(), /^Let’s start a second band/);
   await p.click('#oot-guide .gd-go');
   await onStep(p, ID, 1, guideSteps(ID).steps[0].text);
   assert.ok(await p.locator('#home-menu-btn:visible').count(), 'step 1 rings a visible ⋮');

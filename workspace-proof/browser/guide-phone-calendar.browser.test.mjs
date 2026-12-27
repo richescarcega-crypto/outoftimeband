@@ -1,5 +1,5 @@
-// Browser story GD-CAL ("Show me": Put a gig or rehearsal in your phone's native calendar). Pat leads Harbor Street Band and books a gig;
-// Sam plays in it. Sam opens Home ⋮ → Help & tutorials → Rehearsals → "Put a gig or rehearsal in your phone's native calendar" (no video
+// Browser story GD-CAL ("Show me": Put a gig or rehearsal in your phone's calendar app). Pat leads Harbor Street Band and books a gig;
+// Sam plays in it. Sam opens Home ⋮ → Help & tutorials → Rehearsals → "Put a gig or rehearsal in your phone's calendar app" (no video
 // yet: the row runs the walkthrough). The gig's date on the Month calendar → the gig's name → ⋮ → Download calendar
 // file; it ends on the gig (Finish), and the file Sam's phone gets is the gig's calendar entry.
 //

@@ -107,7 +107,7 @@
     'change-gig': 'Tell the band what changed and see who tapped Got it.',
     'propose-rehearsal': 'Offer a few dates, everyone votes, book the winner.',
     unavailable: 'Block out dates so nobody books you by mistake.',
-    'phone-calendar': 'Every gig and rehearsal in your phone\'s own calendar.',
+    'phone-calendar': 'Every gig and rehearsal in your phone\'s calendar app.',
     'bandmate-busy': 'See who\'s busy before you book a gig that day.',
     'share-rehearsal': 'Send the rehearsal details by text or chat.',
     'propose-song': 'Suggest a song and the band votes on it.',

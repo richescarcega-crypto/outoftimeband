@@ -5739,7 +5739,7 @@ function _ootCalFile(list, opts){
   var items = list.map(function(x){ return x && x.ev ? x : _ootCalItem(x); });
   var day = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   var text = window.OOT_ICS.build({ bandId: _ootBandIdNow(), bandName: _ootBandName(), items: items, now: Date.now(), name: opts.name,
-    copyNote: opts.copyNote || ('One-time copy from ' + OOT_BRAND.name + ' (' + day + '). Your native calendar won\'t change by itself: if the band changes this, ' + OOT_BRAND.name + ' will tell you to update it.') });
+    copyNote: opts.copyNote || ('One-time copy from ' + OOT_BRAND.name + ' (' + day + '). Your phone’s calendar app won\'t change by itself: if the band changes this, ' + OOT_BRAND.name + ' will tell you to update it.') });
   var safe = function(v){ return String(v || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'Event'; };
   var filename = opts.filename || (items.length === 1 ? safe(_ootBandName()) + '-' + safe(items[0].ev.title) + '-' + items[0].ev.date + '.ics' : safe(_ootBandName()) + '-calendar.ics');
   window._ootLastIcs = { filename: filename, text: text };
@@ -5748,7 +5748,7 @@ function _ootCalFile(list, opts){
 /** "Calendar file downloaded. Open it to add this rehearsal." */
 function _ootCalDownloadedText(items, cancel){
   var what = items.length === 1 ? 'this ' + (items[0].ev.type === 'gig' ? 'gig' : items[0].ev.type === 'rehearsal' ? 'rehearsal' : 'event') : 'these ' + items.length + ' events';
-  return cancel ? 'Calendar file downloaded. Open it to mark ' + what + ' canceled; if it\'s still in your native calendar afterwards, delete it there.' : 'Calendar file downloaded. Open it to add ' + what + '.';
+  return cancel ? 'Calendar file downloaded. Open it to mark ' + what + ' canceled; if it\'s still in your calendar app afterwards, delete it there.' : 'Calendar file downloaded. Open it to add ' + what + '.';
 }
 /** Add to my calendar: download one calendar file (one tap, one file) and remember what was downloaded on this phone. */
 function _ootAddToCalendar(list, opts){
@@ -5788,10 +5788,10 @@ function _ootCalBlock(ev){
       box.innerHTML = '';
     } else if(st.canceled){
       box.setAttribute('data-state', 'stale');
-      box.innerHTML = '<div class="oot-cal-warn">⚠ Canceled. The calendar file you downloaded had it on ' + _ootE(st.copy.label) + '.</div><button type="button" class="gc-btn oot-cal-cancel">Download cancellation file</button> <button type="button" class="oot-cal-link oot-cal-forget">I deleted it from my native calendar</button>';
+      box.innerHTML = '<div class="oot-cal-warn">⚠ Canceled. The calendar file you downloaded had it on ' + _ootE(st.copy.label) + '.</div><button type="button" class="gc-btn oot-cal-cancel">Download cancellation file</button> <button type="button" class="oot-cal-link oot-cal-forget">I deleted it from my calendar app</button>';
     } else {
       box.setAttribute('data-state', 'stale');
-      box.innerHTML = '<div class="oot-cal-warn">⚠ Changed since your calendar file: it said <b>' + _ootE(st.copy.label) + '</b>. Now: <b>' + _ootE(st.now) + '</b>.</div><button type="button" class="gc-btn oot-cal-add oot-cal-update">Download updated file</button><div class="oot-cal-sub">Open it to update your phone’s native calendar (the iPhone’s Calendar app or Google Calendar). If it then shows both, delete the ' + _ootE(st.copy.label.split(' · ')[0]) + ' entry.</div>';
+      box.innerHTML = '<div class="oot-cal-warn">⚠ Changed since your calendar file: it said <b>' + _ootE(st.copy.label) + '</b>. Now: <b>' + _ootE(st.now) + '</b>.</div><button type="button" class="gc-btn oot-cal-add oot-cal-update">Download updated file</button><div class="oot-cal-sub">Open it to update your phone’s calendar app, like the iPhone’s Calendar or Google Calendar. If it then shows both, delete the ' + _ootE(st.copy.label.split(' · ')[0]) + ' entry.</div>';
     }
     // One tap, one file: the button is redrawn after a download, so a quick second tap (a double tap) is ignored here.
     var add = box.querySelector('.oot-cal-add'); if(add) add.onclick = function(x){ x.stopPropagation(); if(Date.now() < (box._busyUntil || 0)) return; box._busyUntil = Date.now() + 1200; _ootAddToCalendar([ev]); draw(); };
@@ -5819,11 +5819,11 @@ function _ootOpenCalFix(refresh){
   if(!ov){ ov = document.createElement('div'); ov.id = 'oot-calfix'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
   var stale = _ootCalStale();
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">Calendar files</div>' + _ootCloseBtn('inv-close cf-close') + '</div>' +
-    '<div class="onb-muted" style="margin:6px 0 10px">You downloaded calendar files for these on this phone, and they\'ve changed since. Your phone’s native calendar (the iPhone’s Calendar app or Google Calendar) can\'t update an imported file by itself.</div>' +
+    '<div class="onb-muted" style="margin:6px 0 10px">You downloaded calendar files for these on this phone, and they\'ve changed since. Your phone’s calendar app, like the iPhone’s Calendar or Google Calendar, can\'t update an imported file by itself.</div>' +
     (stale.length ? stale.map(function(s){
       return '<div class="cf-item" data-id="' + _ootE(s.id) + '"><b>' + _ootE(s.copy.title || 'Event') + '</b>' +
-        (s.kind === 'changed' ? '<div>Your file: ' + _ootE(s.copy.label) + '</div><div>Now: <b>' + _ootE(s.now) + '</b></div><button type="button" class="onb-primary cf-update">Download updated file</button><div class="onb-muted cf-sub">Then delete the ' + _ootE(s.copy.label.split(' · ')[0]) + ' entry if your native calendar shows both.</div>'
-          : '<div>Your file: ' + _ootE(s.copy.label) + '</div><div><b>' + (s.kind === 'canceled' ? 'Canceled' : 'Removed from the band\'s calendar') + '</b></div><button type="button" class="onb-primary cf-cancel">Download cancellation file</button> <button type="button" class="oot-cal-link cf-forget">I deleted it from my native calendar</button>') + '</div>';
+        (s.kind === 'changed' ? '<div>Your file: ' + _ootE(s.copy.label) + '</div><div>Now: <b>' + _ootE(s.now) + '</b></div><button type="button" class="onb-primary cf-update">Download updated file</button><div class="onb-muted cf-sub">Then delete the ' + _ootE(s.copy.label.split(' · ')[0]) + ' entry if your calendar app shows both.</div>'
+          : '<div>Your file: ' + _ootE(s.copy.label) + '</div><div><b>' + (s.kind === 'canceled' ? 'Canceled' : 'Removed from the band\'s calendar') + '</b></div><button type="button" class="onb-primary cf-cancel">Download cancellation file</button> <button type="button" class="oot-cal-link cf-forget">I deleted it from my calendar app</button>') + '</div>';
     }).join('') : '<div class="onb-muted">Every calendar file you downloaded is up to date.</div>') + '</div>';
   ov.style.display = 'flex';
   ov.querySelector('.cf-close').onclick = function(){ ov.remove(); };
@@ -24052,7 +24052,7 @@ function _r379OpenDetailOptions(ev, kind, mode){
   // The calendar file (gigs and rehearsals): here in ⋮, with when it was last downloaded (CAL-FILE-NOTICE, the bandleader, Dec 12).
   // The details card only shows a calendar line when the downloaded copy is out of date, with its own fix button.
   var _calSt = (!inEditor && band && window.OOT_ICS) ? _ootCalStatus(ev) : null;
-  if(!inEditor && band && window.OOT_ICS && !(_calSt && !_calSt.current)) { var _icsB = _r379DetailOptionButton(_calSt ? 'Download calendar file again' : 'Download calendar file', (_calSt ? 'Last downloaded ' + new Date(_calSt.copy.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '. ' : '') + 'One-time copy for your phone’s native calendar. Future changes won’t update it.', '📅', false, function(){ _ootAddToCalendar([ev]); }); _icsB.classList.add('dt-ics'); sheet.appendChild(_icsB); }
+  if(!inEditor && band && window.OOT_ICS && !(_calSt && !_calSt.current)) { var _icsB = _r379DetailOptionButton(_calSt ? 'Download calendar file again' : 'Download calendar file', (_calSt ? 'Last downloaded ' + new Date(_calSt.copy.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '. ' : '') + 'One-time copy for your phone’s calendar app. Future changes won’t update it.', '📅', false, function(){ _ootAddToCalendar([ev]); }); _icsB.classList.add('dt-ics'); sheet.appendChild(_icsB); }
   if(!inEditor && band && leader && !isRehearsal && !ev.canceled){
     sheet.appendChild(_r379DetailOptionButton('Send a gig change…', 'Tell the band what changed', '⇄', false, function(){ _ootOpenGigChange(ev, {}); }));
     sheet.appendChild(_r379DetailOptionButton('Cancel gig…', 'Stays on the calendar as canceled; tells the band', '⊘', true, function(){ _ootOpenGigChange(ev, { cancel: true }); }));
@@ -28735,7 +28735,7 @@ function _ootOfferDownload(filename, text, mimeType){
   ov = document.createElement('div'); ov.id = 'oot-dl-offer'; ov.className = 'oot-sheet-ov'; ov.style.display = 'flex'; ov.style.zIndex = '10050';
   var ics = /\.ics$/i.test(filename);
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + (ics ? 'Calendar file' : 'Save file') + '</div>' + _ootCloseBtn('inv-close dlo-close') + '</div>' +
-    '<div class="onb-muted dlo-why" style="margin:8px 0 12px">This phone’s share menu didn’t open for this file. Download it instead' + (ics ? ', then open it from your Downloads or the download notification to add it to your phone’s native calendar (the iPhone’s Calendar app or Google Calendar).' : '.') + '</div>' +
+    '<div class="onb-muted dlo-why" style="margin:8px 0 12px">This phone’s share menu didn’t open for this file. Download it instead' + (ics ? ', then open it from your Downloads or the download notification to add it to your phone’s calendar app, like the iPhone’s Calendar or Google Calendar.' : '.') + '</div>' +
     '<button type="button" class="onb-primary dlo-go">' + (ics ? 'Download calendar file' : 'Download ' + _ootE(filename)) + '</button></div>';
   document.body.appendChild(ov);
   ov.querySelector('.dlo-close').onclick = function(){ ov.remove(); };

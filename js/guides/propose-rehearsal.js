@@ -29,7 +29,7 @@
         done: function () { return !!document.querySelector('#reh-sheet .reh-vote-row') && !unanswered(); } },
       { target: '#reh-sheet .reh-save-vote', text: 'Tap Save vote.', done: function () { return !document.querySelector('#reh-sheet .reh-save-vote'); } },
       { get target() { return '#proposals-list .reh-card' + (mem.id ? '[data-proposal-id="' + mem.id + '"]' : '') + ' .reh-mine'; },
-        text: 'Done. Your vote is on the proposal. The bandleader picks the date that works for everyone, and it goes on the calendar.', final: true }
+        text: 'Done. Your vote is on the proposal. When the bandleader picks a date, it goes on the calendar.', final: true }
     ]
   });
 })();

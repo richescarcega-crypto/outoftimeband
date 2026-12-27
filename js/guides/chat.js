@@ -10,7 +10,7 @@
       { target: '#chat-threads .chat-band-row .chat-thread-open', text: 'Tap Band Chat.',
         done: function () { typed = ''; return vis('#chat-thread-screen .chat-input-bar'); } },
       // Typing and send are one step: the ring holds the box and the send button together, so it never jumps mid-word.
-      { target: '#chat-thread-screen .chat-input-bar', text: 'Type your text, then tap send.', say: 'Type your text, then tap the send arrow.',
+      { target: '#chat-thread-screen .chat-input-bar', text: 'Type your message, then tap send.', say: 'Type your message, then tap the send arrow.',
         done: function () {
           var c = document.getElementById('cin'), v = c ? c.value.trim() : '';
           if (v) { typed = v; return false; }
@@ -18,7 +18,7 @@
           var m = document.querySelector('#cmsgs > [id^="msg-"]:last-child');
           return !!(m && m.textContent.indexOf(typed) >= 0);
         } },
-      { target: '#cmsgs > [id^="msg-"]:last-child', text: 'Sent. Everyone in the band sees your text in Band Chat.', final: true }
+      { target: '#cmsgs > [id^="msg-"]:last-child', text: 'Sent. Everyone in the band sees your message in Band Chat.', final: true }
     ]
   });
 })();
