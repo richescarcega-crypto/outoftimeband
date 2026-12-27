@@ -21,7 +21,7 @@
     {
       "id": "route",
       "who": "sam",
-      "text": "Next rehearsal, at the top, opens it too."
+      "text": "The Next rehearsal shortcut at the top opens it too."
     },
     {
       "id": "date",
@@ -37,7 +37,7 @@
     {
       "id": "share",
       "who": "sam",
-      "text": "There's one choice in this menu. Tap Share rehearsal."
+      "text": "From the menu, tap Share rehearsal."
     },
     {
       "id": "what",
@@ -57,7 +57,7 @@
     {
       "id": "files2",
       "who": "sam",
-      "text": "Download calendar file saves it on this phone, for your phone's native calendar."
+      "text": "Download calendar file saves it on this phone, for your phone's calendar app."
     },
     {
       "id": "onetime",
