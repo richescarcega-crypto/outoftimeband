@@ -21,12 +21,7 @@
     {
       "id": "dots",
       "who": "pat",
-      "text": "Plan a rehearsal opens the band app's Calendar. To propose dates, tap the three dots."
-    },
-    {
-      "id": "menu",
-      "who": "pat",
-      "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+      "text": "Plan a rehearsal opens GigLine's Calendar. To propose dates, tap the three dots."
     },
     {
       "id": "new",
@@ -176,7 +171,7 @@
     {
       "id": "home",
       "who": "sam",
-      "text": "Everyone sees the next rehearsal on Home now. Here it is on Sam's phone."
+      "text": "Everyone sees it on Home too. Here it is on Sam's phone."
     },
     {
       "id": "next",

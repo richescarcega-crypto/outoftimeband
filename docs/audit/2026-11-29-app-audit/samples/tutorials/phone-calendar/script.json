@@ -11,7 +11,7 @@
   {
    "id": "hook",
    "who": "sam",
-   "text": "Your band's gigs and rehearsals are all on the band app's Calendar."
+   "text": "Your band's gigs and rehearsals are all on GigLine's Calendar."
   },
   {
    "id": "cal",
@@ -89,7 +89,7 @@
   {
    "id": "persc",
    "who": "sam",
-   "text": "Their details are never shared. You choose whether the band sees you're busy."
+   "text": "Your plans stay private. You choose whether the band sees you're busy."
   },
   {
    "id": "pers",
@@ -124,12 +124,7 @@
   {
    "id": "native",
    "who": "sam",
-   "text": "To put the band's dates in your phone's native calendar, tap the three dots."
-  },
-  {
-   "id": "more",
-   "who": "sam",
-   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+   "text": "To put the band's dates in your phone's calendar app, tap the three dots."
   },
   {
    "id": "nshare",
@@ -147,7 +142,7 @@
   {
    "id": "files",
    "who": "sam",
-   "text": "Share calendar file and Download calendar file are for your phone's native calendar."
+   "text": "Share calendar file and Download calendar file are for your phone's calendar app."
   },
   {
    "id": "onetime",

@@ -170,8 +170,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   const np = p.locator('#cal-more-menu [data-k="proposals"]');
   await np.waitFor({ state: 'visible', timeout: 10000 });
   // HARD RULE (the bandleader, request 317): the open menu is seen while the menu line is said; nothing is ringed.
-  R.say(pat, 'menu');
-  await P.settle(pat);
+  // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   R.say(pat, 'new');
   await P.tap(pat, np, 'Rehearsal proposals', np.locator('.songs-sheet-btn-label'));
   R.say(pat, 'add');

@@ -24,11 +24,6 @@
    "text": "To add a song, tap the three dots."
   },
   {
-   "id": "more",
-   "who": "pat",
-   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
-  },
-  {
    "id": "tapadd",
    "who": "pat",
    "text": "From the menu, tap Add new song.",
@@ -49,12 +44,12 @@
   {
    "id": "versions",
    "who": "pat",
-   "text": "The app finds up to three versions, each with how long it runs."
+   "text": "The app finds up to three versions, each with its length."
   },
   {
    "id": "plays",
    "who": "pat",
-   "text": "Each play button opens that version on YouTube, outside the band app."
+   "text": "Each play button opens that version on YouTube, outside GigLine."
   },
   {
    "id": "pick",
@@ -79,12 +74,12 @@
   {
    "id": "runtime",
    "who": "pat",
-   "text": "The video runs 3:41 on YouTube, but videos can add intros, so it isn't used."
+   "text": "The YouTube video runs 3:41, but videos often add an intro."
   },
   {
    "id": "length",
    "who": "pat",
-   "text": "Length is 3:29, the studio recording's. Change it if your band plays it differently."
+   "text": "So the app uses the studio recording's length, 3:29. Your band can change it."
   },
   {
    "id": "miss",
@@ -124,12 +119,12 @@
   {
    "id": "result",
    "who": "pat",
-   "text": "Saltwater Shuffle is in Songs now, ready for a setlist."
+   "text": "It's in Songs now, ready for a setlist."
   },
   {
    "id": "sam",
    "who": "sam",
-   "text": "Everyone gets it in Songs. Here it is on your bandmate Sam's phone."
+   "text": "Everyone in the band gets it. Here it is on your bandmate Sam's phone."
   },
   {
    "id": "next",

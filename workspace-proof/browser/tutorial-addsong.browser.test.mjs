@@ -241,8 +241,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   R.say(pat, 'add');
   await P.quick(pat, p.locator('#songs-menu-btn'));
   await p.locator('#songs-action-sheet .songs-sheet-btn').first().waitFor({ state: 'visible', timeout: 10000 });
-  R.say(pat, 'more');   // MENU-RULE (the bandleader, Dec 17): the open menu is seen, its options neither listed nor ringed
-  await P.settle(pat);
+  // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   const addItem = sheetBtn(p, 'Add new song');
   R.say(pat, 'tapadd');
   // Take-23 review (MENU-SHEET-GAP): one frame of the bare Songs page between the menu and the Add new song sheet, an
@@ -367,7 +366,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   R.say(pat, 'runtime');
   assert.match(flat(await p.innerText('#si-find .lk-runtime')), /^▶ Video runs 3:41 on YouTube · not used as the length \(videos can add intros\)/);
   const runtime = p.locator('#si-find .lk-runtime');
-  await walk(R, pat, 'runtime', [[runtime, 'The video runs 3:41']], { tail: 200 });
+  await walk(R, pat, 'runtime', [[runtime, 'The YouTube video runs 3:41']], { tail: 200 });
   // Frame review (Dec 23): Length was jumped to from the Found it panel; the form glides there first (footage only).
   // Take-23 review: that scroll still snapped (80–140 px a frame) and the runtime's ring rode over the sheet's header.
   // The ring gives way to a plain dim (held until Length is ringed), and the form glides 0.7 s (tutorial-holddim).
@@ -380,7 +379,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   const lenBoxAt = await lenBoxTop();
   R.say(pat, 'length');
   assert.equal(await p.inputValue('#si-dur'), '3:29', 'the Length box says 3:29, as said');
-  await walk(R, pat, 'length', [[p.locator('#si-dur'), 'Length']], { here: true });
+  await walk(R, pat, 'length', [[p.locator('#si-dur'), 'length']], { here: true });
   assert.ok(Math.abs(await lenBoxTop() - lenBoxAt) <= 2, 'the form does not move when Length is ringed');
   // Lead, Dec 13 (as request 110): a detail that isn't found leaves its box empty. The Key box is empty here
   // (no key is looked up); the BPM lines after it show an empty box being filled.
@@ -500,7 +499,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await card.waitFor({ state: 'visible', timeout: 10000 });
   assert.match(flat(await card.innerText()), /Saltwater Shuffle/);
   R.say(pat, 'result');
-  await RR.along(pat, 'result', [[card, 'Saltwater Shuffle']]);   // frame review (Dec 23): ringed on its name
+  await RR.along(pat, 'result', [[card, 'It']]);   // frame review (Dec 23): ringed as the line names it
   await P.settle(pat);
   R.seg.end(g, pat);
 

@@ -178,7 +178,7 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   R.say(sam, 'persb');
   await RR.along(sam, 'persb', [[dayOf(19), "band's bookings"], [dayOf(MINE_DAY), 'personal plans']]);
   R.say(sam, 'persc');
-  await RR.along(sam, 'persc', [[dayOf(MINE_DAY), 'Their details']]);
+  await RR.along(sam, 'persc', [[dayOf(MINE_DAY), 'Your plans']]);
   R.say(sam, 'pers');
   await P.quick(sam, dayOf(MINE_DAY));
   const persTitle = sp.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: MINE.title }).first();
@@ -213,8 +213,7 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   R.say(sam, 'native');
   await P.quick(sam, more);
   await sp.locator('#cal-action-sheet .songs-sheet-btn').first().waitFor({ state: 'visible', timeout: 10000 });
-  R.say(sam, 'more');   // MENU-RULE (the bandleader, Dec 17): the open menu is seen, its options neither listed nor ringed
-  await P.settle(sam);
+  // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   const share = sp.locator('#cal-action-sheet .songs-sheet-btn[data-k="share"]');
   R.say(sam, 'nshare');
   await P.tap(sam, share, 'Share band schedule', share.locator('.songs-sheet-btn-label'));
