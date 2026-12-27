@@ -149,6 +149,11 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
   // In band chat both read like the share preview on a 412px phone (Rich, Dec 10): no band title line (everyone there
   // is in the band; the bubble names the sender), no ━ rule that wraps, no ALL CAPS, set breaks in sentence case.
   await dp.waitForFunction(() => /\nSetlist 2: /.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
+  // The bubbles are read as Dana sees them: innerText of a row that isn't on screen falls back to its raw text (the
+  // avatar letter, the name and the buttons run together: "RRichPractice Set A…", CI Dec 27), so the conversation
+  // must be on screen with every row drawn, and Dana still in it.
+  await dp.waitForFunction(() => { const rs = Array.from(document.querySelectorAll('#cmsgs [data-msg-id]')); return document.getElementById('sc-chat').classList.contains('on') && getComputedStyle(document.getElementById('chat-thread-screen')).display !== 'none' && rs.length > 0 && rs.every((r) => r.getClientRects().length > 0); }, null, { timeout: 8000 }).catch(() => {});
+  assert.equal(await threadOpen(dp), BAND + ' chat', 'Dana is still in the band chat when both shares have arrived (screen: ' + (await dp.evaluate(() => (document.querySelector('.sc.on') || {}).id + ' / thread ' + getComputedStyle(document.getElementById('chat-thread-screen')).display)) + ')');
   const bubbles = await dp.$$eval('#cmsgs [data-msg-id]', (rs) => rs.map((r) => r.innerText));   // PROBE (read-only)
   const oneMsg = bubbles.filter((t) => /open setlist/i.test(t)).pop(), allMsg = bubbles.filter((t) => /Setlist 1: /.test(t)).pop();
   const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

@@ -235,6 +235,33 @@ test('UPDS6 a reload answered with the old build (a stale copy on the way) updat
   }
 });
 
+// RELOAD-RACE (Dec 27, found when UPDS1, UPDS2 and UPDS6 failed on GitHub's faster machines: the page.reload in phoneOnA
+// was cancelled). Closing a card gave its Back entry back with history.go(-1) 0.26 s later, and a refresh the browser
+// itself starts (pull down, the reload button) sends no navigate event for js/oot-back.js to hold the history on, so
+// the move cancelled the refresh still on its way and the old page stayed. Shortcut a customer can't take (named):
+// page.reload stands in for pulling down to refresh, and the page is answered after 1.5 s as on a phone's network.
+test('UPDS8 closing the welcome card and pulling down to refresh at once: the refresh still happens', async () => {
+  await loadRules(composeBrowserRules()); await clearAuthUsers();
+  const { ctx, page } = await phoneOnA('UPDS8');
+  try {
+    await page.waitForSelector('#oot-tutwelcome .tw-later', { state: 'visible', timeout: 30000 });
+    await page.click('#oot-tutwelcome .tw-later');
+    await page.click('#oot-tutwelcome .tw-ok');
+    await page.waitForFunction(() => !document.getElementById('oot-tutwelcome'));
+    const hits = server.st.pageHits.length;
+    server.st.slow = 1500;
+    let err = '';
+    await page.reload().catch((e) => { err = String(e.message).split('\n')[0]; });
+    server.st.slow = 0;
+    assert.equal(err, '', 'the refresh lands (not cancelled by the closed card\'s Back entry)');
+    assert.ok(server.st.pageHits.length > hits, 'the page was asked of the server again');
+    await onb(page, 'none');
+    assert.equal(await running(page), marker(liveBuild(BUILD_A)));
+  } finally {
+    await ctx.close();
+  }
+});
+
 test('UPDS7 no page errors', () => {
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|offline|network|Failed to fetch|client is offline|OneSignal/i.test(e)), []);
 });

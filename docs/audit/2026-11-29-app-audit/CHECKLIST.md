@@ -6826,3 +6826,33 @@ real worker code in stub mode on localhost, and type the words instead of saying
   pictures wait for the frame. The test is unchanged. **Proof:** with drawIcon held back 250 ms LF1 fails the same way
   on the old code and passes with the fix; homelogo, homelayout, mediasheet, homephoto and contacts browser tests and
   the unit suite pass locally. Shortcuts: accounts from the test build's `?accounts=1`, an emulated phone.
+
+## RELOAD-RACE and CS1-READ: two failures in CI browser-6 on a3fa0f9 (Dec 27)
+- [x] **RELOAD-RACE** (UPDS1, UPDS2, UPDS6 failed with `page.reload: net::ERR_ABORTED` inside phoneOnA; earlier runs
+  were cancelled before reaching them). **Who gets stuck:** anyone who closes a card, sheet or menu and pulls down to
+  refresh (or taps the browser's reload) within about a quarter of a second: the refresh is silently cancelled and the
+  old page stays, so they pull again. On a phone's network the window is the whole time the page takes to arrive. It
+  matters most right after a publish, when pulling down is the advice the stuck-update bar gives. **Cause:**
+  js/oot-back.js gives a closed level's history entry back with `history.go(-1)` 0.26 s after it closes; UPD-STUCK
+  held the history for loads that send a Navigation API `navigate` event, but a load the browser starts itself
+  (pull to refresh, the reload button, Playwright's `page.reload`) sends none, only `beforeunload`. In CI the
+  onboarding finished inside that window, so the test's own reload was the one cancelled (locally it finished later,
+  which is why it passed 6/6 for its author). **Fix:** `beforeunload` holds the history for 15 s as `navigate` does,
+  unless a `navigate` event in the last second already decided (a phone, mail or text link: Chrome fires
+  `beforeunload` for those too); coming back to a page that stayed (a link another app opened) frees it at once.
+  **Proof:** new UPDS8 (close the welcome card, then reload at once with the page answering in 1.5 s) fails on the old
+  oot-back.js with the same ERR_ABORTED and passes with the fix; UPDS1-UPDS8 pass. Shortcuts: page.reload stands in
+  for pulling down; the server delay stands in for a phone's network.
+- [x] **CS1-READ** (chatshare CS1, "one setlist: name · songs · length", actual "RRichPractice Set A · 12 songs ·
+  48:48 … Share / SaveOpen setlist1:00 AM"). No commit since edae6ac changes the share text or the chat row (CS1
+  passed on 4a94010, 75b8184 and f9ce13a in the cancelled runs; a3fa0f9 and 2ab5d3e touch only lessons and Help).
+  The run-together text is what `innerText` returns for an element that isn't being drawn (its raw text: avatar
+  letter, name, message, buttons, time), so at the moment of the read Dana's conversation was not on screen. The test
+  read the rows without checking that, and its "Setlist 2" wait reads `innerText` too, so it passes on an undrawn
+  chat. **Fix (test):** before reading, it waits for the band chat to be on screen with every row drawn, then asserts
+  Dana is still in the band chat (naming the screen if not), so a real kick-out fails by name instead of as garbled
+  text. **Open:** what hid the chat on the CI runner was not reproduced: CS1 passed alone, in the browser-6 order and
+  3 times in a row with the new read (runs under load from a parallel suite also failed later, at View member, a
+  separate timing). **Who would be stuck if it is real:** a bandmate
+  reading the band chat as a share arrives would be taken out of the conversation. **Proof would be** the CS1
+  assertion naming the screen when it next happens.

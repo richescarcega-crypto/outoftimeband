@@ -313,13 +313,23 @@
     // UPD-STUCK: a page load started here (location.replace, reload, a link to another page): leave the history alone
     // until it arrives. Phone, mail and download links don't count; a load that never leaves frees it after 15 s, a page
     // restored from the back-forward cache at once.
+    var navSeenAt = 0;
     try {
       if (root.navigation && root.navigation.addEventListener) {
         root.navigation.addEventListener('navigate', function (e) {
+          if (e && e.destination && !e.destination.sameDocument) navSeenAt = now();
           if (e && e.destination && !e.destination.sameDocument && e.navigationType !== 'traverse' && !e.downloadRequest && /^https?:/.test(e.destination.url || '')) hold(15000);
         });
       }
     } catch (e) {}
+    // RELOAD-RACE (Dec 27): a load the browser starts itself (pull down to refresh, the reload button) sends no navigate
+    // event, only beforeunload. Closing a card and pulling down at once lost the refresh: the card's entry was given back
+    // with history.go(-1) 0.26 s later, which cancels the load still on its way. A navigate event just before (a page
+    // load, or a phone, mail or text link that leaves the page here) has already decided. Coming back to the page still
+    // here (a link another app opened, where the browser has no navigate event) frees it at once.
+    var unloadHold = 0;
+    root.addEventListener('beforeunload', function () { if (!navSeenAt || now() - navSeenAt > 1000) { hold(15000); unloadHold = heldUntil; } });
+    doc.addEventListener('visibilitychange', function () { if (doc.hidden || !unloadHold) return; if (heldUntil === unloadHold) heldUntil = 0; unloadHold = 0; });
     root.addEventListener('pageshow', function (e) { if (e && e.persisted && heldUntil !== Infinity) heldUntil = 0; });
   }
   /** Leave the history alone: for good (no ms: the page is leaving), or for ms. */
