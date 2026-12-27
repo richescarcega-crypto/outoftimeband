@@ -174,6 +174,8 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   const sp = sam.page;
   await sp.goto(link);   // SHORTCUT: the link Pat texted, handed over by the test
   await J.waitOnb(sp, 'invite');
+  // SPLASH-PREROLL (Dec 27 takes): under load the opening screen was still up as Sam's section began; it must be gone first.
+  await sp.waitForSelector('#oot-splash', { state: 'detached', timeout: 20000 });
   if (RECORD) await sp.waitForTimeout(800);
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);

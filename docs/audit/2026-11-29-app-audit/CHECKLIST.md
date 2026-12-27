@@ -6983,11 +6983,21 @@ real worker code in stub mode on localhost, and type the words instead of saying
   phone's calendar app", never "native calendar", never the apps in brackets (style guide, kit lint, the app's own
   calendar-file notes). New HARD RULE 15. **Proof:** unit TK-MENU, TK-MENU-PENDING (lessons still filmed with the old
   line are listed in MENU_LINE_PENDING until re-filmed), TK-ALL, phonecal PC1–PC2.
-- [ ] **LANG-PASS-REFILM** Re-film every lesson whose script changed (the menu line deleted, the editors' fixes),
-  in batches, from the current app. Pay, pay-me, settle-up, overview and sub-gig are the pay helper's (they stay in
-  MENU_LINE_PENDING until re-filmed); band-pictures has no video. **Who gets stuck:** a viewer hearing a line that no longer matches the rules or
-  the screen. **Proof:** each re-filmed with OOT_RECORD_TUTORIAL=1, kit checks, TS-QUIET, its id out of
-  MENU_LINE_PENDING.
+- [x] **LANG-PASS-REFILM** Re-film every lesson whose script changed (the menu line deleted, the editors' fixes),
+  in batches, from the current app. **Who got stuck:** a viewer hearing a line that no longer matched the rules or
+  the screen. **Done (Dec 27):** 24 lessons re-recorded with OOT_RECORD_TUTORIAL=1 and fresh af_bella narration:
+  add-song 1:44, announcement 1:55, assistant 1:33, band-look 2:38, bandmate-busy 1:17, build-setlist 2:24,
+  cancel-invite 1:13, change-gig 2:18, change-role 1:28, fill-details 1:34, flyer 3:33, gig-day 0:51, import-songs
+  2:16, invite 2:49, notifications 2:08, phone-calendar 2:22, propose-rehearsal 2:38, propose-song 2:24,
+  publish-setlist 1:28, remove-member 2:13, republish-setlist 2:29, second-band 4:49, share-rehearsal 1:18,
+  stage-setlist 1:34 (rev in js/oot-help.js). Where a tall menu was scrolled under the old menu line, the tap line is
+  now said over the scroll (scrollMenuThrough's quick option, or the lesson's glide), so no gap passes 3.5 s.
+  Pay, pay-me, settle-up, overview and sub-gig were re-filmed by the pay helper (PAY-NOT-IN-APP). Left:
+  beta-invite (Rich's beta video, not a Help lesson) keeps the line and stays in MENU_LINE_PENDING; the kit lets a
+  pending lesson keep it (checkScript gets the slug), so its recorder still runs. band-pictures has no video.
+  **Proof:** every recorder passed in record mode (kit checks, TIMING, frames checked on contact sheets at each
+  changed line); unit TS-QUIET, TK-MENU, TK-MENU-PENDING, TK-ALL, TS-NOMETA, HELP-U2 pass; assist-ai AI1 now reads
+  the Assistant lesson's length from Help (9/9 locally).
 - [x] **PAY-NOT-IN-APP** (Dec 27, request 475; the bandleader: the pay lessons and Show me make it sound like you pay
   people inside the app) GigLine records and tracks pay; the money moves in Venmo, Cash App, PayPal, Zelle or cash.
   **Who got misled:** a musician reading How to pay me ("so the bandleader can pay you with a tap") and a bandleader on

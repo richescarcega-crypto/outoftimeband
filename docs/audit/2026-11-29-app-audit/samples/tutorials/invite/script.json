@@ -16,7 +16,7 @@
     {
       "id": "justyou",
       "who": "pat",
-      "text": "It's just you so far. Only the bandleader and admins can invite members."
+      "text": "It's just you so far. Only owners and admins can invite musicians."
     },
     {
       "id": "invite",
@@ -142,7 +142,7 @@
       "taps": [
         "I’m 18 or older and agree to the Terms and Privacy policy"
       ],
-      "text": "Sam checks I’m 18 or older and agree to the Terms and Privacy policy."
+      "text": "Sam checks: I’m 18 or older and agree to the Terms and Privacy policy."
     },
     {
       "id": "submit",

@@ -28,6 +28,7 @@ import { journeys, homeMenuItem, homeMenuLabels, closeEditorDiscarding } from '.
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
+const H = require('../../js/oot-help.js');   // the lesson's length as Help lists it (it changes with each re-film)
 const SHOTS = process.env.OOT_ASSIST_SHOTS || '';
 const PHONE = { viewport: { width: 412, height: 915 } };
 let testEnv, server, browser, worker;
@@ -173,7 +174,7 @@ test('AI1 the bandleader tells the Assistant about a gig offer (two possible nig
   await p.waitForSelector('#oot-help .hlp-overview');
   assert.equal(await p.locator('#oot-help [data-l="assistant"]').count(), 1, 'the Assistant lesson is listed');
   assert.match(await p.locator('#oot-help [data-l="assistant"] b').textContent(), /^Ask the Assistant to fill in a form$/);
-  assert.equal(await p.locator('#oot-help [data-l="assistant"] .hlp-vtile .hlp-tlen').textContent(), '1:39', 'its length on the poster tile (HELP-ROW-ONE-TAP)');
+  assert.equal(await p.locator('#oot-help [data-l="assistant"] .hlp-vtile .hlp-tlen').textContent(), H.TUTORIALS.topics.flatMap((t) => t.lessons).find((l) => l.id === 'assistant').len, 'its length on the poster tile (HELP-ROW-ONE-TAP)');
   assert.equal(await p.locator('#hlp-p-account [data-l]').last().getAttribute('data-l'), 'assistant', 'last of its heading\'s playable rows');
   await p.click('#oot-help .hlp-close'); await p.waitForSelector('#oot-help', { state: 'detached' });
 
