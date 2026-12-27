@@ -1,10 +1,10 @@
 {
- "seconds": 94.5,
+ "seconds": 95.1,
  "voices": [
   "af_bella"
  ],
- "len": "1:34",
- "rev": "a9955bf3",
+ "len": "1:35",
+ "rev": "d7180db8",
  "logo": "786adb65",
  "photo": "ae908326",
  "cues": 18,
@@ -19,8 +19,20 @@
   {
    "who": "eli",
    "off": 53.5,
-   "len": 41,
+   "len": 41.6,
    "zooms": 0
   }
+ ],
+ "labels": [
+  "Admin",
+  "Bands",
+  "Create invitation link",
+  "Guest",
+  "Hand over the band…",
+  "Mates",
+  "Musician",
+  "Owner",
+  "Sub",
+  "Who is it for? (optional)"
  ]
 }

@@ -110,6 +110,8 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await R.until(1, 0); R.say(pat, 'reorder'); R.commit();   // TS-QUIET (request 477): with the menu line gone, the voice starts now and the menu is scrolled through while the tap line is said
   await scrollMenuThrough(p, ro, null, RECORD, { quick: true });
   await R.sameLabel(pat, ro.locator('.songs-sheet-btn-label'), 'Reorder songs');
+  // Request 480 (audio check): 4.0 s without words after this tap; the drag line starts 0.4 s after the list is up.
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#ssl .sr .grip', { state: 'visible' }); await p.waitForTimeout(400); });
   await P.quick(pat, ro);
   await p.waitForSelector('#ssl .sr .grip', { state: 'visible' });
   // Review (Dec 14): the drag itself is shown. Last Call's handle is ringed, then the row lifts and slides up past
@@ -168,6 +170,8 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   // Take-2/3 reviews: the menu sat still 5.1 s, then 4.2 s. The tap's own hold (P.tap rings the item 1.7 s before
   // tapping) is the moment the menu stays; no settle on top.
   R.say(pat, 'publish');
+  // Request 480 (audio check): 4.0 s without words after this tap; the next line starts 0.4 s after the summary is up.
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-pub .pub-summary'); await p.waitForTimeout(400); });
   await P.tap(pat, pub, 'Publish for the gig', pub.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-pub .pub-summary');
   assert.match(flat(await p.innerText('#oot-pub .pub-summary')), /Last Call moved to the opener/);

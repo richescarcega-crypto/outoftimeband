@@ -106,7 +106,7 @@
   {
    "id": "seen",
    "who": "pat",
-   "text": "Back on your phone, Sam's thumbs up shows, and the eye is green."
+   "text": "Back on Pat's phone, Sam's thumbs up shows, and the eye is green."
   },
   {
    "id": "who",
@@ -131,7 +131,7 @@
   {
    "id": "dmname",
    "who": "sam",
-   "text": "To message you alone, Sam taps your name, Pat Rivera."
+   "text": "To message Pat alone, Sam taps Pat Rivera."
   },
   {
    "id": "dmsend",
@@ -146,7 +146,7 @@
   {
    "id": "reply",
    "who": "pat",
-   "text": "Back on your phone, to see your chats, tap Chats."
+   "text": "Back on Pat's phone, to see the chats, tap Chats."
   },
   {
    "id": "replyopen",
@@ -176,7 +176,7 @@
   {
    "id": "sam4",
    "who": "sam",
-   "text": "The red dot on Chat means your reply is here."
+   "text": "The red dot on Chat means Pat's reply is here."
   },
   {
    "id": "sam5",
@@ -186,12 +186,12 @@
   {
    "id": "sam6",
    "who": "sam",
-   "text": "Your name, Pat Rivera, has a red 1. Sam taps it."
+   "text": "Pat Rivera has a red 1. Sam taps it."
   },
   {
    "id": "gotit",
    "who": "sam",
-   "text": "Here's your reply: sure, it's in my gig bag."
+   "text": "Here's Pat's reply: sure, it's in my gig bag."
   },
   {
    "id": "next",

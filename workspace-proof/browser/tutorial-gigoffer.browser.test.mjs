@@ -23,7 +23,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, toastsGone } from './tutorial-kit.mjs';
 import { lessonBand, VENUES, D } from './lesson-band.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { glide } from './tutorial-holddim.mjs';
@@ -191,11 +191,14 @@ test('TUT-OFFER Send a gig offer, then book it: Pat sends it, Sam answers In, Pa
   R.say(pat, 'pair');
   await RR.along(pat, 'pair', [[p.locator('#reh-sheet .gof-book'), 'Book it'], [p.locator('#reh-sheet .gof-decline'), 'Decline']]);
   R.say(pat, 'book');
-  await P.tap(pat, p.locator('#reh-sheet .gof-book'), 'Book it');
+  // Request 480 (R5, 1:30): Book it raises a note over the form's title; it's said while it's up (a toast line), then
+  // the form, once the note has gone.
+  await toastTap(R, P, pat, p.locator('#reh-sheet .gof-book'), 'Book it', 'note', /^Check the details, then tap Add gig\./);
   await p.waitForSelector('#gig-detail-modal.on #gd-venue');
   await p.waitForFunction(() => /From the gig offer/.test((document.querySelector('#gd-body .oot-af-note') || {}).innerText || ''), null, { timeout: 8000 });
   assert.equal(await p.inputValue('#gd-venue'), V.venue);
   assert.equal(await p.inputValue('#gd-street'), V.street);
+  await toastsGone(p);
   R.say(pat, 'form');
   await RR.along(pat, 'form', [[p.locator('#gd-body .oot-af-note').first(), 'filled in']]);
   assert.equal(Object.values(await listDocs(testEnv, `bands/${B}/events`)).filter((e) => e && e.date === YMD).length, 0, 'nothing booked before Add gig');

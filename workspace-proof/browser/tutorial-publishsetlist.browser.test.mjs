@@ -150,6 +150,9 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   await R.until(1, 0); R.say(pat, 'publish'); R.commit();   // TS-QUIET (request 477): with the menu line gone, the voice starts now and the menu is scrolled through while the tap line is said
   await glideMenuThrough(p, pub, RECORD);   // take-4 review: glided, as stage-setlist (not the shared wheel steps)
   assert.ok(L.LINE.publish.text.startsWith('Only owners and admins can publish.'), 'the publish line says who can publish');
+  // Request 480 (audio check): 4.2 s without words after this tap (the 2 s hold, then the sheet); the next line now
+  // starts 0.4 s after the sheet's summary is up.
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-pub .pub-summary'); await p.waitForTimeout(400); });
   await P.tap(pat, pub, 'Publish for the gig', pub.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-pub .pub-summary');
   assert.match(flat(await p.innerText('#oot-pub .pub-summary')), new RegExp(`First published version: ${SONGS.length} songs`));

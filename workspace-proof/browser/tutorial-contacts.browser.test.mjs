@@ -185,7 +185,9 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   await P.show(sam, row);
   await P.settle(sam);
   R.say(sam, 'open');
-  await P.quick(sam, row.locator('[data-cid2] .ct-id > span').first());   // take-3 review: the mark on the name itself
+  // Request 480 (R2, 1:09): the ring round the name alone cut through the line under it; it takes in the name and
+  // its subtitle (the tap still lands on the name).
+  await P.quick(sam, row.locator('[data-cid2] .ct-id').first());
   await sp.waitForFunction(() => /Prefers: a text/.test(document.getElementById('contacts-list').innerText), null, { timeout: 10000 });
   const card = flat(await row.innerText());
   assert.match(card, new RegExp('Sound engineer · ' + VENUE));
@@ -202,7 +204,8 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   assert.match(order[0][0], /is-pref/, 'Text is the preferred one');
   // Review r1 (Dec 17): one ring round all three buttons while "Text, call or email" is said (footage only).
   if (RECORD) {
-    const bs = await Promise.all(['text', 'call', 'email'].map((k) => row.locator('.ct-act-' + k).boundingBox()));
+    // Request 480 (R2, 1:14): the ring cut through the "Preferred" tag under Text; the tag is inside the ring now.
+    const bs = await Promise.all([...['text', 'call', 'email'].map((k) => row.locator('.ct-act-' + k)), row.locator('.ct-pref-tag')].map((l) => l.boundingBox()));
     const x = Math.min(...bs.map((b) => b.x)), y = Math.min(...bs.map((b) => b.y));
     await sp.evaluate((r) => window.__spot(r), { x, y, width: Math.max(...bs.map((b) => b.x + b.width)) - x, height: Math.max(...bs.map((b) => b.y + b.height)) - y });
     await sp.waitForTimeout(1500); await R.until(1, 0.2);

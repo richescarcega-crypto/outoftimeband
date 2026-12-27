@@ -124,9 +124,14 @@
       ]
     },
     {
+      "id": "note",
+      "who": "pat",
+      "text": "A note says: check the details, then tap Add gig."
+    },
+    {
       "id": "form",
       "who": "pat",
-      "text": "The new gig form opens, filled in from the offer."
+      "text": "The new gig form is filled in from the offer."
     },
     {
       "id": "add",

@@ -170,6 +170,9 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   if (RECORD) R.afterNextTap(async () => { await make.waitFor({ state: 'visible', timeout: 10000 }); await p.waitForTimeout(400); });
   await R.quick(pat, card.locator('.cal-event-title'));
   await make.waitFor({ state: 'visible', timeout: 10000 });
+  // MIG3-FLYER-FLAKE (Dec 27): the button reads "Flyer" until the app knows whether one is saved; nothing is said or
+  // tapped on it before then.
+  await p.waitForFunction(() => { const b = document.querySelector('#gig-detail-modal.on #r366-gig-flyer'); return b && b.getAttribute('data-flyer-state') === 'make'; }, null, { timeout: 15000 });
   R.say(pat, 'details');   // "This page has all the gig's details. Tap Make flyer." (Rich's review, Dec 14: one line)
   // Review r9: Make flyer is ringed from the line's start (the page is the whole screen), so its press lands on "Tap it".
   // Request 480 (S9, 0:26): the editor's blank first frames are cut; the film picks up on the drawn flyer.
