@@ -6348,13 +6348,20 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
 - [x] **HELP-OVERVIEW-ALONE** (Dec 26, bandleader on his phone): "the overview tutorial alone at the top; Start here the first item in the next section, right above Your band & members." Start here moved inside All lessons as its first row, aligned with the rows under it (same left/right edges). Proof: help.browser HELP3 (order: overview, All lessons bar, topics; Start here first; edges line up), HELP1–4 pass.
 - [x] **HELP-SHELF-REVIEW** (Dec 26): bandleader asks whether "What GigLine does best" at the bottom of Help is worth keeping; if kept, it must show the best features including the Assistant. Three designers reviewed. **Closed Dec 26, the bandleader: "get rid of the thumbnails down below."** The shelf is removed from js/oot-help.js (SHOWCASE, its markup, its tap wiring and its CSS in dark and light); Up next and the row descriptions stay, and the overview still stands alone at the top. Proof: help.browser HELP3 asserts no `.hlp-shelfw` / `.hlp-sc` and no "does best" heading, and still plays a lesson from its row with the search box stepping aside; help.unit HELP-U-PATHS asserts SHOWCASE is gone. HELP3's one shortcut is unchanged (jumping a video to its end through page.evaluate).
 
-- [ ] **LESSON-SWITCH-NAME** (Dec 26, bandleader watching the overview): the top-right band button is "Bands" in the app, but three lessons still show and say "Switch": overview (0:35 "Tap Switch to choose a band"), second-band (3:13, 4:12, 4:17), remove-member (0:35). Hard rule "say it = show it": re-film all three. Batched with the re-films the in-flight Pay tab, Assistant, rehearsal vote card, Contacts and Calendar menu changes need, so the overview is filmed once on the build that will ship. Proof: kit checks + no "Switch" in the three .vtt files; frames show "Bands".
+- [x] **LESSON-SWITCH-NAME** (Dec 26, bandleader watching the overview): the top-right band button is "Bands" in the app, but three lessons still show and say "Switch": overview (0:35 "Tap Switch to choose a band"), second-band (3:13, 4:12, 4:17), remove-member (0:35). Hard rule "say it = show it": re-film all three. Batched with the re-films the in-flight Pay tab, Assistant, rehearsal vote card, Contacts and Calendar menu changes need, so the overview is filmed once on the build that will ship. Proof: kit checks + no "Switch" in the three .vtt files; frames show "Bands".
   - [x] second-band re-filmed Dec 26 (rev b650d25b): no "Switch" in its .vtt; the bar reads Bands in every frame.
   - [x] remove-member re-filmed Dec 26 (2:20, rev 6a3c1f63): "The Bands button at the top switches between them", Bands
     ringed on both phones; no "Switch" button named in its .vtt. Kit checks, TS-QUIET and tutorial-removemember pass;
     frames watched.
+  - [x] overview re-filmed Dec 27 (rev 85ec1887): "Tap Bands to choose a band"; no Switch button named. All three lessons
+    done.
 
-- [ ] **OVERVIEW-ASSISTANT** (Dec 26, bandleader: "you need to add the Assistant and it needs to be a highlight"). The overview re-film (batched with LESSON-SWITCH-NAME, after the Assistant redesign, Pay tab, rehearsal vote card, Contacts and Calendar menu land) gets a featured Assistant section: pick a task, say the details, the form fills itself, post. Also short beats for gig offers and rehearsal votes, which the overview never shows today. A standalone "Ask the Assistant" lesson is filmed at the same time. Follow TUTORIAL-STYLE HARD RULES (say it = show it; nothing sent until the form's own button). Proof: kit checks; the Assistant section is in the overview's chapter list.
+- [x] **OVERVIEW-ASSISTANT** (Dec 26, bandleader: "you need to add the Assistant and it needs to be a highlight"). The overview re-film (batched with LESSON-SWITCH-NAME, after the Assistant redesign, Pay tab, rehearsal vote card, Contacts and Calendar menu land) gets a featured Assistant section: pick a task, say the details, the form fills itself, post. Also short beats for gig offers and rehearsal votes, which the overview never shows today. A standalone "Ask the Assistant" lesson is filmed at the same time. Follow TUTORIAL-STYLE HARD RULES (say it = show it; nothing sent until the form's own button). Proof: kit checks; the Assistant section is in the overview's chapter list.
+  - [x] Overview re-filmed Dec 27 (9:23, rev 85ec1887, 18.7 MB): a featured Assistant section (Home ⋮ → Assistant, typed
+    words, Best match Gig offer, Open Gig offer, the understood card, Open the form, "Tap any field to edit.", the gold
+    empty fields, Post to the band), Sam's gig offer card (In) and rehearsal vote card (Yes) on Home. Kit checks, TS-
+    QUIET and tutorial-overview pass; all 126 frames watched. It runs about 9½ minutes (was 7:44) because of the
+    Assistant highlight. The standalone lesson: ASSIST-LESSON-HELP-ROW.
 - [x] **CAL-KEY-OVER-LOGO** (Dec 26, bandleader on his Android phone: "The calendar key is sitting on the logo; it
   moved. Fix it, move it back."). Cause: a81d55c (Dec 10) set `.oot-hero-actions{left:12px}` for every band
   (js/oot-event-cancel.js) but only the pill rule (css/oot-accounts.css) moves the key below the logo, so with no next
@@ -6446,7 +6453,7 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   search, Escape, tap-to-jump and the thumb slide, and Delete rights), CT1 and CT5 updated, unit CT-U6. Shortcuts:
   accounts from the test build's `?accounts=1`, emulated phones, light mode through the saved preference, CDP touches
   for the held and sliding thumb; nothing seeded, no app function called through page.evaluate.
-- [ ] **CONTACTS-COMPACT-REFILM** The filmed **contacts** lesson (Band contacts: Pat adds the sound engineer) and the
+- [x] **CONTACTS-COMPACT-REFILM** The filmed **contacts** lesson (Band contacts: Pat adds the sound engineer) and the
   **overview** show the old strip ("6 contacts" and role chips, the arrow at the far right). **Who gets stuck:** a
   musician watching either lesson sees a strip Mates no longer shows. **Proof:** both re-filmed
   (OOT_RECORD_TUTORIAL=1) and frame-reviewed under the HARD RULES; the overview belongs in the batched re-film
@@ -6454,6 +6461,7 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   - [x] contacts re-filmed Dec 27 (2:11, rev 24e2301f) on the compact strip, with + Add contact at the top of the opened
     list (CONTACTS-ADD-AT-TOP, the branch build that ships next). Kit checks, TS-QUIET and tutorial-contacts pass;
     frames watched. The overview is the last part of this item.
+  - [x] overview re-filmed Dec 27 (rev 85ec1887) on the compact strip with + Add contact at the top. Both lessons done.
 - [ ] **CONTACTS-200-SPEED** The list draws every card again when a row opens or a contact arrives. The tests go to
   18 contacts and the design pictures to 33; 200 on an older phone hasn't been measured. **Who gets stuck:** a band with a very long address book on
   a slow phone, tapping a contact. **Proof of a fix:** a browser test that adds 200 contacts (the leader through + Add
@@ -6514,7 +6522,7 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   **Fix:** allow delete when `resource.data.kind == 'request' && resource.data.to == myMemberId(bandId) &&
   resource.data.status == 'waiting'`, then show the trash to the requester. **Proof:** a rules unit test (own waiting
   request: allowed; approved or someone else's: refused) and the walkthrough step on Sam's phone.
-- [ ] **PAY-REWORK-REFILM** Lessons that show the old Pay tab need re-filming (their tests were updated to pass on the
+- [x] **PAY-REWORK-REFILM** Lessons that show the old Pay tab need re-filming (their tests were updated to pass on the
   new screens; their voice lines are now untrue): **pay** ("tap New pay entry", "Pay shows the band's total, your cut,
   who's owed, and the pay log… tap Pay log"), **settle-up** ("Five people are still owed $1,050… tap Who's owed", "Sam
   taps Pay log"), **pay-me** (Pat's part: "Pat taps Who's owed"), **overview** (Pay: "New pay entry", "Request
@@ -6527,6 +6535,8 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   - [x] pay-me re-filmed Dec 27 (1:15, rev 05d542ce): Sam's Pay ⋮ → How to pay me; on Pat's phone "4 bandmates to pay" → Sam
     → Settle up with Pay $300.00 with Venmo. Kit checks, TS-QUIET and tutorial-payme pass; frames watched. The
     overview's Pay section is the last part of this item.
+  - [x] overview re-filmed Dec 27 (rev 85ec1887): New transaction → Split gig pay, Reimbursement, Other income; "4 bandmates
+    to pay"; Pay ⋮ → Pay log. All four lessons done.
 - [ ] **PAY-ASSIST-MUSICIAN** The Assistant's Split gig pay is already leaders-only (js/oot-assist-schema.js
   `roles: LEADERS`); not changed in this slice (another agent owns js/oot-assist*). No gap found; listed so it is checked
   when that work lands.
@@ -6800,10 +6810,12 @@ real worker code in stub mode on localhost, and type the words instead of saying
   **Switch band** under BANDS (seen in the overview's Help and Send feedback shots). Not said in any lesson. **Who gets
   stuck:** nobody is blocked; two names for one screen. **Proposal:** the menu row reads "Bands" (or "Your bands");
   a visual change, so it waits for the bandleader. **Proof:** Home ⋮ shows the same name as the bar.
-- [ ] **TUT-SIZE-MONO** The overview with the Assistant section runs about 10 minutes and was 22.7 MB at crf 31 (the kit's last
+- [ ] **TUT-SIZE-MONO** The overview with the Assistant section runs about 9½ minutes and was 22.7 MB at crf 31 (the kit's last
   picture step). The kit now has one more step for long lessons only: the narration re-encoded mono at 48 kb/s (the
   picture copied), which brings it under 20 MB (HARD RULE 10). Lessons under 19.5 MB are untouched. **Proof:** the
   overview take's [SIZE] lines; a listen on a phone speaker (the bandleader).
+  - [x] Overview take Dec 27: crf 31 gave 22.6 MB; the mono 48 kb/s step gave 18.7 MB. Still waiting on a listen on a phone
+    speaker (the bandleader).
 
 ## WELCOME-3-OPENS: the welcome card shows on three app opens (the bandleader, Dec 26)
 - [x] Shows on up to 3 opens; Not now names the bandleader and says how many times are left; watching ends it.

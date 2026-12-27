@@ -37,7 +37,10 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
-import { journeys, menuCameBack } from './journeys.mjs';
+import { journeys, menuCameBack, homeMenuItem } from './journeys.mjs';
+import { startAssistSender } from './assist-sender.mjs';
+import { toastTap } from './tutorial-recut.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 import { RECORD, lesson, recorder, cut2, flat, clearTapRing } from './tutorial-kit.mjs';
 import { lessonBand, CAST, BANDS, PIER, HARBOR_SONGS, setTitles, catalogue } from './lesson-band.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
@@ -78,9 +81,21 @@ async function ovShot(pg, name) {
 }
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
-let testEnv, server, browser;
+let testEnv, server, browser, worker;
 const J = journeys(() => server);
 const L = lesson('overview', { v2: true });
+// OVERVIEW-ASSISTANT (Dec 26): the live app's Assistant settings, as production/build-live.mjs writes them when the
+// live assistant worker is set (named shortcut: injected by an init script). The worker's address is answered by the
+// REAL worker code in stub mode on this machine (assist-sender.mjs), through a Playwright route.
+const LIVE_ASSIST = 'https://oot-assist-live.lessons.workers.dev';
+const ASSIST_CFG = `window.OOT_ASSIST_LIVE = true; window.OOT_ASSIST_URL = ${JSON.stringify(LIVE_ASSIST)}; window.OOT_ASSIST_CONFIRM = true;`;
+const ASSIST_WORDS = 'Juniper Lodge offered us Saturday, January 9. Load-in 6, set at 8, 600 dollars';
+async function assistRoute(ctx) {
+  await ctx.route(LIVE_ASSIST + '/**', async (r) => {
+    const resp = await r.fetch({ url: r.request().url().replace(LIVE_ASSIST, worker.url) });
+    await r.fulfill({ response: resp });
+  });
+}
 // FLYER-B (Dec 22): the flyer screen changed (poster first, tools in ⋮). This lesson's script still names the old
 // controls (Use a photo, Style, Save flyer, the size buttons), so it isn't filmed again until it is re-scripted.
 const GIG = PIER.name, DAY = PIER.day, SET = 'Pier Street Set', SIDE = BANDS.trio.name, SALLY = catalogue().mustang.title;
@@ -94,10 +109,12 @@ before(async () => {
   server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
   browser = await chromium.launch();
   configureHarness({ browser, origin: server.origin });
+  worker = await startAssistSender({ origin: server.origin });
 });
 after(async () => {
   if (browser) await browser.close();
   if (server) await server.close();
+  if (worker) await worker.close();
   if (testEnv) await testEnv.cleanup();
 });
 
@@ -118,12 +135,16 @@ const toastsOff = (pg) => pg.waitForFunction(() => { const t = document.getEleme
 
 test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then tours Home, Calendar, Songs, Setlists, Chat, Mates and Pay in tab order; Sam\'s phone has the same plan', { timeout: 900000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
-  const pat = await J.phone('TUT0-pat', [], L.INIT, L.VCTX);
+  // richRules' wording check skips "twophones", the bandleader's own opening (request 291), which names each phone's
+  // role on purpose: it sets the stage before any phone switch.
+  const R = recorder(L), P = paced(R), RR = richRules(R, Object.assign({}, L, { SCRIPT: { lines: L.SCRIPT.lines.filter((l) => l.id !== 'twophones') } }));
+  const pat = await J.phone('TUT0-pat', [], L.INIT + '\n' + ASSIST_CFG, L.VCTX);
+  await assistRoute(pat.ctx);
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
   const p = pat.page;
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
-  const sam = await J.phone('TUT0-sam', [], L.INIT, L.VCTX);
+  const sam = await J.phone('TUT0-sam', [], L.INIT + '\n' + ASSIST_CFG, L.VCTX);
+  await assistRoute(sam.ctx);
   await rollCamera(sam);
   const sp = sam.page;
   // SEEDED DATA (lessonBand): both bands and their history. Harbor Fest's payout is logged, not yet paid out.
@@ -192,8 +213,6 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   // phone is filmed. The gig's ticket is on Dec 19 and the rehearsal's mark on Dec 15, as on Pat's.
   assert.match(flat(await sp.locator('#oot-twin .oot-pill-gig').first().innerText()), new RegExp('^NEXT GIG ' + GIG + ' Sat, Dec ' + DAY + ' · Load-in ' + PIER.loadin + '$'));
   assert.equal(flat(await sp.locator('#announce-card .ann-b-card .ann-b-text').innerText()), ANN);
-  await J.openTab(sp, 'cal', '#sc-cal.on .dc');
-  await dateCell(sp, DAY).locator('[data-evt="gig"], .cal-evt-gig, svg').first().waitFor({ state: 'attached', timeout: 10000 });
   if (RECORD) await p.waitForTimeout(1500);
 
   // ── Pat: Home. ──
@@ -263,6 +282,139 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   R.say(pat, 'ann');
   await R.show(pat, banner);
   await R.settle();
+
+  // ── OVERVIEW-ASSISTANT (the bandleader, Dec 26: "you need to add the Assistant and it needs to be a highlight"): a venue's
+  // offer said in Pat's own words, the Gig offer form filled from them, posted; Sam answers on Home. The words are typed
+  // (a phone's speech recognition can't be filmed here). ──
+  R.say(pat, 'as1');
+  await R.settle();
+  R.say(pat, 'as2');
+  const asItem = await homeMenuItem(p, 'Assistant');
+  if (RECORD) R.afterNextTap(async () => { await asItem.waitFor({ state: 'visible' }); await clearTapRing(p); await p.waitForTimeout(300); });
+  await P.quick(pat, p.locator('#home-menu-btn'));
+  await asItem.waitFor({ state: 'visible' });
+  R.say(pat, 'as3');   // HARD RULE 1: the first menu of the video; seen, its options neither listed nor ringed
+  await R.settle();
+  R.say(pat, 'as4');
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-assist .as-step-find:not([hidden]) .as-find'); await clearTapRing(p); await p.waitForTimeout(500); });
+  await P.tap(pat, asItem, 'Assistant', asItem.getByText('Assistant', { exact: true }).first());
+  await p.waitForSelector('#oot-assist .as-step-find:not([hidden]) .as-find');
+  const asBar = p.locator('#oot-assist .as-find'), asMic = p.locator('#oot-assist .as-mic');
+  assert.equal(await asBar.getAttribute('placeholder'), 'What do you want to do?');
+  assert.equal(flat(await p.innerText('#oot-assist .as-mic-hint')), 'Tap the mic and say it, or type it.');
+  R.say(pat, 'as5');   // the screen's own words: the mic, then the bar, each ringed as it's named
+  await RR.along(pat, 'as5', [[asMic, 'mic'], [asBar, 'type it']]);
+  // Take-2 frame review: a ring set on the bar before typing stayed where the bar was when the sheet shrank (the Try
+  // saying list goes as typing starts), an empty gold box above the sheet. The words are typed with no ring.
+  R.say(pat, 'as6');
+  await R.type(pat, asBar, ASSIST_WORDS, 28);
+  await p.waitForSelector('#oot-assist .as-results .as-best', { timeout: 10000 });
+  await R.untilWords(0.2);
+  const best = p.locator('#oot-assist .as-best');
+  assert.match(flat(await best.innerText()), /Gig offer · Juniper Lodge · Sat Jan 9 Ask the band In, Maybe or Out first\./);
+  assert.match(flat(await best.innerText()), /Load-in 6:00 PM/);
+  R.say(pat, 'as7');
+  await R.show(pat, best);
+  await R.settle();
+  R.say(pat, 'as8');
+  const conf = p.locator('#oot-assist .as-confirm');
+  if (RECORD) R.afterNextTap(async () => { await conf.waitFor({ state: 'visible', timeout: 15000 }); await clearTapRing(p); await p.waitForTimeout(400); });
+  await P.tap(pat, p.locator('#oot-assist .as-open'), 'Open Gig offer');
+  await conf.waitFor({ state: 'visible', timeout: 15000 });
+  assert.match(flat(await conf.innerText()), /^Here’s what I understood Gig offer Sat Jan 9, 2027 Juniper Lodge Load-in 6:00 PM Start 8:00 PM \$600 \(flat\)/);
+  R.say(pat, 'as9');
+  if (RECORD) await R.spot(pat, conf.locator('.as-card-items'));   // what it understood, ringed until "Check it"
+  await RR.untilWord(pat, 'as9', ' then tap');
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#reh-sheet .gof-form .oot-af-note', { timeout: 15000 }); await clearTapRing(p); await p.waitForTimeout(400); });
+  await P.tap(pat, conf.locator('.as-open-form'), 'Open the form');
+  const afNote = p.locator('#reh-sheet .oot-af-note');
+  await afNote.waitFor({ state: 'visible', timeout: 15000 });
+  assert.equal(flat(await afNote.innerText()), 'Tap any field to edit.');
+  assert.equal(await p.inputValue('#reh-sheet .gof-f-venue'), 'Juniper Lodge');
+  assert.equal(await p.inputValue('#reh-sheet .gof-date'), '2027-01-09');
+  R.say(pat, 'as10');
+  await R.show(pat, afNote);
+  await R.settle();
+  const street = p.locator('#reh-sheet .gof-f-street');
+  assert.equal(await street.getAttribute('placeholder'), '+ Add street address');
+  R.say(pat, 'as11');
+  await R.show(pat, street);
+  await R.settle();
+  const post = p.locator('#reh-sheet .gof-send');
+  await glide(p, post, { margin: 16, ms: RECORD ? 700 : 1 });
+  R.say(pat, 'as12');
+  await toastTap(R, P, pat, post, 'Post to the band', 'as13', /^Gig offer sent to 4 bandmates\./);
+  await p.waitForSelector('#reh-sheet .gof-status .gof-card');
+  R.seg.end(g, pat);
+  // Take-3 TS-QUIET (4.8 s between as13 and sam1): the offer's own sheet closes off camera, after the cut to Sam.
+  await p.locator('#reh-sheet button[aria-label="Close"]').first().click();
+  await p.waitForFunction(() => { const o = document.getElementById('reh-sheet'); return !o || !o.offsetParent; }, null, { timeout: 10000 });
+
+  // Off camera, through Pat's own screens (Calendar ⋮ → Rehearsal proposals → + New proposal): one date to vote on.
+  await J.openTab(p, 'cal', '#calendar-hero');
+  await p.click('#cal-viewbar .cal-more');
+  await p.click('#cal-more-menu [data-k="proposals"]');
+  await p.click('#proposals-list .r828-proposal-add-btn');
+  await p.waitForSelector('#reh-sheet .reh-field-title');
+  await p.fill('#reh-sheet .reh-field-title', 'Rehearsal');
+  await p.fill('#reh-sheet .reh-field-location', 'The Garage, 12 Elm Street');
+  const rrow = p.locator('#reh-sheet .reh-date-row').first();
+  await rrow.locator('.reh-date').fill('2027-01-05');
+  await rrow.locator('.reh-startTime').fill('19:00');
+  await rrow.locator('.reh-endTime').fill('21:00');
+  await p.click('#reh-sheet .reh-save-proposal');
+  await waitForToast(p, (t) => t.text.includes('Proposal posted'));
+  if (await p.locator('#proposals-list .r828-proposal-close-btn').isVisible()) await p.click('#proposals-list .r828-proposal-close-btn');
+  await J.closeOverlays(p);
+  await J.openTab(p, 'home', '#home-menu-btn');
+
+  // ── Sam's phone: the offer on Home, answered In; then the rehearsal vote card, answered Yes. ──
+  await J.openTab(sp, 'home', '#home-menu-btn');
+  const offerCard = sp.locator('#home-gigoffer[data-mode="answer"]:not([hidden])');
+  const rvc = sp.locator('#home-rehvote[data-mode="owe"]');
+  await offerCard.waitFor({ state: 'visible', timeout: 20000 });
+  await rvc.waitFor({ state: 'visible', timeout: 20000 });
+  assert.match(flat(await offerCard.innerText()), /^Gig offer — are you in\? Juniper Lodge · Sat, Jan 9/);
+  assert.ok(!/\$|600/.test(flat(await offerCard.innerText())), 'Sam never sees the fee');
+  await sp.waitForFunction(() => { const s = document.getElementById('oot-home-photo'); const i = s && s.querySelector('.oot-home-photo-img'); return !!s && s.getAttribute('data-state') !== 'loading' && (!i || (i.complete && i.naturalWidth > 0)); }, null, { timeout: 15000 });
+  await toastsOff(sp);
+  if (RECORD) await sp.waitForTimeout(800);
+  g = R.seg.start(sam, 'sam');
+  await P.hold(sam, 1050);   // take-3 TS-QUIET wanted it short (the Home is already up); take 4: 0.75 s came too soon after the segment marker (VIDEO-DRIFT)
+  R.say(sam, 'sam1');
+  await R.show(sam, offerCard);
+  await R.settle();
+  const ans = (k) => offerCard.locator('.gof-ans[data-answer="' + k + '"]');
+  R.say(sam, 'sam2');   // the row, named in its order, each ringed as it's said (request 65)
+  await RR.along(sam, 'sam2', [[ans('in'), 'In'], [ans('maybe'), 'Maybe'], [ans('out'), 'Out']]);
+  R.say(sam, 'sam3');
+  await toastTap(R, P, sam, ans('in'), 'In', 'sam4', /^Answer sent: In\. It isn’t booked until Pat books it\.$/);
+  const vote = (k) => rvc.locator('.rvc-ans[data-answer="' + k + '"]');
+  await rvc.waitFor({ state: 'visible', timeout: 10000 });
+  assert.match(flat(await rvc.innerText()), /^Rehearsal vote — can you make it\?/);
+  R.say(sam, 'sam5');
+  await R.show(sam, rvc);
+  await R.settle();
+  R.say(sam, 'sam6');
+  await RR.along(sam, 'sam6', [[vote('yes'), 'Yes'], [vote('maybe'), 'Maybe'], [vote('no'), 'Can']]);
+  R.say(sam, 'sam7');
+  const voted = sp.locator('#home-rehvote[data-mode="voted"]');
+  if (RECORD) R.afterNextTap(async () => { await voted.waitFor({ state: 'visible', timeout: 15000 }); await clearTapRing(sp); await sp.waitForTimeout(300); });
+  await P.tap(sam, vote('yes'), 'Yes');
+  await voted.waitFor({ state: 'visible', timeout: 15000 });
+  assert.match(flat(await voted.innerText()), /You said Yes/);
+  R.say(sam, 'sam8');
+  await R.show(sam, voted);
+  await R.settle();
+  R.seg.end(g, sam);
+  // Off camera: Sam's phone goes to the Calendar tab, where it's filmed next.
+  await toastsOff(sp);
+  await J.openTab(sp, 'cal', '#sc-cal.on .dc');
+  await dateCell(sp, DAY).locator('[data-evt="gig"], .cal-evt-gig, svg').first().waitFor({ state: 'attached', timeout: 10000 });
+  await toastsOff(p); await clearTapRing(p);
+  await p.mouse.move(400, 700);
+  g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);   // Pat's Home is up before its line is said
 
   // ── Calendar. ──
   R.say(pat, 'cal');
@@ -623,9 +775,8 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await R.settle();
   if (RECORD) { await p.waitForTimeout(2000); await R.unspot(pat); }
   // Request 322: the phone and text icons ringed as each is named (pointed out, not tapped: they leave the app).
-  R.say(pat, 'contacts6');
-  await R.showEach(pat, [marco.locator('.ct-act-call'), marco.locator('.ct-act-text')], 1700);
-  await R.settle();
+  R.say(pat, 'contacts6');   // the row's three buttons, in their order (request 65)
+  await RR.along(pat, 'contacts6', [[marco.locator('.ct-act-call'), 'phone icon'], [marco.locator('.ct-act-text'), 'text icon'], [marco.locator('.ct-act-email'), 'envelope']]);
 
   // ── Pay: through the Pay log, and no further (Dec 15). ──
   // Request 271 (Dec 15): the bandleader's opening for Pay; each top card named and ringed on its own; Who's owed
@@ -672,20 +823,30 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await P.quick(pat, newEntry);
   await p.locator('#pay-more .pay-new-split').waitFor({ state: 'visible' });
   await ovShot(p, 'pay-new');
+  // PAY-REWORK: "What kind of transaction?", its three kinds, each ringed as it's named (the overview's menu tour).
+  assert.deepEqual((await p.locator('#oot-pay-kind .pk-row b').allInnerTexts()).map(flat), ['Split gig pay', 'Reimbursement', 'Other income']);
+  const kind = (t) => p.locator('#oot-pay-kind .pk-row', { has: p.locator('b', { hasText: t }) }).first();
   R.say(pat, 'paynew2');
-  await R.show(pat, p.locator('#pay-more .pay-new-split'));
+  await R.show(pat, kind('Split gig pay'));
   await R.settle();
   R.say(pat, 'paynew3');
-  await R.show(pat, p.locator('#pay-more .pm-ask-btn'));   // OV-QUIET take 55: no settle; the fold's ring follows
-  // PAY-REWORK: the kinds are a sheet now; its × closes it. (Lines still say "New pay entry": to re-film, CHECKLIST.)
+  await R.show(pat, kind('Reimbursement'));
+  await R.settle();
+  R.say(pat, 'paynew4');
+  await R.show(pat, kind('Other income'));   // OV-QUIET take 55: no settle; the close's ring follows
+  // PAY-REWORK: the kinds are a sheet; its × closes it, with no line of its own (request 322).
   if (RECORD) R.afterNextTap(async () => { await p.locator('#oot-pay-kind').waitFor({ state: 'detached' }); await clearTapRing(p); await p.waitForTimeout(200); });
   await R.closeTap(pat, p.locator('#oot-pay-kind .ps-close'));
   await p.locator('#oot-pay-kind').waitFor({ state: 'detached' });
-  // Request 271: the Pay log is named, opened and held, without a word about what's in it.
+  // Request 271: the Pay log is named, opened and held. PAY-REWORK: it's in Pay ⋮ (the menu line was said at Home ⋮).
   R.say(pat, 'paylog');
-  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('.ps-close', { state: 'visible' }); await p.waitForTimeout(400); });
-  await R.closeTap(pat, p.locator('#pay-menu-btn'));   // PAY-REWORK: the Pay log is in Pay ⋮; opening ⋮ isn't the line's tap (to re-film)
-  await P.tap(pat, p.locator('#pay-action-sheet .pay-menu-log'), 'Pay log', p.locator('#pay-action-sheet .pay-menu-log .songs-sheet-btn-label'));
+  const payLogItem = p.locator('#pay-action-sheet .pay-menu-log');
+  if (RECORD) R.afterNextTap(async () => { await payLogItem.waitFor({ state: 'visible' }); await clearTapRing(p); await p.waitForTimeout(300); });
+  await P.quick(pat, p.locator('#pay-menu-btn'));
+  await payLogItem.waitFor({ state: 'visible' });
+  R.say(pat, 'paylogtap');
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-pay-log .ps-close', { state: 'visible' }); await p.waitForTimeout(400); });
+  await P.tap(pat, payLogItem, 'Pay log', payLogItem.locator('.songs-sheet-btn-label'));
   await p.waitForFunction(() => /Harbor Park/.test(document.body.innerText) && !!document.querySelector('.oot-sheet-ov .ps-close, [id^="oot-pay"] .ps-close'), null, { timeout: 15000 });
   await ovShot(p, 'pay-log');
   // Review r2-B: what the Pay log holds, then closed and back to Home on camera.
@@ -705,11 +866,12 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   R.say(pat, 'end1');
   await R.settle();
   R.say(pat, 'end2');
-  await P.quick(pat, p.locator('#home-menu-btn'));
   const helpItem = p.locator('#home-menu-popup .hm-help');
+  if (RECORD) R.afterNextTap(async () => { await helpItem.waitFor({ state: 'visible' }); await clearTapRing(p); await p.waitForTimeout(600); });
+  await P.quick(pat, p.locator('#home-menu-btn'));
   await helpItem.waitFor({ state: 'visible' });
-  R.say(pat, 'endmore');   // MENU-RULE (the bandleader, Dec 17): the open menu is seen, its options neither listed nor ringed
-  await R.settle();
+  // Request 345: the menu line was said the first time a menu opened (Home ⋮, for the Assistant); the menu is seen, then
+  // the next line taps the item.
   R.say(pat, 'end3');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-help .hlp-overview', { state: 'visible' }); await p.waitForTimeout(400); });
   await P.tap(pat, helpItem, 'Help & tutorials', helpItem.locator('.songs-sheet-btn-label'));
