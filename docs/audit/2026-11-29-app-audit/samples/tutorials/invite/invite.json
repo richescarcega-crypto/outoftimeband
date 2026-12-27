@@ -1,10 +1,10 @@
 {
- "seconds": 169.2,
+ "seconds": 168.8,
  "voices": [
   "af_bella"
  ],
- "len": "2:49",
- "rev": "5bee95f2",
+ "len": "2:48",
+ "rev": "fa0ca5c9",
  "logo": "786adb65",
  "photo": "ae908326",
  "cues": 29,
@@ -13,20 +13,57 @@
   {
    "who": "pat",
    "off": 0,
-   "len": 107.3,
+   "len": 107,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 107.3,
-   "len": 49.8,
+   "off": 107,
+   "len": 50.2,
    "zooms": 0
   },
   {
    "who": "pat",
    "off": 157.2,
-   "len": 12,
+   "len": 11.5,
    "zooms": 0
   }
+ ],
+ "labels": [
+  "+ Add instrument",
+  "+ Add your instrument",
+  "Bands",
+  "Cancel invitation",
+  "Continue with Google",
+  "Copy link",
+  "Create account",
+  "Create an account and join",
+  "Create invitation link",
+  "Create your account",
+  "Dismiss",
+  "Email",
+  "I already have an account",
+  "Invitation link",
+  "Invite a musician",
+  "Invite again",
+  "Invite another",
+  "Join band",
+  "Keep it",
+  "Mates",
+  "Musician",
+  "Not you? Sign out",
+  "Owner",
+  "Password",
+  "Privacy policy",
+  "Send again",
+  "Share…",
+  "Sign in and join",
+  "Sub",
+  "Terms",
+  "Text it",
+  "Who is it for? (optional)",
+  "Your name",
+  "Your name in the band",
+  "‹ Back"
  ]
 }

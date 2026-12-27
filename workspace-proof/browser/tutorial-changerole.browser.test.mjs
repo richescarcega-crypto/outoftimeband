@@ -23,7 +23,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { lessonBand, CAST } from './lesson-band.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, returnedMenu } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { homeHasArt, keepCut, toastTap } from './tutorial-recut.mjs';
 
@@ -66,6 +66,10 @@ test('TUT-CHANGEROLE Pat makes Eli an admin (What can each role do? opened); Eli
   for (const n of ['Pat Rivera', 'Jo Marsh', 'Dana Reyes']) await mate(e, n).locator('.band-member-photo-tap img').waitFor({ state: 'visible', timeout: 20000 });
   await J.openTab(e, 'home', '#home-menu-btn');
   await homeHasArt(e);
+  // Rev9a T7 (request 480): Pat's first Mates on camera (0:14) drew initials, then the photos popped in. Pat's Mates
+  // photos are loaded once off camera too, as Ed's are.
+  await J.openTab(p, 'band', '#band-roster-menu-btn');
+  for (const n of ['Sam Okafor', ELI, 'Jo Marsh', 'Dana Reyes']) await mate(p, n).locator('.band-member-photo-tap img').waitFor({ state: 'visible', timeout: 20000 });
   await J.openTab(p, 'home', '#home-menu-btn');
   await homeHasArt(p);
   if (RECORD) await p.waitForTimeout(6500);   // the setup toasts have gone
@@ -149,6 +153,12 @@ test('TUT-CHANGEROLE Pat makes Eli an admin (What can each role do? opened); Eli
   R.say(ed, 'edclose');
   await P.quick(ed, e.locator('#oot-invite .inv-close'));
   await e.waitForSelector('#oot-invite', { state: 'detached', timeout: 10000 }).catch(() => {});
+  // Request 480 (S5): Mates' menu comes back when the screen closes; it is closed on its own line, so the lesson never
+  // ends on an open menu.
+  { const rm = await returnedMenu(e);
+    R.say(ed, 'menuclose');
+    await P.quick(ed, rm.x);
+    await rm.gone(); }
   await R.closing(ed, 'next');   // take-40 review (Dec 24): a 1.5 s hold on top of closing's own made a 3.6 s silent end
   await P.hold(ed, 300);
   R.seg.end(g, ed);

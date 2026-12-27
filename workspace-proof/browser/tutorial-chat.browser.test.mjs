@@ -295,6 +295,9 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await P.hold(sam, 1200);   // VIDEO-DRIFT (take 23 abort): the kit's splice needs ~1.2 s after a segment's start, so this stays 1.2 s
   // Take-31 review: the Needs my attention item is "a banner … on Home", as change-gig and the setlist lessons say it.
   R.say(sam, 'react');   // Sam's phone, then the banner and the gig card's "Load-in 5:30 PM", each ringed on its words
+  // Request 480 (R4) asked for the card's own title ("Needs my attention"); the bandleader's standing wording rule
+  // (tutorial-richrules: "a banner shows up on Home", never the sheet's own title) wins, so the wording stays.
+  assert.match(flat(await samNotice.innerText()), /NEEDS MY ATTENTION/i);
   await RR.along(sam, 'react', [[samNotice, 'a banner'], [sp.locator('#oot-twin .oot-pill-gig'), "The gig's load-in"]]);
   // Request 161: the red dot on Chat, ringed about 1.5 s.
   const samDot = sp.locator('#tb-chat .tact-dot');
@@ -500,7 +503,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await P.hold(sam, 350);
   // Take-27 review: "…back on Home." rings the Home tab as it's said; the next line's Chat ring takes over from it.
   R.say(sam, 'sam3');
-  if (RECORD) { await untilWordAt(R, 'sam3', ' back on Home', 0); await R.spot(sam, sp.locator('#tb-home')); }
+  // Request 480 (R4, 2:29): Home's ring stayed up into the line about Chat's dot; Home is no longer ringed.
   await R.until(1, 0.5);   // its caption is up at least 1.5 s (1.40 s at 0.3, Dec 13)
   R.say(sam, 'sam4');
   // Take-24 review: the Chat tab's ring blinked off and on between this line and the next (which taps it); kept up.

@@ -102,6 +102,11 @@
    "text": "Eli taps the X to close this screen."
   },
   {
+   "id": "menuclose",
+   "who": "eli",
+   "text": "The menu is back. Eli taps the X to close it too."
+  },
+  {
    "id": "next",
    "who": "eli",
    "text": "Next: Remove someone from the band."

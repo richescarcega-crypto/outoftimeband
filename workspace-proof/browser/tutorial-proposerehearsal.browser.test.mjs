@@ -198,9 +198,12 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   const rows = p.locator('#reh-sheet .reh-date-row');
   const cell = (i, c) => rows.nth(i).locator('.reh-' + c);
   R.say(pat, 'first');
-  if (RECORD) await R.spot(pat, rows.nth(0));
+  // Request 480 (S10): the date box itself is ringed while "Monday, December 14" is said and picked (the whole row was
+  // ringed, so the 12/14 pick read as unmarked); then the row, for the times.
+  if (RECORD) await R.spot(pat, cell(0, 'date'));
   await untilWord(L, R, 'first', ', 7 to');   // "Monday, December 14" said
   await cell(0, 'date').fill(MON.ymd);   // SHORTCUT: a phone opens its own date and time pickers
+  if (RECORD) { await p.waitForTimeout(350); await R.spot(pat, rows.nth(0)); }
   await untilWord(L, R, 'first', ' to 9');
   await cell(0, 'startTime').fill('19:00');
   await untilWord(L, R, 'first', ' PM.');
@@ -306,7 +309,8 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await P.hold(pat, 1200);
   // REQUEST 225: once everyone has answered, Pat's Home says so on the rehearsal card; the card opens the answers (REH-CARD-TAP: the See who's in row is gone; dots2 says "tap the card").
   R.say(pat, 'ready');
-  await RR.along(pat, 'ready', [[patCard.locator('.rvc-sub'), 'Everyone has answered']]);
+  // Request 480 (S10): "5 of 5 answered" is ringed as the votes are named, not only at "Everyone has answered".
+  await RR.along(pat, 'ready', [[patCard.locator('.rvc-k'), 'Eli'], [patCard.locator('.rvc-sub'), 'Everyone has answered']]);
   R.say(pat, 'dots2');
   await P.quick(pat, patCard.locator('.rvc-what'));
   await p.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');

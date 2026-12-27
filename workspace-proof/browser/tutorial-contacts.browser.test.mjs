@@ -27,7 +27,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, toastsGone } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, toastsGone, returnedMenu } from './tutorial-kit.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { homeHasArt, keepCut, toastTap, toastLine } from './tutorial-recut.mjs';
@@ -77,6 +77,9 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   await J.openTab(sp, 'band', '#band-roster-menu-btn');
   for (const n of ['pat', 'dana', 'eli', 'jo'].map((k) => CAST[k].name)) await sp.locator('#ml [data-mid]', { hasText: n }).first().locator('.band-member-photo-tap img').waitFor({ state: 'visible', timeout: 20000 });
   await J.openTab(sp, 'home', '#home-menu-btn');
+  // Request 480 (R2, 0:10.7): Pat's Mates drew initials, then the photos; they're loaded once off camera, as Sam's are.
+  await J.openTab(p, 'band', '#band-roster-menu-btn');
+  for (const n of ['sam', 'dana', 'eli', 'jo'].map((k) => CAST[k].name)) await p.locator('#ml [data-mid]', { hasText: n }).first().locator('.band-member-photo-tap img').waitFor({ state: 'visible', timeout: 20000 });
   await J.openTab(p, 'home', '#home-menu-btn');
   await homeHasArt(p); await homeHasArt(sp);
   if (RECORD) await p.waitForTimeout(6500);   // off camera: the toasts from setting up have finished
@@ -182,7 +185,9 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   await P.show(sam, row);
   await P.settle(sam);
   R.say(sam, 'open');
-  await P.quick(sam, row.locator('[data-cid2] .ct-id > span').first());   // take-3 review: the mark on the name itself
+  // Request 480 (R2, 1:09): the ring round the name alone cut through the line under it; it takes in the name and
+  // its subtitle (the tap still lands on the name).
+  await P.quick(sam, row.locator('[data-cid2] .ct-id').first());
   await sp.waitForFunction(() => /Prefers: a text/.test(document.getElementById('contacts-list').innerText), null, { timeout: 10000 });
   const card = flat(await row.innerText());
   assert.match(card, new RegExp('Sound engineer · ' + VENUE));
@@ -199,7 +204,8 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   assert.match(order[0][0], /is-pref/, 'Text is the preferred one');
   // Review r1 (Dec 17): one ring round all three buttons while "Text, call or email" is said (footage only).
   if (RECORD) {
-    const bs = await Promise.all(['text', 'call', 'email'].map((k) => row.locator('.ct-act-' + k).boundingBox()));
+    // Request 480 (R2, 1:14): the ring cut through the "Preferred" tag under Text; the tag is inside the ring now.
+    const bs = await Promise.all([...['text', 'call', 'email'].map((k) => row.locator('.ct-act-' + k)), row.locator('.ct-pref-tag')].map((l) => l.boundingBox()));
     const x = Math.min(...bs.map((b) => b.x)), y = Math.min(...bs.map((b) => b.y));
     await sp.evaluate((r) => window.__spot(r), { x, y, width: Math.max(...bs.map((b) => b.x + b.width)) - x, height: Math.max(...bs.map((b) => b.y + b.height)) - y });
     await sp.waitForTimeout(1500); await R.until(1, 0.2);
@@ -271,8 +277,15 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   R.say(sam, 'cardx');
   await P.quick(sam, sp.locator('#contact-modal.on .inv-close'));
   await sp.waitForFunction(() => !document.querySelector('#contact-modal.on'), null, { timeout: 10000 });
+  // Request 480 (R2): closing Edit contact put "Contact options" back, and the lesson ended on it, half under the UP
+  // NEXT card. It is closed on its own line, so the lesson ends on Marco's card.
+  { const rm = await returnedMenu(sp);
+    R.say(sam, 'menuclose');
+    await P.quick(sam, rm.x);
+    await rm.gone(); }
   R.say(sam, 'next');
-  await R.until(1, 0.8);   // review: 3.6 s of still end card
+  // Request 480 (R2): the closing screen was held only 0.2 s after the words; now about 1.2 s (rule 14 still holds).
+  await R.until(1, 0); if (RECORD) await sp.waitForTimeout(1200);
   R.seg.end(g, sam);
   R.allQuotedChecked();
   console.log('[TUT-CON taps]', JSON.stringify(P.taps()));

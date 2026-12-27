@@ -7,9 +7,9 @@
 // and Change band photo (its screen closed with the X), a pointer to Make it your band → Mates → Invite a musician for
 // Pat (Create invitation link, Text it), then Invite another and Maya's link the same way, shown quickly (request 140).
 // Pat's phone (already in the app and signed in): the link asks "Join The Low Tide Trio?" → Join band → Switch lists both
-// bands. Maya's phone (new to the app): the invitation, with a pointer to Invite your musicians for the sign-up. Back on
+// bands. Maya's phone (new to the app): the invitation, then Maya creates an account (off camera) and joins. Back on
 // Dana's phone: Pat and Maya on Mates → Pat's ⋮ → Change role → Admin → Switch → both bands → Harbor Street Band (its
-// Mates as they were, without Maya) → the removal line → Next. The trio is left as every other lesson shows it.
+// Mates as they were, without Maya) → the removal line → "Now you can run both bands from one phone." (request 480: the last lesson ends on what the viewer can now do). The trio is left as every other lesson shows it.
 // It also proves: Dana owns the new band and is still a musician in Harbor Street Band; Pat is an Admin of the trio and
 // Maya a musician, and Maya is not in Harbor Street ("nothing crosses between bands").
 //
@@ -42,7 +42,7 @@ import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
-import { RECORD, lesson, recorder, cut2, flat, BAND, CAST, freshenInvites } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, BAND, CAST, freshenInvites, toastsGone, trimNextTap } from './tutorial-kit.mjs';
 import { paced, ART, HARBOR_ART } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
@@ -178,18 +178,8 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   R.say(dana, 'logocircle');
   await P.show(dana, frame);
   await P.settle(dana);
-  // TUT-BANDLOOK-UNDO-LINE (say it = show it): the Change picture menu is opened on camera so Undo round cut-out is seen and
-  // ringed as it is named; a tap on the dimmed top of the sheet closes the menu again (no line of its own, as an X).
-  R.say(dana, 'logoorig');
-  await P.tap(dana, change, 'Change picture');
-  const uncut = dp.locator('#oot-media .med2-m-uncut');
-  await uncut.waitFor({ state: 'visible', timeout: 10000 });
-  assert.match(flat(await uncut.innerText()), /Undo round cut-out$/);
-  R.say(dana, 'logouncut');
-  await P.show(dana, uncut);
-  { const sb = await dp.locator('#oot-media .med2-scrim').boundingBox(); await dp.mouse.click(sb.x + sb.width / 2, sb.y + 30); }
-  await dp.locator('#oot-media .med2-menu').waitFor({ state: 'hidden', timeout: 5000 });
-  await P.settle(dana);
+  // Request 480 (Dec 27 review S6): Undo round cut-out is no longer ringed in Change picture's menu without a tap (HARD
+  // RULE 1); the trio's badge stays round and is saved as it is.
   R.say(dana, 'logosave');
   await toastTap(R, P, dana, '#oot-media .med-save', 'Save', 'logosaved', /^Band logo saved$/);
   await dp.waitForSelector('#oot-media', { state: 'detached' });
@@ -224,8 +214,8 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   R.say(dana, 'changephoto');
   await P.tap(dana, chPhoto, 'Change band photo', '#home-menu-popup .hm-change-photo .songs-sheet-btn-label');
   await dp.waitForSelector('#oot-media[data-slot="home"]');
-  R.say(dana, 'lookvideo');   // the lesson with the details, named as Help names it
-  await P.settle(dana);
+  // Request 480 (S1): no pointer to another lesson here; the screen that opened is closed on the next line.
+  await R.until(1, 0);
   R.say(dana, 'menuclose');
   await P.quick(dana, dp.locator('#oot-media .med-close'));
   await dp.locator('#oot-media').waitFor({ state: 'detached', timeout: 10000 });
@@ -359,6 +349,8 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   // Review Dec 14: a segment's footage starts 0.5 s before R.seg.start, so the invite sheet's close (and its badge) must be
   // settled before it, or the cut flashes the closing sheet under the old BANDMATE badge.
   if (RECORD) await dp.waitForTimeout(1500);
+  // Request 480 (S9, 3:40): the off-camera "Saved — Maya Torres" toast (instruments) is gone before Dana's section starts.
+  await toastsGone(dp);
   g = R.seg.start(dana, 'dana');
   (g.badges = g.badges || []).push({ t: g.s, text: "BANDLEADER · Dana's phone" });   // still on The Low Tide Trio, which Dana leads: from the segment's first frame
   await P.hold(dana, 800);
@@ -391,7 +383,18 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   await R.until(1, 0.3);   // silence gate (Dec 14 take: 3.7 s here)
   R.say(dana, 'pick');
   R.seg.badgeAtNextTap(g, dana, "BANDMATE · Dana's phone");   // Harbor Street Band, where Dana plays sax
-  await P.tap(dana, hsb, BAND, hsb.locator('b'));
+  // Request 480 (S9/A15, 4:24): the switch drew the trio's logo over Harbor Street's empty roster for a moment. The film
+  // is cut from the tap to Harbor Street's Mates drawn in full (its people and their photos); the new segment's badge
+  // is Dana's own, BANDMATE.
+  { const hold = { g };
+    trimNextTap(R, dana, hold, async () => {
+      await J.waitOnb(dp, 'none');
+      await J.homeShows(dp, BAND);
+      await mate(dp, CAST.pat.name).locator('.band-member-photo-tap img').waitFor({ state: 'visible', timeout: 20000 });
+      await dp.waitForFunction(() => [...document.querySelectorAll('img')].every((i) => !i.offsetParent || i.complete), null, { timeout: 10000 }).catch(() => {});
+    });
+    await P.tap(dana, hsb, BAND, hsb.locator('b'));
+    g = hold.g; }
   await J.waitOnb(dp, 'none');
   await J.homeShows(dp, BAND);
   // The switch keeps the tab: Harbor Street's Mates, its five people as they were, and no Maya.

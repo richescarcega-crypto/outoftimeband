@@ -29,7 +29,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, returnedMenu } from './tutorial-kit.mjs';
 import { lessonBand, CLOCK, PIER, BANDS } from './lesson-band.mjs';
 const BAND = BANDS.harbor.name;
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
@@ -133,7 +133,14 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await p.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
   const kebab = p.locator('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
   // GIG-DETAILS (Rich, Dec 13): what's on Gig details, in screen order, each ringed as it's named; then the action.
-  await gigDetails(R, pat, ['Flyer', 'Setlist', 'Date', 'Venue', 'Street address', 'City', 'Load-in', 'Sound check', 'Set time', 'Booking contact (leaders only)', 'Payment · private', 'Notes'], [['det1', 4, ['flyer', 'setlist', 'date', 'venue']], ['det2', 5, ['street address', 'city', 'load-in', 'sound check', 'set time']], ['det3', 3, ['booking contact', 'payment terms', 'notes']]], 650, RR.along);
+  // Request 480 (T6): the fields aren't read out; one line, with the venue and the times ringed as they're named.
+  { const det = p.locator('#gig-detail-modal.on');
+    const field = (name) => det.locator('.r366-gig-field', { has: p.locator('.r366-gig-label', { hasText: name }) }).first();
+    for (const n of ['Venue', 'Load-in', 'Sound check', 'Set time']) await field(n).waitFor({ state: 'visible', timeout: 10000 });
+    if (RECORD) await glide(p, field('Set time'), { margin: 24, ms: 600 });
+    R.say(pat, 'det1');
+    await RR.along(pat, 'det1', [[det.locator('.r366-gig-grid').first(), "gig's details"], [field('Venue'), 'venue'], [[field('Load-in'), field('Sound check'), field('Set time')], 'times']]);
+    await R.settle(); }
   // Take-40 review: the ring on the three dots jumped the sheet back to its top (296 px in a frame). It glides there
   // first, in the pause before the line (footage only, page code; a person would swipe).
   if (RECORD) await glide(p, kebab, { to: 0, ms: 600 });
@@ -263,6 +270,12 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   R.say(pat, 'cancel4');
   await R.quick(pat, p.locator('#oot-gc').getByRole('button', { name: /close/i }).first());
   await p.waitForFunction(() => { const o = document.getElementById('oot-gc'); return !o || !o.offsetParent; }, null, { timeout: 10000 });
+  // Request 480 (S5): The gig's menu comes back when the screen closes; it is closed on its own line, so the lesson never
+  // ends on an open menu.
+  { const rm = await returnedMenu(p);
+    R.say(pat, 'menuclose');
+    await R.quick(pat, rm.x);
+    await rm.gone(); }
   await R.closing(pat, 'next');
   R.seg.end(g, pat);
   R.allQuotedChecked();

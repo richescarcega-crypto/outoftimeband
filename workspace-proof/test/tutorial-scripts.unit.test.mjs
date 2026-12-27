@@ -1,7 +1,8 @@
 // Unit tests TUT-RECUT (the bandleader, Dec 12: "there's duplication… at the end of every video it should lead to the
 // next video"). Reads every recorded lesson's narration script (docs/.../samples/tutorials/<file>/script.json) in the
 // order Help plays them and checks:
-//   TS1 each video ends by naming the lesson Help plays next ("Next: <title>."), and the last one says it's the last;
+//   TS1 each video ends by naming the lesson Help plays next ("Next: <title>."), and the last ones (second-band, and the
+//       Assistant where it's offered) end on what the viewer can now do (request 480);
 //       the overview stands alone and ends by pointing to Help & tutorials;
 //   TS2 no two videos teach the same run of taps (three or more tapped labels in a row, in the same order).
 // Until the recut lands, OOT_TUT_RECUT_STRICT is unset and both report what's wrong as a todo instead of failing;
@@ -9,6 +10,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -24,6 +26,8 @@ const scriptOf = (l) => {
   const f = path.join(SAMPLES, l.file.replace(/^tutorials\//, ''), 'script.json');
   return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null;
 };
+/** A last line that talks about lessons instead of the result: "Next: …", "That's the last lesson", "Help & tutorials". */
+const endsOnLessons = (said) => !said || /^Next:/.test(said) || /\blessons?\b|Help & tutorials/i.test(said);
 const lastLine = (s) => (s && s.lines.length ? s.lines[s.lines.length - 1].text.trim() : '');
 
 test('TS0 every recorded lesson has its narration script', () => {
@@ -48,11 +52,16 @@ test('TS1 each video ends by saying which lesson comes next in Help', () => {
     const texts = s.lines.map((x) => x.text).join(' ');
     const hlp = texts.indexOf('Help & tutorials'), fb = texts.lastIndexOf('Send feedback');
     if (l.id === 'overview') { if (/^Next:/.test(said) || hlp < 0 || fb < hlp) bad.push(`overview: ends "${said}" — should show Help & tutorials, then Send feedback, with no Next`); return; }
-    // The last lesson says it's the end of its topic and where every lesson is (Help & tutorials), with no Next.
-    if (!nx) { if (/^Next:/.test(said) || !/Help & tutorials/.test(said)) bad.push(`${l.id}: ends "${said}" — the last lesson should point to Help & tutorials`); return; }
+    // The last lesson ends on what the viewer can now do (Rich, Dec 27, request 480: "Fix the endings as proposed"):
+    // no Next, and no talk about lessons or Help & tutorials (rule 15).
+    if (!nx) { if (endsOnLessons(said)) bad.push(`${l.id}: ends "${said}" — the last lesson should end on what the viewer can now do`); return; }
     const want = 'Next: ' + nx.title + (/[?!.]$/.test(nx.title) ? '' : '.');
     if (said !== want) bad.push(`${l.id}: ends "${said}" — should end "${want}"`);
   });
+  // The Assistant lesson is listed only where the Assistant is offered (its `when`), and then it's the last one in Help:
+  // it ends the same way.
+  const asst = H.byId(H.TUTORIALS, 'assistant'), as = asst && scriptOf(asst);
+  if (as && endsOnLessons(lastLine(as))) bad.push(`assistant: ends "${lastLine(as)}" — the last lesson should end on what the viewer can now do`);
   assert.deepEqual(bad, []);
 });
 
@@ -182,6 +191,48 @@ test('TS-QUIET no lesson is quiet for more than 3.5 s', () => {
     if (over.length) (QUIET_PENDING.includes(l.id) ? todo : bad).push(`${l.id}: ${over.join(', ')}`);
   }
   if (todo.length) console.log('# TS-QUIET pending re-film:', todo.join(' | '));
+  assert.deepEqual(bad, []);
+});
+
+// TS-QUIET-AUDIO (request 480, Dec 27: TS-QUIET read the caption times and passed 4.1 s of real silence in gig-offer):
+// the same 3.5 s limit, measured in each video's own sound (ffmpeg silencedetect at -40 dB, the level the kit's silence
+// check uses), the closing hold included. Needs ffmpeg (CI installs it); without it the test fails rather than pass
+// unmeasured.
+// Videos measured over the limit and already queued for a re-film in request 480, each at the exact rev measured.
+// The list only shrinks: a lesson leaves it when its new take passes; nothing is added without a re-film queued.
+const AUDIO_PENDING = { 'overview': '5edb8405', 'gig-offer': '8ae36370', 'sub-gig': '31c09f44', 'build-setlist': 'eaf0c78d', 'publish-setlist': '1fdece6e', 'republish-setlist': 'fc3d4656', 'stage-setlist': '8c6a076f', 'second-band': 'fad5d126' };
+test('TS-QUIET-AUDIO no lesson\'s sound is silent for more than 3.5 s', () => {
+  const ff = spawnSync('ffmpeg', ['-version']);
+  assert.equal(ff.status, 0, 'ffmpeg is needed to measure the videos\' sound');
+  const bad = [], pending = [];
+  for (const l of lessons.concat([H.byId(H.TUTORIALS, 'assistant')]).filter((x, i, a) => x && x.file && a.findIndex((y) => y && y.id === x.id) === i)) {
+    const f = path.join(ROOT, l.file + '.mp4'); if (!fs.existsSync(f)) continue;
+    const r = spawnSync('ffmpeg', ['-v', 'info', '-i', f, '-af', 'silencedetect=noise=-40dB:d=3.5', '-vn', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 64 << 20 });
+    const quiet = [...(r.stderr || '').matchAll(/silence_end: ([\d.]+) \| silence_duration: ([\d.]+)/g)].map((m) => `${Number(m[2]).toFixed(1)} s ending at ${Number(m[1]).toFixed(1)}`);
+    if (!quiet.length) continue;
+    const line = `${l.id}: ${quiet.join(', ')}`;
+    // A known failure waiting for its re-film counts only at the exact rev it was found in (a new take is measured).
+    if (AUDIO_PENDING[l.id] === l.rev) pending.push(line); else bad.push(line);
+  }
+  if (pending.length) console.log('# TS-QUIET-AUDIO pending re-film (request 480):', pending.join(' | '));
+  assert.deepEqual(bad, [], 'silence over 3.5 s in the videos\' own sound');
+});
+
+// TS-LABELS (request 480, LABEL-DRIFT): a video stamps the app's fixed words it showed (tutorials/<id>.json `labels`,
+// read on screen at every line while filming). When the app renames one ("Switch" became "Bands"), the stamped word is
+// no longer in the app and the lesson fails here until it is re-filmed. Videos filmed before the stamp existed are
+// listed, not failed: they are covered from their next take.
+test('TS-LABELS every app label a video shows is still the app\'s', async () => {
+  const { isAppLabel } = await import('../browser/tutorial-labels.mjs');
+  const bad = [], unstamped = [];
+  for (const l of lessons.concat([H.byId(H.TUTORIALS, 'assistant')]).filter((x, i, a) => x && x.file && a.findIndex((y) => y && y.id === x.id) === i)) {
+    const j = path.join(ROOT, l.file + '.json'); if (!fs.existsSync(j)) continue;
+    const s = JSON.parse(fs.readFileSync(j, 'utf8'));
+    if (!Array.isArray(s.labels)) { unstamped.push(l.id); continue; }
+    const gone = s.labels.filter((t) => !isAppLabel(t));
+    if (gone.length) bad.push(`${l.id}: ${gone.map((t) => JSON.stringify(t)).join(', ')} no longer in the app: re-film`);
+  }
+  if (unstamped.length) console.log('# TS-LABELS not covered yet (filmed before the label stamp):', unstamped.join(' '));
   assert.deepEqual(bad, []);
 });
 
