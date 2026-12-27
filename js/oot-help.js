@@ -185,7 +185,7 @@
         // Dec 14: photos and mates retired, Dec 13: roles became three lessons (their old ids open these: ALIASES).
         { id: 'change-role', title: 'Make someone an admin', aud: LEADER, file: 'tutorials/change-role', len: '1:28', rev: 'bffc1f18', burned: false },
         { id: 'remove-member', title: 'Remove someone from the band', aud: LEADER, file: 'tutorials/remove-member', len: '2:20', rev: '6a3c1f63', burned: false },
-        { id: 'cancel-invite', title: 'Cancel an invitation', aud: LEADER, file: 'tutorials/cancel-invite', len: '1:20', rev: '10101928', burned: false },
+        { id: 'cancel-invite', title: 'Cancel an invitation', aud: LEADER, file: 'tutorials/cancel-invite', len: '1:13', rev: 'b084a4db', burned: false },
         { id: 'setlist-permission', title: 'Choose who can edit setlists', aud: LEADER },
         { id: 'contacts', title: 'Call, text or email from band contacts', aud: ALL, file: 'tutorials/contacts', len: '2:11', rev: '24e2301f', burned: false }
       ] },

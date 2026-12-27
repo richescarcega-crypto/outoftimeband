@@ -104,8 +104,7 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   await inv.waitFor({ state: 'visible', timeout: 10000 });
   // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
   await p.locator('#band-roster-action-sheet .rm-invite').waitFor({ state: 'visible' });
-  R.say(pat, 'more');
-  await R.settle();
+  // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   R.say(pat, 'invite');
   // Frame review pattern (stage-setlist, take 21): the dim is held from the tap, through the Invite sheet's opening,
   // until the next line rings Lee Park's row as it starts (no bright frame of Mates, and no ring before its line).
