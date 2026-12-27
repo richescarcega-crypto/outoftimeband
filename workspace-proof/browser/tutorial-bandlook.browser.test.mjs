@@ -190,9 +190,17 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, cut out r
   R.say(pat, 'shape');
   await P.show(pat, frame);
   await P.settle(pat);
+  // TUT-BANDLOOK-UNDO-LINE (say it = show it): the Change picture menu is opened on camera so Undo round cut-out is seen and
+  // ringed as it is named; a tap on the dimmed top of the sheet closes the menu again (no line of its own, as an X).
   R.say(pat, 'circle');
-  await R.sameLabel(pat, change, 'Change picture');
-  await P.show(pat, change);
+  await P.tap(pat, change, 'Change picture');
+  const uncut = p.locator('#oot-media .med2-m-uncut');
+  await uncut.waitFor({ state: 'visible', timeout: 10000 });
+  assert.match(flat(await uncut.innerText()), /Undo round cut-out$/);
+  R.say(pat, 'uncut');
+  await P.show(pat, uncut);
+  { const sb = await p.locator('#oot-media .med2-scrim').boundingBox(); await p.mouse.click(sb.x + sb.width / 2, sb.y + 30); }
+  await p.locator('#oot-media .med2-menu').waitFor({ state: 'hidden', timeout: 5000 });
   await P.settle(pat);
   R.say(pat, 'preview');
   await P.show(pat, frame);
@@ -253,8 +261,7 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, cut out r
   const chLogo = p.locator('#home-menu-popup .hm-change-logo');
   await chLogo.waitFor({ state: 'visible', timeout: 10000 });
   // HARD RULE (the bandleader, request 317): the open menu is seen while the menu line is said; nothing is ringed.
-  R.say(pat, 'menu');
-  await P.settle(pat);
+  // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   R.say(pat, 'changelogo');
   const chPhoto = p.locator('#home-menu-popup .hm-change-photo');
   await R.sameLabel(pat, chPhoto.locator('.songs-sheet-btn-label'), 'Change band photo');

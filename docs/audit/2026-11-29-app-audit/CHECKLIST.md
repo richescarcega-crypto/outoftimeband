@@ -6958,11 +6958,15 @@ real worker code in stub mode on localhost, and type the words instead of saying
   run on today's app) and mediasheet MS1–MS6 pass; help.browser 4/4; unit suite (tutorial-scripts included) passes.
   Before/after frames compared side by side (live take vs a3fa0f9 at 0:19/0:22, 0:43/0:47, 0:58/1:05, 1:34/1:44,
   2:16/2:21). Not re-filmed again: nothing in a3fa0f9 is stale.
-- [ ] **TUT-BANDLOOK-UNDO-LINE** (found in the same review) band-look 0:51 says "Change picture has Undo round cut-out"
+- [x] **TUT-BANDLOOK-UNDO-LINE** (found in the same review) band-look 0:51 says "Change picture has Undo round cut-out"
   with Change picture ringed but its menu not opened, so Undo round cut-out is never on screen (HARD RULE 5). **Who
   gets stuck:** a bandleader who wants the square logo back and has to find the item alone. **Fix:** at the next
   re-film, open Change picture on that line with Undo round cut-out ringed (or drop the item's name from the line).
   **Proof:** frame at the line shows the ringed item; TUT-LOOK asserts it.
+  **Done (Dec 27, LANG-PASS re-film, rev 879a38a6, 2:38):** "To get the square back, tap Change picture." now taps
+  it; the menu opens with Undo round cut-out ringed while "Undo round cut-out is here. This logo stays round." is said
+  (0:56–1:00), then the menu closes. TUT-LOOK asserts the item's label (/Undo round cut-out$/) and that the menu
+  closes; frames at 0:56.5 and 0:58.5 show the ringed item. second-band's same moment got the same fix.
 - [x] **HELP-ROW-ONE-TAP** (Dec 27, request 478; the bandleader: on a Show me row the ☝ tile and the round › on the right started the same thing; he chose option A, mockup A2, approved Dec 27) **Who got stuck:** anyone in Help & tutorials: two things on one row that looked like two different buttons, and on a row with a video and a Show me, a small "☝ Show me" pill inside a row that played the video. **Fix (js/oot-help.js, lesson rows only):** no round button on the right of any lesson row. Each way to learn is a 56 × 72 tile with a 2 px gold border: the video's poster with a white ▶ and its length in the corner, or a navy ☝ tile with SHOW ME in gold under the finger. One kind on a row: the whole row is the button. Both: two tile buttons side by side, ▶ then SHOW ME, labelled "Watch <title>, 1:15" and "Show me <title>"; the rest of the row is not a button. The meta line drops "▶ 1:15" and "☝ Show me" (the tile says it) and keeps Bandleader, the tab chip, New and ✓ Watched / Done; a watched or done lesson also gets a small green ✓ on its first tile. Light theme: the same navy tiles, a slightly deeper gold border. Overview card, headings, search and the player are unchanged. **Proof:** browser help HELP1–HELP4 (HELP4: every tile 56 × 72 with the gold border in dark and light, no round button, SHOW ME tile navy with gold words, a two-tile row's order, labels, sizes and jobs, its text taps do nothing, the ✓ on the tile after watching), guide.browser GD1 and guide-alerts GD-PHONE1 (the ☝ SHOW ME tile and the ✓ on it), every guide-* story through guide-kit / guide-lessons-kit / guide-walk now taps the SHOW ME tile as a person would; homemenu, closeback, payopen, assist-ai, find, findreturn re-run. Before/after (Start here open and Gigs open, dark and light, 412 wide) checked by eye. Unit suite 514 pass.
 - [ ] **HELP-ROW-REFILM** (follow-up of HELP-ROW-ONE-TAP, Dec 27) Footage that shows Help's lesson rows now shows the old rows (round › / ▶ on the right, the "☝ Show me" pill): the **overview** (its Help ending opens Start here for about two seconds, lines end5–end6). No other lesson films Help's lesson rows (checked: tutorial-*.browser tests; the Assistant lesson and second-band only show the Home ⋮ menu). **Proof when fixed:** re-film the overview with the next batch and check the Start here frames show the tiles. Not re-filmed in this change.
 ## LANG-PASS: plain wording in Show me and the lessons, checked by language people (request 477, Dec 27)
@@ -6980,8 +6984,8 @@ real worker code in stub mode on localhost, and type the words instead of saying
   calendar-file notes). New HARD RULE 15. **Proof:** unit TK-MENU, TK-MENU-PENDING (lessons still filmed with the old
   line are listed in MENU_LINE_PENDING until re-filmed), TK-ALL, phonecal PC1–PC2.
 - [ ] **LANG-PASS-REFILM** Re-film every lesson whose script changed (the menu line deleted, the editors' fixes),
-  in batches, from the current app. Pay, pay-me, settle-up, overview and sub-gig are the pay helper's; band-look and
-  band-pictures the re-film helper's. **Who gets stuck:** a viewer hearing a line that no longer matches the rules or
+  in batches, from the current app. Pay, pay-me, settle-up, overview and sub-gig are the pay helper's (they stay in
+  MENU_LINE_PENDING until re-filmed); band-pictures has no video. **Who gets stuck:** a viewer hearing a line that no longer matches the rules or
   the screen. **Proof:** each re-filmed with OOT_RECORD_TUTORIAL=1, kit checks, TS-QUIET, its id out of
   MENU_LINE_PENDING.
 - [x] **PAY-NOT-IN-APP** (Dec 27, request 475; the bandleader: the pay lessons and Show me make it sound like you pay

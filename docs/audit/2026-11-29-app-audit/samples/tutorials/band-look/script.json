@@ -71,12 +71,20 @@
   {
    "id": "shape",
    "who": "pat",
-   "text": "Your round logo came on a background, so the app cut it out round."
+   "text": "Your round logo came on a background, so the app trimmed it to a circle."
   },
   {
    "id": "circle",
    "who": "pat",
-   "text": "Want the square back? Change picture has Undo round cut-out."
+   "text": "To get the square back, tap Change picture.",
+   "taps": [
+    "Change picture"
+   ]
+  },
+  {
+   "id": "uncut",
+   "who": "pat",
+   "text": "Undo round cut-out is here. This logo stays round."
   },
   {
    "id": "preview",
@@ -157,11 +165,6 @@
    "id": "changedots",
    "who": "pat",
    "text": "To change them later, at the top left of Home, tap the three dots."
-  },
-  {
-   "id": "menu",
-   "who": "pat",
-   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
   },
   {
    "id": "changelogo",
