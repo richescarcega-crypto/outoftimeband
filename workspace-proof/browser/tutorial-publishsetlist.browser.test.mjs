@@ -141,14 +141,13 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   const pub = p.locator('button.songs-sheet-btn', { hasText: 'Publish for the gig' }).first();
   await pub.waitFor({ state: 'visible', timeout: 10000 });
   // HARD RULE (the bandleader, request 317): the open menu is seen while the menu line is said; nothing is ringed.
-  R.say(pat, 'menu');
+  // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   // Frame review (Dec 23, HARD RULE 1): the sheet is taller than the phone, so its last options (Delete setlist…) were
   // never seen. While the menu line is said, the sheet is scrolled down once and back (as a finger would: SHORTCUT,
   // the mouse wheel), so every option is on screen at some point; nothing is ringed.
-  await glideMenuThrough(p, pub, RECORD);   // take-4 review: glided, as stage-setlist (not the shared wheel steps)
-  await P.settle(pat);
   // Take-4 review (Gate F 21): only owners and admins can publish; the line says so, as other lessons do.
-  R.say(pat, 'publish');
+  await R.until(1, 0); R.say(pat, 'publish'); R.commit();   // TS-QUIET (request 477): with the menu line gone, the voice starts now and the menu is scrolled through while the tap line is said
+  await glideMenuThrough(p, pub, RECORD);   // take-4 review: glided, as stage-setlist (not the shared wheel steps)
   assert.ok(L.LINE.publish.text.startsWith('Only owners and admins can publish.'), 'the publish line says who can publish');
   await P.tap(pat, pub, 'Publish for the gig', pub.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-pub .pub-summary');

@@ -29,11 +29,6 @@
       "text": "To send Pier Street Set to the band, tap its three dots."
     },
     {
-      "id": "menu",
-      "who": "pat",
-      "text": "You can explore the other options any time, or find lessons in Help & tutorials."
-    },
-    {
       "id": "publish",
       "who": "pat",
       "text": "Only owners and admins can publish. Tap Publish for the gig.",
@@ -72,7 +67,7 @@
     {
       "id": "opengig",
       "who": "sam",
-      "text": "To answer it, Sam taps Open the gig in Harbor Street Band."
+      "text": "To see it, Sam taps Open the gig in Harbor Street Band."
     },
     {
       "id": "gotit",
