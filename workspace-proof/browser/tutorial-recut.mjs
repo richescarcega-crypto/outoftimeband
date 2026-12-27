@@ -134,6 +134,13 @@ export async function toastLine(R, P, s, id, re) {
   await t.waitFor({ state: 'visible', timeout: 10000 });
   R.say(s, id);
   if (!process.env.OOT_RECORD_TUTORIAL) return;
+  // Flyer re-film review (Dec 26): "Flyer saved" was ringed while it still slid into place, so the ring sat on empty
+  // space under it. The ring waits (at most 0.8 s, the line already playing) until the note stops moving.
+  for (let i = 0, prev = null; i < 8; i++) {
+    const b = await t.boundingBox();
+    if (b && prev && Math.abs(b.x - prev.x) < 1 && Math.abs(b.y - prev.y) < 1 && Math.abs(b.height - prev.height) < 1) break;
+    prev = b; await s.page.waitForTimeout(100);
+  }
   await R.spot(s, t);
   // Propose-rehearsal film (Dec 23): timed from the clip's length, its quiet tail counted as speech and the check failed
   // on a note that was still up when the words ended. The words' measured end is what counts.

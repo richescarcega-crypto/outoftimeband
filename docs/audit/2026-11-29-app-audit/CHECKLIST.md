@@ -6519,7 +6519,7 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   four lessons re-recorded; their TRUTH checks name the new labels.
   - [x] pay re-filmed Dec 26 (2:04, rev 78e07286): New transaction → Split gig pay, the year's totals and 4 bandmates to
     pay, then Pay ⋮ → Pay log. Kit checks, TS-QUIET and tutorial-pay pass; frames watched.
-  - [x] settle-up re-filmed Dec 26 (3:20, rev from the commit): "4 bandmates to pay" and $850 on Pat's Pay, Sam's Pay ⋮ →
+  - [x] settle-up re-filmed Dec 26 (3:20, rev 0b3fb258): "4 bandmates to pay" and $850 on Pat's Pay, Sam's Pay ⋮ →
     Pay log, Edit payout and the fixed report. Kit checks, TS-QUIET and tutorial-settleup pass; frames watched.
 - [ ] **PAY-ASSIST-MUSICIAN** The Assistant's Split gig pay is already leaders-only (js/oot-assist-schema.js
   `roles: LEADERS`); not changed in this slice (another agent owns js/oot-assist*). No gap found; listed so it is checked
@@ -6545,11 +6545,14 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   Share → Band chat → Send, the bandmate sees the new flyer current and version 1 replaced), FQ1 (flyerqr: sending
   through Share doesn't move the image), TUT-FLY, TUT-Y, FI (flyerimport) and BF1 (brand-flyer) (the saved notice). Pictures:
   `flyer-pictures/share-one/` (before and after, 390 wide, dark and light).
-- [ ] **FLYER-ONE-SHARE-REFILM** (batched re-film; don't film alone) The filmed **flyer** lesson (samples/tutorials/flyer:
+- [x] **FLYER-ONE-SHARE-REFILM** (batched re-film; don't film alone) The filmed **flyer** lesson (samples/tutorials/flyer:
   "To post the flyer for the whole band, tap Send to band chat") taps the removed yellow button; its script now says
   Share → Band chat → Send. The filmed **gig-flyer** lesson shows the yellow button under the Saved notice (it already
   sends with Share). **Who gets stuck:** a viewer looking for a button that's gone. **Proof:** both re-filmed
   (OOT_RECORD_TUTORIAL=1), frame-reviewed under the HARD RULES, TS-QUIET passes.
+  - [x] flyer re-filmed Dec 27 (3:40, rev: '94c616ab'): one Share on the saved flyer → the new Share flyer sheet → Band chat
+    → "Send flyer to Harbor Street Band?" → Send; Sam sees it in Band Chat as Current flyer. Kit checks, TS-QUIET and
+    tutorial-flyer pass; frames watched. gig-flyer is retired from Help and was not re-filmed.
 - [x] **ASSIST-FIELDS-C** (Dec 26, the bandleader on the Gig offer form: "I expected to see the fields that needed
   information… they're not highlighted enough"; he picked option C). On a form the Assistant opened, each field it
   couldn't fill gets a 1.5px gold edge with a soft gold glow (4px halo and blur), a gold "+ Add <field>" prompt inside
@@ -6627,9 +6630,10 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   across all five and again under a 4× CPU throttle end on the last pick and stay; remembered choice; full size; Print it
   only for paper; Caption copy and Reset; Band chat asks and Sam sees it), plus FI1, FK1, FO, OA1, FS1/FS2, BF1,
   TUT-FLY, TUT-Y updated. Pictures: `flyer-pictures/share-sheet/` (before and after, dark and light, menu and paper).
-- [ ] **FLYER-SHARE-SHEET-REFILM** (batched with FLYER-ONE-SHARE-REFILM; don't film alone) The filmed **gig-flyer**
+- [x] **FLYER-SHARE-SHEET-REFILM** (batched with FLYER-ONE-SHARE-REFILM; don't film alone) The filmed **gig-flyer**
   lesson ("Tap Share." "Tap Band chat.") and the **flyer** lesson show the old Share sheet (format pills, big buttons);
   their lines still hold. **Proof:** both re-filmed on the new sheet, frame-reviewed under the HARD RULES, TS-QUIET passes.
+  - [x] flyer re-filmed on the new sheet (see FLYER-ONE-SHARE-REFILM). gig-flyer is retired from Help (not re-filmed).
 
 - [x] **MEDIA-SHEET-SIMPLE** (the bandleader, Dec 26: "Band bar icon what the hell does this mean"; "The logo pages are
   just confusing too busy"; "all the buttons and the business and the words… tighter more concise more polished"; on the

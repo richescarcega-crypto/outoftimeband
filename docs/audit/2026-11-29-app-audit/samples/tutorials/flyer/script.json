@@ -232,12 +232,12 @@
   {
    "id": "send2",
    "who": "pat",
-   "text": "Tap Band chat."
+   "text": "Share opens. To post it for everyone in the band, tap Band chat."
   },
   {
    "id": "send3",
    "who": "pat",
-   "text": "Tap Send.",
+   "text": "It asks first: Send flyer to Harbor Street Band? Tap Send.",
    "taps": [
     "Send"
    ]

@@ -383,12 +383,12 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   const chatBtn = p.locator('#oot-flyer-share .fsh-chat');
   await chatBtn.waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(flat(await chatBtn.innerText()), 'Band chat Everyone in Harbor Street Band sees it');
-  await P.settle(pat);
+  // Take-2 TS-QUIET (4.9 s, then 3.7 s): the settles after Share and Band chat held a still screen on top of the taps'
+  // own holds. The next line starts as the sheet (then the question) is up, and names it (FLYER-SHARE-SHEET-REFILM).
   R.say(pat, 'send2');
-  await R.tap(pat, chatBtn, null, 0.6);
+  await R.tap(pat, chatBtn, null);   // the tap lands on "tap Band chat", the line's end
   await p.waitForSelector('#app-confirm', { state: 'visible' });
   assert.match(flat(await p.innerText('#app-confirm')), /^Send flyer to Harbor Street Band\? This posts the saved flyer/);
-  await P.settle(pat);
   R.say(pat, 'send3');
   await tapToast(R, pat, '#app-confirm-ok', 'Send', 'sent', /^Flyer posted to band chat$/, P);
   if (!RECORD) await Pend.settle(pat);   // review r9: the toast line's own hold is enough
