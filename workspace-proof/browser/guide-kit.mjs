@@ -20,7 +20,7 @@ export function voiceLog(p) {
   p.on('request', (r) => { const m = /\/tutorials\/guide\/([a-z-]+)\/(\d+)\.mp3/.exec(r.url()); if (m) v.push(m[1] + '/' + m[2]); });
   return v;
 }
-/** Home ⋮ → Help & tutorials → the group → the lesson's Show me button (or its Show me row when it has no video yet). */
+/** Home ⋮ → Help & tutorials → the group → the lesson's ☝ SHOW ME tile (the whole row when it has no video yet; HELP-ROW-ONE-TAP). */
 export async function openGuide(J, p, group, id, shotDir) {
   await J.closeOverlays(p);
   await J.openTab(p, 'home', '#home-menu-btn');
@@ -28,7 +28,7 @@ export async function openGuide(J, p, group, id, shotDir) {
   await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
   await p.waitForSelector('#oot-help .hlp-overview');
   if ((await p.getAttribute('#hlp-t-' + group, 'aria-expanded')) !== 'true') await p.click('#hlp-t-' + group);
-  const b = p.locator(`#hlp-p-${group} .hlp-show[data-g="${id}"], #hlp-p-${group} .hlp-guideonly[data-g="${id}"]`);
+  const b = p.locator(`#hlp-p-${group} button[data-g="${id}"]`);
   assert.equal(await b.count(), 1, 'one Show me for ' + id + ' in ' + group);
   if (shotDir) { fs.mkdirSync(shotDir, { recursive: true }); await b.scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(shotDir, '0-help.png') }); }
   await b.click();

@@ -104,7 +104,7 @@ test('GD-GIG Show me: Book a gig, tap by tap on Pat\'s phone, ending on the gig 
   if ((await sam.page.getAttribute('#hlp-t-gigs', 'aria-expanded')) !== 'true') await sam.page.click('#hlp-t-gigs');
   assert.equal(await sam.page.locator('#hlp-p-gigs [data-l="book-gig"]').count(), 1, 'the video is there');
   assert.equal(await sam.page.locator('#hlp-p-gigs [data-g="book-gig"]').count(), 1, 'Show me is there for a musician too');
-  assert.match(await sam.page.locator('#hlp-p-gigs .hlp-item[data-l="book-gig"]').innerText(), /Bandleader/);
+  assert.match(await sam.page.locator('#hlp-p-gigs .hlp-item[data-id="book-gig"]').innerText(), /Bandleader/);
   await sam.page.click('#hlp-p-gigs [data-g="book-gig"]');
   const gate = sam.page.locator('#oot-help .hlp-gate');
   await gate.waitFor();

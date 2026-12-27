@@ -120,7 +120,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   assert.equal(await page.locator('#hlp-p-cal .hlp-guideonly').count(), 0, 'Mark the dates moved to Start here (listed once)');
   // A lesson with a walkthrough and no video is listed too, as Show me, step by step (Dec 12: Fill in missing details).
   // Dec 14: Fill in missing details has its video now, so Songs lists no walkthrough-only row.
-  assert.deepEqual(await page.$$eval('#hlp-p-songs .hlp-guideonly', (bs) => bs.map((b) => [b.getAttribute('data-g'), b.querySelector('.hlp-gtag').textContent])), []);
+  assert.deepEqual(await page.$$eval('#hlp-p-songs .hlp-guideonly', (bs) => bs.map((b) => b.getAttribute('data-g'))), []);
   assert.deepEqual(want.gigs.map((r) => r[0]), ['Send a gig offer, then book it', 'Book a gig', 'Change or cancel a gig', 'Bring in a sub for a gig', 'Make and share a gig flyer']);
   assert.deepEqual(want.cal.map((r) => r[0]), ['Put band dates in your phone\'s calendar', 'See when a bandmate is busy', 'Find a rehearsal date everyone can make', 'Send a rehearsal\'s details']);   // TUTORIALS-REORG: Calendar & rehearsals
   assert.deepEqual(want.talk.map((r) => r[0]), ['Band chat and direct messages', 'Post an announcement']);
@@ -265,7 +265,9 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   // A planned lesson with no walkthrough (Pick the Home photo) shows as planned; one with a walkthrough opens it.
   await page.locator('#hlp-t-band').click();
   assert.match(await page.locator('#hlp-p-band .hlp-item[disabled]').first().innerText(), /Planned — not recorded yet/);
-  assert.match(await page.locator('#hlp-p-band .hlp-guideonly').nth(0).innerText(), /☝ Show me\s*Bandleader\s*Home/);
+  const g0 = page.locator('#hlp-p-band .hlp-guideonly').nth(0);   // HELP-ROW-ONE-TAP: the ☝ SHOW ME tile, then Bandleader and the tab
+  assert.match(await g0.locator('.hlp-gtile').innerText(), /☝\s*SHOW ME/);
+  assert.match(await g0.locator('.hlp-meta').innerText(), /^Bandleader\s*Home$/);
   await page.click('#oot-help .hlp-close');
   await s.ctx.close();
 });
@@ -367,7 +369,7 @@ test('HELP3 no role section; the overview hero (Watch first, then one row); Band
   // Every row says in one line what the lesson is for; leader-only lessons say Bandleader.
   assert.equal(await page.locator('#oot-help .hlp-topic .hlp-item[data-l]').count(), await page.locator('#oot-help .hlp-topic .hlp-item[data-l] .hlp-desc').count(), 'every lesson row has a one-line description');
   await page.click('#hlp-t-gigs');
-  assert.equal(await page.locator('#hlp-p-gigs .hlp-item[data-l="book-gig"] .hlp-aud').innerText(), 'Bandleader');
+  assert.equal(await page.locator('#hlp-p-gigs .hlp-item[data-id="book-gig"] .hlp-aud').innerText(), 'Bandleader');   // a video and a Show me: data-id on the row
   assert.equal(await page.locator('#hlp-p-gigs .hlp-item[data-l="flyer"] .hlp-aud').count(), 0, 'lessons for everyone carry no tag');
   assert.equal(await page.locator('#oot-help .hlp-legend').count(), 0, 'START-HERE: no "Every lesson is open to everyone" line');
   await page.click('#hlp-t-gigs');
@@ -429,7 +431,8 @@ test('HELP3 no role section; the overview hero (Watch first, then one row); Band
 // make, Tell the band how to pay you. Pat (the bandleader) sees Set up your band first, five rows. Start here's line
 // counts what this phone has done of the rows its person sees ("1 of 4 done"); no lesson is listed twice in Help (only
 // Set up your band repeats, for a leader, on purpose); every lesson row has one design: a same-size tile, the title,
-// its line, and "▶ 1:16" or "☝ Show me"; a video with a walkthrough carries a small Show me pill, not a full-width bar.
+// its line (HELP-ROW-ONE-TAP, Dec 27: the tile is a ▶ poster with its length, or ☝ SHOW ME; a lesson with both has
+// two tiles side by side, each its own button; no round button on the right).
 // Shortcuts a customer can't take: seekToEnd jumps a video to its last seconds through page.evaluate (as HELP1); the
 // light theme for the size check is set with body.light through page.evaluate. Sam joins through Pat's real invite.
 test('HELP4 Start here: a musician sees four rows, a bandleader five with Set up first; progress; nothing listed twice; one row design', { timeout: 240000 }, async () => {
@@ -439,7 +442,7 @@ test('HELP4 Start here: a musician sees four rows, a bandleader five with Set up
   const sam = await J.phone('HELP4-sam', [], null, CTX);
   await J.join(sam, await J.inviteLink(pat.page), 'Sam Okafor', 'sam@example.test', 'Harbor Street Band');
   const startRows = (page) => page.$$eval('#hlp-p-start .hlp-item', (bs) => bs.map((b) => b.querySelector('b').textContent));
-  const listed = (page) => page.$$eval('#oot-help .hlp-topic .hlp-item', (bs) => bs.map((b) => b.getAttribute('data-l') || b.getAttribute('data-g')));
+  const listed = (page) => page.$$eval('#oot-help .hlp-topic .hlp-item', (bs) => bs.map((b) => b.getAttribute('data-l') || b.getAttribute('data-g') || b.getAttribute('data-id')));
   const repeats = (ids) => ids.filter((id, i) => ids.indexOf(id) !== i);
   const MUSICIAN = ['Get GigLine on your phone', 'Add your profile photo', 'Mark the dates you can\'t make', 'Tell the band how to pay you'];
 
@@ -462,31 +465,56 @@ test('HELP4 Start here: a musician sees four rows, a bandleader five with Set up
   assert.equal(await sp.locator('#hlp-p-account [data-l="notifications"]').count(), 1, 'Read reminders and choose your alerts is under Your bands & account');
   assert.equal(await sp.locator('#hlp-p-pay [data-l="pay-me"], #hlp-p-cal [data-g="unavailable"]').count(), 0, 'pay-me and Mark the dates moved (listed once)');
 
-  // ── One row design: a same-size tile first (a poster or the gold ☝), "▶ 1:16" or "☝ Show me", and the Show me pill. ──
+  // ── One row design (HELP-ROW-ONE-TAP, the bandleader, Dec 27): no round button on the right of any row. Each way to
+  //    learn is a gold-bordered tile of the same size, at least 44 px each way: the poster with ▶ and its length, or
+  //    ☝ SHOW ME. A row with one tile is one button; a row with both has the two tiles as its buttons. ──
   for (const theme of ['dark', 'light']) {
     await sp.evaluate((t) => document.body.classList.toggle('light', t === 'light'), theme);   // SHORTCUT: the theme, for this check
-    const tiles = await sp.$$eval('#oot-help .hlp-topic .hlp-item:not([disabled])', (bs) => bs.map((b) => { const t = b.querySelector('.hlp-tile'), r = t && t.getBoundingClientRect(); return t ? [Math.round(r.width), Math.round(r.height)] : null; }));
-    assert.ok(tiles.length > 20 && tiles.every((t) => t && t[0] === 40 && t[1] === 56), theme + ': every row has its 40 × 56 tile: ' + JSON.stringify(tiles));
+    const tiles = await sp.$$eval('#oot-help .hlp-topic .hlp-item:not([disabled]) .hlp-tile', (ts) => ts.map((t) => { const r = t.getBoundingClientRect(), c = getComputedStyle(t); return [Math.round(r.width), Math.round(r.height), c.borderTopWidth, c.borderTopColor]; }));
+    const gold = theme === 'light' ? 'rgb(217, 169, 0)' : 'rgb(245, 197, 24)';
+    assert.ok(tiles.length > 20 && tiles.every((t) => t[0] === 56 && t[1] === 72 && t[2] === '2px' && t[3] === gold), theme + ': every tile is 56 × 72 with a gold border: ' + JSON.stringify(tiles));
+    assert.equal(await sp.locator('#oot-help .hlp-topic .hlp-play').count(), 0, theme + ': no round button on any row');
+    const g = await sp.$eval('#hlp-p-start [data-g="unavailable"] .hlp-gtile', (t) => { const c = getComputedStyle(t); return [c.backgroundColor, getComputedStyle(t.querySelector('.hlp-gw')).color]; });
+    assert.deepEqual(g, ['rgb(22, 48, 107)', 'rgb(245, 197, 24)'], theme + ': the SHOW ME tile is navy with gold words, not a gold fill');
   }
   await sp.evaluate(() => document.body.classList.remove('light'));
   const meta = (sel) => sp.$eval(sel + ' .hlp-meta', (m) => m.innerText.replace(/\s+/g, ' ').trim());
-  assert.equal(await meta('#hlp-p-start [data-l="profile-photo"]'), '▶ ' + LEN('profile-photo') + ' ☝ Show me');   // the length re-filming sets
-  assert.match(await meta('#hlp-p-start [data-g="unavailable"]'), /^☝ Show me$/);
-  assert.equal(await sp.locator('#oot-help .hlp-irow, #oot-help .hlp-panel > .hlp-show').count(), 0, 'no full-width Show me bar');
-  const pill = sp.locator('#hlp-p-start [data-l="profile-photo"] .hlp-meta .hlp-show');
-  assert.equal(await pill.getAttribute('aria-label'), 'Show me on my screen: Add your profile photo');
-  const pb = await pill.boundingBox();
-  assert.ok(pb.height <= 30 && pb.width <= 110, 'the pill is small: ' + JSON.stringify(pb));
-  // The pill runs the walkthrough, not the video; Exit brings Sam back to Help (GUIDE-RETURN).
-  await pill.click();
+  // The tile says what it is, so the meta line no longer says "▶ 1:15" or "☝ Show me".
+  assert.equal(await meta('#hlp-p-start [data-id="profile-photo"]'), '');
+  assert.equal(await meta('#hlp-p-start [data-g="unavailable"]'), '');
+  assert.equal(await sp.locator('#oot-help .hlp-show, #oot-help .hlp-hit').count(), 0, 'no Show me pill, no clear button over a row');
+  // A walkthrough-only row: one button, the whole row, ☝ SHOW ME on its tile.
+  const only = sp.locator('#hlp-p-start button.hlp-item[data-g="unavailable"]');
+  assert.match(await only.locator('.hlp-gtile').innerText(), /^☝\s*SHOW ME$/);
+  // A video-only row: one button, the whole row; its tile is the poster with ▶ and the length in the corner.
+  const vonly = sp.locator('#hlp-p-gigs button.hlp-item[data-l="flyer"]');
+  assert.equal(await vonly.locator('.hlp-vtile .hlp-tlen').innerText(), LEN('flyer'));
+  assert.equal(await vonly.locator('.hlp-vtile .hlp-pl').count(), 1);
+  // A row with both: two tile buttons, the poster first, then SHOW ME; the row itself is not a button.
+  const both = sp.locator('#hlp-p-start .hlp-dual[data-id="profile-photo"]');
+  assert.equal(await both.evaluate((r) => r.tagName), 'DIV');
+  assert.deepEqual(await both.locator('button').evaluateAll((bs) => bs.map((b) => [b.className, b.getAttribute('aria-label')])),
+    [['hlp-tile hlp-vtile', 'Watch Add your profile photo, ' + LEN('profile-photo')], ['hlp-tile hlp-gtile', 'Show me Add your profile photo']]);
+  const [vb, gb] = [await both.locator('.hlp-vtile').boundingBox(), await both.locator('.hlp-gtile').boundingBox()];
+  assert.ok(vb.x < gb.x && Math.abs(vb.y - gb.y) < 1 && vb.width === gb.width && vb.height === gb.height, 'side by side, the same size: ' + JSON.stringify([vb, gb]));
+  // Tapping the row's text does nothing; SHOW ME runs the walkthrough, not the video; Exit brings Sam back to Help (GUIDE-RETURN).
+  await both.locator('b').click();
+  await sp.waitForTimeout(300);
+  assert.equal(await sp.locator('#oot-guide').count() + await sp.locator('#oot-help .hlp-player:not([hidden])').count(), 0, 'the rest of a two-tile row is not a button');
+  await both.locator('.hlp-gtile').click();
   await sp.waitForSelector('#oot-guide');
   assert.equal(await sp.locator('#oot-help video').count(), 0, 'Show me does not also start the video');
   await sp.click('#oot-guide .gd-x');
   await sp.waitForSelector('#oot-help .hlp-list');
   // Exit isn't done: only Finish on a walkthrough's last card counts (GD-PHONE1 proves a finished one counts).
   assert.equal(await sp.innerText('#hlp-t-start .hlp-tsub'), 'Your first steps · 0 of 4 done');
-  // The rest of the row plays the video; watched to the end, it says ✓ Watched.
-  await sp.locator('#hlp-p-start [data-l="pay-me"]').click();
+  // The poster tile plays the video.
+  await sp.locator('#hlp-p-start .hlp-dual[data-id="profile-photo"] .hlp-vtile').click();
+  await sp.waitForFunction(() => document.querySelector('#oot-help .hlp-ptitle').textContent === 'Add your profile photo');
+  await sp.click('#oot-help .hlp-back');
+  await sp.waitForSelector('#oot-help .hlp-list:not([hidden])');
+  // Its poster tile plays How to pay you; watched to the end, the row says ✓ Watched and the tile gets a small green ✓.
+  await sp.locator('#hlp-p-start [data-id="pay-me"] .hlp-vtile').click();
   await sp.waitForFunction(() => document.querySelector('#oot-help .hlp-ptitle').textContent === 'Tell the band how to pay you');
   await ready(sp, 30);
   await seekToEnd(sp);
@@ -495,7 +523,8 @@ test('HELP4 Start here: a musician sees four rows, a bandleader five with Set up
   await sp.click('#oot-help .hlp-end-list');
   await sp.waitForSelector('#oot-help .hlp-list:not([hidden])');
   assert.equal(await sp.innerText('#hlp-t-start .hlp-tsub'), 'Your first steps · 1 of 4 done', 'the count follows what this phone has watched');
-  assert.match(await meta('#hlp-p-start [data-l="pay-me"]'), /✓ Watched/);
+  assert.match(await meta('#hlp-p-start [data-id="pay-me"]'), /✓ Watched/);
+  assert.equal(await sp.locator('#hlp-p-start [data-id="pay-me"] .hlp-vtile .hlp-tick').count(), 1, 'the small green ✓ on the tile');
   if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'help-start-musician.png') });
   await sp.click('#oot-help .hlp-close');
 

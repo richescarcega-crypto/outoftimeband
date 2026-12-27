@@ -27,7 +27,7 @@ export async function openShowMe(J, p, group, id) {
   await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
   await p.waitForSelector('#oot-help .hlp-overview');
   if ((await p.getAttribute('#hlp-t-' + group, 'aria-expanded')) !== 'true') await p.click('#hlp-t-' + group);
-  const b = p.locator(`#hlp-p-${group} .hlp-show[data-g="${id}"], #hlp-p-${group} .hlp-guideonly[data-g="${id}"]`);
+  const b = p.locator(`#hlp-p-${group} button[data-g="${id}"]`);
   if (!(await b.count())) { await p.click('#oot-help .hlp-close'); return false; }
   if (SHOTS) { await b.scrollIntoViewIfNeeded(); await shot(p, id, '0-help'); }
   await b.first().click();

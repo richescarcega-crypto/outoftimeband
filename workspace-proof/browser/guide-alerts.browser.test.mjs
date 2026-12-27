@@ -116,7 +116,8 @@ test('GD-PHONE1 Android, no phone alerts in this build: Home Screen steps, then 
   await p.waitForSelector('#oot-help .hlp-overview');
   assert.equal(await p.innerText('#hlp-t-start .hlp-tsub'), 'Your first steps · 1 of 4 done');
   if ((await p.getAttribute('#hlp-t-start', 'aria-expanded')) !== 'true') await p.click('#hlp-t-start');
-  assert.match(await p.innerText('#hlp-p-start [data-g="phone-setup"] .hlp-meta'), /☝ Show me\s*✓ Done/);
+  assert.match(await p.innerText('#hlp-p-start [data-g="phone-setup"] .hlp-meta'), /^✓ Done$/);   // HELP-ROW-ONE-TAP: SHOW ME is on the tile
+  assert.equal(await p.locator('#hlp-p-start [data-g="phone-setup"] .hlp-gtile .hlp-tick').count(), 1, 'the small green ✓ on the tile');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
   await s.ctx.close();
 });

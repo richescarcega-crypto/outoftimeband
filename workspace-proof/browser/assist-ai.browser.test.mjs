@@ -172,7 +172,8 @@ test('AI1 the bandleader tells the Assistant about a gig offer (two possible nig
   await (await homeMenuItem(p, 'Help & tutorials')).click();
   await p.waitForSelector('#oot-help .hlp-overview');
   assert.equal(await p.locator('#oot-help [data-l="assistant"]').count(), 1, 'the Assistant lesson is listed');
-  assert.match(await p.locator('#oot-help [data-l="assistant"]').textContent(), /Ask the Assistant to fill in a form[\s\S]*1:39/);
+  assert.match(await p.locator('#oot-help [data-l="assistant"] b').textContent(), /^Ask the Assistant to fill in a form$/);
+  assert.equal(await p.locator('#oot-help [data-l="assistant"] .hlp-vtile .hlp-tlen').textContent(), '1:39', 'its length on the poster tile (HELP-ROW-ONE-TAP)');
   assert.equal(await p.locator('#hlp-p-account [data-l]').last().getAttribute('data-l'), 'assistant', 'last of its heading\'s playable rows');
   await p.click('#oot-help .hlp-close'); await p.waitForSelector('#oot-help', { state: 'detached' });
 

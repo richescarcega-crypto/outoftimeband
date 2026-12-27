@@ -91,9 +91,9 @@ test('GD1 Show me: Suggest a song as a walkthrough on Pat\'s own screen, a voice
   await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
   await p.waitForSelector('#oot-help .hlp-overview');
   if ((await p.getAttribute('#hlp-t-songs', 'aria-expanded')) !== 'true') await p.click('#hlp-t-songs');
-  const show = p.locator('#hlp-p-songs .hlp-show[data-g="propose-song"]');
-  assert.equal((await show.innerText()).replace(/\s+/g, ' ').trim(), '☝ Show me');   // START-HERE: the pill on the video's row
-  assert.deepEqual(await p.locator('#hlp-p-songs .hlp-show').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-g'))), ['fill-details', 'propose-song'], 'only lessons with a walkthrough and a video have Show me in Songs (Build a timed setlist moved to Setlists, request 307)');
+  const show = p.locator('#hlp-p-songs .hlp-gtile[data-g="propose-song"]');
+  assert.equal((await show.innerText()).replace(/\s+/g, ' ').trim(), '☝ SHOW ME');   // HELP-ROW-ONE-TAP: the ☝ SHOW ME tile beside the video's poster
+  assert.deepEqual(await p.locator('#hlp-p-songs .hlp-gtile').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-g'))), ['fill-details', 'propose-song'], 'only lessons with a walkthrough and a video have Show me in Songs (Build a timed setlist moved to Setlists, request 307)');
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await show.scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(SHOTS, 'gd-0-help.png') }); }
   await show.click();
   await p.waitForSelector('#oot-help', { state: 'detached' });
@@ -140,7 +140,7 @@ test('GD1 Show me: Suggest a song as a walkthrough on Pat\'s own screen, a voice
   await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
   await p.waitForSelector('#oot-help .hlp-overview');
   if ((await p.getAttribute('#hlp-t-songs', 'aria-expanded')) !== 'true') await p.click('#hlp-t-songs');
-  await p.click('#hlp-p-songs .hlp-show[data-g="propose-song"]');
+  await p.click('#hlp-p-songs .hlp-gtile[data-g="propose-song"]');
   await passIntro(p);
   await onStep(p, 1, S[0]);
   // Nothing on the card is red (red is only for delete or danger).

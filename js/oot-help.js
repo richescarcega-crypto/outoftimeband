@@ -366,20 +366,26 @@
   // ── Styles for what this module adds (the card, rows and topics keep their rules in index.html) ────────────────────
   var CSS = [
     '#oot-help .hlp-gico{flex:0 0 44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;background:rgba(245,197,24,.14);border:1.5px solid #f5c518;}',
-    '#oot-help .hlp-gtag{color:#f5c518;font-weight:650;}',
-    'body.light #oot-help .hlp-gtag{color:#7a5600;}',
-    // START-HERE (Dec 25): one row design. The tile: a poster, or a ☝ tile of the same size for a walkthrough.
-    '#oot-help .hlp-panel .hlp-tile{flex:0 0 40px;width:40px;height:56px;border-radius:8px;box-sizing:border-box;}',
-    '#oot-help .hlp-gtile{display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1;background:linear-gradient(160deg,#1d3f86,#0d2050);border:1.5px solid #f5c518;box-shadow:0 0 0 3px rgba(245,197,24,.14),0 2px 6px rgba(0,0,0,.25);}',
-    '#oot-help .hlp-kind{font-size:11px;margin-right:-4px;}',
-    // A video with a Show me too: the whole row plays (a clear button over it); the pill on its meta line runs Show me.
-    '#oot-help .hlp-dual{position:relative;cursor:pointer;}',
-    '#oot-help .hlp-hit{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:inherit;background:transparent;cursor:pointer;}',
-    '#oot-help .hlp-hit:focus-visible{outline:2px solid #f5c518;outline-offset:2px;}',
-    '#oot-help .hlp-show{position:relative;z-index:2;display:inline-flex;align-items:center;gap:3px;min-height:24px;padding:1px 9px 1px 7px;border-radius:999px;border:1.5px solid #f5c518;background:transparent;color:#ffd84a;font:650 12px/1 "Exo 2",system-ui,sans-serif;cursor:pointer;}',
-    '#oot-help .hlp-show::before{content:"";position:absolute;inset:-10px -4px;}',   // a 44 px tap area around the small pill
-    '#oot-help .hlp-show span{font-size:13px;line-height:1;}',
-    'body.light #oot-help .hlp-show{color:#7a5600;border-color:#c99a00;}',
+    // HELP-ROW-ONE-TAP (the bandleader, Dec 27: the ☝ tile and the round › on the right started the same thing; he chose
+    // option A). One tile per way to learn, the same size and gold-bordered: the video's poster with a ▶ and its length,
+    // or a navy ☝ SHOW ME tile. No round button on the right. A row with one tile is one button; a row with both has
+    // two tile buttons side by side (watch, then Show me) and the rest of that row is not a button.
+    '#oot-help .hlp-tiles{display:flex;gap:8px;flex:0 0 auto;}',
+    '#oot-help .hlp-panel .hlp-tile{position:relative;flex:0 0 56px;width:56px;height:72px;margin:0;padding:0;border-radius:9px;box-sizing:border-box;border:2px solid #f5c518;font:inherit;}',
+    '#oot-help button.hlp-tile{cursor:pointer;-webkit-appearance:none;appearance:none;}',
+    '#oot-help button.hlp-tile:focus-visible{outline:3px solid #fff;outline-offset:2px;}',
+    '#oot-help .hlp-gtile{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#16306b;color:#f5c518;}',
+    '#oot-help .hlp-gh{font-size:24px;line-height:1;}',
+    '#oot-help .hlp-gw{margin-top:6px;font:400 9px/1 "Russo One",system-ui,sans-serif;letter-spacing:0;text-transform:uppercase;white-space:nowrap;color:#f5c518;}',
+    '#oot-help .hlp-vtile{display:block;background:#0a1630;}',
+    '#oot-help .hlp-vtile .hlp-thumb{position:absolute;inset:0;width:100%;height:100%;border-radius:7px;object-fit:cover;}',
+    '#oot-help .hlp-pl{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;box-sizing:border-box;padding-left:2px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.92);color:#0d2050;font-size:12px;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.5);}',
+    '#oot-help .hlp-tlen{position:absolute;right:3px;bottom:3px;padding:2px 4px;border-radius:4px;background:rgba(0,0,0,.78);color:#fff;font:700 10px/1 "Exo 2",system-ui,sans-serif;font-variant-numeric:tabular-nums;}',
+    '#oot-help .hlp-tick{position:absolute;right:-8px;top:-8px;width:20px;height:20px;border-radius:50%;box-sizing:border-box;border:2px solid #2a4a8c;background:#3ddc84;color:#0d2050;font:700 11px/16px system-ui,sans-serif;text-align:center;}',
+    '#oot-help .hlp-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}',
+    '#oot-help .hlp-panel small.hlp-meta:empty{display:none;}',
+    'body.light #oot-help .hlp-panel .hlp-tile{border-color:#d9a900;}',
+    'body.light #oot-help .hlp-tick{border-color:#fff;background:#2fbf6e;color:#fff;}',
     '#oot-help .hlp-item small.hlp-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;}',
     '#oot-help .hlp-aud{display:inline-block;border-radius:999px;padding:1px 8px;font-size:13px;font-weight:650;letter-spacing:.2px;}',
     '#oot-help .hlp-aud-leader{background:transparent;color:#cfe0ff;border:1px solid rgba(207,224,255,.5);}',
@@ -525,17 +531,15 @@
     '#oot-help .hlp-list .hlp-n{margin-left:auto;min-width:24px;text-align:center;font-weight:800;font-size:12.5px;color:#fff;background:rgba(0,0,0,.3);border-radius:999px;padding:2px 8px;}',
     '#oot-help .hlp-list .hlp-chev{color:#fff;font-size:20px;}',
     '#oot-help .hlp-list .hlp-panel{margin:8px 0 6px 10px;padding:0 0 0 10px;border-left:3px solid var(--c);}',
-    '#oot-help .hlp-list .hlp-panel .hlp-item{display:flex;align-items:center;gap:10px;margin:0 0 7px;padding:6px 8px;border-radius:13px;background:#2a4a8c;border:1.5px solid rgba(245,197,24,.75);box-shadow:0 2px 8px rgba(0,0,0,.18);color:#f3f7ff;}',
+    '#oot-help .hlp-list .hlp-panel .hlp-item{display:flex;align-items:flex-start;gap:12px;margin:0 0 7px;padding:9px 10px;border-radius:13px;background:#2a4a8c;border:1.5px solid rgba(245,197,24,.75);box-shadow:0 2px 8px rgba(0,0,0,.18);color:#f3f7ff;}',
     '#oot-help .hlp-panel .hlp-tx{flex:1;min-width:0;}',
     '#oot-help .hlp-panel .hlp-item b{font-size:14.5px;line-height:1.25;}',
     '#oot-help .hlp-panel .hlp-item small{color:#dbe6fb;}',
     '#oot-help .hlp-panel .hlp-item small.hlp-meta{margin-top:3px;}',
-    '#oot-help .hlp-panel .hlp-play{flex:0 0 32px;width:32px;height:32px;background:var(--d);color:#fff;font-size:12px;}',
     'body.light #oot-help .hlp-list .hlp-panel .hlp-item{background:#fff;color:#14213d;border-color:rgba(201,154,0,.8);box-shadow:0 2px 8px rgba(20,33,61,.1);}',
     'body.light #oot-help .hlp-panel .hlp-item small{color:#45526a;}',
     'body.light #oot-help .hlp-list .hlp-n{background:rgba(0,0,0,.3);color:#fff;border:0;}',
     'body.light #oot-help .hlp-list .hlp-chev{color:#fff;}',
-    'body.light #oot-help .hlp-list .hlp-panel .hlp-play{background:var(--d);color:#fff;}',
     '#oot-help .hlp-list .hlp-overview b{font-size:18px;line-height:1.15;}',
     'body.light #oot-help .hlp-tico-img{filter:drop-shadow(0 1px 1px rgba(0,0,0,.4));}',
     'body.light #oot-help .hlp-aud-leader{background:transparent;color:#2b3d63;border-color:#8a9bbd;}',
@@ -575,31 +579,38 @@
     var badge = function (l) { var w = seen(); return w[l.id] ? '<span class="hlp-done">✓ ' + (l.file ? 'Watched' : 'Done') + '</span>' : (isNew(l.id) ? '<span class="hlp-new">New</span>' : ''); };
     var guided = function (l) { var g = G_(); return !!(g && g.has(l.id)); };
     var myRole = function () { return doc.body && doc.body.getAttribute('data-band-role'); };
-    // START-HERE: one row for every lesson. A same-size tile (the poster, or a gold ☝ for a walkthrough), the title, its
-    // one line, and a meta line: "▶ 1:16" or "☝ Show me", the Bandleader tag, the tab chip (not in Start here, whose
-    // lessons span the app), Watched or New; a video that also has a walkthrough carries a small "☝ Show me" pill there.
+    // START-HERE: one row for every lesson: its tile(s), the title, its one line, and a meta line with the Bandleader tag,
+    // the tab chip (not in Start here, whose lessons span the app), Watched / Done or New.
+    // HELP-ROW-ONE-TAP (the bandleader, Dec 27): the tile says what the lesson is (a ▶ poster with its length, or ☝ SHOW
+    // ME), so the meta line no longer repeats "▶ 1:15" or "☝ Show me", and no round button sits on the right.
     var meta = function (l, o) {
       o = o || {};
       if (l.id === 'overview') return '<small class="hlp-meta"><span class="hlp-len" aria-hidden="true">' + esc(l.len) + '</span><span>' + (seen().overview ? '<span class="hlp-done">✓ Watched</span> · Watch again' : '· The whole app') + '</span></small>';
       var tab = o.chip && tabOf(l.id);
-      var kind = l.file ? '<span class="hlp-kind" aria-hidden="true">▶</span><span class="hlp-len" aria-label="' + esc(l.len.replace(':', ' minutes ') + ' seconds') + '">' + esc(l.len) + '</span>'
-        : o.guide ? '<span class="hlp-gtag">☝ Show me</span>' : '<span class="hlp-soon">Planned — not recorded yet (preview only)</span>';
-      return '<small class="hlp-meta">' + kind + audPill(l) + (tab ? '<span class="hlp-tab">' + esc(tab) + '</span>' : '') + (J ? badge(l) : '') +
-        (o.pill ? '<button type="button" class="hlp-show" data-g="' + esc(l.id) + '" aria-label="Show me on my screen: ' + esc(l.title) + '"><span aria-hidden="true">☝</span> Show me</button>' : '') + '</small>';
+      var kind = (l.file || o.guide) ? '' : '<span class="hlp-soon">Planned — not recorded yet (preview only)</span>';
+      return '<small class="hlp-meta">' + kind + audPill(l) + (tab ? '<span class="hlp-tab">' + esc(tab) + '</span>' : '') + (J ? badge(l) : '') + '</small>';
     };
     var tx = function (l, o) { return '<span class="hlp-tx"><b>' + esc(l.title) + '</b>' + (DESC[l.id] ? '<small class="hlp-desc">' + esc(DESC[l.id]) + '</small>' : '') + meta(l, o) + '</span>'; };
-    var poster = function (l) { return '<img class="hlp-thumb hlp-tile" alt="" loading="lazy" src="' + esc(posterOf(l) + (l.rev ? '?v=' + encodeURIComponent(l.rev) : '')) + '">'; };
+    // The small green ✓ on a tile's corner: this lesson is watched or done on this phone.
+    var tick = function (l) { return seen()[l.id] ? '<span class="hlp-tick" aria-hidden="true">✓</span>' : ''; };
+    var img = function (l) { return '<img class="hlp-thumb" alt="" loading="lazy" src="' + esc(posterOf(l) + (l.rev ? '?v=' + encodeURIComponent(l.rev) : '')) + '">'; };
+    var plIco = '<span class="hlp-pl" aria-hidden="true">▶</span>';
+    // The video tile's inside (the poster, ▶, the length in its corner); the ☝ SHOW ME tile's inside.
+    var vIn = function (l, sr) { return img(l) + plIco + '<span class="hlp-tlen hlp-len" aria-hidden="true">' + esc(l.len) + '</span>' + (sr ? '<span class="hlp-sr">Watch, ' + esc(l.len) + '. </span>' : ''); };
+    var gIn = '<span class="hlp-gh" aria-hidden="true">☝</span><span class="hlp-gw">Show me</span>';
     var row = function (l, g) {
       var chip = J && !(g && g.id === 'start');
-      // No video yet, but a walkthrough: the row runs it (Show me) instead of saying "Planned".
+      // No video yet, but a walkthrough: the whole row runs it.
       if (!l.file && guided(l)) return '<button type="button" class="hlp-item hlp-guideonly" data-g="' + esc(l.id) + '">' +
-        '<span class="hlp-tile hlp-gtile" aria-hidden="true">☝</span>' + tx(l, { chip: chip, guide: true }) + '<span class="hlp-play hlp-gplay" aria-hidden="true">›</span></button>';
-      if (!l.file) return '<button type="button" class="hlp-item" disabled aria-disabled="true">' + tx(l, { chip: chip }) + '<span class="hlp-play" aria-hidden="true">·</span></button>';
-      // A video with a walkthrough too: the row plays it (a button laid over the whole row) and the pill runs Show me.
-      // Two controls can't nest, so this row is a box holding both (Show me sits above the play button).
-      if (guided(l)) return '<div class="hlp-item hlp-dual" data-l="' + esc(l.id) + '"><button type="button" class="hlp-hit" aria-label="' + esc('Play ' + l.title + ', ' + l.len.replace(':', ' minutes ') + ' seconds') + '"></button>' +
-        poster(l) + tx(l, { chip: chip, pill: true }) + '<span class="hlp-play" aria-hidden="true">▶</span></div>';
-      return '<button type="button" class="hlp-item" data-l="' + esc(l.id) + '">' + poster(l) + tx(l, { chip: chip }) + '<span class="hlp-play" aria-hidden="true">▶</span></button>';
+        '<span class="hlp-tile hlp-gtile">' + gIn + tick(l) + '</span>' + tx(l, { chip: chip, guide: true }) + '</button>';
+      if (!l.file) return '<button type="button" class="hlp-item" disabled aria-disabled="true">' + tx(l, { chip: chip }) + '</button>';
+      // A video with a walkthrough too: two tile buttons, watch then Show me; the rest of the row is not a button.
+      if (guided(l)) return '<div class="hlp-item hlp-dual" data-id="' + esc(l.id) + '"><span class="hlp-tiles">' +
+        '<button type="button" class="hlp-tile hlp-vtile" data-l="' + esc(l.id) + '" aria-label="' + esc('Watch ' + l.title + ', ' + l.len) + '">' + vIn(l) + tick(l) + '</button>' +
+        '<button type="button" class="hlp-tile hlp-gtile" data-g="' + esc(l.id) + '" aria-label="' + esc('Show me ' + l.title) + '">' + gIn + '</button></span>' +
+        tx(l, { chip: chip }) + '</div>';
+      // A video only: the whole row plays it.
+      return '<button type="button" class="hlp-item" data-l="' + esc(l.id) + '"><span class="hlp-tile hlp-vtile">' + vIn(l, true) + tick(l) + '</span>' + tx(l, { chip: chip }) + '</button>';
     };
     // "Show me" (Dec 12): a walkthrough on the member's own screen, beside the video, for lessons that have one.
     // HELP-LEADER-TASK (Dec 22): offered to everyone. A walkthrough marked role 'leader' needs a step only a band's owner
@@ -627,9 +638,10 @@
     // Back from a video or a walkthrough: each row's Watched / Done mark, and Start here's count, as they are now.
     var paintTicks = function () {
       box.querySelectorAll('.hlp-topic .hlp-item').forEach(function (b) {
-        var id = b.getAttribute('data-l') || b.getAttribute('data-g'), l = id && byId(T, id), m = b.querySelector('.hlp-meta'); if (!l || !m) return;
+        var id = b.getAttribute('data-l') || b.getAttribute('data-g') || b.getAttribute('data-id'), l = id && byId(T, id), m = b.querySelector('.hlp-meta'); if (!l || !m) return;
         var o = m.querySelector('.hlp-done,.hlp-new'); if (o) o.remove();
-        var pill = m.querySelector('.hlp-show'); if (pill) pill.insertAdjacentHTML('beforebegin', badge(l)); else m.insertAdjacentHTML('beforeend', badge(l));
+        if (J) m.insertAdjacentHTML('beforeend', badge(l));
+        var tk = b.querySelector('.hlp-tick'), t1 = b.querySelector('.hlp-tile'); if (tk) tk.remove(); if (t1) t1.insertAdjacentHTML('beforeend', tick(l));
       });
       var sg = gs.filter(function (g) { return g.id === 'start'; })[0], sb = box.querySelector('#hlp-t-start'), sub = sb && sb.querySelector('.hlp-tsub');
       if (sg && sub) { var t = startSub(sg); sub.textContent = t; sb.setAttribute('aria-label', sg.title + ', ' + t); }
@@ -718,12 +730,11 @@
           '<button type="button" class="hlp-gate-close">Close</button></div>';
       card.appendChild(gate);
       gate.querySelector('.hlp-gate-close').onclick = function () { gate.remove(); };
-      var w = gate.querySelector('.hlp-gate-watch'); if (w) w.onclick = function () { gate.remove(); var row = box.querySelector('.hlp-item[data-l="' + id + '"]'); if (row) row.click(); };
+      var w = gate.querySelector('.hlp-gate-watch'); if (w) w.onclick = function () { gate.remove(); var row = box.querySelector('.hlp-topic [data-l="' + id + '"]'); if (row) row.click(); };
       gate.querySelectorAll('.hlp-gate-switch').forEach(function (sb) { sb.onclick = function () { st.top = 0; save(); box.remove(); try { window.ootSwitchBand(sb.getAttribute('data-b')); } catch (e) {} }; });
     };
-    box.querySelectorAll('.hlp-show[data-g], .hlp-guideonly[data-g]').forEach(function (b) {
-      b.onclick = function (e) {
-        if (e) e.stopPropagation();   // the Show me pill sits on a row that plays its video: only Show me runs
+    box.querySelectorAll('.hlp-topic button[data-g]').forEach(function (b) {
+      b.onclick = function () {
         // GUIDE-RETURN (Rich, Dec 14): Finish or Exit brings the member back to this list, at the same spot and on the tab they left from.
         // START-HERE (Dec 25): only Finish marks it done (Start here's count); Exit leaves it as it was.
         var id = b.getAttribute('data-g'), back = { top: card.scrollTop, tab: curTab() };
@@ -837,7 +848,7 @@
         box.querySelectorAll('.hlp-topic').forEach(function (tp) {
           var gt = norm(tp.querySelector('.hlp-ttl') ? tp.querySelector('.hlp-ttl').textContent : ''), n = 0;
           tp.querySelectorAll('.hlp-panel .hlp-item').forEach(function (b) {
-            var lid = b.getAttribute('data-l') || b.getAttribute('data-g') || '';
+            var lid = b.getAttribute('data-l') || b.getAttribute('data-g') || b.getAttribute('data-id') || '';
             var nl = byId(T, lid);   // the agreed new title finds it too, before the lesson is re-filmed under it
             var hay = norm((b.querySelector('b') ? b.querySelector('b').textContent : '') + ' ' + ((nl && nl.newTitle) || '') + ' ' + gt + ' ' + (b.querySelector('.hlp-tab') ? b.querySelector('.hlp-tab').textContent : '') + ' ' + (KEYWORDS[lid] || ''));
             var ok = words.every(function (w) { return hay.indexOf(w) >= 0; });
@@ -876,12 +887,12 @@
       q('.hlp-back').focus({ preventScroll: true });
       var p = v.play(); if (p && p.catch) p.catch(function () {});
     };
-    box.querySelectorAll('.hlp-list .hlp-item[data-l]').forEach(function (b) {
+    box.querySelectorAll('.hlp-list .hlp-item[data-l], .hlp-list .hlp-vtile[data-l]').forEach(function (b) {
       b.onclick = function () { play(byId(T, b.getAttribute('data-l')), b); };
     });
     var startLesson = function (id) {
       if (id === 'overview') { var o = q('.hlp-overview'); if (o) o.click(); return; }
-      var b = box.querySelector('.hlp-topic .hlp-item[data-l="' + id + '"]') || box.querySelector('.hlp-topic [data-g="' + id + '"]');
+      var b = box.querySelector('.hlp-topic [data-l="' + id + '"]') || box.querySelector('.hlp-topic [data-g="' + id + '"]');
       if (b) b.click();
     };
     // Back from the overview: the hero folds to its one-row form once it counts as watched.

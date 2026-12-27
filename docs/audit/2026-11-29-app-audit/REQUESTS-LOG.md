@@ -1725,3 +1725,20 @@ it in other places too: sentence structure and word choice.
   with the pending publish (93f9c5a).
 - **Proof:** browser TUT-LOOK, mediasheet MS1–MS6, help.browser; unit suite. CHECKLIST TUT-BANDLOOK-STALE; follow-up
   TUT-BANDLOOK-UNDO-LINE (one line names a menu item that isn't shown).
+
+## 478 — Dec 27: the bandleader: Show me finger tile and › button do the same thing; chose option A with a dark gold-bordered SHOW ME tile, same-size video tile, two tiles on rows with both (HELP-ROW-ONE-TAP)
+
+- **Asked:** a Help row with only a walkthrough had the ☝ tile on the left and a round pink › on the right, both
+  starting the same thing ("duplicative and confusing"); run it by the design team. The designers' options went back;
+  he chose option A, with his changes (mockup A2), and approved the A2 picture on Dec 27 ("I like it go with that").
+- **Done:** no round button on the right of any Help lesson row. The ☝ tile is navy with a gold border and the words
+  SHOW ME under the finger (no gold fill). A video's tile is its poster with a white ▶ in the middle and its length in
+  the corner, the same size (56 × 72) and the same gold border. A row with one of them is one button: tap anywhere. A
+  row with both shows the two tiles side by side (▶ poster, then ☝ SHOW ME), each its own button with its own label for
+  screen readers; the rest of that row is not a button. The meta line no longer repeats "▶ 1:15" or "☝ Show me";
+  Bandleader, the tab chip, New and ✓ Watched / Done stay, and a watched or done lesson gets a small green ✓ on its tile.
+  Only the lesson rows changed (the overview card, headings and search are as they were).
+- **Proof:** browser help HELP1–HELP4 (HELP4 checks tile size and colours in dark and light, no round button, the two
+  tiles' order, labels and jobs, that the rest of a two-tile row does nothing, and the ✓ on the tile), the Show me
+  stories (guide-*) now tap the ☝ SHOW ME tile. Before/after pictures in dark and light. CHECKLIST HELP-ROW-ONE-TAP;
+  follow-up HELP-ROW-REFILM (the overview's Help ending shows the old rows).

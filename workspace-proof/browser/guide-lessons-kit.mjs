@@ -27,11 +27,12 @@ export async function openFromHelp(J, p, group, id) {
   await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
   await p.waitForSelector('#oot-help .hlp-overview');
   if ((await p.getAttribute('#hlp-t-' + group, 'aria-expanded')) !== 'true') await p.click('#hlp-t-' + group);
-  // A lesson with only a walkthrough is a "Show me, step by step" row; once it has a video, its Show me sits beside the video row.
-  const only = p.locator('#hlp-p-' + group + ' .hlp-guideonly[data-g="' + id + '"]');
-  const row = (await only.count()) ? only : p.locator('#hlp-p-' + group + ' .hlp-show[data-g="' + id + '"]');
+  // HELP-ROW-ONE-TAP (Dec 27): a lesson with only a walkthrough is one button, the whole row; once it has a video too,
+  // its ☝ SHOW ME tile sits beside the video's poster tile.
+  const row = p.locator('#hlp-p-' + group + ' button[data-g="' + id + '"]');
+  assert.equal(await row.count(), 1, 'one Show me for ' + id);
   await row.scrollIntoViewIfNeeded();
-  assert.match((await row.innerText()).replace(/\s+/g, ' '), /☝ Show me/);   // START-HERE: "☝ Show me" on the row, or its pill
+  assert.match((await row.innerText()).replace(/\s+/g, ' '), /☝ SHOW ME/);   // the ☝ SHOW ME tile
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, id + '-0-help.png') }); }
   await row.click();
   await p.waitForSelector('#oot-help', { state: 'detached' });
