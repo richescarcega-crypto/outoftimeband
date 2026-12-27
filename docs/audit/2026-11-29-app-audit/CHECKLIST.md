@@ -7133,3 +7133,32 @@ theme and to show the import toast, the reminder banner and the suggestion notic
   gig buttons touch, with no gap between them. *Who gets stuck:* a bandmate tapping one of them on a phone and hitting
   the other. *Fix:* a gap between the two (an app visual change: pictures first, the bandleader's yes); the lesson is
   not restyled around it. *Proof:* a chat browser test measuring the gap between the two buttons at 412 px.
+## FAST-OPEN, APP-VERSION, SOCIAL-PAD (the bandleader, Dec 27)
+
+- [x] **FAST-OPEN** "Loading the app is lagging… about five whole seconds", stuck on the blue "Loading your band's page".
+  **Who gets stuck:** everybody, every time they open the app. **Cause:** opening asked the server five or six things one
+  after another before drawing Home, then fetched the logo and photo the same way; the opening screen left early and
+  uncovered the blue loading screen; and the start-up reset redrew hidden tabs five times. **Now:** the phone keeps the
+  last checked answer (band name, own name and role) and Home's pictures, opens Home from them, and checks the server
+  behind it; stamped files open from the phone's copy; the reset runs once. Anything no longer true (removed, band
+  deleted, beta access ended) starts the app again the normal way, and signing out, leaving, being removed or deleting
+  the account clears what was kept. **Measured** (160 ms network delay, processor slowed 4x, median of 3): Home with logo
+  and photo 10.9 s before, 2.9 s now; everything settled 10.9 s before, 4.7 s now. Not measured on a real phone.
+  **Proof:** browser FO1 to FO3 (the server holds every answer and Home still shows), unit OFF8.
+- [x] **OPENING-GAP** the opening screen stays until the band's page is ready (at most 6 s), so the blue loading screen no
+  longer shows between the two. A first sign-in on a phone still loads the normal way.
+- [x] **APP-VERSION** "I never know whether I'm looking at the most current version… stuck on r968." The number now goes up
+  by itself with every publish, carrying on from 968, and is the first thing in What's new with "You have the newest
+  version" or "Version N is ready · Update now". The same number is in App version & updates and on the What's new line
+  in Home ⋮. **Proof:** browser APPV, unit APP-VERSION.
+- [x] **SOCIAL-PAD** a faint dark pill showed behind the Facebook and Instagram buttons on Home's photo. It is no longer
+  drawn; the invisible rim that stops a near miss opening the photo editor stays. **Proof:** browser HK2.
+- [ ] **FIRST-OPEN-SPEED** the first opening on a new phone, and the first after an update, still download everything.
+  **Proof once built:** the same measurement with an empty phone.
+- [x] **SONG-LYRICS-LAG** (request 485): Song details held an unseen card until the server answered, so a musician on venue
+  Wi-Fi saw a blank space, then the lyrics. The phone's own copy shows first; with none it says "Checking for lyrics…"; with no
+  answer it says so and offers another try. Before, no answer looked like "no lyrics" and offered an empty editor, which could
+  have been saved over a bandmate's lyrics. Proof: fastopen FO4.
+- [x] **CONTACT-LETTERS** (request 486): one plain list, the A–Z on the right jumps to a letter's first contact. Proof: contacts CT6.
+- [ ] **SONG-DETAILS-TOP** (request 484): waiting for the bandleader's choice of design. Until then a musician scrolls past seven
+  buttons to see the key and BPM. Proof when built: the key, BPM and length are on screen when the song opens, at 360 and 412 px.

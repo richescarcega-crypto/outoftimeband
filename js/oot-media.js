@@ -279,8 +279,10 @@
       });
     });
   }
-  function loadAsset(db, bandId, assetId) {
-    return db.doc(P(bandId) + '/media/' + assetId).get().then(function (s) {
+  /** copyFirst (FAST-OPEN): this device's copy of the record when it has one; the caller asks the server afterwards. */
+  function loadAsset(db, bandId, assetId, copyFirst) {
+    var ref = db.doc(P(bandId) + '/media/' + assetId);
+    return (copyFirst ? ref.get({ source: 'cache' }).then(function (s) { return s.exists ? s : ref.get(); }, function () { return ref.get(); }) : ref.get()).then(function (s) {
       if (!s.exists) throw mediaError('missing', 'That image is no longer available.');
       return Object.assign({ assetId: s.id }, s.data());
     });
@@ -288,14 +290,17 @@
   function loadData(db, bandId, docId) {
     var k = bandId + '/' + docId;
     if (cache[k]) return Promise.resolve(cache[k]);
-    return db.doc(P(bandId) + '/mediaData/' + docId).get().then(function (s) {
+    // FAST-OPEN: a stored picture never changes (a new crop gets a new id), so this device's copy is as good as the
+    // server's: no download each time the app opens.
+    var ref = db.doc(P(bandId) + '/mediaData/' + docId);
+    return ref.get({ source: 'cache' }).then(function (s) { return s.exists ? s : ref.get(); }, function () { return ref.get(); }).then(function (s) {
       if (!s.exists) throw mediaError('missing', 'That image is no longer available.');
       cache[k] = s.data().data; return cache[k];
     });
   }
   /** A slot's display version (dataUrl) for an asset. */
-  function loadRendition(db, bandId, assetId, slot) {
-    return loadAsset(db, bandId, assetId).then(function (a) {
+  function loadRendition(db, bandId, assetId, slot, copyFirst) {
+    return loadAsset(db, bandId, assetId, copyFirst).then(function (a) {
       var docId = (a.renditions || {})[slot];
       if (!docId) return loadOriginal(db, bandId, assetId);
       return loadData(db, bandId, docId);

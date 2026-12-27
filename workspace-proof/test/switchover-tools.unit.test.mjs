@@ -73,6 +73,17 @@ test('SW-U3 production rules: open keeps r968 as today; locked makes r968 read-o
   for (const f of ['firebase.open.json', 'firebase.locked.json']) assert.equal(fs.existsSync(path.join(REPO, 'production', f)), false, f + ' must not be in the repo');
 });
 
+test('APP-VERSION the published page carries a number that goes up with every publish, and its date; the update check can read it', async () => {
+  const { appVersion, versionLine, LAST_ORIGINAL } = await import('../../production/app-version.mjs');
+  const v = appVersion(REPO, new Date('2026-12-27T21:00:00Z'));
+  assert.ok(Number.isInteger(v.n) && v.n > LAST_ORIGINAL, 'carries on from r968: ' + v.n);
+  const { html } = transformLive(fs.readFileSync(path.join(REPO, 'index.html'), 'utf8'), { version: 'abc1234', appVer: v });
+  assert.ok(html.includes(versionLine(v)));
+  // The same pattern js/oot-app.js uses on the page it fetches.
+  assert.match(fs.readFileSync(path.join(REPO, 'js', 'oot-app.js'), 'utf8'), /html\.match\(\/window\\\.OOT_APP_VERSION = /);
+  assert.deepEqual(JSON.parse(html.match(/window\.OOT_APP_VERSION = (\{[^\n]*?\});/)[1]), v);
+});
+
 test('SW-U4 the page to publish: live config kept, sign-in library, accounts on, every local script and style versioned; nothing else touched', () => {
   const src = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8');
   const { html, stamped } = transformLive(src, { version: 'abc1234' });

@@ -44,8 +44,9 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 let testEnv, browser, server, origin;
 const pageErrors = [];
 
+const VER = { [BUILD_A]: { n: 1008, at: '2026-12-27T20:00:00.000Z' }, [BUILD_B]: { n: 1009, at: '2026-12-28T20:00:00.000Z' } };   // what production/app-version.mjs stamps at a publish
 function liveBuild(version) {
-  const { html } = transformLive(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), { version, emulators: { projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port } });
+  const { html } = transformLive(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), { version, appVer: VER[version], emulators: { projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port } });
   return html.split('https://www.gstatic.com/firebasejs/10.7.1/').join(BASE + '/__vendor/');
 }
 const marker = (html) => html.match(/var WHATS_NEW_VERSION = '([^']+)';/)[1];
@@ -271,4 +272,46 @@ test('UPDS8 closing the welcome card and pulling down to refresh at once: the re
 
 test('UPDS7 no page errors', () => {
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|offline|network|Failed to fetch|client is offline|OneSignal/i.test(e)), []);
+});
+
+// APP-VERSION (the bandleader, Dec 27: "I never know whether I'm looking at the most current version"): the version is
+// the first thing in What's new, says whether it's the newest, and after a publish offers it there and then.
+test('APPV the version at the top of What\'s new: newest now, an older one after a publish, and Update now brings the new one', async () => {
+  await loadRules(composeBrowserRules()); await clearAuthUsers();
+  const { ctx, page } = await phoneOnA('APPV');
+  const open = async () => {
+    await page.waitForFunction(() => !document.getElementById('oot-splash'));
+    if (!(await page.locator('#home-menu-popup').isVisible())) await page.click('#home-menu-btn');   // closing What's new gives the menu back
+    const it = page.locator('#home-menu-popup .hm-whatsnew'); await it.waitFor(); const t = await it.innerText(); await it.click(); await page.waitForSelector('#oot-whatsnew .wn-ver'); return t; };
+  const state = (s) => page.waitForSelector(`#oot-whatsnew .wn-ver[data-state="${s}"]`, { timeout: 15000 });
+  const shot = async (n) => { if (!process.env.OOT_VER_SHOTS) return; for (const l of [false, true]) { await page.evaluate((x) => document.body.classList.toggle('light', x), l); await page.screenshot({ path: path.join(process.env.OOT_VER_SHOTS, n + (l ? '-light' : '-dark') + '.png') }); } await page.evaluate(() => document.body.classList.remove('light')); };
+  const welcome = async () => {   // the one-time Tutorials card
+    if (!(await page.waitForSelector('#oot-tutwelcome .tw-later', { state: 'visible', timeout: 10000 }).catch(() => null))) return;
+    await page.click('#oot-tutwelcome .tw-later'); await page.click('#oot-tutwelcome .tw-ok');
+    await page.waitForFunction(() => !document.getElementById('oot-tutwelcome'));
+  };
+  try {
+    await welcome();
+    assert.match(await open(), /You.re on version 1008/);
+    await state('newest'); await shot('newest');
+    const top = await page.evaluate(() => { const c = document.querySelector('#oot-whatsnew .wn-card'); return [...c.children].map((e) => e.className); });
+    assert.deepEqual(top.slice(0, 2), ['wn-head', 'wn-ver'], 'right under the title: no scrolling');
+    assert.match(await page.innerText('#oot-whatsnew .wn-ver'), /^Version 1008 · Dec 2\d, [\d:]+ [AP]M\s+✓ You have the newest version$/);
+    await page.click('#oot-whatsnew .wn-close');
+    server.st.html = liveBuild(BUILD_B);
+    await open(); await state('old'); await shot('old');
+    assert.match(await page.innerText('#oot-whatsnew .wn-ver'), /Version 1008[\s\S]*Version 1009 is ready[\s\S]*Update now/);
+    await page.click('#oot-whatsnew .wn-ver-get');
+    await settlesOnB(page, 3000);
+    await onb(page, 'none');
+    await welcome();
+    await open(); await state('newest');
+    assert.match(await page.innerText('#oot-whatsnew .wn-ver'), /^Version 1009 /);
+    await page.click('#oot-whatsnew .wn-close');
+    // The same number in App version & updates (Home ⋮, at the bottom).
+    await page.evaluate(() => showVersionModal());   // SHORTCUT: menuconsistency opens it from the menu
+    await page.waitForFunction(() => /newest version/i.test(document.getElementById('version-modal-status').textContent));
+    assert.match(await page.innerText('#version-modal-string'), /^Version 1009 · /);
+    await shot('modal');
+  } finally { await ctx.close(); }
 });

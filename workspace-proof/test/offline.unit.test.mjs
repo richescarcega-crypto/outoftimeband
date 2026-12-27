@@ -98,7 +98,7 @@ test('OFF6 the offline copy keeps the live page\'s ?v= stamped files, and still 
   const listeners = {};
   const scope = 'https://app.example.test/';
   const self = { registration: { scope }, location: { href: scope + 'OneSignalSDKWorker.js' }, addEventListener: (t, f) => { listeners[t] = f; } };
-  vm.runInNewContext(SW, { self, URL, caches: {}, fetch: () => new Promise(() => {}), setTimeout, clearTimeout, Promise });
+  vm.runInNewContext(SW, { self, URL, caches: { open: () => new Promise(() => {}) }, fetch: () => new Promise(() => {}), setTimeout, clearTimeout, Promise });
   const taken = (url, mode = 'no-cors') => {
     let took = false;
     listeners.fetch({ request: { url, method: 'GET', mode, headers: { get: () => null } }, respondWith: () => { took = true; } });
@@ -112,6 +112,25 @@ test('OFF6 the offline copy keeps the live page\'s ?v= stamped files, and still 
   assert.equal(taken(scope + 'js/oot-app.js?v=../evil'), false, 'only a commit id counts as a stamp');
   assert.equal(taken('https://elsewhere.example/js/a.js?v=e248203'), false, 'other sites are never touched');
   assert.match(SW, /function prune\(html\)/, 'older versions\' stamped files are dropped when a fresh page arrives');
+});
+
+// FAST-OPEN (Dec 27): a stamped file opens from the copy without waiting for the server, and is fetched again behind it;
+// a plain file still asks the server first; with no copy yet, the server is asked at once.
+test('OFF8 a file stamped with its version opens from the copy at once and is refreshed a little later', async () => {
+  const SW = fs.readFileSync(path.join(ROOT, 'oot-offline-sw.js'), 'utf8');
+  const scope = 'https://app.example.test/', listeners = {}, fetched = [], timers = [], waits = [];
+  const kept = new Map([[scope + 'js/a.js?v=e248203', 'the copy'], [scope + 'js/a.js', 'the copy']]);
+  const cache = { match: async (k) => kept.get(String(k.url || k)), put: async (k) => { kept.set(String(k.url || k), 'new'); }, keys: async () => [] };
+  const self = { registration: { scope }, location: { href: scope + 'OneSignalSDKWorker.js' }, addEventListener: (t, f) => { listeners[t] = f; } };
+  const answer = { ok: true, type: 'basic', clone() { return this; } };
+  vm.runInNewContext(SW, { self, URL, caches: { open: async () => cache }, fetch: (r) => { fetched.push(r.url); return Promise.resolve(answer); }, setTimeout: (f, ms) => { timers.push([f, ms]); return timers.length; }, clearTimeout() {}, Promise });
+  const ask = async (url) => { let r; fetched.length = 0; timers.length = 0; listeners.fetch({ request: { url, method: 'GET', mode: 'no-cors', headers: { get: () => null } }, respondWith: (p) => { r = p; }, waitUntil: (p) => waits.push(p) }); return r; };
+  assert.equal(await ask(scope + 'js/a.js?v=e248203'), 'the copy');
+  assert.deepEqual(fetched, [], 'the server is not waited for');
+  timers[0][0](); await Promise.all(waits);
+  assert.deepEqual(fetched, [scope + 'js/a.js?v=e248203'], 'asked again behind it');
+  assert.equal(await ask(scope + 'js/a.js?v=aaaaaaa'), answer, 'a new version comes from the server');
+  assert.equal(await ask(scope + 'js/a.js'), answer, 'a plain file asks the server first');
 });
 
 // UPD-STUCK (Dec 26): the page is always revalidated with the server (never the browser's 10-minute copy), and the

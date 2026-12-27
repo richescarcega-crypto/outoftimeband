@@ -542,9 +542,9 @@ body.oot-band-mode #oot-band-bar{display:flex;flex-shrink:0;align-items:center;g
 body.light #cal-drawer .cal-drawer-back{background:#fff;color:#8a6200;border-color:#c99a00;}
 #oot-trail-back{position:fixed;left:10px;bottom:calc(66px + env(safe-area-inset-bottom, 0px));z-index:900;max-width:70vw;min-height:36px;padding:7px 14px;border-radius:18px;border:1px solid rgba(245,197,24,.7);background:#0a1628;color:#f5c518;font-family:'Russo One',sans-serif;font-size:12px;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:pointer;touch-action:manipulation;}
 /* SOCIAL-TAP (Rich, Galaxy, 2026-12-06): 38 px buttons on the photo were easy to miss, and a near miss opened the leader's
-   Band Photo editor. Now 50 px buttons, 18 px apart, on a dark pad whose 8 px rim catches a near miss (it never reaches the
-   photo), kept clear of the photo's edge. */
-#oot-home-photo .oot-home-links{position:absolute !important;right:8px;bottom:8px;display:flex;gap:18px;z-index:5;padding:8px;border-radius:999px;background:rgba(6,14,28,.55);box-shadow:0 2px 12px rgba(0,0,0,.35);}
+   Band Photo editor. Now 50 px buttons, 18 px apart, with an 8 px rim that catches a near miss (it never reaches the
+   photo), kept clear of the photo's edge. SOCIAL-PAD (Dec 27): the rim is not drawn; the dark pill showed on the photo. */
+#oot-home-photo .oot-home-links{position:absolute !important;right:8px;bottom:8px;display:flex;gap:18px;z-index:5;padding:8px;border-radius:999px;background:none;box-shadow:none;}
 /* !important: the older #home-social-row a rules (r968's row, several screen sizes) force 34–42 px on every link in the row, and a rehearsal reminder scales them to 92%. */
 #sc-home #home-social-row #oot-home-photo .oot-home-links a{transform:none !important;display:flex !important;align-items:center;justify-content:center;width:50px !important;height:50px !important;min-width:50px !important;min-height:50px !important;margin:0 !important;padding:0 !important;border-radius:50% !important;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.45);}
 #sc-home #home-social-row #oot-home-photo .oot-home-links a svg{width:26px !important;height:26px !important;}
@@ -1741,6 +1741,16 @@ body.light .msg-time{color:#44536e !important;}
 #oot-whatsnew h2{font-family:'Russo One',sans-serif;color:#ffd84a;font-size:17px;margin:0;}
 #oot-whatsnew .wn-close{background:transparent;border:1px solid rgba(143,194,255,.55);color:#e6efff;border-radius:999px;width:36px;height:36px;font-size:15px;cursor:pointer;}
 #oot-whatsnew .wn-lead{font-family:'Exo 2',sans-serif;font-weight:700;font-size:13px;letter-spacing:.02em;text-transform:none;color:#ffd84a;margin:14px 2px 6px;}
+/* APP-VERSION: which version this phone runs, and whether it's the newest */
+#oot-whatsnew .wn-ver:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:4px 0 12px;font-size:14px;line-height:1.4;color:#b9cdea;}
+#oot-whatsnew .wn-ver-n{flex-basis:100%;font-size:16px;color:#fff;}
+#oot-whatsnew .wn-ver[data-state="newest"] .wn-ver-s{color:#7fe3bd;}
+#oot-whatsnew .wn-ver[data-state="old"] .wn-ver-s{color:#ffd84a;font-weight:700;}
+#oot-whatsnew .wn-ver-get{min-height:44px;margin:6px 0 0 auto;padding:0 18px;border:0;border-radius:10px;background:#f5c518;color:#0d2050;font:700 15px 'Exo 2',sans-serif;cursor:pointer;}
+body.light #oot-whatsnew .wn-ver{color:#33456a;}
+body.light #oot-whatsnew .wn-ver-n{color:#13233f;}
+body.light #oot-whatsnew .wn-ver[data-state="newest"] .wn-ver-s{color:#04724f;}
+body.light #oot-whatsnew .wn-ver[data-state="old"] .wn-ver-s{color:#6b4b00;}
 #oot-whatsnew .wn-none{text-transform:none;letter-spacing:0;font-family:inherit;font-size:14px;color:#b9cdea;}
 #oot-whatsnew .wn-rel{border:1px solid rgba(143,194,255,.3);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:rgba(6,16,40,.6);}
 #oot-whatsnew .wn-rel.wn-new{border-color:rgba(245,197,24,.7);}

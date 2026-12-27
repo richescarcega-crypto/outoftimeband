@@ -6627,6 +6627,7 @@ function _collapseBandContactsForReset(reason){
   // or when normal app close/reopen lifecycle reset runs, then return the
   // Band page to the roster-first position so CONTACTS is back below the roster.
   try {
+    if(/^init-.*-after-go$/.test(reason || '')) return;   // FAST-OPEN: the same reset just ran, before going Home
     if(typeof cardStates !== 'undefined'){
       cardStates['contacts-list'] = true;
       Object.keys(cardStates).forEach(function(k){
@@ -6798,6 +6799,13 @@ function _resetTransientUIForHomeDefault(reason){
   } catch(e){}
 }
 
+/** Home is the tab showing and nothing (menu, sheet, preview) is open over it. */
+function _ootHomeIsPlain(){
+  var h = document.getElementById('sc-home'); if(!h || !h.classList.contains('on')) return false;
+  if(document.querySelectorAll('.sc.on').length !== 1 || document.querySelector('.ov.on')) return false;
+  return !Array.prototype.some.call(document.querySelectorAll('.ov[style*="display"], body > [id$="-backdrop"], body > [id$="-popup"], body > [id$="-overlay"], body > [id$="-sheet"], #app-confirm, #app-prompt'), function(el){ return el.id !== 'name-picker-overlay' && getComputedStyle(el).display !== 'none'; });
+}
+
 function _cancelForceHomeDefaultTimers(){
   try {
     _ootForceHomeTimerIds.forEach(function(id){ try { clearTimeout(id); } catch(e){} });
@@ -6807,6 +6815,9 @@ function _cancelForceHomeDefaultTimers(){
 
 function _forceHomeDefaultView(reason){
   try {
+    // FAST-OPEN: opening the app ran this five times in its first second, each time redrawing tabs nobody is looking at.
+    // The later ones only act when something other than plain Home is showing.
+    if(/^init-(60|180|500|1000)$/.test(reason || '') && _ootHomeIsPlain()) return;
     // r754: Suggest-a-Song YouTube return has its own short-lived payload.
     // Guard it before the general Home-default reset can close the modal.
     try {
@@ -12208,7 +12219,71 @@ function _ootOnbRoute(){
   if(!OOT_ONB.user){ try { if(window.OOT_DELETE_ACCOUNT) setTimeout(function(){ window.OOT_DELETE_ACCOUNT.noteAfterReload(toast); }, 900); } catch(e){} return _ootOnbWelcome(); }   // ACCOUNT-DELETE: "Your account is deleted."
   return _ootOnbLoadBandsAndGo();
 }
+/**
+ * FAST-OPEN (Dec 27): opening the app asked the server five or six things one after another (which bands, their names, am I
+ * still in this one, the beta) before Home was drawn: seconds on a phone. This phone keeps the answers from the last
+ * checked opening, per account, goes straight into the band last open, and checks them again behind it. The rules still
+ * decide what can be read. Only the band's name, my name and role are kept; signing out removes it.
+ */
+function _ootFastKey(uid){ return 'oot_fast_open:' + uid; }
+function _ootFastSave(rec){ if(OOT_ONB.signingOut) return; try { localStorage.setItem(_ootFastKey(OOT_ONB.user.uid), JSON.stringify(rec)); } catch(e){} }
+/** FAST-OPEN: the logo, photo and small icon Home last drew, kept beside the app (not in Firestore's copy, which opens
+ *  after everything else): Home shows them at once. One band per account; removed with the record above. */
+var OOT_HOME_PICS = 'oot-home-v1';
+function _ootPicsKey(){ return new URL('./__home-pictures', window.location.href.split(/[?#]/)[0]).href; }
+var _ootPicsSaved = '';
+function _ootPicsSave(bandId, branding, p){
+  try {
+    if(!window.caches || !OOT_ONB.user || OOT_ONB.signingOut) return;
+    if(!p.join('')){ _ootPicsSaved = ''; caches.delete(OOT_HOME_PICS); return; }   // logo and photo taken off: nothing old to show next time
+    var sig = bandId + '|' + p.map(function(u){ return u.length + ':' + u.slice(-24); }).join('|') + JSON.stringify(branding || {}); if(sig === _ootPicsSaved) return;
+    _ootPicsSaved = sig;
+    var body = JSON.stringify({ uid: OOT_ONB.user.uid, bandId: bandId, branding: branding, p: p });
+    caches.open(OOT_HOME_PICS).then(function(c){ return c.put(_ootPicsKey(), new Response(body, { headers: { 'Content-Type': 'application/json' } })); }).catch(function(){ _ootPicsSaved = ''; });
+  } catch(e){}
+}
+function _ootPicsRead(bandId){
+  try {
+    if(!window.caches || !OOT_ONB.user) return Promise.resolve(null);
+    var uid = OOT_ONB.user.uid;
+    return caches.open(OOT_HOME_PICS).then(function(c){ return c.match(_ootPicsKey()); }).then(function(r){ return r ? r.json() : null; })
+      .then(function(o){ return o && o.uid === uid && o.bandId === bandId && Array.isArray(o.p) ? o : null; }).catch(function(){ return null; });
+  } catch(e){ return Promise.resolve(null); }
+}
+function _ootFastForget(){ try { if(window.caches) caches.delete(OOT_HOME_PICS); } catch(e){} _ootPicsSaved = ''; try { Object.keys(localStorage).forEach(function(k){ if(k.indexOf('oot_fast_open:') === 0) localStorage.removeItem(k); }); } catch(e){} }
+function _ootFastRecord(){
+  try {
+    var r = JSON.parse(localStorage.getItem(_ootFastKey(OOT_ONB.user.uid)) || 'null');
+    // Leaving, being removed from or deleting a band, and deleting the account, all forget the last band: then no shortcut.
+    if(!r || !r.bandId || !r.m || r.m.status !== 'active' || !r.m.memberId || localStorage.getItem('oot_last_band') !== r.bandId) return null;
+    if(OOT_ONB.wantBand && OOT_ONB.wantBand !== r.bandId) return null;
+    if(sessionStorage.getItem('oot-band-gone') || sessionStorage.getItem('oot-left-band') || sessionStorage.getItem('oot-account-deleted')) return null;
+    return r;
+  } catch(e){ return null; }
+}
+/** After a fast opening: the same checks as a normal one. Anything no longer true starts the app again the normal way. */
+function _ootFastCheck(r){
+  var S = window.OOT_BAND_SETUP, uid = OOT_ONB.user.uid, B = window.OOT_BETA_STUDY;
+  var again = function(){ _ootFastForget(); window.location.reload(); };
+  var get = function(p){ return db.doc(p).get({ source: 'server' }).then(function(s){ return s.exists ? (s.data() || {}) : null; }); };
+  Promise.all([get('bands/' + r.bandId + '/memberships/' + uid), get('bands/' + r.bandId), B ? get('betaBands/' + r.bandId) : null, B ? get('betaParticipants/' + uid) : null]).then(function(a){
+    if(String(_ootBandIdNow()) !== r.bandId) return;   // switched band meanwhile
+    var m = a[0], g = B ? B.gateState(a[2], a[3]) : 'open';
+    if(!m || m.status !== 'active' || String(m.memberId) !== String(r.m.memberId) || (g !== 'ok' && g !== 'open')) return again();
+    OOT_BETA_GATE.inBeta[r.bandId] = g === 'ok';
+    _ootFastSave({ bandId: r.bandId, name: String((a[1] || {}).name || r.name), m: { memberId: m.memberId, displayName: m.displayName || '', role: m.role, status: m.status }, bands: r.bands });
+  }, function(err){ if(err && err.code === 'permission-denied') again(); });   // no signal: the next opening checks
+}
 function _ootOnbLoadBandsAndGo(){
+  var fast = OOT_ONB.fastTried ? null : _ootFastRecord();
+  OOT_ONB.fastTried = true;
+  if(fast){
+    OOT_BETA_GATE.cleared[fast.bandId] = true;
+    OOT_ONB.bands = fast.bands || [];
+    _ootOnbEnterBand(fast.bandId, fast.m, fast.name, { fast: true });
+    _ootFastCheck(fast);
+    return Promise.resolve();
+  }
   _ootOnbScreen('loading', 'Loading your bands…', '<div class="onb-muted">One moment.</div>');
   return window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){
     OOT_ONB.bands = bands;
@@ -12262,6 +12337,7 @@ function _ootBandGoneNote(bands){
   if(!lastId || (bands || []).some(function(b){ return b.bandId === lastId; })) return;
   var name = raw ? raw.split('\u0001').slice(1).join('') : '';
   try { if(localStorage.getItem('oot_last_band') === lastId) localStorage.removeItem('oot_last_band'); } catch(e){}
+  _ootFastForget();   // FAST-OPEN: nothing of that band kept on this phone
   var say = function(t){ setTimeout(function(){ toast(t, {tone:'info', duration:7000}); }, 1000); };
   db.doc('bands/' + lastId).get().then(function(s){
     var d = s.exists ? (s.data() || {}) : {};
@@ -12661,7 +12737,10 @@ function _ootOnbEnterBand(bandId, membership, bandName, info){
   }
   try { _ootWatchMyMembership(bandId); } catch(e){}   // LEAVE-DELETE-ERRORS: removed or band deleted while open
   // Keep the account's band list current (a band just created or joined; Switch band and the band bar use it).
-  try { if(OOT_ONB.user) window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){ OOT_ONB.bands = bands; try { _ootRenderBandBar(); } catch(e){} try { _ootDraftsForgetLostBands(); } catch(e){} try { _ootListenNotices(); _ootRenderNoticeBadges(); } catch(e){} }, function(){}); } catch(e){}
+  var fastM = { memberId: membership.memberId, displayName: membership.displayName || '', role: membership.role, status: membership.status };   // FAST-OPEN
+  if(!info.fast) _ootFastSave({ bandId: bandId, name: String(bandName || ''), m: fastM, bands: (OOT_ONB.bands || []) });
+  try { if(OOT_ONB.user) window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){ OOT_ONB.bands = bands;
+    try { var fr = _ootFastRecord(); if(fr && fr.bandId === bandId){ fr.bands = bands; _ootFastSave(fr); } } catch(e){} try { _ootRenderBandBar(); } catch(e){} try { _ootDraftsForgetLostBands(); } catch(e){} try { _ootListenNotices(); _ootRenderNoticeBadges(); } catch(e){} }, function(){}); } catch(e){}
   if(info.claimed) _ootOnbArrived(bandId, function(){ toast('You joined ' + bandName + '. Your bandleader will confirm you\'re ' + info.claimed + '; your earlier messages and notes come to your account at the band\'s next copy from the original app.', {tone:'success', duration:7000}); });
   else if(info.claimTaken) _ootOnbArrived(bandId, function(){ toast('You joined ' + bandName + '. Someone already said they\'re ' + info.claimTaken + ' — your bandleader will sort it out.', {tone:'info', duration:7000}); });
   else if(info.created) _ootOnbArrived(bandId, function(){ toast('Welcome to ' + bandName + '! Start with your logo and band photo.', {tone:'success', duration:6000}); });
@@ -12670,7 +12749,9 @@ function _ootOnbEnterBand(bandId, membership, bandName, info){
   else if(info.joined) _ootOnbArrived(bandId, function(){ toast('You joined ' + bandName + (membership.role === 'guest' ? ' as a sub (Guest).' : '.'), {tone:'success', duration:4000}); });
 }
 function _ootAccountSignOut(){
+  OOT_ONB.signingOut = true;   // FAST-OPEN: a picture still on its way isn't kept after the band is forgotten
   try { localStorage.removeItem('oot_last_band'); } catch(e){}
+  _ootFastForget();   // FAST-OPEN: nothing of that band kept on this phone
   try { _ootTrailClear(); _clearExternalReturnContext('sign-out'); } catch(e){}
   // This account's unfinished messages stay with it: removed from this phone on sign-out.
   try { _ootComposer = null; var _ci = document.getElementById('cin'); if(_ci) _ci.value = ''; window.OOT_DRAFTS.clearAccount(_ootDraftStorage(), _ootDraftUid()); } catch(e){}
@@ -12996,17 +13077,33 @@ function _ootListenBranding(){
     b = b || {}; _ootBrand.shown = { homePhoto: Number((b.homePhoto || {}).at) || 0, logo: Number((b.logo || {}).at) || 0 };
   };
   var st; try { st = _ootSetlistStore(); } catch(e){ _ootBrand.ready = true; return; }
+  // FAST-OPEN: the pictures Home last drew on this phone, until the band's own answer arrives.
+  _ootPicsRead(st.bandId).then(function(o){
+    if(!o || gen !== _ootBandListenerGen || _ootBrand.ready) return;
+    _ootBrand.branding = o.branding || {}; _ootBrand.homeSrc = o.p[0] || ''; _ootBrand.logoSrc = o.p[1] || ''; _ootBrand.iconSrc = o.p[2] || '';
+    _ootRenderBandHomeImages();
+  });
   st.ready.then(function(){
     if(gen !== _ootBandListenerGen) return;
     var unsub = db.doc('bands/' + st.bandId + '/branding/current').onSnapshot(function(snap){
       if(gen !== _ootBandListenerGen) return;
       _ootBrand.branding = snap.exists ? (snap.data() || {}) : {};
       var b = _ootBrand.branding;
-      var jobs = [];
-      jobs.push(b.homePhoto && b.homePhoto.assetId ? window.OOT_MEDIA.loadRendition(db, st.bandId, b.homePhoto.assetId, 'home').then(function(u){ _ootBrand.homeSrc = u; }, function(){ _ootBrand.homeSrc = ''; }) : Promise.resolve(_ootBrand.homeSrc = ''));
-      jobs.push(b.logo && b.logo.assetId ? window.OOT_MEDIA.loadRendition(db, st.bandId, b.logo.assetId, 'logo').then(function(u){ _ootBrand.logoSrc = u; }, function(){ _ootBrand.logoSrc = ''; }) : Promise.resolve(_ootBrand.logoSrc = ''));
-      jobs.push(b.logo && b.logo.assetId ? window.OOT_MEDIA.loadAsset(db, st.bandId, b.logo.assetId).then(function(a){ return (a.renditions || {}).icon ? window.OOT_MEDIA.loadRendition(db, st.bandId, b.logo.assetId, 'icon') : ''; }).then(function(u){ _ootBrand.iconSrc = u || ''; }, function(){ _ootBrand.iconSrc = ''; }) : Promise.resolve(_ootBrand.iconSrc = ''));
-      Promise.all(jobs).then(function(){ if(_ootBrand.branding === b) brandReady(b); });   // a newer change is on its way: it draws
+      // FAST-OPEN: drawn from this device's copy at once; the server is asked behind it, and Home changes only if the
+      // logo or photo was cropped again on another phone.
+      var M = window.OOT_MEDIA, none = function(){ return ''; };
+      var load = function(copy){
+        var pic = function(x, slot){ return x && x.assetId ? M.loadRendition(db, st.bandId, x.assetId, slot, copy).then(function(u){ return u || ''; }, none) : Promise.resolve(''); };
+        var icon = b.logo && b.logo.assetId ? M.loadAsset(db, st.bandId, b.logo.assetId, copy).then(function(a){ return (a.renditions || {}).icon ? M.loadRendition(db, st.bandId, b.logo.assetId, 'icon', copy) : ''; }).then(function(u){ return u || ''; }, none) : Promise.resolve('');
+        return Promise.all([pic(b.homePhoto, 'home'), pic(b.logo, 'logo'), icon]);
+      };
+      var use = function(p){ _ootBrand.homeSrc = p[0]; _ootBrand.logoSrc = p[1]; _ootBrand.iconSrc = p[2]; brandReady(b); _ootPicsSave(st.bandId, b, p); };
+      var current = function(){ return gen === _ootBandListenerGen && _ootBrand.branding === b; };   // a newer change is on its way: it draws
+      load(true).then(function(p){
+        if(!current()) return;
+        use(p);
+        if((b.homePhoto && b.homePhoto.assetId) || (b.logo && b.logo.assetId)) load(false).then(function(q){ if(current() && q.some(function(u, i){ return u && u !== p[i]; })) use(q.map(function(u, i){ return u || p[i]; })); });
+      });
     }, function(){ brandReady(); });
     _ootBandListenerUnsubs.push(unsub);
   }, function(){ brandReady(); });
@@ -33728,6 +33825,7 @@ function _ootBetaGateScreen(g, bandId, bandName, part, go){
 function _ootBetaToBands(bandId){
   OOT_ONB.wantBand = ''; _ootOnbStripParams();
   try { if(localStorage.getItem('oot_last_band') === bandId) localStorage.removeItem('oot_last_band'); } catch(e){}
+  _ootFastForget();   // FAST-OPEN: nothing of that band kept on this phone
   window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){ OOT_ONB.bands = bands; _ootOnbChooser(); }, function(){ OOT_ONB.bands = OOT_ONB.bands || []; _ootOnbChooser(); });
 }
 function _ootBetaTick(){
@@ -34091,6 +34189,7 @@ function _ootOpenWhatsNew(){
   ov.id = 'oot-whatsnew'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'wn-title');
   ov.innerHTML = '<div class="wn-card">' +
     '<div class="wn-head"><h2 id="wn-title">What’s new</h2><button type="button" class="wn-close" aria-label="Close">✕</button></div>' +
+    '<div class="wn-ver" hidden></div>' +
     (fresh.length && !firstVisit ? '<p class="wn-lead">Since you last looked</p>' : '') +
     (fresh.length ? fresh.map(function(r){ return rel(r, true); }).join('') : '<p class="wn-lead wn-none">Nothing new since you last looked.</p>') +
     (older.length ? '<p class="wn-lead">Earlier updates</p>' + older.map(function(r){ return rel(r, false); }).join('') : '') +
@@ -34100,6 +34199,7 @@ function _ootOpenWhatsNew(){
   ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
   document.body.appendChild(ov);
   ov.querySelector('.wn-close').onclick = function(){ ov.remove(); };
+  _ootWnVersion(ov.querySelector('.wn-ver'));   // APP-VERSION
   // Everything listed is now seen (on this phone, for this account).
   try { localStorage.setItem(_ootWnSeenKey(), JSON.stringify(all.map(_ootWnKey))); } catch(e){}
   try { ov.querySelector('.wn-close').focus(); } catch(e){}
@@ -35144,7 +35244,7 @@ function toggleHomeMenu(ev){
   if(band && window.OOT_RELEASE_NOTES){
     var wnNew = _ootWnUnseen().length;
     gHelp.items.push(mk('What’s new' + (wnNew ? ' <span class="oot-wn-count" aria-label="' + wnNew + (wnNew === 1 ? ' new update' : ' new updates') + '">' + wnNew + '</span>' : ''), '★',
-      function(){ _ootOpenWhatsNew(); }, { cls: 'hm-whatsnew', sub: 'What changed in each update' }));
+      function(){ _ootOpenWhatsNew(); }, { cls: 'hm-whatsnew', sub: window.OOT_APP_VERSION && OOT_APP_VERSION.n ? 'You\'re on version ' + OOT_APP_VERSION.n : 'What changed in each update' }));
   }
   if(!band) gHelp.items.push(mk('What’s new', '★', function(){ if(typeof showWhatsNewLog === 'function') showWhatsNewLog(); }));
   // Band
@@ -35273,8 +35373,31 @@ function _fetchDeployedVersion(){
   }).then(function(html){
     if(!html) return null;
     var m = html.match(/var WHATS_NEW_VERSION\s*=\s*['"]([^'"]+)['"]/);
+    var n = html.match(/window\.OOT_APP_VERSION = (\{[^\n]*?\});/); try { window._ootNewestVersion = n ? JSON.parse(n[1]) : null; } catch(e){ window._ootNewestVersion = null; }
     return m ? m[1] : null;
   }).catch(function(){ return null; });
+}
+/** APP-VERSION: "Version 1009 · Dec 27, 3:28 PM": the number goes up with every publish (production/app-version.mjs). */
+function _ootVersionText(v){
+  v = v || window.OOT_APP_VERSION; if(!v || !v.n) return '';
+  var d = new Date(v.at), when = isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return 'Version ' + v.n + (when ? ' · ' + when : '');
+}
+/** The version at the top of What's new, and whether it's the newest: asked of the server, never guessed. */
+function _ootWnVersion(box){
+  var mine = _ootVersionText(); if(!box || !mine) return;
+  box.hidden = false; box.setAttribute('data-state', 'checking');
+  box.innerHTML = '<b class="wn-ver-n">' + _ootE(mine) + '</b><span class="wn-ver-s" role="status">Checking for a newer one…</span>';
+  var say = function(state, text){ box.setAttribute('data-state', state); box.querySelector('.wn-ver-s').textContent = text; };
+  _fetchDeployedVersion().then(function(dep){
+    if(!document.body.contains(box)) return;
+    if(!dep) return say('unknown', 'Couldn\'t check for a newer one. Try again with a signal.');
+    if(dep === WHATS_NEW_VERSION) return say('newest', '✓ You have the newest version');
+    var nv = window._ootNewestVersion;
+    say('old', nv && nv.n ? 'Version ' + nv.n + ' is ready' : 'A newer version is ready');
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'wn-ver-get'; b.textContent = 'Update now';
+    b.onclick = function(){ _forceAppUpdate(dep); }; box.appendChild(b);
+  });
 }
 
 // UPD-STUCK: how long the update reload may take before it is started again (a dropped load never arrives).

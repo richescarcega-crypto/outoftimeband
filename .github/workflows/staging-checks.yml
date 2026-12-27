@@ -121,6 +121,9 @@ jobs:
       STAGING_PROJECT_ID: oot-staging
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The version number counts the publishes in the history (production/app-version.mjs).
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: '22'

@@ -18,6 +18,7 @@
 // Refuses: uncommitted changes to the app files (the build must be a known commit), a missing live config, or a
 // stray staging/demo project in the page.
 import { releaseNotesForBuild } from './release-notes.mjs';
+import { appVersion, versionLine } from './app-version.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -86,7 +87,7 @@ export function stampUpdateMarker(html, build) {
 }
 
 /** Pure: the published page from index.html. */
-export function transformLive(src, { version, emulators = null, ytKey = '', bpmKey = '', lyricsUrl = '', ootBandIds = [], pushUrl = '', assistUrl = '' } = {}) {
+export function transformLive(src, { version, emulators = null, ytKey = '', bpmKey = '', lyricsUrl = '', ootBandIds = [], pushUrl = '', assistUrl = '', appVer = null } = {}) {
   if (assistUrl && !LIVE_ASSIST_URL_RE.test(assistUrl)) throw new Error('the live assistant must be https://oot-assist-live.<you>.workers.dev');
   if (!/^[0-9a-f]{7,40}$/.test(version || '')) throw new Error('version must be a commit id');
   let html = src;
@@ -98,6 +99,7 @@ export function transformLive(src, { version, emulators = null, ytKey = '', bpmK
     'var db = firebase.firestore();',
     '// PUBLISHED BUILD ' + version + ' — accounts on (production/build-live.mjs).',
     'window.OOT_ACCOUNTS = true;',
+    appVer ? versionLine(appVer) : '',
     // Out of Time's own band (production/oot-band.json): offered its original logo, tagline and poster art. By band ID only.
     ootBandIds.length ? 'window.OOT_R968_BAND_IDS = ' + JSON.stringify(ootBandIds) + '; // production/oot-band.json' : '',
     ytKey ? 'window.OOT_YT_SEARCH_KEY = ' + JSON.stringify(ytKey) + '; // Song suggestions search (production/youtube.json)' : '',
@@ -159,7 +161,7 @@ export function buildLive({ out = path.join(__dirname, 'dist'), emulators = null
   const assistFile = path.join(__dirname, 'assist.json');
   const assistUrl = !emulators && fs.existsSync(assistFile) ? String(JSON.parse(fs.readFileSync(assistFile, 'utf8').replace(/^\uFEFF/, '')).url || '').trim() : '';
   if (assistUrl && !LIVE_ASSIST_URL_RE.test(assistUrl)) throw new Error('production/assist.json: url must be https://oot-assist-live.<you>.workers.dev');
-  const { html, stamped } = transformLive(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), { version: sha, emulators, ytKey, bpmKey, lyricsUrl, ootBandIds, pushUrl, assistUrl });
+  const { html, stamped } = transformLive(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), { version: sha, emulators, ytKey, bpmKey, lyricsUrl, ootBandIds, pushUrl, assistUrl, appVer: appVersion(ROOT) });
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
   // Only files git tracks are published: a stray file at the root of a PC's copy (an export, a photo, notes) never is.

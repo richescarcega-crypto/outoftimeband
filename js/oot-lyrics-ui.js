@@ -48,6 +48,10 @@
     }, function (err) { delete loading[k]; throw err; });
     return loading[k];
   }
+  /** SONG-LYRICS-LAG: this phone's own copy (Firestore's), or undefined when it has none. Never waits for the server. */
+  function copy(songId) {
+    return ref(songId).get({ source: 'cache' }).then(function (s) { var d = s.exists ? s.data() : null; return d && !(d.parts || []).length ? null : d; }, function () { return undefined; });
+  }
   /** Lyrics for many songs at once (Stage mode, the gig save). Waits at most `ms`; what isn't back by then is left out. */
   function many(ids, ms) {
     var uniq = [];
@@ -186,17 +190,41 @@
       c.appendChild(row);
       box.appendChild(c);
     };
-    var c0 = cached(song.id);
+    var wait = function (title, line) {
+      paint(null);
+      var add0 = box.querySelector('.sd-lyr-add'), imp0 = box.querySelector('.sd-lyr-imp');
+      if (add0) { add0.disabled = true; add0.firstChild.textContent = '🎤 ' + title; 
+        // The card's own line keeps the height, so nothing below moves when the answer comes.
+        var sm = add0.querySelector('small');
+        if (sm) { sm.innerHTML = '<span style="visibility:hidden" aria-hidden="true"></span><span style="position:absolute;left:0;top:0"></span>'; sm.style.position = 'relative'; sm.firstChild.textContent = 'Paste them once; the band sees them line by line on stage.'; sm.lastChild.textContent = line; }
+      }
+      if (imp0) imp0.style.visibility = 'hidden';
+    };
+    var c0 = cached(song.id), answered = false;
     if (c0 !== undefined) paint(c0);
     // TUT-P: the card sits above Length, BPM and the recording, so filling it in when the read came back pushed those
     // fields down under the person's finger. While it loads, the empty card (Add lyrics) holds its place unseen, so
     // a song without lyrics (the usual case) doesn't move at all.
-    else { paint(null); box.style.visibility = 'hidden'; }
+    // SONG-LYRICS-LAG (the bandleader, Dec 27: a "big blue space for about a second"): the space says what it is waiting
+    // for, and the phone's own copy fills it without waiting for the server.
+    else {
+      wait('Lyrics for Stage mode', 'Checking for lyrics…');
+      copy(song.id).then(function (d) { if (d && c0 === undefined && !answered) { c0 = d; cache[key(song.id)] = d; paint(d); } });
+    }
     var same = function (a, b) { return a === b || (!!a && !!b && a.text === b.text && JSON.stringify(a.timing || null) === JSON.stringify(b.timing || null) && a.updatedBy === b.updatedBy); };
-    var shown = function (doc) { box.style.visibility = ''; if (c0 !== undefined && same(c0, doc)) return; paint(doc); };
+    var shown = function (doc) { answered = true; if (c0 !== undefined && same(c0, doc)) return; paint(doc); };
     // Read afresh each time the song is opened (LYR-FOLDER: a bandmate's import or edit since this phone last looked
     // shows, and the editor starts from it); the phone's copy is shown meanwhile.
-    get(song.id, true).then(shown, function () { if (c0 === undefined) shown(null); else box.style.visibility = ''; });
+    // No answer isn't "no lyrics": offering an empty editor there could write over a bandmate's lyrics. A weak signal
+    // can leave the question hanging, so after a while the card says so; a late answer still fills it in.
+    var noAnswer = function () {
+      if (answered || c0 !== undefined) return;
+      wait('Couldn\'t check for lyrics', 'Tap to try again');
+      var again = box.querySelector('.sd-lyr-add');
+      if (again) { again.disabled = false; again.onclick = function () { refreshCards(song.id); }; }
+    };
+    if (c0 === undefined) setTimeout(noAnswer, 10000);
+    get(song.id, true).then(shown, noAnswer);
     return box;
   }
   function refreshCards(songId) {

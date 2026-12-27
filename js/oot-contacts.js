@@ -11,7 +11,7 @@
  * so a role typed before the chips (or one of the band's own) still shows and stays editable. Any role is placed in a
  * chip's group by a few keywords (roleGroup), the rest are Other.
  * The list on Mates (MATES-CONTACTS-COMPACT, Dec 26): A to Z by first name, no role picker; a search box from 8
- * contacts (name, role, venue, email or phone) and, from 15, letter headers and an A–Z index down the right edge.
+ * contacts (name, role, venue, email or phone) and, from 15, an A–Z index down the right edge.
  * Venue or company suggests the band's saved venues and the venues of its gigs.
  * One optional Website / social field (`web`). Nothing else is new.
  * Each row has call / text / email buttons (tel:, sms:, mailto:) for every way that has data, the contact's preferred
@@ -54,7 +54,7 @@
   }
   // ── The list's order, letters and search (MATES-CONTACTS-COMPACT, the bandleader's Dec 26 yes to option A) ──
   // A to Z by the name as written (first name first), "The " ignored; a search box from SEARCH_FROM contacts and an
-  // A–Z index with letter headers from AZ_FROM.
+  // A–Z index from AZ_FROM (the list itself has no letter headings: the bandleader, Dec 27).
   var SEARCH_FROM = 8, AZ_FROM = 15;
   function plain(s) { return String(s == null ? '' : s).normalize ? String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '') : String(s == null ? '' : s); }
   function sortKey(name) { return String(name || '').trim().replace(/^the\s+/i, ''); }
@@ -389,9 +389,9 @@
       }, ms);
     }
     function jump(L, btn, holding) {
-      var h = $('ct-L-' + L); if (!h) return;
-      var first = h.nextElementSibling;
-      scrollToY((first || h).getBoundingClientRect().top, first ? h.offsetHeight : 0);
+      // One plain list (the bandleader, Dec 27): no letter headings in it; a letter goes to its first contact.
+      var first = $('contacts-list') && $('contacts-list').querySelector('[data-contact-id][data-letter="' + L + '"]'); if (!first) return;
+      scrollToY(first.getBoundingClientRect().top, 8);
       var nav = $('ct-az');
       if (nav) [].forEach.call(nav.children, function (b) { b.classList.toggle('is-on', b === btn); });
       // The letter, big, beside the thumb while it's down (and for a moment after a tap).
@@ -422,12 +422,11 @@
       rail.appendChild(nav);
       return rail;
     }
-    /** Show the contacts that match the search (name matches first), or all of them A to Z with their letters. */
+    /** Show the contacts that match the search (name matches first), or all of them A to Z. */
     function applyQuery(scroll) {
       var el = $('contacts-list'); if (!el) return;
       var q = query.trim(), shown = 0, named = [], others = [];
       seq.forEach(function (node) {
-        if (!node._ct) { node.hidden = !!q; return; }                 // a letter header: only without a search
         var kind = matchKind(node._ct, q);
         node.hidden = !kind;
         var nm = node.querySelector('.ct-name'), sb = node.querySelector('.ct-sub');
@@ -509,14 +508,7 @@
         var found = doc.createElement('div'); found.className = 'ct-found'; found.setAttribute('role', 'status'); found.hidden = true; el.appendChild(found);
       }
       if (many) { var have = {}; list.forEach(function (c) { have[letterOf(c.name)] = 1; }); el.appendChild(azNav(have)); }
-      var lastL = '';
       list.forEach(function (c) {
-        if (many && letterOf(c.name) !== lastL) {
-          lastL = letterOf(c.name);
-          var h = doc.createElement('div'); h.className = 'ct-letter'; h.id = 'ct-L-' + lastL; h.setAttribute('role', 'heading'); h.setAttribute('aria-level', '3');
-          h.textContent = lastL; if (lastL === '#') h.setAttribute('aria-label', 'Numbers and symbols');
-          el.appendChild(h); seq.push(h);
-        }
         if (cardStates['ct_' + c.id] === undefined) cardStates['ct_' + c.id] = true; // collapsed
         var isOpen = !cardStates['ct_' + c.id];
         var card = doc.createElement('div');

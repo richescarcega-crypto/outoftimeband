@@ -210,7 +210,7 @@ test('LYR1 setup from nothing: paste and split lyrics, tap-along timing from the
 
   // ── Harbor Lights' lyrics, pasted in Song details ──
   await openSong(k, 'Harbor Lights');
-  await k.waitForSelector('#si-body .sd-lyr-add');
+  await k.waitForSelector('#si-body .sd-lyr-add:not([disabled])');
   assert.match(await k.innerText('#si-body .sd-lyr-add'), /Add lyrics for Stage mode/);
   await shot(k, 'phone-1-song-details-empty');
   await k.click('#si-body .sd-lyr-add');

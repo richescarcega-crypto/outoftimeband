@@ -104,6 +104,7 @@
                 if (!ok) return;
                 if (bandId === ctx.currentBandId) ctx.deletedOpen = true; else root.OOT_SELF_LEAVING = false;
                 try { if (localStorage.getItem('oot_last_band') === bandId) localStorage.removeItem('oot_last_band'); } catch (e) {}
+                if (window._ootFastForget) window._ootFastForget();   // FAST-OPEN: nothing of that band kept on this phone
                 ctx.toast(name + ' is deleted.', { tone: 'success' });
                 draw();
               });
@@ -199,6 +200,7 @@
     function finished() {
       try { sessionStorage.setItem(NOTE_KEY, '1'); } catch (e) {}
       try { localStorage.removeItem('oot_last_band'); } catch (e) {}
+      if (window._ootFastForget) window._ootFastForget();   // FAST-OPEN: nothing of that band kept on this phone
       var reload = ctx.reload || function () {
         var u = new URL(root.location.href); u.searchParams.delete('band'); u.searchParams.delete('join');
         root.location.replace(u.toString());

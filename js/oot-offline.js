@@ -46,7 +46,7 @@
     try { sessionStorage.setItem('oot_offline_wiped_for', goneNote()); } catch (e) {}
     try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(SYNCED) === 0) localStorage.removeItem(k); }); } catch (e) {}
     try { if (root.indexedDB && projectId) root.indexedDB.deleteDatabase('firestore/[DEFAULT]/' + projectId + '/main'); } catch (e) {}
-    try { if (root.caches) root.caches.delete('oot-shell-v1'); } catch (e) {}
+    try { if (root.caches) { root.caches.delete('oot-shell-v1'); root.caches.delete('oot-home-v1'); } } catch (e) {}
     state.persist = 'wiped';
   }
 

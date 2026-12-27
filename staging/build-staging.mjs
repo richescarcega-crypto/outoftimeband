@@ -13,6 +13,7 @@
 // The build refuses to finish if any trace of the live project remains.
 
 import { releaseNotesForBuild } from '../production/release-notes.mjs';
+import { appVersion, versionLine } from '../production/app-version.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -116,6 +117,7 @@ html = replaceOnce(html, 'var db = firebase.firestore();', [
   '// STAGING BUILD — accounts on; separate project; no push.',
   'window.OOT_ACCOUNTS = true;',
   'window.OOT_STAGING = true;',
+  versionLine(appVersion(ROOT)),   // the number this copy would publish as
   // Out of Time's own staging band (band ID from staging/oot-band.json): offered r968's logo and tagline.
   'window.OOT_R968_BAND_IDS = ' + JSON.stringify(R968_BAND_IDS) + ';',
   // Song suggestions' YouTube search (optional): staging/youtube.json { "searchKey": "<YouTube Data API key>" }.

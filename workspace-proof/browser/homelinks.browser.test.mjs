@@ -143,6 +143,8 @@ test('HK2 Home social buttons on a leader\'s photo: 48 px or more, apart, inside
     assert.ok(m.ig.l - m.fb.r >= 16, `${w}px: 16 px or more between the buttons: ` + (m.ig.l - m.fb.r));
     assert.ok(m.slot.r - m.pad.r >= 4, `${w}px: the pad keeps clear of the photo's right edge`);
     assert.ok(m.pad.l >= m.slot.l && m.pad.b <= m.slot.b, `${w}px: the pad is inside the photo`);
+    // SOCIAL-PAD (the bandleader, Dec 27: "a pill… I can still see something there"): the rim is there for the thumb, never drawn.
+    assert.deepEqual(await p.$eval('#oot-home-photo .oot-home-links', (el) => { const c = getComputedStyle(el); return [c.backgroundColor, c.backgroundImage, c.boxShadow]; }), ['rgba(0, 0, 0, 0)', 'none', 'none'], 'no pill behind the buttons');
     // Near misses: the pad's rim beside Facebook, and the gap between the buttons. Neither opens the editor or a profile.
     let opened = 0; const onPage = () => { opened++; }; rich.ctx.on('page', onPage);
     for (const [x, y] of [[m.pad.l + 3, (m.fb.t + m.fb.b) / 2], [(m.fb.r + m.ig.l) / 2, (m.fb.t + m.fb.b) / 2], [(m.fb.l + m.fb.r) / 2, m.pad.t + 2]]) {
@@ -150,6 +152,7 @@ test('HK2 Home social buttons on a leader\'s photo: 48 px or more, apart, inside
       assert.equal(await p.locator('#oot-media').count(), 0, `${w}px: a near miss at ${Math.round(x)},${Math.round(y)} doesn't open the Band Photo editor`);
     }
     rich.ctx.off('page', onPage);
+    if (process.env.OOT_VER_SHOTS && w === 412) await p.screenshot({ path: path.join(process.env.OOT_VER_SHOTS, 'home-links.png') });
     assert.equal(opened, 0, `${w}px: a near miss opens no profile`);
   }
   await p.setViewportSize({ width: 412, height: 915 }); await p.waitForTimeout(400);

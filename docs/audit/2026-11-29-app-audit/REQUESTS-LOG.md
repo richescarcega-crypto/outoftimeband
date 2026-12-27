@@ -1799,3 +1799,19 @@ it in other places too: sentence structure and word choice.
 - **Proof:** unit suite (TK-QA, LF8); trial takes with the checks (book-gig passes; fill-details' trial failed on exactly
   the two faults the reviewers found); plain runs of every recorder touched. Review state per lesson in
   LESSONS-STATUS.md.
+
+## Requests 481 to 483 (Dec 27)
+
+- **481 (FAST-OPEN, OPENING-GAP)** "Loading the app is lagging… five whole seconds"; stuck on the blue loading page. Built;
+  CHECKLIST FAST-OPEN has the cause, the measurement and the tests.
+- **482 (APP-VERSION)** a version number that updates, at the top of What's new. Built. Notes in What's new are written by
+  hand; the number goes up by itself with every publish.
+- **483 (SOCIAL-PAD)** the faint pill behind Home's Facebook and Instagram buttons. Removed.
+
+## Requests 484 to 486 (Dec 27)
+
+- **484 (SONG-DETAILS-TOP)** Song details: every button at the top, Stage mode lyrics included, goes into one drop-down so the
+  song's details come first. Three independent designs done and shown side by side; waiting for the bandleader's choice. Not built.
+- **485 (SONG-LYRICS-LAG)** the blank blue space for a second or more before Stage mode lyrics appear in Song details. The
+  phone's own copy now shows at once; otherwise the space says "Checking for lyrics…". Its look and place wait for 484.
+- **486 (CONTACT-LETTERS)** Contacts with the A–Z index: no letter headings in the list, only the A–Z on the right. Built.

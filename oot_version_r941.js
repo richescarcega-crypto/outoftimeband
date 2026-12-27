@@ -23,13 +23,16 @@
     var body = document.getElementById('version-modal-body');
     if (body) {
       var runningVer = (typeof WHATS_NEW_VERSION === 'string') ? WHATS_NEW_VERSION : 'unknown';
+      // APP-VERSION: the number people see ("Version 1009 · Dec 27, 3:28 PM"); the old marker only where there is none.
+      var words = function (v) { return typeof window._ootVersionText === 'function' ? window._ootVersionText(v) : ''; };
+      var mine = words();
       body.innerHTML =
-        '<div style="font-size:11px;color:#8aa8d6;letter-spacing:1px;font-family:Russo One,sans-serif;margin-bottom:6px;">RUNNING VERSION</div>' +
-        '<div id="version-modal-string" style="background:#060e1c;border:1px solid #1a3a8a;border-radius:8px;padding:12px;font-family:monospace;font-size:13px;color:#06d6a0;text-align:center;letter-spacing:.3px;cursor:pointer;touch-action:manipulation;user-select:all;">' + runningVer + '</div>' +
-        '<div style="font-size:11px;color:#8aa8d6;letter-spacing:1px;font-family:Russo One,sans-serif;margin:14px 0 6px;">DEPLOYED VERSION</div>' +
+        '<div style="font-size:11px;color:#8aa8d6;letter-spacing:1px;font-family:Russo One,sans-serif;margin-bottom:6px;">' + (mine ? 'On this phone' : 'RUNNING VERSION') + '</div>' +
+        '<div id="version-modal-string" style="background:#060e1c;border:1px solid #1a3a8a;border-radius:8px;padding:12px;font-family:monospace;font-size:13px;color:#06d6a0;text-align:center;letter-spacing:.3px;cursor:pointer;touch-action:manipulation;user-select:all;">' + (mine || runningVer) + '</div>' +
+        '<div style="font-size:11px;color:#8aa8d6;letter-spacing:1px;font-family:Russo One,sans-serif;margin:14px 0 6px;">' + (mine ? 'Newest' : 'DEPLOYED VERSION') + '</div>' +
         '<div id="version-modal-deployed" style="background:#060e1c;border:1px solid #1a3a8a;border-radius:8px;padding:12px;font-family:monospace;font-size:13px;color:#8aa8d6;text-align:center;letter-spacing:.3px;">Checking server…</div>' +
-        '<div id="version-modal-status" style="font-size:11px;color:#5d7090;text-align:center;margin-top:8px;font-style:italic;line-height:1.35;">Running version is the app shell currently loaded on this device. Deployed version is fetched fresh from the server.</div>' +
-        '<button onclick="_copyVersionToClipboard()" style="width:100%;margin-top:14px;background:transparent;border:1px solid #4a9eff;border-radius:8px;padding:10px;color:#4a9eff;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1.5px;cursor:pointer;touch-action:manipulation;">Copy running version</button>' +
+        '<div id="version-modal-status" style="font-size:11px;color:#5d7090;text-align:center;margin-top:8px;font-style:italic;line-height:1.35;">' + (mine ? 'Checking whether this phone has the newest version.' : 'Running version is the app shell currently loaded on this device. Deployed version is fetched fresh from the server.') + '</div>' +
+        '<button onclick="_copyVersionToClipboard()" style="width:100%;margin-top:14px;background:transparent;border:1px solid #4a9eff;border-radius:8px;padding:10px;color:#4a9eff;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1.5px;cursor:pointer;touch-action:manipulation;">Copy version</button>' +
         '<button onclick="_forceAppUpdate()" style="width:100%;margin-top:8px;background:#f5c518;border:none;border-radius:8px;padding:11px;color:#060e1c;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1.5px;cursor:pointer;touch-action:manipulation;">Update now</button>' +
         // BAND-ID-SUPPORT (moved from the logo sheet, MEDIA-SHEET-SIMPLE, Dec 26): the band's ID, for support and set-up only.
         bandIdBlock();
@@ -40,18 +43,18 @@
           var depEl = document.getElementById('version-modal-deployed');
           var stEl = document.getElementById('version-modal-status');
           if (depEl) {
-            depEl.textContent = deployedVer || 'Unable to verify';
+            depEl.textContent = (mine && deployedVer && window._ootNewestVersion && words(window._ootNewestVersion)) || deployedVer || 'Unable to verify';
             depEl.style.color = deployedVer && deployedVer === runningVer ? '#06d6a0' : '#f5c518';
           }
           if (stEl) {
             if (!deployedVer) {
-              stEl.textContent = 'Could not reach the deployed file. Check connection, then try again.';
+              stEl.textContent = 'Couldn’t check for a newer version. Check your signal, then try again.';
               stEl.style.color = '#f5c518';
             } else if (deployedVer === runningVer) {
-              stEl.textContent = 'This device is running the currently deployed build.';
+              stEl.textContent = 'You have the newest version.';
               stEl.style.color = '#06d6a0';
             } else {
-              stEl.textContent = 'A newer version is ready for this device. Tap Update to Latest Version.';
+              stEl.textContent = 'A newer version is ready. Tap Update now.';
               stEl.style.color = '#ef476f';
             }
           }
@@ -78,6 +81,8 @@
   function _copyVersionToClipboard() {
     var ver = (typeof WHATS_NEW_VERSION === 'string') ? WHATS_NEW_VERSION : '';
     if (!ver) return;
+    var said = typeof window._ootVersionText === 'function' ? window._ootVersionText() : '';
+    if (said) ver = said + ' (' + ver + ')';   // the number, and the build marker support can look up
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(ver).then(function () {
         if (typeof toast === 'function') toast('Version copied', { tone: 'success', duration: 2000 });

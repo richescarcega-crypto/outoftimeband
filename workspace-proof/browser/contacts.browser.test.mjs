@@ -448,15 +448,15 @@ test('CT5 a long contact list scrolls with the tab: swipe on a card, open the la
 
 // CT6 MATES-CONTACTS-COMPACT (the bandleader, Dec 26: "Yes build the contacts, great design, let's go with the compact
 // design": option A of design review C2). His asks: no role pills and no count on the Contacts strip, a sleeker strip
-// with the arrow placed properly, no "Show" role picker, A to Z by first name with letter headers, a search box for a
+// with the arrow placed properly, no "Show" role picker, A to Z by first name, a search box for a
 // long list and an A–Z jump for 200 contacts. The designers' numbers: a 64px strip, the chevron in a 40px round button
-// like the roster's ⋮, the search box from 8 contacts, letter headers and the A–Z index from 15. From sign-up:
+// like the roster's ⋮, the search box from 8 contacts, the A–Z index from 15. From sign-up:
 //   - the leader (390 × 844, dark) starts a band; three bandmates join from the invitation link on their own phones
 //     (360 light, 360 dark, 390 light);
 //   - the leader adds 18 contacts through + Add contact, in no particular order: no search box at 7, a search box from
-//     the 8th, no letters or A–Z at 14, letters and the A–Z from the 15th;
+//     the 8th, no A–Z at 14, the A–Z from the 15th;
 //   - on every phone: the closed strip is 64px tall with CONTACTS and a 40px round chevron button, no chips and no count;
-//     the opened list is A to Z by first name under letter headers; typing "ra" narrows it to the four names with a
+//     the opened list is A to Z by first name in one plain list; typing "ra" narrows it to the four names with a
 //     word starting "ra" and then the one whose role does ("Radio DJ"), highlighted, with "5 contacts match “ra”";
 //     tapping a row keeps the search; × brings the whole list back; a phone number finds its contact and Escape clears;
 //     tapping R on the A–Z puts the R contacts just under the search box, and sliding a thumb from A to K follows it;
@@ -505,9 +505,11 @@ async function ct6List(s, label) {
   const page = s.page, cdp = await s.ctx.newCDPSession(page);
   await ct6Strip(page, label);
   await page.waitForFunction((n) => document.querySelectorAll('#contacts-list [data-contact-id]').length === n, CT6_SORTED.length, { timeout: 15000 });
-  // A to Z by first name, under letter headers; the A–Z index with the empty letters dimmed.
+  // A to Z by first name, one plain list with no letter headings (the bandleader, Dec 27); the A–Z index with the empty letters dimmed.
   assert.deepEqual(await shownNames(page), CT6_SORTED, label + ': A to Z by first name');
-  assert.deepEqual(await page.locator('#contacts-list .ct-letter').allInnerTexts(), CT6_LETTERS, label + ': a header for each letter');
+  assert.equal(await page.locator('#contacts-list [role="heading"], #contacts-list .ct-letter').count(), 0, label + ': no letter headings in the list');
+  const tops = await page.locator('#contacts-list [data-contact-id]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r, i, a) => (i ? Math.round(r.top - a[i - 1].bottom) : 0)).slice(1));
+  assert.ok(Math.max(...tops) - Math.min(...tops) <= 1, label + ': the cards are evenly spaced, no gaps between letters ' + tops);
   assert.equal(await page.locator('#contacts-list .ct-filter, #contacts-list select').count(), 0, label + ': no "Show" role picker');
   assert.equal(await page.locator('#ct-az button').count(), 27);
   const enabled = await page.locator('#ct-az button:not([disabled])').allInnerTexts();
@@ -531,7 +533,6 @@ async function ct6List(s, label) {
   assert.equal(await page.innerText('#contacts-list .ct-found'), '5 contacts match \u201cra\u201d');
   assert.equal(await page.locator('#contacts-list [data-contact-id]:not([hidden]) mark.ct-hit').count(), 5, label + ': what matched is highlighted');
   assert.equal(await has(page, '#ct-az'), false, label + ': no A–Z while searching');
-  assert.equal(await has(page, '#contacts-list .ct-letter'), false, label + ': no letter headers while searching');
   await shot(page, 'after-ct6-' + label + '-search-ra');
   // Opening a result keeps the search (the list draws again when a row opens).
   await page.locator('#contacts-list [data-contact-id]', { hasText: F6('Uma Rao') }).locator('.ct-id').tap();
@@ -539,12 +540,11 @@ async function ct6List(s, label) {
   assert.equal(await input.inputValue(), 'ra');
   assert.deepEqual(await shownNames(page), CT6_RA, label + ': still searching after opening a row');
   await page.locator('#contacts-list [data-contact-id]', { hasText: F6('Uma Rao') }).locator('[data-cid2]').tap();   // close it again
-  // × clears it: the whole list, the letters and the A–Z come back.
+  // × clears it: the whole list and the A–Z come back.
   await page.locator('#contacts-list .ct-search-x').click();
   assert.equal(await input.inputValue(), '');
   assert.deepEqual(await shownNames(page), CT6_SORTED, label + ': × brings everyone back, A to Z');
   assert.equal(await has(page, '#ct-az'), true);
-  assert.equal(await page.locator('#contacts-list .ct-letter:not([hidden])').count(), CT6_LETTERS.length);
   assert.equal(await has(page, '#contacts-list .ct-search-x'), false, label + ': no × with nothing typed');
   // A phone number finds its contact; Escape clears.
   await input.fill('555-0113');
@@ -562,10 +562,8 @@ async function ct6List(s, label) {
   await page.waitForTimeout(250);
   const search = await page.locator('#contacts-list .ct-search').boundingBox();
   const rafael = await page.locator('#contacts-list [data-contact-id]', { hasText: F6('Rafael Ortega') }).boundingBox();
-  const rHead = await page.locator('#ct-L-R').boundingBox();
   assert.ok(await scrollTopOf(page) > t0 + 100, label + ': tapping R scrolled the list');
-  assert.ok(rafael.y >= search.y + search.height && rafael.y <= search.y + search.height + 60, label + ': the first R contact is just under the search box ' + JSON.stringify({ rafael, search }));
-  assert.ok(rHead.y >= search.y + search.height - 1 && rHead.y < rafael.y, label + ': the R header is above it, below the search');
+  assert.ok(rafael.y >= search.y + search.height && rafael.y <= search.y + search.height + 30, label + ': the first R contact is just under the search box ' + JSON.stringify({ rafael, search }));
   // Held: the big letter beside the thumb.
   const zBox = await page.locator('#ct-az button[data-l="Z"]').boundingBox();
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: Math.round(zBox.x + zBox.width / 2), y: Math.round(zBox.y + zBox.height / 2) }] });
@@ -588,12 +586,12 @@ async function ct6List(s, label) {
   await page.waitForTimeout(250);
   const kai = await page.locator('#contacts-list [data-contact-id]', { hasText: F6('Kai Morgan') }).boundingBox();
   const search2 = await page.locator('#contacts-list .ct-search').boundingBox();
-  assert.ok(kai.y >= search2.y + search2.height && kai.y <= search2.y + search2.height + 60, label + ': sliding to K brings the K contact under the search box');
+  assert.ok(kai.y >= search2.y + search2.height && kai.y <= search2.y + search2.height + 30, label + ': sliding to K brings the K contact under the search box');
   // Calling still works from the list.
   assert.equal(await page.locator('#contacts-list [data-contact-id]', { hasText: F6('Kai Morgan') }).locator('a.ct-act-call').getAttribute('href'), 'tel:5550127');
 }
 
-test('CT6 the compact Contacts: a 64px strip, A to Z with letters, search from 8, the A–Z from 15 (390 and 360, dark and light)', { timeout: 900000 }, async () => {
+test('CT6 the compact Contacts: a 64px strip, A to Z, search from 8, the A–Z from 15 (390 and 360, dark and light)', { timeout: 900000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const SMALL = { viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
   const light = (s) => s.ctx.addInitScript(() => { try { localStorage.setItem('darkMode', '0'); } catch (e) {} });
@@ -608,14 +606,13 @@ test('CT6 the compact Contacts: a 64px strip, A to Z with letters, search from 8
   await J.join(fay, await J.inviteLink(rich.page), 'Fay', 'fay.ct6@example.test', BAND);
   const page = rich.page;
 
-  // The leader adds them one by one: the search box arrives with the 8th, letters and the A–Z with the 15th.
+  // The leader adds them one by one: the search box arrives with the 8th, the A–Z with the 15th.
   await openContacts(page);
   for (const [i, c] of CT6_ADDS.entries()) {
     await addContact(page, c);
     const n = i + 1;
     assert.equal(await page.locator('#contacts-list .ct-search').count(), n >= 8 ? 1 : 0, n + ' contacts: ' + (n >= 8 ? 'a search box' : 'no search box'));
     assert.equal(await page.locator('#ct-az').count(), n >= 15 ? 1 : 0, n + ' contacts: ' + (n >= 15 ? 'the A–Z' : 'no A–Z'));
-    assert.equal(await page.locator('#contacts-list .ct-letter').count() > 0, n >= 15, n + ' contacts: ' + (n >= 15 ? 'letter headers' : 'no letter headers'));
     assert.deepEqual(await shownNames(page), CT6_ADDS.slice(0, n).map((x) => x.name).sort((p, q) => p.localeCompare(q)), n + ' contacts: A to Z');
     if (n === 7) { await page.locator('#contacts-list [data-contact-id]').last().scrollIntoViewIfNeeded(); await shot(page, 'after-ct6-rich-seven'); }
   }
@@ -639,7 +636,7 @@ test('CT6 the compact Contacts: a 64px strip, A to Z with letters, search from 8
   await page.waitForSelector('#app-confirm', { state: 'visible' });
   await page.click('#app-confirm-ok');
   for (const p of [page, dana.page]) {
-    await p.waitForFunction(() => !document.getElementById('ct-L-K'), null, { timeout: 15000 });
+    await p.waitForFunction(() => !document.querySelector('#contacts-list [data-letter="K"]'), null, { timeout: 15000 });
     assert.equal(await p.locator('#ct-az button[data-l="K"]').isDisabled(), true, 'K is dimmed once nobody files under it');
     assert.equal((await shownNames(p)).length, CT6_SORTED.length - 1);
   }

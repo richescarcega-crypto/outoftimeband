@@ -457,7 +457,9 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
   function ready(){
     var l = document.getElementById('oot-home-logo');
     if(l && l.getAttribute('data-state') && l.getAttribute('data-state') !== 'loading') return true;
-    return !!document.querySelector('.onb-card, #oot-onb, .onb-wrap');
+    // OPENING-GAP: "Loading your bands…" isn't something to look at: the opening screen stays until there is.
+    var o = document.getElementById('oot-onboard');
+    return !!(o && o.style.display !== 'none' && o.getAttribute('data-onb') !== 'loading' && o.querySelector('.onb-card'));
   }
   function out(){ if(!el.parentNode || el.classList.contains('sp-out')) return; el.classList.add('sp-out'); setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 500); }
   (function tick(){ var t = Date.now() - t0; if(t >= MAX || (t >= MIN && ready())) return out(); setTimeout(tick, 120); })();
