@@ -25,7 +25,7 @@
   },
   {
    "id": "need2",
-   "text": "This gig needs a setlist. To link one to it, tap its Add setlist.",
+   "text": "This gig needs a setlist. To link one, tap Add setlist.",
    "who": "pat",
    "taps": [
     "Add setlist"
@@ -139,11 +139,6 @@
    "id": "brk",
    "text": "To add a break between two sets, tap the three dots.",
    "who": "pat"
-  },
-  {
-   "id": "menu",
-   "who": "pat",
-   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
   },
   {
    "id": "brk2",

@@ -195,10 +195,10 @@ test('TUT-S Build a timed setlist: from the gig that needs one, four songs in pl
   const sb = p.locator('button.songs-sheet-btn', { hasText: 'Add set break' });
   await sb.waitFor({ state: 'visible', timeout: 10000 });
   // MENU-RULE (the bandleader's hard rule): the menu stays open while this line is said; nothing is ringed or listed.
-  R.say(pat, 'menu');
-  await scrollMenuThrough(p, sb, null, RECORD);   // MENU-SEEN (Dec 23)
-  await R.until(1, 0); await P.hold(pat, 600);
-  R.say(pat, 'brk2');
+  // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
+  await R.until(1, 0);
+  R.say(pat, 'brk2'); R.commit();   // TS-QUIET (request 477): with the menu line gone, the voice starts now and the menu is scrolled through while the tap line is said
+  await scrollMenuThrough(p, sb, null, RECORD, { quick: true });   // MENU-SEEN (Dec 23)
   await P.tap(pat, sb, 'Add set break', sb.locator('.songs-sheet-btn-label'));
   const after = p.locator('#oot-breakpick .bp-song', { hasText: 'After ' + BREAK_AFTER });
   await after.waitFor({ state: 'visible', timeout: 10000 });
