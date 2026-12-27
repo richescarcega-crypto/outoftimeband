@@ -160,7 +160,7 @@ test('TUT-OFFER Send a gig offer, then book it: Pat sends it, Sam answers In, Pa
   R.say(pat, 'pat');
   await RR.along(pat, 'pat', [[p.locator('#home-gigoffer'), 'offer card']]);
   R.say(pat, 'see');
-  await P.quick(pat, p.locator('#home-gigoffer .gof-open'));
+  await P.quick(pat, p.locator('#home-gigoffer .gof-what'));   // GOF-CARD-TAP: the card itself ("tap the card"); the See who's in row is gone
   await p.waitForSelector('#reh-sheet .gof-status .gof-card');
   const status1 = flat(await box.innerText());
   assert.match(status1, /2 of 5 answered/);

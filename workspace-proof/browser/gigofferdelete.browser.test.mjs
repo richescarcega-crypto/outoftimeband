@@ -4,7 +4,7 @@
 //
 //   GOD1 Pat sends an offer; every bandmate's phone gets the alert. Sam answers In and Eli Out; Jo taps her alert and
 //        the answer sheet opens. The next morning the automatic reminder reaches Dana's phone. Sam opens the offer: no
-//        Delete for a musician. Pat: Home → See who's in → the trash can (DELETE-CENTRED: the round red can, the
+//        Delete for a musician. Pat: Home → the card (its names line; GOF-CARD-TAP) → the trash can (DELETE-CENTRED: the round red can, the
 //        sheet's last thing, centred; Book it · Decline an equal pair) → "2 bandmates have answered it" → Keep it
 //        (nothing changes) → Delete again → Delete. Pat's sheet closes; the offer leaves Pat's, Sam's and Eli's Home,
 //        Jo's open sheet closes with "This gig offer was deleted.", and Eli's open Calendar day and month drop it, all
@@ -278,10 +278,11 @@ test('GOD1 Pat sends a gig offer (phone alerts to the band; Jo\'s opens it; the 
   await dayDrawer(ep, JAN15);
   assert.equal(await ep.locator('#sc-cal .gof-pip').count() > 0, true, 'the month shows the "?"');
 
-  // ── Pat: Home → See who's in → Delete gig offer ──
+  // ── Pat: Home → the card (GOF-CARD-TAP: the names line) → Delete gig offer ──
   await J.openTab(p, 'home', '#home-menu-btn');
   await p.waitForSelector('#home-gigoffer[data-mode="lead"]:not([hidden])', { timeout: 15000 });
-  await p.click('#home-gigoffer .gof-open');
+  assert.equal(await p.locator('#home-gigoffer .gof-open').count(), 0, 'no "See who’s in" row');
+  await p.tap('#home-gigoffer .gof-sub');
   await p.waitForSelector('#reh-sheet .gof-delete');
   const sheet = flat(await p.innerText('#reh-sheet .reh-sheet-box'));
   // GIGOFFER-SHEET-ACTIONS (DELETE-CENTRED): Pat's own answer changes from "Change" in the card; Book it · Decline,
@@ -366,7 +367,7 @@ test('GOD2 Decline, the bandleader\'s exact path: Home → the offer → Decline
   await sp.waitForSelector('#home-gigoffer[data-mode="answer"]:not([hidden])', { timeout: 15000 });
   await J.openTab(p, 'home', '#home-menu-btn');
   await p.waitForSelector('#home-gigoffer[data-mode="lead"]:not([hidden])', { timeout: 15000 });
-  await p.click('#home-gigoffer .gof-open');
+  await p.tap('#home-gigoffer .gof-k > span:first-child');   // the card's title line (GOF-CARD-TAP)
   await p.waitForSelector('#reh-sheet .gof-decline');
   await p.click('#reh-sheet .gof-decline');
   await p.waitForSelector('#reh-sheet .gof-decline-ask');
@@ -427,7 +428,7 @@ test('GOD3 a booked offer: Book it, then Delete says the gig stays; afterwards t
   const OID = await sendOffer(p, JAN22, 'Harbor Grange');
   await J.openTab(p, 'home', '#home-menu-btn');
   await p.waitForSelector('#home-gigoffer[data-mode="lead"]:not([hidden])', { timeout: 15000 });
-  await p.click('#home-gigoffer .gof-open');
+  await p.tap('#home-gigoffer .gof-what');   // the card's date line (GOF-CARD-TAP)
   await p.click('#reh-sheet .gof-book');
   await p.waitForSelector('#gig-detail-modal.on #gd-venue');
   await p.click('#gig-detail-modal #gd-body button.oot-add-gig-save');
@@ -538,6 +539,7 @@ test('GOD5 a tap on an offer in the Gig offers list opens it and sends nothing; 
   await sp.waitForSelector('#home-gigoffer .gof-ans[data-answer="in"]', { timeout: 15000 });
   await sp.click('#home-gigoffer .gof-ans[data-answer="in"]');
   await waitFor(async () => (await bandDocs(B, 'gigOffers'))[OID].answers[uid.sam], 'Sam\'s answer');
+  assert.equal(await sp.locator('#reh-sheet').count(), 0, 'In answers on the card and opens nothing (GOF-CARD-TAP)');
   await J.closeOverlays(sp);
   await p.waitForTimeout(1500);
   const alertsBefore = sender.alerts.length, remBefore = Object.keys(await bandDocs(B, 'reminders')).length;
@@ -678,7 +680,7 @@ test('GOD6 a musician sends a gig offer (GIG-OFFER-ANY-MEMBER, Dec 25: "Any band
   assert.match(flat(await ep.innerText('#home-gigoffer')), /Gig offer · \d of 5 answered Harbor Hall .*Still to answer: /);
   await shoot(ep, 'musician-home-follows');
   // Clean up as a person would: Eli deletes the offer he sent.
-  await ep.click('#home-gigoffer .gof-open');
+  await ep.tap('#home-gigoffer .gof-what');   // the card's date line (GOF-CARD-TAP)
   await ep.waitForSelector('#reh-sheet .gof-delete');
   await ep.click('#reh-sheet .gof-delete');
   await ep.waitForSelector('#app-confirm[style*="flex"]');

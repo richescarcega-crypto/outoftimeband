@@ -57,7 +57,7 @@ area another agent is changing right now: sent to the coordinator, not edited he
 | 18 | Every tab ⋮ | "Lessons for this tab" and "Send feedback" | KEEP | A per-tab shortcut, in the same place on every tab. | — |
 | 19 | My notifications | "Alert me" ×4, "Quietly" ×2, "Just keep a record" ×2 | KEEP | One choice per kind of alert. | — |
 | 20 | Gig offer | Decline and Delete gig offer | KEEP | Decline tells the band it isn't happening and keeps the record; Delete removes it. Delete permissions are another agent's area. | — |
-| 21 | Gig offer | Home card "See who's in", the Calendar day's offer, the 🔔 | KEEP | Home only while the offer is open; the Calendar is where the date lives. | — |
+| 21 | Gig offer | Home card (tap the card; GOF-CARD-TAP retired its "See who's in" row), the Calendar day's offer, the 🔔 | KEEP | Home only while the offer is open; the Calendar is where the date lives. | — |
 | 22 | Chat ⋮ | "Search chats" alongside Find anything | KEEP | Find looks for features, songs, setlists and gigs, not message text. | — |
 | 23 | Mates | "Add a profile photo" card, Mates ⋮ "My profile photo", the Help lesson | KEEP | The card goes once there's a photo or Not now; the menu entry is for changing it later. | — |
 | 24 | Setlist ⋮ | Stage mode, Stage settings, Stage setlist | SENT (Stage mode agent): rename "Stage setlist" → "Printable setlist" | Three different things; but "Stage setlist" reads as a twin of Stage mode. Find already calls it "print or phone copy". | Sent. [Kit's menu](samples/duplicates/kit-setlist-kebab.png), [Rue's](samples/duplicates/rue-setlist-kebab.png) |

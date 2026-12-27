@@ -5,11 +5,15 @@
 //   GO1 Pat: Calendar → Jan 15 → Gig offer → the form (Elks Lodge, times, answer by, the offered fee) → Post to the band.
 //       Sam (Home: "Gig offer — are you in?") taps In; Eli taps Out; Jo's Calendar shows the dashed "?" on Jan 15 (not
 //       a gig) and the day's note. Jo doesn't answer: the next morning an automatic reminder reaches her phone, once.
-//       Pat: Home → See who's in → Book it → New gig, filled in from the offer → Add gig: the offer closes (Booked) and
-//       Sam's, Eli's and Jo's phones show the booked gig. Members never see the fee; the reminder isn't repeated.
+//       Pat: Home → the card (GOF-CARD-TAP: its title or date line; the "See who's in" row is gone) → Book it → New gig,
+//       filled in from the offer → Add gig: the offer closes (Booked) and Sam's, Eli's and Jo's phones show the booked
+//       gig. Members never see the fee; the reminder isn't repeated. Sam's card opens the offer from its title line; his
+//       In answers without opening anything.
 //   GO2 The assistant path: "Gig offer" opens this form filled in, marked "From your message"; nothing is written before
 //       Post to the band. Two dates; Sam gets "Answer for each date"; Pat declines (a question in the sheet with an optional
-//       note); Pat's sheet says Declined at once and Sam's phone shows a banner; neither Home keeps the offer.
+//       note); Pat's sheet says Declined at once and Sam's phone shows a banner; neither Home keeps the offer. Pat reaches
+//       the offer from the card's › with the keyboard (Tab to it, Enter); Answer for each date opens the answer sheet,
+//       not the offer.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - SEEDED DATA: the band's history is written straight to the emulator database with admin access (lesson-band.mjs
@@ -22,6 +26,7 @@
 //   - GO2 opens the assistant's result with OOT_ASSIST.open('gigOffer', …) through page.evaluate, standing in for the
 //     Assistant box and its worker (assist-ai.browser.test.mjs AI1 covers the box and the worker on this same form);
 //   - Firestore is read with rules off to check what was (and wasn't) written; never written by the test;
+//   - the › check reads a computed style (read-only); the keyboard › is focused with Playwright's focus(), as Tab would;
 //   - pictures: the light theme is switched with body.classList (OOT_GOF_SHOTS=dir, 412 px wide; default the samples
 //     folder, OOT_GOF_SHOTS=0 for none).
 //
@@ -101,6 +106,17 @@ async function bandDocs(b, coll) { return listDocs(testEnv, 'bands/' + b + '/' +
 async function waitFor(fn, what, ms = 15000) {
   const t0 = Date.now();
   for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error('timed out: ' + what); await new Promise((r) => setTimeout(r, 300)); }
+}
+/** GOF-CARD-TAP: Home's gig offer card shows the › (a button named "Open gig offer: …", drawn as ›) and no "See who's
+ *  in" row. headline null: any. */
+async function cardOpens(page, headline) {
+  const go = page.locator('#home-gigoffer .gof-k .gof-go');
+  assert.equal(await go.count(), 1, 'one › in the top line');
+  const label = await go.getAttribute('aria-label');
+  if (headline) assert.equal(label, 'Open gig offer: ' + headline); else assert.match(label, /^Open gig offer: /);
+  assert.equal(await go.evaluate((e) => getComputedStyle(e, '::before').content), '"›"');   // read-only
+  assert.doesNotMatch(flat(await page.innerText('#home-gigoffer')), /See who/);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('home-gigoffer')).cursor), 'pointer');   // read-only
 }
 /** Calendar → the month → a day. An empty day opens "What kind of event?"; a day with events its drawer. */
 async function tapDay(page, { months, day }) {
@@ -214,10 +230,18 @@ test('GO1 Pat sends a gig offer for Jan 15 at the Elks Lodge; Sam answers In and
   assert.deepEqual(await smallText(sp, '#home-gigoffer'), [], 'no text under 13 px on Home');
   assert.deepEqual(await redOutsideDecline(sp, '#home-gigoffer'), [], 'no red on the member card');
   await shoot(sp, 'home-member-offer');
+  // GOF-CARD-TAP: a › in the top line (a real button, named for screen readers); the title line opens the offer.
+  await cardOpens(sp, 'Elks Lodge · Fri, Jan 15 · Set 8:00 PM · load-in 6:30 PM');
+  await sp.tap('#home-gigoffer .gof-k > span:first-child');
+  await sp.waitForSelector('#reh-sheet .gof-status .gof-card');
+  assert.match(flat(await sp.innerText('#reh-sheet .reh-sheet-box')), /Elks Lodge.*Answer In, Maybe or Out/);
+  await sp.tap('#reh-sheet button[aria-label="Close"]');
+  await sp.waitForSelector('#reh-sheet', { state: 'detached', timeout: 5000 });
   await sp.click('#home-gigoffer .gof-ans[data-answer="in"]');
   const samToast = await toastSays(sp, /Answer sent/);
   assert.match(samToast, /Answer sent: In\. It isn’t booked until Pat books it\./);
   await sp.waitForSelector('#home-gigoffer[hidden]', { state: 'attached', timeout: 10000 });
+  assert.equal(await sp.locator('#reh-sheet').count(), 0, 'In answers on the card and opens nothing');
 
   // ── Eli: Home → Out ──
   const ep = ph.eli.page;
@@ -272,16 +296,23 @@ test('GO1 Pat sends a gig offer for Jan 15 at the Elks Lodge; Sam answers In and
   await p.waitForTimeout(5000);
   assert.equal(Object.values(await bandDocs(B, 'reminders')).filter((r) => r.offerId === OID && r.to === uid.jo).length, 1, 'one reminder, not one per phone');
 
-  // ── Pat: Home → See who's in → Book it → New gig, filled in → Add gig ──
+  // ── Pat: Home → the card (GOF-CARD-TAP) → Book it → New gig, filled in → Add gig ──
   await J.openTab(p, 'home', '#home-menu-btn');
   await p.waitForSelector('#home-gigoffer[data-mode="lead"]:not([hidden])', { timeout: 15000 });
   const patCard = flat(await p.innerText('#home-gigoffer'));
   console.log('[GO1 Pat Home]', patCard);
   assert.match(patCard, /^Gig offer · 3 of 5 answered/);
-  assert.match(patCard, /Still to answer: Dana Reyes, Jo Marsh/);
+  assert.match(patCard, /Still to answer: Dana Reyes, Jo Marsh$/, 'no "See who’s in" row: the card itself opens');
+  assert.equal(await p.locator('#home-gigoffer .gof-open').count(), 0);
   assert.deepEqual(await smallText(p, '#home-gigoffer'), []);
   await shoot(p, 'home-leader-offer');
-  await p.click('#home-gigoffer .gof-open');
+  await cardOpens(p, 'Elks Lodge · Fri, Jan 15 · Set 8:00 PM · load-in 6:30 PM');
+  // The title line opens the offer; × returns to Home; then the date line opens it again (and Pat books it from there).
+  await p.tap('#home-gigoffer .gof-k > span:first-child');
+  await p.waitForSelector('#reh-sheet .gof-status .gof-card');
+  await p.tap('#reh-sheet button[aria-label="Close"]');
+  await p.waitForSelector('#reh-sheet', { state: 'detached', timeout: 5000 });
+  await p.tap('#home-gigoffer .gof-what');
   await p.waitForSelector('#reh-sheet .gof-status .gof-card');
   await p.waitForSelector('#reh-sheet .gof-fee:not([hidden])');
   const status = flat(await p.innerText('#reh-sheet .reh-sheet-box'));
@@ -357,8 +388,10 @@ test('GO2 the assistant opens the Gig offer form filled in (nothing sent before 
   await J.openTab(sp, 'home', '#home-menu-btn');
   await sp.waitForSelector('#home-gigoffer[data-mode="answer"]:not([hidden]) .gof-open', { timeout: 15000 });
   assert.match(flat(await sp.innerText('#home-gigoffer')), /Moose Hall · .* or .*Answer for each date/);
+  await cardOpens(sp, null);
   await sp.click('#home-gigoffer .gof-open');
   await sp.waitForSelector('#reh-sheet .gof-answer');
+  assert.equal(await sp.locator('#reh-sheet .gof-status').count(), 0, 'Answer for each date opens the answer sheet, not the offer');
   const rows = sp.locator('#reh-sheet .gof-vote-row');
   await rows.nth(0).locator('[data-answer="in"]').click();
   await rows.nth(1).locator('[data-answer="maybe"]').click();
@@ -373,7 +406,8 @@ test('GO2 the assistant opens the Gig offer form filled in (nothing sent before 
   // Pat declines: a question in the sheet first (with an optional note), then the band is told.
   await J.openTab(p, 'home', '#home-menu-btn');
   await p.waitForSelector('#home-gigoffer[data-mode="lead"]:not([hidden])', { timeout: 15000 });
-  await p.click('#home-gigoffer .gof-open');
+  await p.focus('#home-gigoffer .gof-go');   // the keyboard way in (GOF-CARD-TAP): Tab to the ›, Enter
+  await p.keyboard.press('Enter');
   await p.waitForSelector('#reh-sheet .gof-decline');
   await p.click('#reh-sheet .gof-decline');
   await p.waitForSelector('#reh-sheet .gof-decline-ask');

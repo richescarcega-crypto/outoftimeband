@@ -6351,12 +6351,25 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   roster RM1 (a nudge's link) waits on the same thing. **Who got stuck:** Sam taps "Pat proposed a rehearsal" and sees
   no way to vote. **Fix:** the open status sheet is drawn again when the roster arrives. **Proof:** pushlinks PL1 and
   roster RM1 (3 runs in a row each, both pass).
-- [ ] **GOF-CARD-TAP** (found building REH-CARD-TAP; needs his yes, it's the gig offer card) The gig offer card right
-  above it has the same gap: only its "See who's in ›" row (or the answer buttons) does anything; its title and date
-  lines are dead, so the two Home cards now behave differently. **Who gets stuck:** a leader who taps the gig offer
-  card to view, book or delete it. **Proof of a fix:** the same change in js/oot-gig-offer-ui.js (whole card opens the
-  offer, the row goes, a ›), and gigoffer / gigofferdelete tapping the card's title and date lines; the gig offer
-  lesson's "See who's in" line re-voiced.
+- [x] **GOF-CARD-TAP** (found building REH-CARD-TAP; Dec 27, follows the bandleader's REH-CARD-TAP request) The gig
+  offer card right above the rehearsal vote card had the same gap: only its "See who's in ›" row (or the answer
+  buttons) did anything; its title and date lines were dead, so the two Home cards behaved differently. **Who got
+  stuck:** a leader who taps the gig offer card to view, book or delete it. **Done** (js/oot-gig-offer-ui.js, the same
+  treatment as REH-CARD-TAP): a tap anywhere on the card (title, date line, names) opens the offer's sheet, for the
+  leader, the musician who sent it and a bandmate who owes an answer; the leader's "See who's in ›" row is gone (one
+  way in); a › in the card's top line is a real button ("Open gig offer: <headline>", reachable by Tab and Enter) and
+  the card lightens a little while pressed. In · Maybe · Out and Answer for each date keep their own jobs and never
+  also open the offer. No colour or size changes (the › takes the top line's own gold). **Proof:** browser/gigoffer
+  GO1 (Sam taps the title line → the offer with Answer In, Maybe or Out; In answers without opening anything; Pat's
+  card has no row, the ›'s name and drawn ›, pointer cursor; Pat taps the title line, ×, then the date line → Book it),
+  GO2 (Answer for each date opens the answer sheet, not the offer; Pat reaches the offer by keyboard: the › then
+  Enter); browser/gigofferdelete GOD1 (the names line), GOD2 (the title line), GOD3 and GOD6 (the date line), GOD5 (In
+  opens nothing); tutorial-gigoffer and dupwalk tap the card. Shortcuts named in the tests: seeded lesson band, set
+  clock, read-only computed-style checks, focus() standing in for Tab. GIG-OFFER.md and DUPLICATES-REVIEW row 21
+  updated.
+  - [ ] Follow-up (lesson, no re-film now): the gig offer lesson's narration already says "To see the answers, tap the
+    card." (1:14), but its filmed take shows the old "See who's in ›" row and Pat tapping it. The lesson test now taps
+    the card; re-film the gig offer lesson with the next batch so the picture matches the app (say it = show it).
 
 - [ ] **CAL-HOLIDAY-NAME** (Dec 26, bandleader: "today's Christmas but the calendar just says December 26th"; he later noted holidays already exist). Holidays exist (calendar-date-helpers.js getHolidayOn; 11 US federal), but Month shows only a 7px flag with no name, Agenda shows nothing, and the Next Up line naming them is hidden. Who gets stuck: anyone glancing at the calendar on a holiday. Fix proposal (needs his OK, visual): readable name on the Month cell + a quiet Agenda line. Proof: Dec 25 clock test, name visible in Month and Agenda.
 - [x] **DATE-UTC-SLICE** (fixed Dec 27: the four spots use `_ootLocalDateKey`. Band mode was already right (js/oot-availability.js expandRange counts local days), so only the r968 screens moved days. Proof: browser/availability AL2, a Berlin phone marks a 3-day range on the r968 sheet and gets the 3 days picked; on the old code it saved each a day early.) (found Dec 26): js/oot-app.js addMyAvail (~25051) pre-fills tomorrow on a US evening (old r968 form only); blackout ranges (~24956, 24995, 25076) use toISOString().slice(0,10) on local midnights, so east of UTC every day lands one day early. Who gets stuck: bands outside the US. Fix: use _ootLocalDateKey. Proof: unit test with TZ=Europe/Berlin.

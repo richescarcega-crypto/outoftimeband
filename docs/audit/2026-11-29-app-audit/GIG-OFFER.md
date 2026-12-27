@@ -28,7 +28,8 @@ zone, never after the "answer by" day or once the dates have passed).
 - Calendar ⋮ → Gig offers: each offer is one card with its counts as text and no buttons; a tap anywhere on it opens
   the offer's sheet (GIG-OFFER-LIST-NUDGE-TAP: Nudge used to sit in the middle of the list card, so a tap meant to open
   the offer sent the band phone reminders).
-- Home: "Gig offer · 3 of 5 answered", "Still to answer: Jo Marsh, Dana Reyes", "See who's in ›".
+- Home: "Gig offer · 3 of 5 answered ›", "Still to answer: Jo Marsh, Dana Reyes"; a tap anywhere on the card opens
+  the offer's sheet (GOF-CARD-TAP, Dec 27, as the rehearsal vote card under it: the "See who's in ›" row is gone).
 - **Book it** (pick the date first if there are several) opens the normal New gig form filled in from the offer ("From
   the gig offer", Clear fills), fee included in the gig's leader-only payment terms. Its own Add gig saves the gig,
   sends the usual New gig alert, and closes the offer as Booked.

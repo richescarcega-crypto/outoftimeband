@@ -303,8 +303,8 @@ async function walk(s, who, leader) {
   if (await p.locator('#gig-detail-modal.on').count()) { await look(p, who, 'gig-details', '#gig-detail-modal.on'); await J.closeOverlays(p); }
   // The gig offer from Home
   await J.openTab(p, 'home', '#home-menu-btn');
-  if (await p.locator('#home-gigoffer:not([hidden]) .gof-open').count()) {
-    await p.click('#home-gigoffer .gof-open'); await p.waitForSelector('#reh-sheet');
+  if (await p.locator('#home-gigoffer:not([hidden]) .gof-what').count()) {
+    await p.click('#home-gigoffer .gof-what'); await p.waitForSelector('#reh-sheet');   // GOF-CARD-TAP: the card opens the offer
     await look(p, who, 'gigoffer', '#reh-sheet');
     await p.click('#reh-sheet [aria-label="Close"]'); await p.waitForSelector('#reh-sheet', { state: 'detached' });
   }

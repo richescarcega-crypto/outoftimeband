@@ -1694,3 +1694,14 @@ it in other places too: sentence structure and word choice.
   offered, in Help and in Find.
 - **Proof:** unit suite 514 pass; browser/assist-ai AI1; help.browser HELP1–3. CHECKLIST ASSIST-LESSON-HELP-ROW;
   follow-up ASSIST-LESSON-NEXT-LINE (second-band's closing line).
+
+## 473 — Dec 27: follows the bandleader's REH-CARD-TAP request: the gig offer card opens the same way (GOF-CARD-TAP)
+
+- **Asked:** nothing new; REH-CARD-TAP (469) made Home's rehearsal vote card open when tapped anywhere, and the gig
+  offer card right above it still opened only from its "See who's in ›" row or its answer buttons.
+- **Done:** the gig offer card now works the same way: a tap anywhere opens the offer's sheet; the "See who's in ›"
+  row is gone; a › in the top line (a real button for keyboards and screen readers) and a slight press state. In ·
+  Maybe · Out and Answer for each date keep their own jobs. No colour or size changes.
+- **Proof:** browser/gigoffer GO1–GO2, gigofferdelete GOD1–GOD6; unit suite. CHECKLIST GOF-CARD-TAP; follow-up: the
+  gig offer lesson's filmed take still shows the old row (its narration already says "tap the card"); re-film with the
+  next batch.
