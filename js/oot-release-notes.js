@@ -18,6 +18,11 @@
   'use strict';
 
   var RELEASES = [
+    { date: '2026-12-27-2', notes: [
+      'The app opens faster: your band\'s Home, logo and photo show straight away, and the newest details fill in behind them.',
+      'What\'s new now starts with your version number. It goes up with every update, and it tells you if a newer one is ready.',
+      'Contacts is one plain list again, with more names on the screen. The A to Z down the right side still jumps to a letter.'
+    ] },
     { date: '2026-12-27', notes: [
       'Rehearsal votes are on Home now, in a blue card under any gig offer. Tap Yes, Maybe or Can\'t right there, or Choose dates when there are several. The card then shows your answer, with Change my answer.',
       'Whoever proposed a rehearsal, and the band\'s owner and admins, see on Home who\'s still to answer, with See who\'s in and a link to nudge them.',

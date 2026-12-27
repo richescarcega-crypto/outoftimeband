@@ -108,7 +108,7 @@
       return opts.getUid();
     }).then(function (uid) {
       if (!uid) throw storeError('not-signed-in', 'Sign in to open your band');
-      return access.openBand(db, { bandId: bandId, uid: uid });
+      return access.openBand(db, { bandId: bandId, uid: uid, copyFirst: true });
     }).then(function (s) {
       session = s;
       return s;

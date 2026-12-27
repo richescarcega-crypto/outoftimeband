@@ -89,6 +89,16 @@
   function file(e) {
     var key = keyFor(e.request);
     var network = function () { return fetch(e.request).then(function (res) { keep(key, res); return res; }); };
+    // FAST-OPEN: a file stamped with its version (?v=<commit>) belongs to that version only, so the copy opens at once
+    // instead of asking the server about 120 files each time. It is still fetched again a little later, so a copy taken
+    // while a publish was spreading puts itself right by the next opening. The page itself always comes from the server.
+    if (STAMP.test(new URL(e.request.url).search)) {
+      return fromCopy(key).then(function (hit) {
+        if (!hit) return network();
+        e.waitUntil(new Promise(function (done) { setTimeout(done, 4000); }).then(network).catch(function () {}));
+        return hit;
+      }, network);
+    }
     if (e.clientId && offlineClients[e.clientId]) {
       return fromCopy(key).then(function (hit) { return hit || network(); });
     }

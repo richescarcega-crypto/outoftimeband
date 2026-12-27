@@ -711,16 +711,30 @@
     var bandId;
     try { bandId = requireBandId(opts.bandId); } catch (e) { return Promise.reject(e); }
     var uid = String(opts.uid);
-    return docRef(db, paths.membership(bandId, uid)).get().then(function (snap) {
+    // FAST-OPEN: copyFirst (opening the app) reads this device's own copy first and asks the server behind it, so Home
+    // doesn't wait. A role changed meanwhile is taken up here; a membership that ended is watched by the app.
+    var sess = null, late = [];
+    var fresh = function (fn) { return function (s) { if (!s.exists) return; if (sess) fn(s.data() || {}); else late.push(function () { fn(s.data() || {}); }); }; };
+    var read = function (ref, after) {
+      if (!opts.copyFirst) return ref.get();
+      return ref.get({ source: 'cache' }).then(function (s) {
+        if (!s.exists) return ref.get();
+        if (after) ref.get({ source: 'server' }).then(after, function () {});
+        return s;
+      }, function () { return ref.get(); });
+    };
+    return read(docRef(db, paths.membership(bandId, uid)), fresh(function (d) { sess.role = d.role; sess.displayName = d.displayName || ''; Object.assign(sess.membership, d); })).then(function (snap) {
       if (!snap.exists) throw accessError('not-a-member', 'You are not a member of this band');
       var m = snap.data() || {};
       if (!isActive(m)) throw accessError('membership-inactive', 'Your membership in this band is not active');
       // The band's settings (who can change setlists). If they can't be read, the safe default: owners and admins.
-      return docRef(db, paths.band(bandId)).get().then(function (b) {
+      return read(docRef(db, paths.band(bandId)), fresh(function (d) { sess.setBand(d); })).then(function (b) {
         var d = (b && b.exists && b.data()) || {};
         return { setlistEdit: setlistEditOf(d), payOpen: payOpenOf(d) };
       }, function () { return { setlistEdit: SETLIST_EDIT.ADMINS, payOpen: false }; }).then(function (band) {
-        return createSession(db, bandId, uid, m, Object.assign({}, opts, { band: band }));
+        sess = createSession(db, bandId, uid, m, Object.assign({}, opts, { band: band }));
+        late.forEach(function (fn) { fn(); });
+        return sess;
       });
     });
   }

@@ -69,6 +69,7 @@
       return ctx.open(ctx.db, { bandId: ctx.bandId, uid: ctx.uid }).then(function (acc) { return acc.leaveBand(); }).then(function () {
         try { sessionStorage.setItem(NOTE_KEY, String(bn)); } catch (e) {}
         try { if (localStorage.getItem('oot_last_band') === ctx.bandId) localStorage.removeItem('oot_last_band'); } catch (e) {}
+        if (window._ootFastForget) window._ootFastForget();   // FAST-OPEN: nothing of that band kept on this phone
         var go = ctx.reload || function () {
           var u = new URL(root.location.href); u.searchParams.delete('band'); u.searchParams.delete('join');
           root.location.replace(u.toString());
@@ -155,6 +156,7 @@
   function afterClose(ctx) {
     try { sessionStorage.setItem(NOTE_KEY, '\u0001' + String(ctx.bandName || 'the band')); } catch (e) {}
     try { if (localStorage.getItem('oot_last_band') === ctx.bandId) localStorage.removeItem('oot_last_band'); } catch (e) {}
+    if (window._ootFastForget) window._ootFastForget();   // FAST-OPEN: nothing of that band kept on this phone
     var go = ctx.reload || function () {
       var u = new URL(root.location.href); u.searchParams.delete('band'); u.searchParams.delete('join');
       root.location.replace(u.toString());

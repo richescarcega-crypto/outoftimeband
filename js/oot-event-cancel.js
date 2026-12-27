@@ -354,7 +354,9 @@
     // CAL-KEY-ONE-SPOT (Dec 27, the bandleader: the key "moved", the overview shows it on the left): upright the key is
     // always bottom left, under the logo, with or without the pills, so it never jumps. The return button takes the top right.
     '@media (orientation:portrait){' + HB + ':not(:has(.cal-next-compact:not([hidden]))) .oot-hero-actions{left:12px !important;right:auto !important;top:auto !important;bottom:3px !important}}',
-    '@media (orientation:portrait) and (max-width:480px){' + HB + ':not(:has(.cal-next-compact:not([hidden]))) :is(.oot-hero-logo,.oot-hero-mark){width:clamp(44px,14vw,65px) !important;height:clamp(44px,14vw,65px) !important}}',
+    // CAL-LOGO-SIZE (Dec 27, the bandleader: "the logo on the calendar app header is too small"): the logo keeps the other
+    // tabs' size; it starts 8 px higher so the key still fits under it.
+    '@media (orientation:portrait){' + HB + ' .oot-hero-inner > :is(.oot-hero-logo,.oot-hero-mark){margin-top:-8px !important}}',
     HB + ':not(:has(.cal-next-compact:not([hidden]))) #calendar-hero-today{top:6px !important;transform:none !important}',
     HB + ':not(:has(.cal-next-compact:not([hidden]))) #calendar-hero-today:active{transform:scale(.96) !important}',
     // …and on a phone held sideways (one 72 px band, no room under the logo) it sits just left of the two pills, centred.
