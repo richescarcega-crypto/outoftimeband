@@ -98,8 +98,7 @@ test('TUT-ASSIST Ask the Assistant: Pat types a booked gig, the New gig form fil
   if (RECORD) R.afterNextTap(async () => { await asItem.waitFor({ state: 'visible' }); await clearTapRing(p); await p.waitForTimeout(300); });
   await P.quick(pat, p.locator('#home-menu-btn'));
   await asItem.waitFor({ state: 'visible' });
-  R.say(pat, 'menu');   // HARD RULE 1: the menu is seen; its options neither listed nor ringed
-  await R.settle();
+  // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   R.say(pat, 'open');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-assist .as-step-find:not([hidden]) .as-find'); await clearTapRing(p); await p.waitForTimeout(500); });
   await P.tap(pat, asItem, 'Assistant', asItem.getByText('Assistant', { exact: true }).first());

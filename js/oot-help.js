@@ -249,7 +249,7 @@
         // rows, it shortcuts forms taught earlier, and its closing line ("That's the last lesson") stays true only as the
         // last video. Bandleader pill: the film books a gig. Listed only where the Assistant is offered (the same switch
         // as Home ⋮ → Assistant), so no one is taught a feature their app doesn't have.
-        { id: 'assistant', title: 'Ask the Assistant to fill in a form', aud: LEADER, file: 'tutorials/assistant', len: '1:39', rev: 'b4b3c4df', burned: false,
+        { id: 'assistant', title: 'Ask the Assistant to fill in a form', aud: LEADER, file: 'tutorials/assistant', len: '1:33', rev: '00846328', burned: false,
           when: function () { return !!(typeof window !== 'undefined' && window.OOT_ASSIST_UI && window.OOT_ASSIST_UI.offered()); } },
         { id: 'leave-band', title: 'Leave a band or delete your account', aud: ALL },
         { id: 'feedback', title: 'Send feedback', aud: ALL }
