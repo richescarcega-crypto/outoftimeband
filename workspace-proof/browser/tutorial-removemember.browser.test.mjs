@@ -190,7 +190,7 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   await rm.waitFor({ state: 'visible' });
   assert.match(flat(await rm.innerText()), /Remove from band… Removes them from this band only\. Any other bands they're in stay as they are\.$/);
   // MENU-RULE (the bandleader's hard rule): the menu stays open while this line is said; nothing is ringed or listed.
-  R.say(pat, 'menu'); await R.until(1, 0); await P.hold(pat, 600);
+  // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   R.say(pat, 'remove2');
   // Frame review pattern (stage-setlist, take 21): the dim is held from the tap, through the dialog's opening, until
   // the next line rings its question as it starts (no bright frame of Mates, and no ring before its line).
