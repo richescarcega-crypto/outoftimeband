@@ -26,7 +26,8 @@ test('SUG-U2 accept: one transaction writes the song and marks it accepted; a se
   const r1 = await SUG.accept(db, 'b', 's1', { memberId: 'u1', now: 5 });
   assert.deepEqual(r1, { songId: 'sug-s1', already: false });
   assert.deepEqual([docs['bands/b/library/sug-s1'].title, docs['bands/b/library/sug-s1'].yt, docs['bands/b/suggestions/s1'].status], ['Harbor Moon', 'https://x', 'accepted']);
-  assert.equal(docs['bands/b/songdetails/sug-s1'].practice, 'https://x', 'the voted recording is the Practice recording');
+  assert.equal(docs['bands/b/songdetails/sug-s1'].yt, 'https://x', 'the voted recording is the YouTube link');
+  assert.equal(docs['bands/b/songdetails/sug-s1'].practice, undefined, 'one link, one place');
   assert.deepEqual(await SUG.accept(db, 'b', 's1', { memberId: 'u2' }), { songId: 'sug-s1', already: true });
   // Lost race: the transaction is refused, but by then it's accepted → same song.
   const raced = { doc: ref, runTransaction: async () => { throw Object.assign(new Error('denied'), { code: 'permission-denied' }); } };

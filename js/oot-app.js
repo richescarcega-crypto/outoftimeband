@@ -14231,7 +14231,7 @@ function _ootShowAcceptedSongNow(songId, x){
     library.push(s);
   }
   var det = songDetails[id] || {};
-  if(x.ref){ det.yt = x.ref; det.practice = x.ref; }
+  if(x.ref) det.yt = x.ref;
   if(x.dur) det.dur = x.dur;
   if(x.bpm) det.bpm = +x.bpm;
   if(x.lyrics) det.lyrics = x.lyrics;
@@ -32695,9 +32695,7 @@ function _ootAddFindApply(v){
   d.hint = info.artistSure ? '' : (v.channel ? 'Who recorded it? (uploaded by ' + v.channel + ')' : 'Who recorded it?');
   var ae = document.getElementById('si-artist-edit'); if(ae) ae.placeholder = d.hint || 'Artist name';
   _ootAddFindSet('si-yt', 'yt', v.link || v.url);
-  // LOOK-4 (Rich, 2026-12-06): the version picked is also the practice reference when that is blank. It stays editable;
-  // a reference already there (typed, saved or an uploaded rehearsal recording) is never replaced.
-  _ootAddFindSet('si-practice', 'practice', v.link || v.url);
+  try { OOT_SONG_PAGE.links(); } catch(e){}   // SONG-PAGE: one link, one box (it was copied into the second box too, LOOK-4)
   if(info.version){ var ne = document.getElementById('si-notes'); if(ne && (!ne.value.trim() || d.auto.version)){ ne.value = 'Version: ' + info.version; d.auto.version = true; _siNotesDraft.band = ne.value; } }
   // Length: the recording's own, shown at once and editable (a length typed by hand is kept).
   _ootSiLenLookup(v.videoId);
@@ -33287,6 +33285,7 @@ function showAddSongForm(restore){
   if(restore){
     Object.keys(restore.fields || {}).forEach(function(id){ var el = document.getElementById(id); if(el) el.value = restore.fields[id]; });
     _siNotesDraft.band = (restore.fields || {})['si-notes'] || '';
+    try { OOT_SONG_PAGE.links(); } catch(e){}
   }
   _ootSiLenReset();
   _ootSiMetaReset(restore && restore.meta ? restore.meta : null);

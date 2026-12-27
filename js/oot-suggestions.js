@@ -234,10 +234,10 @@
         var now = Number(o.now || Date.now());
         tx.set(lref, { id: songId, title: s.title, artist: s.artist || '', yt: s.ref || '', key: '', bpm: +s.bpm || 0, dur: s.dur || '', vocal: '', keys: false, notes: s.note || '',
           addedBy: str(o.memberId), fromSuggestion: id, suggestedBy: s.byName || '', createdAt: now });
-        // The version the band voted for becomes the song's Practice recording, with the details the suggester
+        // The version the band voted for becomes the song's YouTube link (Practice this song plays it), with the details the suggester
         // looked up or corrected (length for setlists, BPM, lyrics page, the video's own runtime, their sources).
         var det = { notes: s.note || '' };
-        if (s.ref) { det.yt = s.ref; det.practice = s.ref; }
+        if (s.ref) det.yt = s.ref;
         if (s.dur) det.dur = s.dur;
         if (s.bpm) det.bpm = +s.bpm;
         if (s.lyrics) det.lyrics = s.lyrics;

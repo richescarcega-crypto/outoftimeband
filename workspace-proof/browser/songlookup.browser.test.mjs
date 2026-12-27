@@ -217,7 +217,7 @@ test('LOOK1 one song lookup: Add new song (three versions, sources, video runtim
   await rp.waitForSelector('#song-info-modal.on button[aria-label="Close song details"]', { timeout: 10000 });
   const S2 = await song(B, 'Manic Monday');
   assert.deepEqual([S2.lib.artist, S2.lib.dur, S2.lib.bpm], ['The Bangles', '3:10', 128]);
-  assert.deepEqual([S2.det.yt, S2.det.practice, S2.det.lyrics, S2.det.ytLen, S2.det.dur, S2.det.bpm], ['https://www.youtube.com/watch?v=demoMonday2', 'https://www.youtube.com/watch?v=demoMonday2', 'https://lyrics.example.test/the-bangles/manic-monday', '3:04', '3:10', 128]);
+  assert.deepEqual([S2.det.yt, S2.det.practice, S2.det.lyrics, S2.det.ytLen, S2.det.dur, S2.det.bpm], ['https://www.youtube.com/watch?v=demoMonday2', '', 'https://lyrics.example.test/the-bangles/manic-monday', '3:04', '3:10', 128]);
   assert.deepEqual(S2.det.sources, { title: 'MusicBrainz', artist: 'MusicBrainz', bpm: 'GetSongBPM', lyrics: 'MusicBrainz' });
   assert.deepEqual([await rp.inputValue('#si-bpm'), await rp.inputValue('#si-dur')], ['128', '3:10'], 'Song details show them at once');   // SONG-EDITOR-ONE: the values show once, in the fields (no read-only summary above them).
   assert.deepEqual([seen.search - before.search, seen.mb - before.mb, seen.bpm - before.bpm], [0, 0, 0], 'nobody searched again');

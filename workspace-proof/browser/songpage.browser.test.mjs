@@ -91,11 +91,11 @@ test('SPG1 the page reads name, facts, Add to, Notes, links; the ⋮ has the res
   for (const w of [412, 360]) {
     await k.setViewportSize({ width: w, height: 915 });
     await k.waitForTimeout(300);
-    const at = {}; for (const id of ['si-dur', 'si-bpm', 'si-key', 'si-ts', 'si-vocal', 'si-keys-toggle', 'si-adds', 'si-notes', 'si-yt', 'si-lyrics', 'si-practice']) at[id] = await box(k, '#' + id);
+    const at = {}; for (const id of ['si-dur', 'si-bpm', 'si-key', 'si-ts', 'si-vocal', 'si-keys-toggle', 'si-adds', 'si-notes', 'si-yt', 'si-lyrics', 'si-rec-add']) at[id] = await box(k, '#' + id);
     for (const [a, b] of [['si-dur', 'si-bpm'], ['si-key', 'si-ts'], ['si-vocal', 'si-keys-toggle']]) {
       assert.ok(at[a].right < at[b].x && Math.abs((at[a].y + at[a].h / 2) - (at[b].y + at[b].h / 2)) < 6, a + ' beside ' + b + ' at ' + w);
     }
-    const down = ['si-dur', 'si-key', 'si-vocal', 'si-adds', 'si-notes', 'si-yt', 'si-lyrics', 'si-practice'];
+    const down = ['si-dur', 'si-key', 'si-vocal', 'si-adds', 'si-notes', 'si-yt', 'si-lyrics', 'si-rec-add'];
     for (let i = 1; i < down.length; i++) assert.ok(at[down[i]].y >= at[down[i - 1]].bottom - 1, down[i] + ' below ' + down[i - 1] + ' at ' + w);
     const s = await box(k, '#si-adds .sd-add-setlist'), r = await box(k, '#si-adds .sd-add-reh'), mo = await box(k, '#song-info-modal .mo');
     assert.ok(s.h >= 44 && r.h >= 44, 'easy to tap');
@@ -128,6 +128,25 @@ test('SPG1 the page reads name, facts, Add to, Notes, links; the ⋮ has the res
   await k.click('#si-save-btn');
   await k.waitForSelector('#song-info-modal.on', { state: 'hidden' });
   await openSong(k, 'Midnight Ferry');
+  // One link, one box. The same link in both (how songs were saved before today) shows once; nothing saved is lost.
+  const saveBoth = async (yt, other) => {
+    if (yt) await k.fill('#si-yt', yt);
+    if (await k.isVisible('#si-rec-add')) await k.click('#si-rec-add');
+    await k.fill('#si-practice', other);
+    await k.click('#si-save-btn'); await k.waitForSelector('#song-info-modal.on', { state: 'hidden' });
+    await openSong(k, 'Midnight Ferry');
+  };
+  assert.equal(await k.isVisible('#si-practice'), false, 'the second link waits behind its button');
+  assert.equal(await k.innerText('#si-rec-add b'), 'Add another recording');
+  await saveBoth('', 'https://www.youtube.com/watch?v=hrbrLights1');
+  assert.equal(await k.isVisible('#si-practice'), false, 'the same recording twice shows once');
+  assert.equal(await k.inputValue('#si-practice'), 'https://www.youtube.com/watch?v=hrbrLights1', 'and nothing was deleted');
+  await saveBoth('', 'https://drive.google.com/file/d/ownTake/view');
+  assert.ok(await k.isVisible('#si-practice') && await k.isVisible('#song-info-modal .sd-practice'));
+  assert.equal(await k.innerText('#si-practice-hint'), 'Just for listening. Opens in Google Drive.');
+  await k.locator('#si-rec').scrollIntoViewIfNeeded(); if (SHOTS) await k.screenshot({ path: SHOTS + '/songpage-another.png' });
+  await saveBoth('', '');
+  assert.equal(await k.isVisible('#si-practice'), false, 'cleared: back behind its button');
   assert.equal(await songMenuText(k, '.sd-lyr-play'), 'Practice this song Lyrics scroll with the recording');
 
   await songMenu(k, '.sd-names');
@@ -165,7 +184,7 @@ test('SPG3 Help says what each thing means and takes you to it', async () => {
   await openHomeMenu(p);
   await p.locator('.songs-sheet-btn', { hasText: /^\W*Help/ }).first().click();
   const said = async (q) => { await p.fill('#hlp-find-input', q); await p.waitForSelector('#oot-help .hlp-ff'); return p.locator('#oot-help .hlp-ff').first().innerText(); };
-  assert.match(await said('practice recording'), /^Practice recording link\n[^]*If your version is in the YouTube link, you don’t need it\./);
+  assert.match(await said('practice recording'), /^Another recording\n[^]*If your version is in the YouTube link, you don’t need it\./);
   await shots(p, 'help-search');
   assert.match(await said('youtube link'), /The version your band plays\. Practice uses it\./);
   assert.match(await said('fix the timing'), /^Set lyrics to scroll\n[^]*Tap along with the song once/);

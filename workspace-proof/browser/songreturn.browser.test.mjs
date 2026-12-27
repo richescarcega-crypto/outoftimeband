@@ -246,7 +246,7 @@ test('SR2 Song details → YouTube icon → back on the same song\'s details →
 });
 
 // SR3 (NET-2, beta plan Dec 20): a saved practice link opens only if it's a web address. A bandmate pastes something
-// that isn't (here a "javascript:" line): tapping Practice recording says so and opens nothing. A link typed without
+// that isn't (here a "javascript:" line): tapping its button says so and opens nothing. A link typed without
 // https:// ("youtube.com/watch?v=…") opens as https. Everything through Song details; YouTube isn't reached (the
 // test reads the address the phone asked for and closes the tab).
 test('SR3 a saved practice link opens only as a web page: a non-web link is refused with a message; a bare youtube.com link opens as https', async () => {
@@ -266,6 +266,9 @@ test('SR3 a saved practice link opens only as a web page: a non-web link is refu
   const v = await toValerie(page);
   await v.locator('.song-lib-title, .song-title').first().click({ timeout: 3000 }).catch(() => v.click());
   await page.waitForSelector('#song-info-modal.on #si-practice', { state: 'attached' });
+  assert.equal(await page.isVisible('#si-practice'), false, 'the second box waits behind Add another recording');
+  await page.click('#si-rec-add');
+  const hint = await page.locator('#si-practice-hint').innerText();
   const save = async (link) => {
     await page.locator('#si-practice').scrollIntoViewIfNeeded();
     await page.fill('#si-practice', link);
@@ -292,7 +295,6 @@ test('SR3 a saved practice link opens only as a web page: a non-web link is refu
 
   // PRACTICE-LINK-ANY (Dec 21): the band's own recording, kept in Google Drive, opens the same way.
   assert.equal(await page.locator('#si-discog').count(), 0, 'no Discography field (removed Dec 21)');
-  const hint = await page.locator('#si-practice-hint').innerText();
   assert.match(hint, /Google Drive or Dropbox/, 'the form says where an own recording can live');
   assert.match(await page.getAttribute('#si-practice', 'placeholder'), /Google Drive or Dropbox/);
   await pat.ctx.route('https://drive.google.com/**', (route) => route.fulfill({ body: 'ok' }));

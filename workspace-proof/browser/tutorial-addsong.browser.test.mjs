@@ -9,7 +9,7 @@
 // Tap tempo (96 BPM) → Save. Sam: the song is in their Songs. Ends: "Next: Fill in missing song details."
 //
 // It also proves what it shows: the song is stored with the studio length (not the video's), the band's tempo, the
-// lyrics page and the recording, which is also the practice reference (LOOK-4).
+// lyrics page and the recording, once (SONG-PAGE).
 //
 // Demo data only: The Tidewaters and their songs are made up, and so is every video, length and lyrics address (the
 // lyrics page is on the band's own fictional site, as lesson-band.mjs gives every song's: harborstreetband.com/charts/…).
@@ -532,7 +532,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   }
   assert.equal(row.key, 'A', 'REQUEST 139: the key typed in was saved');
   assert.deepEqual([row.artist, row.dur, row.bpm, det.lyrics, det.ytLen, det.yt], [ART, '3:29', bpm, LYRICS, '3:41', 'https://www.youtube.com/watch?v=J0LZUAevhoh']);
-  assert.equal(det.practice, 'https://www.youtube.com/watch?v=J0LZUAevhoh', 'LOOK-4: the version picked is the practice reference');
+  assert.equal(det.practice || '', '', 'the version picked is saved once, as the YouTube link');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close

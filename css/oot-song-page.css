@@ -54,6 +54,10 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal #si-links .si-linkrow > input.mi{ flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; font-size: 16px !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal#song-info-modal #si-links .si-linkbtn:not([hidden]){ position: static !important; flex: 0 0 52px !important; width: 52px !important; height: 48px !important; min-height: 48px !important; margin: 0 !important; padding: 0 !important; display: inline-flex !important; align-items: center; justify-content: center; border: 1.5px solid var(--sh-secondary-line) !important; border-radius: 10px !important; background: transparent !important; box-shadow: none !important; color: var(--sh-secondary-ink) !important; -webkit-text-fill-color: currentColor !important; transform: none !important; cursor: pointer; }
 #si-links .si-linkbtn[data-has="0"]#si-yt-icon svg{ opacity: .6; }
+#si-rec[hidden], #si-rec-add[hidden]{ display: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal #si-rec-add:not([hidden]){ position: static !important; display: flex !important; align-items: center; gap: 10px; width: 100% !important; min-height: 52px !important; height: auto !important; margin: 0 !important; padding: 6px 12px !important; border: 1.5px dashed var(--sh-secondary-line) !important; border-radius: 12px !important; background: transparent !important; box-shadow: none !important; color: var(--sh-secondary-ink) !important; -webkit-text-fill-color: currentColor !important; font-family: 'Exo 2', sans-serif !important; text-align: left !important; cursor: pointer; }
+#si-rec-add b{ display: block; font-size: 16px; font-weight: 600; line-height: 1.25; }
+#si-rec-add small{ display: block; font-size: 14px; color: var(--sh-muted); -webkit-text-fill-color: var(--sh-muted); }
 #si-links .si-hint{ font-size: 14px; line-height: 1.4; margin-top: 6px; color: var(--sh-muted); }
 
 /* The ⋮: the app's own menu sheet, with drawn icons. */

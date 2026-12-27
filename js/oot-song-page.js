@@ -42,9 +42,11 @@
     addTo: ['Add to', ''],
     // The two buttons above Notes: [on the button, read aloud].
     setlist: ['+ Setlist', 'Add to setlist'], rehearsal: ['+ Rehearsal', 'Add to rehearsal'],
+    recAdd: ['Add another recording', 'Like your own, in Google Drive or Dropbox'],
+    recHint: ['Just for listening.', 'Your own recording? Put it in Google Drive or Dropbox, share it as "Anyone with the link", and paste the link here.'],
     // The link buttons on the page (read aloud, and shown on a long press).
     ytOpen: ['Play on YouTube', ''], ytSearch: ['Look for it on YouTube', ''],
-    lyricsOpen: ['Open the lyrics page', ''], lyricsFind: ['Find a lyrics page', ''], practiceOpen: ['Play the practice recording', '']
+    lyricsOpen: ['Open the lyrics page', ''], lyricsFind: ['Find a lyrics page', ''], practiceOpen: ['Play the other recording', '']
   };
 
   function svg(d) { return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + d + '</svg>'; }
@@ -165,8 +167,28 @@
     });
   }
   function say(b, key) { b.setAttribute('aria-label', WORDS[key][0]); b.title = WORDS[key][0]; }
+  /**
+   * The second link (songdetails.practice) shows only when there is one: "I could get confused about that I think that's
+   * supposed to be our version ... but how does that differ from the YouTube version cuz that's what I do with the YouTube
+   * link". Songs saved before hold the same link in both boxes: that is one recording, so it shows once, under YouTube
+   * link, and nothing is deleted: change the YouTube link of such a song and the old one stays, as Another recording.
+   */
+  var recOpen = false;
+  function sameLink(a, b) { if (!a || !b) return false; var x = '', y = ''; try { x = W._ootYtIdOf(a); y = W._ootYtIdOf(b); } catch (e) {} return x ? x === y : a === b; }
+  /** Where a link opens, for the line under the box. */
+  function place(u) { return /drive\.google\.|docs\.google\./i.test(u) ? 'Google Drive' : /dropbox\./i.test(u) ? 'Dropbox' : /youtu\.?be/i.test(u) ? 'YouTube' : ''; }
+  function recording() {
+    var f = $('si-rec'), add = $('si-rec-add'), p = $('si-practice'); if (!f || !add || !p) return;
+    if (!band()) { f.hidden = false; add.hidden = true; return; }
+    f.hidden = !(recOpen || (val('si-practice') && !sameLink(val('si-yt'), val('si-practice'))));
+    add.hidden = !f.hidden || !canChange();
+    var at = place(val('si-practice'));
+    $('si-practice-hint').textContent = val('si-practice') ? WORDS.recHint[0] + (at ? ' Opens in ' + at + '.' : '') : WORDS.recHint[1];
+    add.querySelector('b').textContent = WORDS.recAdd[0]; add.querySelector('small').textContent = WORDS.recAdd[1];
+  }
   /** Each link's button, from what its box holds now: open it, or (lyrics) look for one. */
-  function links() {
+  function links(typing) {
+    if (typing !== true) recording();   // while a link is being typed, the second box doesn't come and go
     var s = band() ? song() : null, yt = $('si-yt-icon'), ly = D.querySelector('#si-links .sd-lyrics'), pr = D.querySelector('#si-links .sd-practice');
     if (!yt || !ly || !pr) return;
     if (!s) { yt.hidden = ly.hidden = pr.hidden = true; return; }
@@ -186,11 +208,12 @@
       var s = song(); if (!s) return;
       if (val('si-lyrics')) open(val('si-lyrics')); else W._ootSiFindLyrics(s, details(s), W._ootSongInfoReturn(s));
     };
-    ['si-yt', 'si-lyrics', 'si-practice'].forEach(function (id) { $(id).addEventListener('input', links); });
+    $('si-rec-add').onclick = function () { recOpen = true; links(); toField('si-practice'); };
+    ['si-yt', 'si-lyrics', 'si-practice'].forEach(function (id) { $(id).addEventListener('input', function () { links(true); }); $(id).addEventListener('change', recording); });
   }
   /** Add new song, or a saved song: called before the page shows. */
-  function mode(add) { names(add || !band(), true); wire(); links(); adds(add ? null : song()); }
-  function opened(s) { links(); adds(s); look(s); }
+  function mode(add) { names(add || !band(), true); wire(); recOpen = false; links(); adds(add ? null : song()); }
+  function opened(s) { recOpen = false; links(); adds(s); look(s); }
   function lyricsChanged(id) { var s = song(); if (s && String(s.id) === String(id)) look(s); }
 
   W.OOT_SONG_PAGE = { WORDS: WORDS, menu: menu, mode: mode, opened: opened, links: links, names: names, filled: filled, lyricsChanged: lyricsChanged };

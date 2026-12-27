@@ -916,10 +916,11 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
         <div class="si-linkrow"><input id="si-lyrics" class="mi" placeholder="Paste lyrics link here" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
           <button type="button" class="si-linkbtn sd-lyrics" hidden></button></div>
         <div class="si-hint">A web page with the words.</div></div>
-      <div class="si-f"><label class="si-flabel" for="si-practice">Practice recording link</label>
+      <button type="button" id="si-rec-add" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span><b></b><small></small></span></button>
+      <div class="si-f" id="si-rec"><label class="si-flabel" for="si-practice">Another recording</label>
         <div class="si-linkrow"><input id="si-practice" class="mi" placeholder="YouTube, Google Drive or Dropbox link" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
           <button type="button" class="si-linkbtn sd-practice" hidden></button></div>
-        <div id="si-practice-hint" class="si-hint">Your own recording? Put it in Google Drive or Dropbox, share it as "Anyone with the link", and paste the link here.</div></div>
+        <div id="si-practice-hint" class="si-hint">Just for listening. Your band's own? Put it in Google Drive or Dropbox, share it as "Anyone with the link", and paste the link here.</div></div>
     </div>
     <div id="si-action-row" style="display:flex;gap:7px;margin-top:14px;align-items:center;justify-content:flex-end;">
       <button id="si-yt-btn" title="Open YouTube" aria-label="Open YouTube" style="flex:0 0 auto;min-width:82px;background:linear-gradient(135deg,rgba(12,31,65,.92),rgba(7,18,39,.95));border:1px solid rgba(245,197,24,.34);border-radius:10px;padding:7px 8px;color:#fff;font-family:Russo One,sans-serif;font-size:9px;letter-spacing:.8px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 0 0 1px rgba(74,158,255,.12), inset 0 1px 0 rgba(255,255,255,.06);">

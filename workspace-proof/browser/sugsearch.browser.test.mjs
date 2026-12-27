@@ -3,7 +3,7 @@
 // Rich's ask (2026-12-03): paste a link and OOT fills in what it knows; search YouTube in the app; an editable
 // preview for both; manual entry when lookup isn't available; what the musician already typed is kept; search
 // running out of quota leaves suggestions usable; the same video already suggested → View suggestion and vote;
-// the accepted recording becomes the song's Practice recording.
+// the accepted recording becomes the song's YouTube link.
 // Cases: an official release (search), a live cover uploaded by a fan (a youtu.be link copied from a Galaxy,
 // "?si=…"), a link whose details can't be read, search over quota.
 //
@@ -176,12 +176,12 @@ test('SUG2 Search YouTube or paste a link: a live cover pasted from a Galaxy (ar
   await rp.click('#oot-sugg .sg-save');
   await rowOf(rp, 'Harbor Moon').waitFor();
 
-  // 5. Rich accepts Dana's live cover: Song details' Practice recording is that exact video.
+  // 5. Rich accepts Dana's live cover: Song details' YouTube link is that exact video, once.
   await rowOf(rp, 'Valerie').locator('.sg-accept').click();
-  await rp.waitForSelector('#song-info-modal.on .sd-practice:not([disabled])', { timeout: 15000 });
+  await rp.waitForSelector('#song-info-modal.on #si-yt-icon[data-has="1"]', { timeout: 15000 });
   const asked = []; const onReq = (r) => { if (/youtube\.com\/watch/.test(r.url())) asked.push(r.url()); };
   rich.ctx.on('request', onReq);
-  const [ext] = await Promise.all([rich.ctx.waitForEvent('page', { timeout: 5000 }), rp.click('#song-info-modal .sd-practice')]);
+  const [ext] = await Promise.all([rich.ctx.waitForEvent('page', { timeout: 5000 }), rp.click('#si-yt-icon')]);
   await rp.waitForTimeout(500); rich.ctx.off('request', onReq);
   assert.equal(asked[0], 'https://www.youtube.com/watch?v=LiveCov3r01', 'the version the band voted for');
   await ext.close();

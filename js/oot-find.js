@@ -87,9 +87,9 @@
     { id: 'youtube-link', name: 'YouTube link', where: 'Songs → a song → YouTube link', tab: 'songs', lesson: 'add-song',
       what: 'The version your band plays. Practice uses it.',
       words: 'youtube link video recording our version band original listen', go: { song: 'yt' } },
-    { id: 'practice-recording', name: 'Practice recording link', where: 'Songs → a song → Practice recording link', tab: 'songs',
+    { id: 'practice-recording', name: 'Another recording', where: 'Songs → a song → Add another recording', tab: 'songs',
       what: 'A second recording to listen to, like your band’s own. If your version is in the YouTube link, you don’t need it.',
-      words: 'practice practise recording link our version own rehearsal take google drive dropbox listen audio', go: { song: 'practice' } },
+      words: 'another second practice practise recording link our version own rehearsal take google drive dropbox listen audio', go: { song: 'practice' } },
     { id: 'import-lyrics', name: 'Import lyrics files', where: 'Songs → ⋮ → Import lyrics files', tab: 'songs', who: 'can:library.create',
       words: 'import lyrics files folder chordpro word pdf text dropbox drive upload', go: { menu: 'songs', item: 'Import lyrics files' } },
     { id: 'add-song', name: 'Add a song', where: 'Songs → ⋮ → Add new song', tab: 'songs', who: 'can:library.create', lesson: 'add-song',
@@ -609,7 +609,7 @@
     play: { hint: 'Tap a song to practice it.', menu: true, sel: '.song-menu .sd-lyr-play, .song-menu .sd-lyr-nolink' },
     time: { hint: 'Tap a song that has lyrics.', menu: true, sel: '.song-menu .sd-lyr-time' },
     yt: { hint: 'Tap a song to see its YouTube link.', sel: '#song-info-modal.on #si-yt' },
-    practice: { hint: 'Tap a song to see its practice recording link.', sel: '#song-info-modal.on #si-practice' }
+    practice: { hint: 'Tap a song to add or play another recording.', sel: '#song-info-modal.on :is(#si-rec-add, #si-rec):not([hidden])' }
   };
   var songWatch = null;
   function pendingSong(sg) {
