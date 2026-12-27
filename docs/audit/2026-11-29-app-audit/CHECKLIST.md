@@ -6215,6 +6215,9 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   and vote2, answers and closex are gone. notifications' line still fits the card (only the ringed thing changed).
   **Who gets stuck:** a musician watching either lesson looks for a red tile Home no longer shows. **Proof:**
   both re-filmed (OOT_RECORD_TUTORIAL=1), frame-reviewed under the HARD RULES, and TS-QUIET passes for them.
+  - [x] notifications re-filmed Dec 27 (2:19, rev c936318d): the "reh" line rings Home's blue rehearsal vote card (Choose
+    dates); the reminder banner opens the proposal's status sheet with Vote. Kit checks, TS-QUIET and tutorial-
+    notifications pass; frames watched.
 - [x] **REH-VOTE-BY** The approved picture says "From Pat · vote by Fri, Jan 1", but a rehearsal proposal had no
   answer-by date (js/oot-rehearsal.js: only the dates themselves), so the card said "From Pat · N of M answered". **Who
   got stuck:** a bandleader who wanted answers before a set day had to say so in a Nudge note. **Built (Dec 26, the

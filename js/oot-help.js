@@ -240,7 +240,7 @@
         { id: 'pay-open', title: 'Choose who sees the band\u2019s money', aud: LEADER }
       ] },
       { id: 'account', title: 'Your bands & account', lessons: [
-        { id: 'notifications', title: 'Read reminders and choose your alerts', aud: ALL, file: 'tutorials/notifications', len: '2:15', rev: '2d8d03bc', burned: false },
+        { id: 'notifications', title: 'Read reminders and choose your alerts', aud: ALL, file: 'tutorials/notifications', len: '2:19', rev: 'c936318d', burned: false },
         { id: 'second-band', title: 'Start or join another band', aud: ALL, file: 'tutorials/second-band', len: '5:02', rev: 'b650d25b', burned: false },
         { id: 'leave-band', title: 'Leave a band or delete your account', aud: ALL },
         { id: 'feedback', title: 'Send feedback', aud: ALL }
