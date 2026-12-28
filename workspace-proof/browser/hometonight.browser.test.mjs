@@ -127,6 +127,14 @@ test('HT1 the night before → midnight with Home open → Tonight in place: onc
   const today = new Date(); const tomorrow = new Date(); tomorrow.setDate(today.getDate() + 1);
   const mt = tomorrow.getMonth() !== today.getMonth() ? 1 : 0;
   await J.addGig(rich.page, { months: mt, day: tomorrow.getDate(), name: 'November Party', venue: 'Fictional Ballroom', loadin: '5:30', sc: '6:45', settime: '7:30' });
+  await J.openTab(rich.page, 'sets', '#setlists-menu-btn');
+  await rich.page.click('#setlists-menu-btn');
+  await rich.page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
+  await rich.page.fill('#r636-setlist-name', 'Party Set');
+  const opt = await rich.page.$$eval('#r636-setlist-gig option', (os) => os.map((o) => [o.value, o.textContent]).find((x) => /November Party/.test(x[1])));
+  await rich.page.selectOption('#r636-setlist-gig', opt[0]);
+  await rich.page.click('#r636-create-save');
+  await rich.page.waitForFunction(() => /Party Set/.test((document.getElementById('sll') || {}).textContent || ''), null, { timeout: 15000 });
   await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'OOT Staging Band');
   // Dana's phone: Home open from 11:57 PM the night before.
   const t0 = new Date(today); t0.setHours(23, 57, 0, 0);
@@ -172,12 +180,26 @@ test('HT1 the night before → midnight with Home open → Tonight in place: onc
   await dana.page.waitForFunction(() => !/^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || ''), null, { timeout: 15000 });
   await editGigDate(rich.page, new Date(tomorrow.getTime() + 86400000), ymd(tomorrow));
   await dana.page.waitForFunction(() => /^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || ''), null, { timeout: 15000 });
-  // Leave the app tonight… come back after the next midnight: tomorrow's state (the gig is past: no Tonight).
-  await dana.page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
-  await dana.page.clock.fastForward('24:00:00');
-  await dana.page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
-  await dana.page.clock.runFor(2000); await dana.page.waitForTimeout(800);
-  assert.equal((await home(dana.page, 'November Party')).tonight, false, 'back after the next midnight: yesterday’s gig is no longer Tonight');
+  // GIG-PAST-MIDNIGHT: the set runs past the next midnight. Dana comes back to the app at about 12:02 AM: still Tonight, and the
+  // setlist is still on the Setlists tab; at about 4:03 AM both move on. (SHORTCUT: the page's clock is moved, and leaving the app is simulated.)
+  const back = async (jump) => {
+    await dana.page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
+    await dana.page.clock.fastForward(jump);
+    await dana.page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
+    await dana.page.clock.runFor(2000); await dana.page.waitForTimeout(800);
+  };
+  const setlists = async () => { await J.openTab(dana.page, 'sets', '#setlists-menu-btn'); await dana.page.waitForTimeout(600); const r = await dana.page.evaluate(() => ({ cards: [...document.querySelectorAll('#sll .slc')].map((e) => /Party Set/.test(e.textContent)), past: !!document.querySelector('.sl-past-toggle') })); await J.openTab(dana.page, 'home', '#home-menu-btn'); return r; };
+  await back('24:00:00');
+  assert.match(await dana.page.evaluate(() => new Date().toTimeString()), /^00:/, 'after the next midnight');
+  assert.equal((await home(dana.page, 'November Party')).tonight, true, 'just after the next midnight: last night’s gig is still Tonight');
+  assert.deepEqual(await setlists(), { cards: [true], past: false }, 'its setlist is still on the Setlists tab');
+  await shot(dana.page, 'ht1-still-tonight-after-midnight');
+  await back('04:00:00');
+  assert.match(await dana.page.evaluate(() => new Date().toTimeString()), /^04:/);
+  assert.equal((await home(dana.page, 'November Party')).tonight, false, 'after 4 AM: no longer Tonight');
+  assert.deepEqual(await setlists(), { cards: [], past: true }, 'after 4 AM: under Show past setlists');
+  // A canceled gig or a daytime show doesn't linger; no show time counts as a night gig.
+  assert.deepEqual(await dana.page.evaluate(() => [_ootNightGig('7:30 PM', false), _ootNightGig('12:30 AM', false), _ootNightGig('', false), _ootNightGig('2:00 PM', false), _ootNightGig('7:30 PM', true)]), [true, true, true, false, false]);
   await dana.ctx.close();
 
   // No show time: the countdown says TBD. Rich adds a later gig without a time and moves November Party away.

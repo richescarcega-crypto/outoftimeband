@@ -7164,9 +7164,11 @@ theme and to show the import toast, the reminder banner and the suggestion notic
 - [ ] **SONG-DETAILS-TOP** (request 484): waiting for the bandleader's choice of design. Until then a musician scrolls past seven
   buttons to see the key and BPM. Proof when built: the key, BPM and length are on screen when the song opens, at 360 and 412 px.
 
-- [ ] **GIG-PAST-MIDNIGHT** (found Dec 28, from a check that ran across midnight) At 12:00 AM a gig still being played becomes a past gig.
+- [x] **GIG-PAST-MIDNIGHT** (found and fixed Dec 28; HT1 proves 12:02 AM and 4:03 AM on a bandmate's phone, with the page's clock moved) Until the fix, at 12:00 AM a gig still being played becomes a past gig.
   - *Who gets stuck:* a band whose last set runs past midnight. On the Setlists tab tonight's setlist moves under "Show past setlists" (unless that card is already open), and Home drops the Tonight card.
   - *Seen so far:* the setlist part is proven by running `OOT_SETLIST_PLAN.plan` with the day before and after midnight. Home is from reading `_ootTodaysGigs` (same calendar day only), not yet watched.
   - *Suggested fix:* a gig counts as tonight until 4 AM, in one shared helper used by Home, Setlists and the offline copy.
   - *Proof:* a phone with its clock at 11:55 PM, then 12:05 AM and 4:05 AM: tonight's setlist and the Tonight card stay until 4 AM for the leader and a bandmate.
-  - TMP5 (stagetempo) fails when it starts within its own run time of midnight UTC for this reason.
+  - *Built:* last night's gig stays tonight until 4 AM on Home (this band's and another band's), in Setlists and in the saved copy. A canceled gig or a daytime show moves on at midnight. The Calendar still changes day at midnight.
+  - *Not tested:* another band's line and the no-signal copy after midnight (code only).
+  - TMP5 (stagetempo) failed once on GitHub because it ran across midnight UTC.

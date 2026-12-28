@@ -5937,7 +5937,7 @@ function _ootTimeOn(dateStr, t){
   return d;
 }
 function _ootTodaysGigs(){
-  var today = _ootTodayIso();
+  var today = _ootGigDayIso();
   return (events || []).filter(function(e){ return e.type === 'gig' && e.date === today; }).map(function(e){
     var d = gigDetails[String(e.id)] || {};
     return { ev: e, id: String(e.id), title: e.title || 'Gig', venue: d.venue || e.note || '', loadin: d.loadin || '', sc: d.sc || '', settime: d.settime || '', canceled: !!(e.canceled || d.canceled) };
@@ -5993,11 +5993,11 @@ function _ootTwinItem(e){
 }
 /** The next date with an active event of this type (today counts until a rehearsal's known end time), and every event that date. */
 function _ootHasPastGig(){
-  var today = _ootTodayIso();
+  var today = _ootGigDayIso();
   return (events || []).some(function(e){ return e && e.type === 'gig' && e.date && e.date < today && !_ootTwinItem(e).canceled; });
 }
 function _ootTwinGroup(type){
-  var today = _ootTodayIso();
+  var today = type === 'gig' ? _ootGigDayIso() : _ootTodayIso();
   var all = (events || []).filter(function(e){ return e && e.type === type && e.date && e.date >= today; }).map(_ootTwinItem);
   var live = all.filter(function(x){ return !x.canceled && !(x.date === today && x.over); });
   if(!live.length) return null;
@@ -6009,7 +6009,7 @@ function _ootTwinGroup(type){
 }
 function _ootTwinWhen(date, type){
   var today = _ootTodayIso();
-  if(date === today) return type === 'gig' ? 'Tonight' : 'Today';
+  if(date === (type === 'gig' ? _ootGigDayIso() : today)) return type === 'gig' ? 'Tonight' : 'Today';
   var t = new Date(today + 'T12:00:00'); t.setDate(t.getDate() + 1);
   var tm = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
   if(date === tm) return 'Tomorrow';
@@ -6139,29 +6139,30 @@ function _ootRenderTwin(){
         // can't propose rehearsals, so the others are told where the band's dates are instead of offered a dead end.
         '<span class="op-s">' + (gig ? (_ootCanBookGig() ? '+ Book a gig' : 'See the Calendar') : (_ootCanProposeRehearsal() ? '+ Plan a rehearsal' : 'See the Calendar')) + '</span></button>';
     }
+    var tday = gig ? _ootGigDayIso() : _ootTodayIso();
     var when = _ootTwinWhen(g.date, type);
     var n = g.items.length, cx = n - g.active.length;
     if(n === 1){
       var x = g.items[0];
       return '<button type="button" class="' + cls + '" data-type="' + type + '" data-state="one" data-event="' + _ootE(x.id) + '">' +
-        '<span class="op-k">' + (gig ? (g.date === _ootTodayIso() ? 'TONIGHT' : 'NEXT GIG') : (g.date === _ootTodayIso() ? 'REHEARSAL TODAY' : 'NEXT REHEARSAL')) + '</span>' +
+        '<span class="op-k">' + (gig ? (g.date === tday ? 'TONIGHT' : 'NEXT GIG') : (g.date === tday ? 'REHEARSAL TODAY' : 'NEXT REHEARSAL')) + '</span>' +
         '<span class="op-m">' + _ootE(x.title) + '</span>' +
-        '<span class="op-s">' + _ootE((g.date === _ootTodayIso() ? '' : when + ' · ') + (gig || g.date === _ootTodayIso() ? x.arrive : x.arrive.split('–')[0])) + '</span></button>';
+        '<span class="op-s">' + _ootE((g.date === tday ? '' : when + ' · ') + (gig || g.date === tday ? x.arrive : x.arrive.split('–')[0])) + '</span></button>';
     }
     var first = g.active[0];
     var noun = gig ? 'gigs' : 'rehearsals';
     // One still on and the rest canceled: the active one stays prominent; the list shows which is canceled.
     if(g.active.length === 1){
       return '<button type="button" class="' + cls + '" data-type="' + type + '" data-state="many" data-date="' + _ootE(g.date) + '">' +
-        '<span class="op-k">' + (gig ? (g.date === _ootTodayIso() ? 'TONIGHT' : 'NEXT GIG') : (g.date === _ootTodayIso() ? 'REHEARSAL TODAY' : 'NEXT REHEARSAL')) + '</span>' +
+        '<span class="op-k">' + (gig ? (g.date === tday ? 'TONIGHT' : 'NEXT GIG') : (g.date === tday ? 'REHEARSAL TODAY' : 'NEXT REHEARSAL')) + '</span>' +
         '<span class="op-m">' + _ootE(first.title) + '</span>' +
-        '<span class="op-s">' + _ootE((g.date === _ootTodayIso() ? '' : when + ' · ') + first.arrive) + '</span>' +
+        '<span class="op-s">' + _ootE((g.date === tday ? '' : when + ' · ') + first.arrive) + '</span>' +
         '<span class="op-x">' + cx + ' canceled · see the day</span></button>';
     }
     return '<button type="button" class="' + cls + '" data-type="' + type + '" data-state="many" data-date="' + _ootE(g.date) + '">' +
-      '<span class="op-k">' + (g.date === _ootTodayIso() ? (gig ? 'TONIGHT' : 'REHEARSAL TODAY') : (gig ? 'NEXT GIG' : 'NEXT REHEARSAL')) + '</span>' +   // how many, then which day, on the next lines
-      '<span class="op-m">' + n + ' ' + noun + (g.date === _ootTodayIso() ? ' today' : '') + '</span>' +
-      '<span class="op-s">' + _ootE(g.date !== _ootTodayIso() ? when + ' · ' + (gig ? first.arrive : first.arrive.split('–')[0]) : 'Next ' + (gig ? (first.arrive.indexOf('Load-in') === 0 ? 'load-in · ' + first.arrive.slice(8) : first.arrive.toLowerCase()) : 'start · ' + first.arrive)) + '</span>' +
+      '<span class="op-k">' + (g.date === tday ? (gig ? 'TONIGHT' : 'REHEARSAL TODAY') : (gig ? 'NEXT GIG' : 'NEXT REHEARSAL')) + '</span>' +   // how many, then which day, on the next lines
+      '<span class="op-m">' + n + ' ' + noun + (g.date === tday ? ' today' : '') + '</span>' +
+      '<span class="op-s">' + _ootE(g.date !== tday ? when + ' · ' + (gig ? first.arrive : first.arrive.split('–')[0]) : 'Next ' + (gig ? (first.arrive.indexOf('Load-in') === 0 ? 'load-in · ' + first.arrive.slice(8) : first.arrive.toLowerCase()) : 'start · ' + first.arrive)) + '</span>' +
       (cx ? '<span class="op-x">' + cx + ' canceled</span>' : '') + '</button>';
   };
   el.innerHTML = pill('rehearsal') + pill('gig');
@@ -6247,9 +6248,9 @@ function _ootRenderOtherBandTonight(){
 /** Home follows the calendar day while it stays open, and when the app comes back. */
 function _ootHomeDayCheck(){
   if(!_ootIsBandMode()) return;
-  var today = _ootTodayIso();
-  if(_ootHomeDay === today) return;
-  _ootHomeDay = today; _ootTonightIdx = 0;
+  var day = _ootHomeDayKey();
+  if(_ootHomeDay === day) return;
+  _ootHomeDay = day; _ootTonightIdx = 0;
   try { updateCountdown(); } catch(e){}
   try { _ootTonight.loading = false; _ootLoadTonight(); } catch(e){}
 }
@@ -6287,14 +6288,14 @@ function updateCountdown(){
 
   // Private bands on the day of a gig: the same card becomes Tonight (once, with its times).
   if(_ootIsBandMode()){
-    _ootHomeDay = _ootTodayIso();
+    _ootHomeDay = _ootHomeDayKey();
     _wireGigCounterDoubleTap();
     if(_ootRenderTonightCard(card)){
       if(countdownInterval) clearInterval(countdownInterval);
       var ng0 = document.getElementById('no-gigs-card'); if(ng0){ ng0.style.display = 'none'; ng0.innerHTML = ''; }
       try { syncGigSlotState('updateCountdown:countdown'); } catch(e){}
       try { if (typeof notifyGigSlotChange === 'function') notifyGigSlotChange('updateCountdown:tonight'); } catch(e){}
-      try { _maybeRequestHomeGigReconcile('tonight', _ootTodayIso()); } catch(e){}
+      try { _maybeRequestHomeGigReconcile('tonight', _ootGigDayIso()); } catch(e){}
       return;
     }
   }
@@ -6357,7 +6358,7 @@ function updateCountdown(){
     if(tbdTile) tbdTile.style.display = _ootTbd ? '' : 'none';
     function tick(){
       var now = new Date();
-      if(_ootIsBandMode() && _ootTodayIso() !== _ootHomeDay){ updateCountdown(); return; }
+      if(_ootIsBandMode() && _ootHomeDayKey() !== _ootHomeDay){ updateCountdown(); return; }
       var gigDate = _ootIsBandMode() ? (_ootShowAt || new Date(next.date + 'T00:00:00')) : new Date(next.date + 'T20:00:00');
       var diff = gigDate - now;
       if(diff <= 0){ updateCountdown(); return; }
@@ -15600,10 +15601,10 @@ function _ootOfflineNextGig(){
   return (events || []).filter(function(e){
     if(e.type !== 'gig' || e.canceled || !e.date) return false;
     var day = new Date(e.date + 'T00:00:00').getTime();
-    return day + 86400000 > now && day - now <= 48 * 3600 * 1000;   // not over yet, and starts within 48 hours
+    return day + 86400000 + OOT_NIGHT_ENDS * 36e5 > now && day - now <= 48 * 3600 * 1000;   // not over yet, and starts within 48 hours
   }).sort(function(a, b){ return String(a.date).localeCompare(String(b.date)); })[0] || null;
 }
-function _ootOfflineWhen(ev){ if(!ev) return ''; if(ev.date === _ootTodayIso()) return 'tonight'; var d = new Date(); d.setDate(d.getDate() + 1); var tm = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); if(ev.date === tm) return 'tomorrow'; try { return new Date(ev.date + 'T12:00:00').toLocaleDateString([], { weekday: 'long' }); } catch(e){ return 'the gig'; } }
+function _ootOfflineWhen(ev){ if(!ev) return ''; if(ev.date === _ootGigDayIso()) return 'tonight'; var d = new Date(); d.setDate(d.getDate() + 1); var tm = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); if(ev.date === tm) return 'tomorrow'; try { return new Date(ev.date + 'T12:00:00').toLocaleDateString([], { weekday: 'long' }); } catch(e){ return 'the gig'; } }
 function _ootOfflinePrepare(){
   if(!window.OOT_OFFLINE || !_ootIsBandMode() || navigator.onLine === false) return;
   var ev = _ootOfflineNextGig(); if(!ev) return;
@@ -15629,6 +15630,20 @@ function _ootOfflineStatus(gigId){
 }
 window.addEventListener('online', function(){ try { _ootRenderTonight(); _ootRenderShow(); } catch(e){} });
 window.addEventListener('offline', function(){ try { _ootRenderShow(); } catch(e){} });
+/**
+ * GIG-PAST-MIDNIGHT: a night out isn't over at 12:00 AM. Until 4 AM, last night's gig is still "tonight" on Home, in Setlists
+ * and in the saved copy. Not a canceled gig, and not one whose show was in the daytime.
+ */
+var OOT_NIGHT_ENDS = 4;
+function _ootNightIso(){ var d = new Date(Date.now() - OOT_NIGHT_ENDS * 36e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function _ootNightGig(settime, canceled){ if(canceled) return false; var m = _ootTimeMin(settime); return m === 9999 || m >= 17 * 60 || m < OOT_NIGHT_ENDS * 60; }
+/** The day whose gigs count as tonight: yesterday while its night gig may still be playing, otherwise today. */
+function _ootGigDayIso(){
+  var today = _ootTodayIso(), night = _ootNightIso();
+  if(night === today) return today;
+  return (events || []).some(function(e){ if(!e || e.type !== 'gig' || e.date !== night) return false; var d = gigDetails[String(e.id)] || {}; return _ootNightGig(d.settime, e.canceled || d.canceled); }) ? night : today;
+}
+function _ootHomeDayKey(){ return _ootTodayIso() + '|' + _ootGigDayIso(); }
 function _ootTodayIso(){ var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function _ootVenueFor(det, venues){
   if(!det) return null;
@@ -15689,21 +15704,26 @@ var _ootTonight = { list: [], at: 0, loading: false };
 function _ootLoadTonight(){
   if(!_ootIsBandMode() || _ootTonight.loading) return;
   var today = _ootTodayIso();
+  var night = _ootNightIso(), days = night === today ? [today] : [night, today], mineDay = _ootGigDayIso();
   var bands = _ootNoticeBands();
   var forBand = String(_ootBandIdNow());
   _ootTonight.loading = true;
   Promise.all(bands.map(function(b){
     if(String(b.bandId) === String(_ootBandIdNow())){
-      return Promise.resolve((events || []).filter(function(e){ return e.type === 'gig' && e.date === today; }).map(function(e){
+      return Promise.resolve((events || []).filter(function(e){ return e.type === 'gig' && e.date === mineDay; }).map(function(e){
         var d = gigDetails[String(e.id)] || {}; return { bandId: b.bandId, gigId: String(e.id), title: e.title, venue: d.venue || e.note || '', loadin: d.loadin || '', settime: d.settime || '', canceled: !!(e.canceled || d.canceled) };
       }));
     }
-    return db.collection('bands/' + b.bandId + '/events').where('date', '==', today).get().then(function(qs){
-      var out = []; qs.forEach(function(doc){ var e = doc.data() || {}; if(e.type === 'gig') out.push({ bandId: b.bandId, gigId: doc.id, title: e.title, venue: e.note || '', loadin: '', settime: '', canceled: !!e.canceled }); });
+    return db.collection('bands/' + b.bandId + '/events').where('date', 'in', days).get().then(function(qs){
+      var out = []; qs.forEach(function(doc){ var e = doc.data() || {}; if(e.type === 'gig') out.push({ bandId: b.bandId, gigId: doc.id, date: e.date, title: e.title, venue: e.note || '', loadin: '', settime: '', canceled: !!e.canceled }); });
       return Promise.all(out.map(function(g){ return db.doc('bands/' + b.bandId + '/gigdetails/' + g.gigId).get().then(function(s){ var d = s.exists ? s.data() : {}; g.loadin = d.loadin || ''; g.settime = d.settime || ''; g.venue = d.venue || g.venue; g.canceled = g.canceled || !!d.canceled; return g; }, function(){ return g; }); }));
     }, function(){ return []; });
   })).then(function(rs){
     if(String(_ootBandIdNow()) !== forBand){ _ootTonight.loading = false; return; }   // switched band meanwhile
+    rs = rs.map(function(list){   // GIG-PAST-MIDNIGHT: another band's night gig stays until 4 AM too
+      var late = night === today ? [] : list.filter(function(g){ return g.date === night && _ootNightGig(g.settime, g.canceled); });
+      return late.length ? late : list.filter(function(g){ return !g.date || g.date === today; });
+    });
     _ootTonight.list = [].concat.apply([], rs).sort(function(a, b){ return _ootTimeMin(a.loadin || a.settime) - _ootTimeMin(b.loadin || b.settime); });
     _ootTonight.at = Date.now(); _ootTonight.loading = false; _ootRenderTonight();
   }, function(){ _ootTonight.loading = false; });
@@ -27933,7 +27953,7 @@ function rSets() {
   if(_slPlan && _slPlan.pastCount){ var _pb = document.createElement('button'); _pb.type = 'button'; _pb.className = 'sl-past-toggle'; _pb.textContent = (window._ootShowPastSetlists ? 'Hide past setlists' : 'Show past setlists') + ' (' + _slPlan.pastCount + ')'; _pb.setAttribute('aria-expanded', String(!!window._ootShowPastSetlists)); _pb.onclick = function(){ window._ootShowPastSetlists = !window._ootShowPastSetlists; rSets(); }; /* Past setlists (when shown) come after the button, newest first. */ var _firstPast = el.querySelector('.slc.sl-k-past'); el.insertBefore(_pb, _firstPast || null); }
 
 }
-function _ootSetlistPlan(list){ return window.OOT_SETLIST_PLAN.plan(list, { gig: _ootSetlistGig, today: _ootTodayIso(), rel: _ootAgendaRel, showPast: !!window._ootShowPastSetlists, openId: window._expandedSetlistId }); }   // js/oot-setlist-plan.js
+function _ootSetlistPlan(list){ return window.OOT_SETLIST_PLAN.plan(list, { gig: _ootSetlistGig, today: _ootGigDayIso(), rel: _ootAgendaRel, showPast: !!window._ootShowPastSetlists, openId: window._expandedSetlistId }); }   // js/oot-setlist-plan.js
 
 /* r633: Gig ↔ Setlist link helpers. The setlist owns the link via linkedGigId so Calendar gig records remain simple. */
 function _r633GigById(gigId){
