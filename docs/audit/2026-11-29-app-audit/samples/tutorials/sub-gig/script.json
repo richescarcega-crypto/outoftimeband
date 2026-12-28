@@ -106,7 +106,7 @@
     {
       "id": "pay",
       "who": "rosa",
-      "text": "Once you add her pay, Rosa sees her own, but no one else's."
+      "text": "Once you add her pay, Rosa sees only her own pay."
     },
     {
       "id": "unlike",
@@ -136,7 +136,7 @@
     {
       "id": "details",
       "who": "rosa",
-      "text": "At the top is View setlist, then the date, venue, address, times and notes."
+      "text": "View setlist is on top, then the date and place, the times, and the notes."
     },
     {
       "id": "dots2",
@@ -180,7 +180,7 @@
     {
       "id": "stays2",
       "who": "pat",
-      "text": "Rosa keeps her access until you remove her in Mates. Pay her first."
+      "text": "Rosa keeps her access until you remove her in Mates, so pay her before that."
     },
     {
       "id": "next",

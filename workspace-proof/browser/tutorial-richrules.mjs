@@ -101,13 +101,15 @@ export function richRules(R, L) {
     // A pair's locator may also be a function that draws its own ring (band-look review, Dec 28: the Home logo's whole
     // panel, stopped above the cards under it, rather than a square on the logo's rim).
     for (const [l] of pairs) if (typeof l !== 'function') for (const x of [].concat(l)) await x.waitFor({ state: 'visible', timeout: 15000 });
-    const ring = async (l) => {
+    const ring = async (l, room = Infinity) => {
       // TAKE-QA W (Dec 28): every ring is up 0.7 s at least; a word that follows sooner ("times and notes") waits for it.
       // The last ring's time is kept per phone across calls (sub-gig take, Dec 28: gigDetails' groups, one call each, put
       // the date block's ring up 0.65 s): a ring that follows within 0.85 s waits.
       const lastRing = LAST_RING.get(s.page) || 0;
       const gap = MIN_GAP.get(s.page) || 850;
-      if (RECORD && lastRing && Date.now() - lastRing < gap) await s.page.waitForTimeout(gap - (Date.now() - lastRing));
+      // sub-gig timing review (Dec 28, 1:58): a thing is ringed while it's said first; the least hold comes second. The
+      // wait never runs past `room` (ms left before the word ends, less 0.2 s).
+      if (RECORD && lastRing && Date.now() - lastRing < gap) await s.page.waitForTimeout(Math.max(0, Math.min(gap - (Date.now() - lastRing), room)));
       // Timed from when the ring is drawn (the next take: a union ring's measuring took 0.2 s after the mark, 0.69 s up).
       if (typeof l === 'function') await l();
       else if (!Array.isArray(l)) await R.spot(s, l);
@@ -144,7 +146,10 @@ export function richRules(R, L) {
         const ws = k === 0 ? 0 : Math.max(0, L.wordStart(id, at[k]) - 0.05);
         if (pairs[k][2]) { await R.until(Math.max(0, ws - (pairs[k][3] || 0.8)) / d); await pairs[k][2](); }
         await R.until(ws / d);
-        await ring(pairs[k][0]);
+        const tw = Date.now(), we = k && L.wordEnd ? L.wordEnd(id, at[k] + pairs[k][1].length) : null;
+        await ring(pairs[k][0], we != null ? Math.max(0, (we - ws - 0.2) * 1000) : Infinity);
+        // RING-AFTER-WORD (Dec 28): every ring starts before its word ends.
+        if (we != null) { const late = ws + (Date.now() - tw) / 1000; assert.ok(late <= we + 0.05, `"${id}": "${pairs[k][1]}" is ringed at ${late.toFixed(2)} s, after its word ends (${we.toFixed(2)} s)`); }
       }
       await R.until(1, 0); if (keep) return; await s.page.waitForTimeout(tail); await R.unspot(s);
       return;

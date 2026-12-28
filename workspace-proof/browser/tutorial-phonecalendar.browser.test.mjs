@@ -171,7 +171,7 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   R.say(sam, 'kbusy');
   await RR.along(sam, 'kbusy', [[item(/^Bandmate busy$/), 'silver']]);
   R.say(sam, 'khol');
-  await RR.along(sam, 'khol', [[item(/^Holiday$/), 'Holidays'], [item(/^Birthday$/), 'birthdays']]);
+  await RR.along(sam, 'khol', [[item(/^Holiday$/), 'holidays'], [item(/^Birthday$/), 'birthdays']]);
   R.say(sam, 'keyclose');
   await P.quick(sam, sp.locator('#cal-key-sheet .songs-sheet-x'));
   await sp.waitForFunction(() => !document.getElementById('cal-legend-panel').classList.contains('cal-legend-open'), null, { timeout: 10000 });
@@ -218,9 +218,9 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   // Take-1 review (Dec 23): the abstract "personal calendar" line (nothing to look at for 9 s) is cut; the two that
   // stay ring what they name.
   R.say(sam, 'persb');
-  await RR.along(sam, 'persb', [[dayOf(19), "band's bookings"], [dayOf(MINE_DAY), 'personal plans']], 400, true);   // the next line rings the same day
+  await RR.along(sam, 'persb', [[dayOf(19), "band's dates"], [dayOf(MINE_DAY), 'personal plans']], 400, true);   // the next line rings the same day
   R.say(sam, 'persc');
-  await RR.along(sam, 'persc', [[dayOf(MINE_DAY), 'Your plans']], 400, true);
+  await RR.along(sam, 'persc', [[dayOf(MINE_DAY), "you're busy"]], 400, true);
   R.say(sam, 'pers');
   await P.quick(sam, dayOf(MINE_DAY));
   const persTitle = sp.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: MINE.title }).first();
@@ -327,7 +327,7 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   await R.show(sam, ill.locator('.pi-sheet'));
   await P.settle(sam);
   R.say(sam, 'andr2');
-  await RR.along(sam, 'andr2', [[ill.locator('.pi-app').first(), 'calendar app'], [ill.locator('.pi-once'), 'Just once']]);
+  await RR.along(sam, 'andr2', [[ill.locator('.pi-app').first(), 'Google Calendar'], [ill.locator('.pi-once'), 'Just once']]);
   await illustration(sp, 'list');
   await P.hold(sam, 700);
   R.say(sam, 'andr3');

@@ -19,7 +19,7 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
-      'New lessons in Help: Add your band\'s logo and photo, and Book a gig, both made again to match the app today.',
+      'New lessons in Help: Add your band\'s logo and photo, Book a gig, and Bring in a sub for a gig, all made again to match the app today.',
       'The short message after you save now fades in place, so it never crosses the tabs.'
     ] },
     { date: '2026-12-28-5', notes: [
