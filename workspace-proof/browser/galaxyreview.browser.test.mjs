@@ -233,7 +233,8 @@ test('GR1 Galaxy review: Import or paste songs preview, Add Song → Find, needs
   const timingColors = await page.locator('#sc-sets .sl-findtimes-bar, #sc-sets .sl-findtimes, #sc-sets .sl-notime, #sc-sets .expanded-setlist-header .sl-time').evaluateAll(nodes =>
     nodes.map(node => {
       const style = getComputedStyle(node);
-      return { label: node.textContent, text: style.color, background: style.backgroundColor };
+      // The open header's own words sit on its light card (request 494): its darkest corner is #eef4ff.
+      return { label: node.textContent, text: style.color, background: node.closest('.sl-open') ? 'rgb(238, 244, 255)' : style.backgroundColor };
     }));
   function luminance(rgb) {
     const [r, g, b] = rgb.match(/[0-9.]+/g).map(Number).map(value => {
@@ -276,6 +277,8 @@ test('GR1 Galaxy review: Import or paste songs preview, Add Song → Find, needs
   // ── 5. Gig details: labeled Flyer and Setlist; the occasional actions under ⋮. ──
   await J.openGig(page, { months: monthsFrom(g2), day: g2.getDate() });
   await page.waitForSelector('#gig-detail-modal.on .gd-quick');
+  // The button says Flyer while the band's flyers load, then Make flyer.
+  await page.waitForFunction(() => /make flyer/i.test(document.querySelector('#gig-detail-modal .gd-quick').textContent), null, { timeout: 15000 });
   // Case aside: the Stage Blue sheets draw the app's MAKE FLYER in sentence case.
   assert.equal(flat(await page.innerText('#gig-detail-modal .gd-quick')).toUpperCase(), '▣ FLYER MAKE FLYER ♫ SETLIST ADD SETLIST');
   assert.equal(await page.locator('#gig-detail-modal .gc-change, #gig-detail-modal .gc-cancel, #gig-detail-modal .gc-show-open, #gig-detail-modal .oot-cal-add').count(), 0, 'no management buttons on the card');

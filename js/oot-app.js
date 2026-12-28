@@ -28034,7 +28034,13 @@ function _ootSetlistOpenHead(div, s, view, idx){
   if(window.OOT_SETLIST_STAGE){ try { OOT_SETLIST_STAGE.row(div.querySelector('.sl-foot'), s, view.state === 'loading' ? null : (view.songs || [])); } catch(e){} }
 }
 function _ootGigLineHtml(t){
-  return String(t || '').split(' · ').map(function(x){ return x.length <= 24 ? '<span style="white-space:nowrap">' + _r366Esc(x) + '</span>' : _r366Esc(x); }).join('&nbsp;· ');
+  var keep = function(x){ return '<span style="white-space:nowrap">' + _r366Esc(x) + '</span>'; };
+  return String(t || '').split(' · ').map(function(x, i, all){
+    if(i < all.length - 1) x += ' ·';   // the dot stays with the words before it: no line starts with one
+    if(x.length <= 26) return keep(x);
+    var at = x.replace(/ ·$/, '').lastIndexOf(' ');
+    return at < 0 ? _r366Esc(x) : _r366Esc(x.slice(0, at + 1)) + keep(x.slice(at + 1));
+  }).join(' ');
 }
 function _r633SetlistGigLine(sl){
   if(!sl || !sl.linkedGigId) return '';

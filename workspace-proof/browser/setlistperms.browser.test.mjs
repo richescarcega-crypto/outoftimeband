@@ -150,6 +150,13 @@ test('SLP1 Who can change setlists: a new band keeps setlists to owners and admi
   for (const it of [...EDIT_ITEMS, 'Publish for the gig', 'Delete setlist…']) assert.ok(patActs.items.includes(it), 'Pat: ' + it + ' in ' + patActs.items);
   assert.equal(patActs.note, '');
 
+  // The closed card's gig line (open, a setlist with no gig has no gig line; request 494). Leaves the setlist open.
+  const noGig = async () => {
+    await sp.click('#sll .slc.expanded-setlist-header .setlist-back-pill-r888');
+    const card = sp.locator('#sll .slc:not(.expanded-setlist-header)', { hasText: 'Pier Set' }), said = await card.locator('.sl-nogig').innerText();
+    await card.click(); await sp.locator('#sll .slc.expanded-setlist-header', { hasText: 'Pier Set' }).waitFor();
+    return said;
+  };
   // Sam (musician): only open, share and Printable setlist; one line says why. No Add setlist, no setting.
   const samMenu = await setlistsMenu(sp);
   assert.deepEqual(samMenu.items.filter((x) => !/feedback/i.test(x)), ['Share all setlists', 'Lessons for this tab'], 'Sam\'s Setlists ⋮: ' + samMenu.items);
@@ -158,7 +165,7 @@ test('SLP1 Who can change setlists: a new band keeps setlists to owners and admi
   const samActs = await actions(sp, 'Pier Set');
   assert.deepEqual(samActs.items, MUSICIAN_READ_ONLY, 'Sam\'s Setlist actions');
   assert.equal(samActs.note, 'Only owners and admins can change setlists in ' + BAND + '.');
-  assert.equal(await sp.locator('#sll .slc', { hasText: 'Pier Set' }).locator('.sl-nogig').innerText(), 'No gig linked', 'no "open to link" for someone who can\'t link');
+  assert.equal(await noGig(), 'No gig linked', 'no "open to link" for someone who can\'t link');
   // Printable setlist still opens for Sam.
   await sp.locator('.setlist-expanded-kebab').first().click();
   await sp.locator('#setlist-expanded-action-sheet .songs-sheet-btn', { hasText: 'Printable setlist' }).click();
@@ -208,7 +215,7 @@ test('SLP1 Who can change setlists: a new band keeps setlists to owners and admi
   const samActs2 = await actions(sp, 'Pier Set');
   assert.deepEqual(samActs2.items.slice().sort(), [...EDIT_ITEMS, ...MUSICIAN_READ_ONLY].sort(), 'Sam\'s Setlist actions with Everyone: ' + samActs2.items);
   assert.equal(samActs2.note, '');
-  assert.equal(await sp.locator('#sll .slc', { hasText: 'Pier Set' }).locator('.sl-nogig').innerText(), 'No gig linked · open to link');
+  assert.equal(await noGig(), 'No gig linked · open to link');
   const samMenu2 = await setlistsMenu(sp);
   assert.ok(samMenu2.items.includes('Add setlist') && !samMenu2.items.includes('Who can change setlists'), 'Sam adds setlists, but doesn\'t change the setting: ' + samMenu2.items);
   if (SHOTS) {
