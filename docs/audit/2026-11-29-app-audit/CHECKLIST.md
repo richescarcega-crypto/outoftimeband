@@ -6848,6 +6848,10 @@ real worker code in stub mode on localhost, and type the words instead of saying
   under the search box (39 px off). The app now puts it right. **Proof:** contacts CT6 (fails without the fix).
 - [x] **SUB-NOTE-PAY (Dec 28)** The invite's sub note and "What can each role do?" said subs don't see pay; since SUB-OWN-PAY they
   see their own, not the band's. Both notes now say so. **Proof:** invitesub.
+- [ ] **CAL-READD-PHONE (Dec 28)** When a gig changes, Home offers a new calendar file. The file keeps the same id for each event and a
+  higher sequence number, which should make a calendar app update the event, but this has never been tried on a phone. **Who gets
+  stuck:** anyone whose calendar app adds a second copy and leaves the old time in place. **Proof:** on a real Android phone and an
+  iPhone, add a gig, move it, add the new file, and look for one event at the new time.
 - [x] **CAL-FULL-REMEMBER (Dec 28)** Downloading one gig's calendar file was remembered, so Home said when it changed; the full
   band schedule (Share band schedule → Download calendar file) was not, so a bandmate kept an old date with no word. Now both are.
   **Proof:** phonecal PC-FULL (fails without the fix). Still open: Chrome asks "Download file again?" for the second full
