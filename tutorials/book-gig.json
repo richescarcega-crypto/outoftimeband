@@ -1,24 +1,60 @@
 {
- "seconds": 70.3,
+ "seconds": 71,
  "voices": [
   "af_bella"
  ],
- "len": "1:10",
- "rev": "e9728325",
- "cues": 15,
+ "len": "1:11",
+ "rev": "a4407b6c",
+ "logo": "786adb65",
+ "photo": "ae908326",
+ "cues": 17,
  "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 51.7,
+   "len": 46.2,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 46.2,
+   "len": 8.8,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 51.7,
-   "len": 18.5,
+   "off": 55,
+   "len": 16,
    "zooms": 0
   }
+ ],
+ "labels": [
+  "+ Add another date",
+  "+ Add payment terms",
+  "Add gig",
+  "Agenda",
+  "Bands",
+  "Booking contact (private)",
+  "Change",
+  "City",
+  "Confirmed",
+  "Date",
+  "Gig name",
+  "Load-in",
+  "Mates",
+  "Month",
+  "Musician",
+  "Notes",
+  "On hold",
+  "Open in Maps",
+  "Owner",
+  "Paid",
+  "Played here before?",
+  "Set time",
+  "Sound check",
+  "Street address",
+  "Venue",
+  "👥 Pick from Contacts"
  ]
 }

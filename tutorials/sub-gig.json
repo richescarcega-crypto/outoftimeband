@@ -1,26 +1,76 @@
 {
- "seconds": 143.3,
+ "seconds": 162.2,
  "voices": [
   "af_bella"
  ],
- "len": "2:23",
- "rev": "31c09f44",
+ "len": "2:42",
+ "rev": "4d9f1122",
  "logo": "786adb65",
  "photo": "ae908326",
- "cues": 27,
+ "cues": 35,
  "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 60,
+   "len": 9.5,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 9.5,
+   "len": 31.9,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 41.4,
+   "len": 28.1,
    "zooms": 0
   },
   {
    "who": "rosa",
-   "off": 60,
-   "len": 83.3,
+   "off": 69.5,
+   "len": 7.4,
+   "zooms": 0
+  },
+  {
+   "who": "rosa",
+   "off": 76.9,
+   "len": 67.6,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 144.5,
+   "len": 17.7,
    "zooms": 0
   }
+ ],
+ "labels": [
+  "+ Add event",
+  "+ Add instrument",
+  "Agenda",
+  "Bands",
+  "Cancel invitation",
+  "Copy link",
+  "Create invitation link",
+  "Directions",
+  "Guest",
+  "Invitation link",
+  "Invite another",
+  "Join band",
+  "Mates",
+  "Month",
+  "Musician",
+  "Not you? Sign out",
+  "Open in Maps",
+  "Owner",
+  "Send again",
+  "Share…",
+  "Sub",
+  "Text it",
+  "Who is it for? (optional)",
+  "Your name in the band"
  ]
 }
