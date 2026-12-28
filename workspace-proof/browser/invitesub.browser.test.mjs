@@ -34,7 +34,7 @@ const GALAXY = { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, is
 const BAND = 'Fictional Low Tide Revue';
 const SHOTS = process.env.OOT_INVITE_SUB_SHOTS || '';
 const intro = async (p) => (await p.innerText('#oot-invite .inv-card > p.onb-muted')).replace(/\s+/g, ' ').trim();
-const NOTE = 'Subs join as Guests: they see gigs, setlists and chat, not proposals or pay.';
+const NOTE = 'Subs join as Guests: they see gigs, setlists, chat and their own pay, not proposals or the band’s pay.';
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');

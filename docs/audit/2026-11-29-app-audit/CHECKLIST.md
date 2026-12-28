@@ -6846,6 +6846,8 @@ real worker code in stub mode on localhost, and type the words instead of saying
   ("Tap any field to edit."), so it doesn't show the doubled banner.
 - [x] **AZ-LANDS (Dec 28)** In Contacts, a letter tapped while the list was still gliding could leave that letter's first contact
   under the search box (39 px off). The app now puts it right. **Proof:** contacts CT6 (fails without the fix).
+- [x] **SUB-NOTE-PAY (Dec 28)** The invite's sub note and "What can each role do?" said subs don't see pay; since SUB-OWN-PAY they
+  see their own, not the band's. Both notes now say so. **Proof:** invitesub.
 - [x] **CAL-FULL-REMEMBER (Dec 28)** Downloading one gig's calendar file was remembered, so Home said when it changed; the full
   band schedule (Share band schedule → Download calendar file) was not, so a bandmate kept an old date with no word. Now both are.
   **Proof:** phonecal PC-FULL (fails without the fix). Still open: Chrome asks "Download file again?" for the second full
