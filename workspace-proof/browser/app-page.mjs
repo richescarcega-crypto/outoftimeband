@@ -70,7 +70,11 @@ export async function newMusicianPage(label, origin, contextOptions) {
   // is tried once more. Any other error fails as before.
   const aborted = (e) => /ERR_ABORTED|frame was detached/.test(String(e && e.message || e));
   const reload = page.reload.bind(page), goto = page.goto.bind(page);
-  page.reload = async (...a) => { try { return await reload(...a); } catch (e) { if (!aborted(e)) throw e; await page.waitForLoadState('load').catch(() => {}); return null; } };
+  // RELOAD-RACE-3 (Dec 28): a test reloads within a millisecond of closing a screen; if the app's own Back step is on its
+  // way right then, Chrome drops the reload and Playwright waits 30 s (js/oot-back.js, read-only probe, as UPDS does).
+  // A person refreshes later than that; the case a person can meet (close a card, refresh at once) is UPDS8.
+  const settled = () => page.waitForFunction(() => { const s = window.OOT_BACK && OOT_BACK._stats && OOT_BACK._stats(); return !s || (s.ignore === 0 && s.depth <= s.levels + 1); }, null, { timeout: 2000 }).catch(() => {});
+  page.reload = async (...a) => { await settled(); try { return await reload(...a); } catch (e) { if (!aborted(e)) throw e; await page.waitForLoadState('load').catch(() => {}); return null; } };
   page.goto = async (...a) => { try { return await goto(...a); } catch (e) { if (!aborted(e)) throw e; await page.waitForTimeout(500); return goto(...a); } };
   return { ctx, page, origin: origin || harness.origin };
 }
