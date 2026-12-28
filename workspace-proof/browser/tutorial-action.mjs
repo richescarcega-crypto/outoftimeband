@@ -11,7 +11,9 @@ export async function performLessonTap(page, target, finishLine, settle = null, 
   // N px inside its box (a rotated icon's box is wider than the icon itself).
   // RING-PAD (sub-gig review, Dec 28: a title's ring reached past its words to the card's edge): data-tut-ring-pad="t,r,b,l"
   // grows (or, negative, shrinks) each side of the ring's box.
-  const pointAtTarget = () => target.evaluate(el => { const r = el.getBoundingClientRect(), n = +(el.getAttribute('data-tut-ring-inset') || 0);
+  const pointAtTarget = () => target.evaluate(el => {
+    if (window.__ringBox && window.__fieldLabel(el)) { window.__spot(window.__ringBox(el)); window.__ringFollow(el); return; }   // RING-FIELD: with its label
+    const r = el.getBoundingClientRect(), n = +(el.getAttribute('data-tut-ring-inset') || 0);
     const pd = (el.getAttribute('data-tut-ring-pad') || '0,0,0,0').split(',').map(Number);
     const x = r.x + n - pd[3], y = r.y + n - pd[0], w = r.width - 2 * n + pd[1] + pd[3], h = r.height - 2 * n + pd[0] + pd[2];
     window.__spot({ x, y, width: w, height: h, left: x, top: y, right: x + w, bottom: y + h }); });
@@ -43,6 +45,9 @@ export async function performLessonTap(page, target, finishLine, settle = null, 
     await page.waitForTimeout(120);
     tapAt = Date.now();
     await target.click(words ? { position: words } : undefined);
+    // A finger leaves the screen: the pointer goes to the corner, so nothing the tap opens under it takes a hover (the
+    // day sheet's Blackout row sat 2 px over, Dec 28).
+    await page.mouse.move(0, 0);
   } finally {
     await page.evaluate(() => window.__spot(null));
   }

@@ -23,8 +23,8 @@ video counts as correct only when its exact rev has passed both the timing revie
 
 ### Review gate state (request 480; a pass counts only for the exact video rev it names)
 
-Until the last lesson is filmed, the gate's record lives here (samples/tutorials/reviews.json and its red test REV1
-land with the last lesson). Verdicts are copied from the independent reviewers' reports, never set by whoever filmed. The timing review of the 14
+**Since Dec 28 the record is `samples/tutorials/reviews.json`, checked by unit test REV1.** Passed so far: band-look,
+book-gig, sub-gig, invite. The table below is the history of the first review round. Verdicts are copied from the independent reviewers' reports, never set by whoever filmed. The timing review of the 14
 lessons at 7e430bd passed only book-gig and change-role. Its shared causes are now checked as each take is filmed
 (TAKE-QA A–F, tutorial-qa.mjs). The round-logo decision (A4: full-width logo, "You: <name>" on a dark pill) changes
 Home, which every lesson opens on, so every lesson gets another take after that commit.

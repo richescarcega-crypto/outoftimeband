@@ -79,7 +79,24 @@ export function vttTaps(vtt) {
     text += ' ' + m[3].replace(/\n/g, ' '); if (/[.!?]["”]?\s*$/.test(m[3].trim())) { if (/\btap\b/i.test(text)) out.push({ t: sec(m[2]), line: text.trim().slice(0, 50) }); text = ''; } }
   return out;
 }
+/** TAKE-QA X MARKER-ON-FILM (remove-member review, Dec 28, 82.40 s): the recorder's magenta drift marker (top left of the
+ *  phone, meant to show off camera only) is in a kept frame. Only the film's top left corner is read, in colour. */
+export function markerFrames(file) {
+  const w = 12, h = 20;
+  const [nu, de] = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=r_frame_rate', '-of', 'csv=p=0', file]).toString().trim().split('/').map(Number);
+  const raw = execFileSync('ffmpeg', ['-loglevel', 'error', '-i', file, '-vf', `crop=iw*0.06:ih*0.09:0:0,scale=${w}:${h}:flags=area,format=rgb24`, '-f', 'rawvideo', '-'], { maxBuffer: 1 << 30 });
+  const size = w * h * 3, out = [];
+  for (let i = 0; i < Math.floor(raw.length / size); i++) {
+    let n = 0; for (let k = i * size; k < (i + 1) * size; k += 3) if (raw[k] > 180 && raw[k + 1] < 90 && raw[k + 2] > 180) n++;
+    if (n >= 4) out.push(+(i * (de || 1) / nu).toFixed(2));
+  }
+  return out;
+}
+export function markerProblems(file) {
+  const t = markerFrames(file);
+  return t.length ? [`X MARKER-ON-FILM at ${t.slice(0, 6).map((x) => x.toFixed(2)).join(', ')} s (${t.length} frame${t.length > 1 ? 's' : ''}): the recorder's magenta marker shows top left`] : [];
+}
 if (process.argv[1] && process.argv[1].endsWith('tutorial-flash.mjs')) {
   if (process.argv[2] === '--taps') { for (const f of process.argv.slice(3)) { const p = lateFromCaptions(f, vttTaps(f.replace(/\.mp4$/, '.vtt'))); console.log(f.split('/').pop(), p.length ? '\n  ' + p.join('\n  ') : 'none'); } process.exit(0); }
-  for (const f of process.argv.slice(2)) { const p = flashProblems(f); console.log(f.split('/').pop(), p.length ? '\n  ' + p.join('\n  ') : 'none'); }
+  for (const f of process.argv.slice(2)) { const p = [...flashProblems(f), ...markerProblems(f)]; console.log(f.split('/').pop(), p.length ? '\n  ' + p.join('\n  ') : 'none'); }
 }

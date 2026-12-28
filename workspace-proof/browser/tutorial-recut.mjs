@@ -8,8 +8,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { CAST, BAND, CTX2, clockScript, CLOCK, setInstruments, myPhoto, PORTRAITS, toastsGone, anchors } from './tutorial-kit.mjs';
-import { bandArt, artShows } from './tutorial-paced.mjs';
+import { CAST, BAND, CTX2, clockScript, CLOCK, setInstruments, myPhoto, PORTRAITS, toastsGone, saveCut, anchors } from './tutorial-kit.mjs';
+import { bandArt, artShows, HARBOR_ART } from './tutorial-paced.mjs';
 import { waitForToast } from './app-page.mjs';
 
 /** Harbor Street Band, off camera: Pat starts it and gives it its logo and band photo (Home ⋮) and adds a profile
@@ -19,7 +19,7 @@ import { waitForToast } from './app-page.mjs';
 export async function band(J, pat, who = ['sam', 'ed', 'jo', 'dana'], keep = {}, opts = {}) {
   const skip = opts.noPhoto || [];
   await J.startBand(pat, CAST.pat.name, CAST.pat.email, BAND);
-  await bandArt(J, pat.page);
+  await bandArt(J, pat.page, { ...HARBOR_ART, fit: 'fill' });   // HARD RULE 17: the band photo fills its frame
   if (!skip.includes('pat')) await myPhoto(J, pat.page, 'pat');
   for (const k of who) {
     const link = await J.inviteLink(pat.page);
@@ -121,11 +121,19 @@ export async function menuTour(R, s, sheet, ms = 1000, rows = '.songs-sheet-btn'
  *  toastTap: the tap that brings the toast (named by the line already said) returns as soon as the toast appears
  *  (not after the usual 2 s hold), its line `id` starts at once, the toast is ringed, and it must still be up
  *  0.3 s after the line ends. The hold after (settle) comes after that check. */
-export async function toastTap(R, P, s, sel, label, id, re, labelSel) {
+export async function toastTap(R, P, s, sel, label, id, re, labelSel, opts = {}) {
   const t = s.page.locator('#app-toast').filter({ hasText: re });
   R.afterNextTap(() => t.waitFor({ state: 'visible', timeout: 10000 }));
   await P.tap(s, sel, label, labelSel);
-  await toastLine(R, P, s, id, re);
+  await toastLine(R, P, s, id, re, null, opts);
+}
+/** toastTap for a tap that saves (TAKE-QA S): the film cuts from the press to the updated screen with the app's note up,
+ *  then the note's line. `fresh` is a page function with no closure, true once the screen shows the change. `holder.g`
+ *  is the segment (saveCut starts a new one). */
+export async function saveToast(R, P, s, holder, sel, label, id, re, fresh, arg = null, labelSel, opts = {}) {
+  saveCut(R, s, holder, `(a) => { const t = document.getElementById('app-toast'); return !!t && t.getClientRects().length > 0 && +getComputedStyle(t).opacity > 0.99 && new RegExp(a[1]).test(t.textContent.trim()) && !!(${fresh.toString()})(a[0]); }`, [arg, re.source]);
+  await P.tap(s, sel, label, labelSel);
+  await toastLine(R, P, s, id, re, null, { inside: true, ...opts });
 }
 /** The same for a toast that comes without a tap of its own (or after one already made): its line starts the moment
  *  it's visible. */
@@ -159,7 +167,8 @@ export async function toastLine(R, P, s, id, re, result = null, opts = {}) {
       const cs = getComputedStyle(el), r = el.getBoundingClientRect();
       if (!el.isConnected || cs.display === 'none' || +cs.opacity < 0.99 || Math.abs(r.top - r0) > 0.5) { if (window.__spot) window.__spot(null); return; }
       requestAnimationFrame(f); })(); });
-  if (overTabs && opts.inside) {
+  // opts.within: the same inside ring for a note floating over a card, whose edge an outside ring would cross.
+  if ((overTabs && opts.inside) || opts.within) {
     await t.evaluate((el) => el.setAttribute('data-tut-ring-pad', '-6,-6,-6,-6')); await R.spot(s, t); await dropWithNote();
   }
   else if (!overTabs || process.env.OOT_TUTORIAL_RING_NOTES === '1') { await R.spot(s, t); await dropWithNote(); }

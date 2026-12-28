@@ -405,7 +405,10 @@ export const QA_PAGE = String.raw`
       // only text, so a ring's band crossing a logo picture (the band's, or the app's) fails too.
       logoHits(s).forEach(function (t) { begin('ring:' + t, 'ring', 'the ring crosses the ' + t); });
       boxHits(s).forEach(function (t) { begin('ringbox:' + t, 'ring', 'the ring\'s edge cuts across the box "' + t + '"'); });
-      var c = clipped(window.__ringR); if (c) begin('clip', 'clip', 'the ringed box is ' + c);
+      // The app's note lets touches through, so the list row under it was taken for the sheet that holds it (republish-setlist,
+      // Dec 28). A ring just inside the note's own box is checked against the screen's edges only.
+      var na = window.__ringAsk, onNote = nt && na && nrc.height > 0 && na.x >= nrc.left - 1 && na.y >= nrc.top - 1 && na.x + na.width <= nrc.right + 1 && na.y + na.height <= nrc.bottom + 1;
+      var c = onNote ? (nrc.top < 0 || nrc.bottom > innerHeight ? 'cut off by the screen' : null) : clipped(window.__ringR); if (c) begin('clip', 'clip', 'the ringed box is ' + c);
       window.__ringMiss().forEach(function (t) { begin('short:' + t, 'short', 'the ring leaves out ' + t); });
       // T RING-ON-TABS (timing review, Dec 28): a ring round a note floating over the tab bar crossed "Home" and "Pay".
       // A ring may cross into the tab bar only when what it rings is in the bar (a tab).
@@ -480,7 +483,7 @@ export function qaCollector() {
 }
 
 /** The kept footage's faults: for each phone segment [g.s, g.e] (phone-clock s), each logged fault overlapping it by
- *  more than its limit, with its time in the film (before any VIDEO-OFFSET shift). */
+ *  more than its limit, with its time in the film (cut2 shifts the log with the segments on a VIDEO-OFFSET). */
 export function qaProblems(qa, plan) {
   if (!qa) return [];
   const out = [];
@@ -538,6 +541,28 @@ export function ringLateProblems(qa, cues, dur) {
   return out;
 }
 
+/** Z NO-RING (remove-member timing review, Dec 28): a line said over the screen for more than NO_RING s on end with nothing
+ *  ringed. Runs on across lines that follow within 1 s on the same phone. Not counted: the opening line, "Next: …", and
+ *  lines the recorder marks as unringed on purpose (L.__noRing[id] = why). `spoken(id)`: the words' length. */
+export const NO_RING = 3;
+export function noRingProblems(qa, cues, spoken, textOf, allowed = {}) {
+  if (!qa) return [];
+  const lit = {}, out = [];
+  for (const x of qa.items.values()) if (x.k === 'lit') { const who = qa.whoOf.get(x.s); (lit[who] = lit[who] || []).push(x); }
+  const cs = cues.filter((c) => c.t != null);
+  let run = null;
+  cs.forEach((c, i) => {
+    const skip = i === 0 || /^Next:/.test(textOf(c.id)) || allowed[c.id];
+    if (skip) { run = null; return; }
+    const a = c.t, b = c.t + spoken(c.id), xs = (lit[c.who] || []).filter((x) => x.b > a && x.a < b).sort((p, q) => p.a - q.a);
+    let from = run && run.who === c.who && a - run.to < 1 ? run.from : a, ids = run && from !== a ? run.ids.concat(c.id) : [c.id], worst = 0, to = a;
+    for (const x of xs) { if (x.a > to) worst = Math.max(worst, x.a - from); if (x.b >= to) { to = Math.max(to, x.b); from = to; } }
+    if (to < b) worst = Math.max(worst, b - from);
+    if (worst > NO_RING) out.push(`Z NO-RING ${ids.join(' + ')}: ${worst.toFixed(1)} s said with nothing ringed (at most ${NO_RING} s, or say why it's on purpose: L.__noRing)`);
+    run = to < b ? { who: c.who, from, to: b, ids: xs.length ? [c.id] : ids } : null;
+  });
+  return out;
+}
 /** S, unarmed saves (Dec 28): a press the app answered with its note within 4 s, made in the kept footage (or as the
  *  tap that ends a kept segment), that the kit neither cut to its result (saveCut) nor excused (R.noSaveCut(why), whose
  *  time is in `whys`: {s, t} (the phone, its clock in s), matched within 6 s before the press). */

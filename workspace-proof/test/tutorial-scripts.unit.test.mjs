@@ -202,7 +202,7 @@ test('TS-QUIET no lesson is quiet for more than 3.5 s', () => {
 // The list only shrinks: a lesson leaves it when its new take passes; nothing is added without a re-film queued.
 const AUDIO_PENDING = { 'overview': '5edb8405', 'gig-offer': '33735d29', 'build-setlist': 'eaf0c78d', 'stage-setlist': '8c6a076f', 'second-band': 'fad5d126',
   // Measured Dec 28 on the films in the app; each has a new cut waiting for its two fresh reviews.
-  'invite': '5bee95f2', 'remove-member': 'c9c7a878', 'publish-setlist': '75aa0f74', 'republish-setlist': 'c9465ebc', 'assistant': '00846328' };
+  'remove-member': 'c9c7a878', 'publish-setlist': '75aa0f74', 'republish-setlist': 'c9465ebc', 'assistant': '00846328' };
 test('TS-QUIET-AUDIO no lesson\'s sound is silent for more than 3.5 s', () => {
   const ff = spawnSync('ffmpeg', ['-version']);
   assert.equal(ff.status, 0, 'ffmpeg is needed to measure the videos\' sound');
@@ -284,7 +284,6 @@ const NAME2_PENDING = new Map([
   ["create-band:list", "Underneath, Dana's invitation shows Pending until Dana joins."],
   ["flyer:sam1", "Now on Sam's phone. To see the flyer, Sam taps Chat."],
   ["gig-offer:in", "Sam's free that night, so Sam taps In."],
-  ["invite:create", "Sam is new to the app, so Sam taps Create an account and join."],
   ["join-band:open", "Pat texted Ed an invitation link. On Ed's phone, Ed taps it."],
   ["join-band:invite", "Ed is new, so Ed taps Create an account and join."],
   ["notifications:lead", "On Pat's phone, the card shows when Pat decides: Wednesday, December 16."],

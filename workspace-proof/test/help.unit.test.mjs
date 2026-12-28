@@ -170,3 +170,17 @@ test('HELP-U-PHONE Get GigLine on your phone: the steps each phone gets, and whe
   assert.equal(run({ standalone: true }).has, false, 'from the Home Screen in a build without alerts: nothing to show, not listed');
   assert.equal(H.byId(T, 'install').title, 'Get GigLine on your phone');
 });
+
+// REV1 (request 480, the review gate): a film ships only when both independent reviews passed that exact film. A new
+// film has a new rev, so it fails here until its verdicts are recorded. `earlier` is the films that were already live
+// before the gate, each held to the rev it had then.
+test('REV1 every film in Help passed both reviews at its exact rev, or was live before the gate', () => {
+  const R = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/audit/2026-11-29-app-audit/samples/tutorials/reviews.json'), 'utf8'));
+  const day = /^2026-\d\d-\d\d$|^20(2[7-9]|[3-9]\d)-\d\d-\d\d$/, bad = [];
+  for (const l of all.filter((x) => x.file)) {
+    const ok = R.passed[l.id];
+    if (ok) { if (ok.rev !== l.rev || !day.test(ok.timing) || !day.test(ok.truth)) bad.push(`${l.id} ${l.rev}: the reviews passed ${ok.rev}`); }
+    else if (R.earlier[l.id] !== l.rev) bad.push(`${l.id} ${l.rev}: not reviewed`);
+  }
+  assert.deepEqual(bad, []);
+});

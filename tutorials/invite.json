@@ -1,32 +1,119 @@
 {
- "seconds": 169.2,
+ "seconds": 163.6,
  "voices": [
   "af_bella"
  ],
- "len": "2:49",
- "rev": "5bee95f2",
+ "len": "2:43",
+ "rev": "31220d00",
  "logo": "786adb65",
  "photo": "ae908326",
- "cues": 29,
+ "cues": 35,
  "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 107.3,
-   "zooms": 0
-  },
-  {
-   "who": "sam",
-   "off": 107.3,
-   "len": 49.8,
+   "len": 5.2,
    "zooms": 0
   },
   {
    "who": "pat",
-   "off": 157.2,
-   "len": 12,
+   "off": 5.2,
+   "len": 17.3,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 22.6,
+   "len": 17.3,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 39.9,
+   "len": 39.9,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 79.8,
+   "len": 8.1,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 87.9,
+   "len": 13.9,
+   "zooms": 0
+  },
+  {
+   "who": "sam",
+   "off": 101.8,
+   "len": 20.5,
+   "zooms": 0
+  },
+  {
+   "who": "sam",
+   "off": 122.3,
+   "len": 13.4,
+   "zooms": 0
+  },
+  {
+   "who": "sam",
+   "off": 135.7,
+   "len": 7.6,
+   "zooms": 0
+  },
+  {
+   "who": "sam",
+   "off": 143.2,
+   "len": 9.4,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 152.7,
+   "len": 10.6,
    "zooms": 0
   }
+ ],
+ "labels": [
+  "+ Add instrument",
+  "+ Add your instrument",
+  "Bands",
+  "Cancel invitation",
+  "Continue with Google",
+  "Copy link",
+  "Create account",
+  "Create an account and join",
+  "Create invitation link",
+  "Create your account",
+  "Dismiss",
+  "Email",
+  "I already have an account",
+  "Invitation link",
+  "Invite a musician",
+  "Invite again",
+  "Invite another",
+  "Join band",
+  "Keep it",
+  "Mates",
+  "Musician",
+  "Not now",
+  "Not you? Sign out",
+  "Owner",
+  "Password",
+  "Privacy policy",
+  "Send again",
+  "Share…",
+  "Sign in and join",
+  "Sub",
+  "Terms",
+  "Text it",
+  "Who is it for? (optional)",
+  "Your name",
+  "Your name in the band",
+  "‹ Back",
+  "▶ Watch the overview"
  ]
 }

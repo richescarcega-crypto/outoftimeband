@@ -194,3 +194,26 @@ test('TK-QA G a line that rings something has its ring up by 0.5 s; S a stale fr
   assert.equal(st.length, 1); assert.match(st[0], /^S STALE-AFTER-SAVE/);
   assert.deepEqual(qaProblems(qa, [{ who: 'sam', s: 25, e: 30.12 }, { who: 'sam', s: 31, e: 35 }]), [], 'cut from the tap to the updated screen: nothing stale kept');
 });
+
+import { tapShifts, lateTapProblems } from '../browser/tutorial-align.mjs';
+import { noRingProblems } from '../browser/tutorial-qa.mjs';
+test('TAP-ALIGN moves a tap line so its last word ends as the mark shows, never into the line beside it', () => {
+  const timed = [{ id: 'a', at: 1 }, { id: 'b', at: 5 }, { id: 'c', at: 9 }], len = { a: 3, b: 3.9, c: 2 };
+  const end = (c) => c.at + len[c.id];
+  assert.deepEqual(tapShifts(timed, [{ line: 'a', mark: 4.2, word: 4, d: 0.2 }], end), { a: 0.2 });
+  assert.deepEqual(tapShifts(timed, [{ line: 'b', mark: 9.1, word: 8.9, d: 0.2 }], end), { b: 0.05 });   // c starts at 9
+  assert.deepEqual(tapShifts(timed, [{ line: 'c', mark: 10, word: 11, d: -1 }], end), {});   // too far to be a clock's drift
+  assert.equal(lateTapProblems([{ line: 'open', mark: 97.27, word: 97.08, d: 0.18 }, { line: 'x', mark: 2, word: 1.9, d: 0.1 }]).length, 1);
+});
+test('Z NO-RING lists a line said for over 3 s with nothing ringed, not the opening line, Next or an excused one', () => {
+  const s = {}, qa = { whoOf: new Map([[s, 'pat']]), items: new Map([[1, { k: 'lit', s, a: 5, b: 8.5 }], [2, { k: 'lit', s, a: 20.2, b: 24 }]]) };
+  const cues = [['hook', 0], ['ringed', 5], ['bare', 10], ['late', 20], ['next', 30]].map(([id, t]) => ({ id, t, who: 'pat' }));
+  const got = (ok) => noRingProblems(qa, cues, () => 4, (id) => (id === 'next' ? 'Next: X.' : id), ok);
+  assert.deepEqual(got({}).map((x) => x.split(':')[0]), ['Z NO-RING bare']);
+  assert.deepEqual(got({ bare: 'on purpose' }), []);
+});
+test('NAME-BREAK a caption never breaks inside a name or "but can\'t"', () => {
+  for (const [t, whole] of [['Say Jo is leaving Harbor Street Band. From Home, tap Mates.', /From Home/], ["Pat can still read this chat with Jo, but can't send new messages.", /but can't/], ["To open the band's messages, tap Band Chat.", /Band Chat/]]) assert.ok(captionCues(t, 0, 5).some((c) => c.text.split('\n').some((l) => whole.test(l))), t);
+  for (const [t, lb] of [["To make Sam's invitation link, tap Create invitation link.", 'Create invitation link'], ['New to the app, Sam taps Create an account and join.', 'Create an account and join']]) assert.ok(captionCues(t, 0, 5, null, [lb]).some((c) => c.text.split('\n').some((l) => l.includes(lb))), t);
+  assert.ok(captionCues("To open the band's messages, tap Band Chat.", 0, 5).every((c) => !/\u00a0/.test(c.text)));
+});

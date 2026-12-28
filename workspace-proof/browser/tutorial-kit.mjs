@@ -33,11 +33,12 @@
 // so the Share button a Galaxy shows appears. Template 2 also sets the phones' clock with an init script (both runs).
 // Seeding: template 2's phones (L.INIT) start with Home's "New here?" banner already dismissed (localStorage
 // oot_newhere_off, as its ✕ leaves it), so it never covers a lesson; a lesson that shows the banner opts out with L.INIT_NEWHERE.
-import { flashProblems, lateAnswers } from './tutorial-flash.mjs';
+import { flashProblems, lateAnswers, markerProblems } from './tutorial-flash.mjs';
+import { measureTaps, tapShifts, lateTapProblems, LATE_TAP, WARN_TAP } from './tutorial-align.mjs';
 import { READ_LABELS, isAppLabel } from './tutorial-labels.mjs';
 import { brandStamp, photoStamp } from './tutorial-logo.mjs';   // TS-LOGO, TS-PHOTO: the logo pack and band photos this take was filmed with
 import { performLessonTap, pointerStyle, tapRipple, HOLD_MS } from './tutorial-action.mjs';
-import { QA_PAGE, pageClock, qaCollector, qaProblems, unarmedSaveProblems, resultRingProblems, ringBriefWarnings, ringLateProblems, tapProblems, endHoldProblem, intoView, imagesReady } from './tutorial-qa.mjs';
+import { QA_PAGE, pageClock, qaCollector, qaProblems, unarmedSaveProblems, resultRingProblems, ringBriefWarnings, ringLateProblems, noRingProblems, tapProblems, endHoldProblem, intoView, imagesReady } from './tutorial-qa.mjs';
 import { glide } from './tutorial-holddim.mjs';
 export { imagesReady };
 // OOT_TUTORIAL_LISTALL=1 (a check sweep's trial takes only, Dec 28): the take checks print every fault and fail at the
@@ -227,6 +228,12 @@ export function trimNextTap(R, s, holder, ready) {
     // (book-gig review, Dec 27: a stale frame after a save).
     const left = Math.max(900, 1250 - (Date.now() - endAt));   // 0.9 s: the clocks agree to about 0.2 s
     await s.page.waitForTimeout(left);
+    // MARKER-ON-FILM (remove-member review, Dec 28: the magenta marker showed for 2 frames after Remove). A busy page
+    // paints and removes the marker late, so a fixed wait isn't enough: the footage starts again only 0.65 s after the
+    // marker is known to be gone (a segment keeps the 0.5 s before its start).
+    const mark = holder.g.endMark;
+    if (mark) { for (let k = 0; k < 100 && mark.off == null; k++) await s.page.waitForTimeout(50);
+      if (mark.off != null) await s.page.waitForTimeout(Math.max(0, 650 - (Date.now() - s.t0 - mark.off * 1000))); }
     holder.g = R.seg.start(s, holder.g.who);
     await s.page.waitForTimeout(300);
   });
@@ -309,6 +316,9 @@ export function recorder(L) {
     for (let k = 0; ; k++) {
       try { await intoView(s.page, loc, glide); const b = await loc.boundingBox({ timeout: 3000 });
         // RING-PAD (see tutorial-action.mjs): data-tut-ring-pad="t,r,b,l" on the thing ringed.
+        // RING-FIELD: a form field's label is in its ring, and the ring follows the field (see __ringBox).
+        const done = await loc.evaluate((el) => { if (!window.__ringBox || !window.__fieldLabel(el)) return false; window.__spot(window.__ringBox(el)); window.__ringFollow(el); return true; });
+        if (done) { commit(true); return; }
         const pd = ((await loc.getAttribute('data-tut-ring-pad', { timeout: 1000 }).catch(() => null)) || '0,0,0,0').split(',').map(Number);
         if (b) { b.x -= pd[3]; b.y -= pd[0]; b.width += pd[1] + pd[3]; b.height += pd[0] + pd[2]; }
         await s.page.evaluate((x) => window.__spot(x), b); commit(true); return; }
@@ -338,7 +348,7 @@ export function recorder(L) {
     const free = freeTap; freeTap = false;
     const t = (r) => {
       holds.push({ line: cur.id, ms: r.tapAt - r.ringAt }); lastTap = settleFn ? null : { line: cur.id, tapAt: r.tapAt };
-      if (RECORD) (L.__tapRaw = L.__tapRaw || []).push({ who: LINE[cur.id] ? LINE[cur.id].who : null, t: (r.tapAt - s.t0) / 1000, line: cur.id });   // check L
+      if (RECORD) (L.__tapRaw = L.__tapRaw || []).push({ who: LINE[cur.id] ? LINE[cur.id].who : null, t: (r.tapAt - s.t0) / 1000, line: cur.id, free });   // check L
       if (RECORD && cur.t != null) { const end = cur.t + spoken(cur.id); tapTimes.push({ line: cur.id, d: (r.tapAt - s.t0) / 1000 - end, ringUp: end - (r.ringAt - s.t0) / 1000, free }); }
       if (badgeAtTap && badgeAtTap.s === s) { (badgeAtTap.g.badges = badgeAtTap.g.badges || []).push({ t: (r.tapAt - s.t0) / 1000, text: badgeAtTap.text }); badgeAtTap = null; }
       return r;
@@ -443,7 +453,7 @@ export function recorder(L) {
       if (RECORD) s.page.evaluate(() => ({ up: !!document.getElementById('oot-splash'), ago: window.__splashGone == null ? null : Math.round(performance.now() - window.__splashGone) })).then((r) => { g.splash = r; }).catch(() => {});
       return g;
     },
-    end: (g, s) => { commit(); after(); g.e = at(s); segs.push(g); if (RECORD) { qa.whoOf.set(s, g.who); qa.drain(s); flash(s, g.who, { kind: 'end', e: g.e }, ANCHOR_GAP_MS); } },
+    end: (g, s) => { commit(); after(); g.e = at(s); segs.push(g); if (RECORD) { qa.whoOf.set(s, g.who); qa.drain(s); flash(s, g.who, g.endMark = { kind: 'end', e: g.e }, ANCHOR_GAP_MS); } },
     /** BADGE-OVERRIDE (Rich, Dec 13): from now on in this segment the badge reads `text` (e.g. Sam is the bandleader of the
      *  band he just started: "BANDLEADER · Sam's phone"). Its colours are that role's (CAST). Call it once the new screen is up. An empty `text` shows no badge (the overview's GigLine logo card). */
     badge: (g, s, text) => { (g.badges = g.badges || []).push({ t: at(s), text }); },
@@ -692,6 +702,40 @@ window.__spot = function (r) {
   if (!s) { s = document.createElement('div'); s.id = '__spot'; (document.body || document.documentElement).appendChild(s); }
   s.style.cssText = 'position:fixed;z-index:2147483646;pointer-events:none;box-sizing:border-box;border-radius:' + Math.max(6, Math.min(12, Math.min(pd.l, pd.t, pd.r, pd.b) + 6)) + 'px;border:3px solid #f5c518;box-shadow:0 0 0 2px rgba(13,32,80,.85),0 0 0 200vmax rgba(0,0,0,.3);left:' + (r.x - pd.l) + 'px;top:' + (r.y - pd.t) + 'px;width:' + (r.width + pd.l + pd.r) + 'px;height:' + (r.height + pd.t + pd.b) + 'px';
 };
+// RING-FIELD (assistant review, Dec 28; every lesson): a ring on a form field takes in the field's label as well as its box.
+// The label is the one that names it (for=), one that wraps it (a search box with its magnifier), or the one just above it.
+window.__fieldLabel = function (el) {
+  if (!/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || /^(checkbox|radio|range|file|button|submit)$/.test(el.type || '')) return null;
+  var r = el.getBoundingClientRect(), ok = function (l) {
+    if (!l || !l.getClientRects().length || getComputedStyle(l).visibility === 'hidden' || !(l.innerText || '').trim()) return false;
+    var q = l.getBoundingClientRect(); return q.bottom <= r.top + 4 && r.top - q.bottom < 24 && q.height <= 44; };
+  var wrap = el.closest('label');
+  if (wrap && wrap.getBoundingClientRect().height <= r.height + 40) return wrap;
+  var byFor = el.id ? document.querySelector('label[for="' + CSS.escape(el.id) + '"]') : null; if (ok(byFor)) return byFor;
+  for (var n = el, k = 0; n && k < 2; n = n.parentElement, k++) { var v = n.previousElementSibling; if (v && v.tagName === 'LABEL' && ok(v)) return v; }
+  return null;
+};
+// The box a ring goes round: the thing's own box, its footage-only inset and pad, and a field's label.
+window.__ringBox = function (el) {
+  var r = el.getBoundingClientRect(), n = +(el.getAttribute('data-tut-ring-inset') || 0), pd = (el.getAttribute('data-tut-ring-pad') || '0,0,0,0').split(',').map(Number);
+  var x = r.x + n - pd[3], y = r.y + n - pd[0], x1 = r.right - n + pd[1], y1 = r.bottom - n + pd[2];
+  var l = window.__fieldLabel(el);
+  if (l) { var q = l.getBoundingClientRect(); x = Math.min(x, q.x); y = Math.min(y, q.y); x1 = Math.max(x1, Math.min(q.right, Math.max(x1, r.right))); y1 = Math.max(y1, q.bottom); if (l.contains(el)) x1 = Math.max(x1, q.right); }
+  return { x: x, y: y, width: x1 - x, height: y1 - y, left: x, top: y, right: x1, bottom: y1 };
+};
+// A field's ring follows it: when the form moves under the ring (a "Required" pill goes as the first key is typed), the
+// ring is drawn again where the field is now.
+window.__ringFollow = function (el) {
+  var ask = window.__ringAsk;
+  if (!el || !window.__fieldLabel(el)) return;
+  (function look() {
+    if (!ask || window.__ringAsk !== ask || !el.isConnected || !document.getElementById('__spot')) return;
+    var b = window.__ringBox(el);
+    if (b.width > 0 && (Math.abs(b.x - ask.x) > 0.5 || Math.abs(b.y - ask.y) > 0.5 || Math.abs(b.width - ask.width) > 0.5 || Math.abs(b.height - ask.height) > 0.5)) {
+      var t = window.__ringT; window.__spot(b); window.__ringT = t; ask = window.__ringAsk; }
+    requestAnimationFrame(look);
+  })();
+};
 window.__unspotLater = function (ms) { clearTimeout(window.__spotOff); window.__spotOff = setTimeout(function () { window.__spot(null, true); }, ms); };
 window.__clearToasts = function () { var t = document.getElementById('app-toast'); if (t) { t.style.opacity = '0'; t.style.display = 'none'; } };
 ${QA_PAGE}`;
@@ -773,13 +817,24 @@ export function checkScript(SCRIPT, id) {
 /** A line's words as caption cues: lines of at most 42 characters, two lines a cue, the line's time shared by length.
  *  `ends` (optional): when each whitespace-separated word of `text` is finished being said, in seconds from `at`
  *  (words.json, via L.wordEnd). See SLOW-LINE below. */
-export function captionCues(text, at, end, ends) {
-  const wrap = (max) => text.split(/\s+/).reduce((ls, w) => { const l = ls[ls.length - 1]; if (l && (l + ' ' + w).length <= max) ls[ls.length - 1] = l + ' ' + w; else ls.push(w); return ls; }, []);
+export function captionCues(text, at, end, ends, labels = []) {
+  // NAME-BREAK (remove-member review, Dec 28): a caption never breaks inside a name ("Harbor Street / Band"), a date, "From
+  // Home" or "but / can't": those words are held together while the lines are made up.
+  // LABEL-BREAK (invite timing review, Dec 28: "tap Create / invitation link"): nor inside the label of anything the lesson
+  // taps, when it fits on one line.
+  const inLabel = new Set();
+  for (const lb of labels) { if (lb.length > T2.CAP_CHARS - 2) continue; for (let p = text.indexOf(lb); p >= 0; p = text.indexOf(lb, p + 1)) { const n = text.slice(0, p).split(/\s+/).length - 1; for (let q = 1; q < lb.split(/\s+/).length; q++) inLabel.add(n + q); } }
+  const hold = (() => { const w = text.split(/\s+/); let out = w[0], run = w[0].length;
+    for (let i = 1; i < w.length; i++) { const a = w[i - 1], b = w[i];
+      const tie = inLabel.has(i) || !/[.,:;!?]$/.test(a) && ((/^[\p{Lu}]/u.test(a) && /^([\p{Lu}]|\d)/u.test(b)) || (/^but$/i.test(a) && /(n['’]t|not)$/i.test(b.replace(/\W+$/, '')))) && run + 1 + b.length <= 26;
+      run = tie ? run + 1 + b.length : b.length; out += (tie ? '\u00a0' : ' ') + b; }
+    return out; })();
+  const wrap = (max) => hold.split(/ +/).reduce((ls, w) => { const l = ls[ls.length - 1]; if (l && (l + ' ' + w).length <= max) ls[ls.length - 1] = l + ' ' + w; else ls.push(w); return ls; }, []);
   let lines = wrap(T2.CAP_CHARS);
   // An odd count leaves the last cue one short line (a lone "feedback." flashed for 0.6 s, Dec 16): wrap narrower so the
   // last cue is two lines too, when the words allow it.
   if (lines.length > 2 && lines.length % 2) for (let m = T2.CAP_CHARS - 1; m >= 16; m--) { const ls = wrap(m); if (ls.length === lines.length + 1) { lines = ls; break; } if (ls.length > lines.length + 1) break; }
-  const groups = []; for (let i = 0; i < lines.length; i += T2.CAP_LINES) groups.push(lines.slice(i, i + T2.CAP_LINES).join('\n'));
+  const groups = []; for (let i = 0; i < lines.length; i += T2.CAP_LINES) groups.push(lines.slice(i, i + T2.CAP_LINES).join('\n').replace(/\u00a0/g, ' '));
   const total = groups.reduce((n, g) => n + g.length, 0); let t = at;
   const cues = groups.map((g, i) => { const e = i === groups.length - 1 ? end : t + (end - at) * g.length / total; const c = { at: t, end: e, text: g }; t = e; return c; });
   // SLOW-LINE (pay review, Dec 23): a cue leaves after CUE_MAX (6 s), and the split above goes by length only, so a short
@@ -1028,6 +1083,11 @@ export function cut2(L, src, cues, plan, zooms = []) {
       for (const x of L.__tapRaw || []) if (x.who === who) x.t += shift;
       for (const g of mine) { g.s += shift; g.e += shift; for (const b of g.badges || []) b.t += shift; }
       for (const c of cues) if (c.who === who) c.t += shift;
+      // TAKE-QA's log is in the phone's clock too: unshifted, a phone that lost frames before its footage was checked at
+      // the wrong seconds (profile-photo, Dec 28: 8.7 s off, three false faults, and the real footage unchecked).
+      const qc = L.__qaC;
+      if (qc) for (const x of qc.items.values()) if (qc.whoOf.get(x.s) === who) { x.a += shift; x.b += shift; }
+      if (qc) for (const w of L.__whys || []) if (qc.whoOf.get(w.s) === who && typeof w.t === 'number') w.t += shift;
     }
     for (const g of mine) assert.ok(got.every((t) => t <= g.s + 0.3 || t >= g.e - 0.3), `VIDEO-DRIFT ${who}: a marker (at ${got.map((t) => t.toFixed(2)).join(', ')} s) is inside the footage ${g.s.toFixed(2)}–${g.e.toFixed(2)} s`);
   }
@@ -1044,7 +1104,12 @@ export function cut2(L, src, cues, plan, zooms = []) {
   const us = unarmedSaveProblems(L.__qaC, plan, L.__whys || []), rr = resultRingProblems(L.__qaC, cues.filter((c) => !(L.__noRing || {})[c.id]), L.dur);
   for (const x of [...us, ...rr]) console.log('# ' + x);
   takeCheck([...us, ...rr], `TAKE-QA ${L.slug}: a save isn't cut to its result (S) or a result line rings nothing (R) (tutorial-qa.mjs)`);
-  if (LISTALL) assert.deepEqual(listed, [], `TAKE-QA ${L.slug}: faults listed above (LISTALL)`);
+  // Z NO-RING (remove-member timing review, Dec 28: 8 s about Jo's bands over a still screen with nothing ringed).
+  { const nr = noRingProblems(L.__qaC, cues, L.spoken || L.dur, (id) => L.LINE[id].text, L.__noRing || {}); for (const x of nr) console.log('# ' + x); takeCheck(nr, `TAKE-QA ${L.slug}: a line names something with nothing ringed (Z)`); }
+  // OOT_TUTORIAL_KEEPCUT=1 with a trial folder (OOT_TUTORIAL_OUT): the faulty trial is still cut, so its frames can be
+  // looked at. It never reaches tutorials/, and the faults stay listed above.
+  if (LISTALL && process.env.OOT_TUTORIAL_KEEPCUT === '1' && process.env.OOT_TUTORIAL_OUT) console.log(`# LISTALL ${L.slug}: ${listed.length} fault(s); the trial is cut anyway`);
+  else if (LISTALL) assert.deepEqual(listed, [], `TAKE-QA ${L.slug}: faults listed above (LISTALL)`);
   // NO-ZOOM (Rich, Dec 12): "no zooming like that". The screen is never zoomed; the whole phone stays in view.
   if (zooms.length) console.log(`NO-ZOOM ${L.slug}: ignoring ${zooms.length} zoom(s)`);
   zooms = [];
@@ -1107,17 +1172,28 @@ export function cut2(L, src, cues, plan, zooms = []) {
     fs.renameSync(withNext, silent);
   }
   // SLOW-LINE: each word's measured end (words.json), so a slowly said line's caption is cut by when its words are said.
+  // TAP-ALIGN (tutorial-align.mjs): each tap's line is moved so its last word ends as the tap's mark shows on the film.
+  // Measured on a first mix, whose loudness is the finished film's.
+  const mixTo = (video, to) => { const v = VOICES[0], ins = [], parts = [];
+    timed.forEach((c, i) => { ins.push('-i', path.join(NARR, v, c.id + '.wav')); const ms = Math.round(c.at * 1000); parts.push(`[${i + 1}:a]adelay=${ms}|${ms},aresample=44100[a${i}]`); });
+    const mix = parts.join(';') + ';' + timed.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${timed.length}:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,apad[a]`;
+    ff(['-i', video, ...ins, '-filter_complex', mix, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', to]); };
+  const namedTaps = (L.__tapRaw || []).filter((x) => !x.free).map((x) => { const g = plan.find((y) => y.who === x.who && x.t >= y.s - 0.1 && x.t < y.e + 0.3); return g ? { line: x.line, t: g.off + Math.min(x.t, g.e) - g.s } : null; }).filter(Boolean);
+  if (VOICES.length && namedTaps.length) {
+    const first = path.join(VID, 'first-mix.mp4'); mixTo(silent, first);
+    const sh = tapShifts(timed, measureTaps(first, timed, namedTaps, dur), (c) => c.at + spoken(c.id));
+    for (const c of timed) if (sh[c.id]) { c.at += sh[c.id]; c.end += sh[c.id]; }
+    timed.forEach((c, i) => { if (i + 1 < timed.length) c.end = Math.min(c.end, timed[i + 1].at - 0.05); });
+    console.log(`# TAP-ALIGN ${slug}: ${JSON.stringify(sh)}`);
+  }
   const endsOf = (id) => { if (!L.wordEnd) return null; const t = LINE[id].text, r = []; for (const m of t.matchAll(/\S+/g)) r.push(L.wordEnd(id, m.index + m[0].length)); return r.every((e) => typeof e === 'number') ? r : null; };
-  const caps = timed.flatMap((c) => captionCues(LINE[c.id].text, c.at, c.end, endsOf(c.id)));
+  const caps = timed.flatMap((c) => captionCues(LINE[c.id].text, c.at, c.end, endsOf(c.id), L.SCRIPT.lines.flatMap((x) => x.taps || [])));
   for (const c of caps) if (c.end - c.at > T2.CUE_MAX) c.end = c.at + T2.CUE_MAX;   // a long pause: the cue leaves after 6 s
   checkCaptions(caps);
   fs.writeFileSync(path.join(OUT, slug + '.vtt'), 'WEBVTT\n\n' + caps.map((c) => `${vtt(c.at)} --> ${vtt(c.end)}\n${c.text}\n`).join('\n'));
   const final = path.join(OUT, slug + '.mp4');
   if (VOICES.length) {
-    const v = VOICES[0], ins = [], parts = [];
-    timed.forEach((c, i) => { ins.push('-i', path.join(NARR, v, c.id + '.wav')); const ms = Math.round(c.at * 1000); parts.push(`[${i + 1}:a]adelay=${ms}|${ms},aresample=44100[a${i}]`); });
-    const mix = parts.join(';') + ';' + timed.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${timed.length}:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,apad[a]`;
-    ff(['-i', silent, ...ins, '-filter_complex', mix, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', final]);
+    mixTo(silent, final);
   } else ff(['-i', silent, '-c', 'copy', '-movflags', '+faststart', final]);
   // HARD RULE (send under 20 MB, shown inline): a long lesson re-encodes its picture a step smaller until it fits
   // (second-band, Dec 23: 23.0 MB at crf 22). The sound and timing are copied unchanged.
@@ -1140,9 +1216,12 @@ export function cut2(L, src, cues, plan, zooms = []) {
   // TAKE-QA K and L (Dec 28, phone-calendar 0:40.5): read from the finished film. K: a frame that blinks away and back;
   // L: a tap mark with no answer on screen for over a second (the phone's recorder lagging behind the app).
   { const taps = (L.__tapRaw || []).map((x) => { const g = plan.find((y) => y.who === x.who && x.t >= y.s && x.t < y.e); return g ? { line: x.line, t: g.off + (x.t - g.s) } : null; }).filter(Boolean);
-    const kl = [...flashProblems(final), ...lateAnswers(final, taps)];
+    const tapsSeen = VOICES.length ? measureTaps(final, timed, namedTaps, dur) : [];
+    console.log(`# TAP-SEEN ${slug} ${tapsSeen.map((m) => `${m.line} ${m.d == null ? '?' : (m.d >= 0 ? '+' : '') + m.d.toFixed(2)}`).join(', ')}`);
+    const kl = [...flashProblems(final), ...markerProblems(final), ...lateAnswers(final, taps), ...lateTapProblems(tapsSeen)];
     for (const x of kl) console.log('# ' + x);
-    takeCheck(kl, `TAKE-QA ${slug}: the film blinks (K) or a tap isn't answered on screen (L) (tutorial-flash.mjs)`); }
+    for (const m of tapsSeen) if (m.d != null && Math.abs(m.d) > WARN_TAP && Math.abs(m.d) <= LATE_TAP) console.log(`# WARN LATE-TAP ${m.line} ${m.d.toFixed(2)} s`);
+    takeCheck(kl, `TAKE-QA ${slug}: the film blinks (K), a tap isn't answered on screen (L) or lands off its words (Y) or the drift marker shows (X) (tutorial-flash.mjs)`); }
   // BADGE-EVERYWHERE (Rich, Dec 12): whose phone it is shows on every section, the closing screen included. Checked on
   // the file: the badge strip at the top is lit (not the plain dark bar) mid-way through and at the end of each section.
   const lit = (t) => { const b = execFileSync('ffmpeg', ['-loglevel', 'error', '-ss', t.toFixed(2), '-i', final, '-frames:v', '1', '-vf', `crop=240:${T2.BAR - 30}:(iw-240)/2:15,scale=1:1`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']); return (b[0] + b[1] + b[2]) / 3; };
@@ -1189,6 +1268,13 @@ export function cut2(L, src, cues, plan, zooms = []) {
     // LABEL-DRIFT: the app's own fixed words seen on screen while filming (TS-LABELS checks they're still in the app).
     labels: [...(L.__labels || [])].filter((t) => isAppLabel(t)).sort() };
   fs.writeFileSync(path.join(OUT, slug + '.json'), JSON.stringify(summary, null, 1));
+  // The take's own log, kept beside a trial (OOT_TUTORIAL_OUT): the lines, rings, notes and taps in film seconds, so a check
+  // can be run again, or the voice laid again (tutorial-align.mjs), without filming.
+  if (process.env.OOT_TUTORIAL_OUT) {
+    const film = (who, a, b) => plan.filter((g) => g.who === who && a < g.e && b > g.s).map((g) => [+(g.off + Math.max(a, g.s) - g.s).toFixed(3), +(g.off + Math.min(b, g.e) - g.s).toFixed(3)]);
+    fs.writeFileSync(path.join(OUT, slug + '.take.json'), JSON.stringify({ lines: timed.map((c) => ({ id: c.id, at: +c.at.toFixed(3) })), taps: namedTaps,
+      sections: plan.map((g) => ({ who: g.who, off: g.off, len: g.len })), log: L.__qaC ? [...L.__qaC.items.values()].flatMap((x) => film(L.__qaC.whoOf.get(x.s), x.a, x.b).map(([a, b]) => ({ k: x.k, who: L.__qaC.whoOf.get(x.s), a, b, info: x.info }))) : [] }));
+  }
   // With narration, and not a trial: the app plays it from tutorials/ (then copy len and rev into js/oot-help.js).
   if (VOICES.length && !process.env.OOT_TUTORIAL_OUT) {
     fs.copyFileSync(final, path.join(REPO_ROOT, 'tutorials', slug + '.mp4'));

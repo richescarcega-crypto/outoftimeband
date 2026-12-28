@@ -190,11 +190,11 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   // from this afternoon (lesson-band.mjs CHAT), so today's message shows its time.
   // CHAT-LIST-DAY (take-31 review): Eli's Tuesday "8:44 PM" read like a time still to come at 6:20 PM. Yesterday's
   // message says Yesterday, this week's its weekday, an older one its date.
-  assert.match(flat(await bandRow.innerText()), /^Band Chat 2:40 PM Jo(?: Marsh)?: I'll bring the spare keyboard stand on the 19th\.$/);
+  assert.match(flat(await bandRow.innerText()), /^Band Chat 2:40 PM Jo(?: Marsh)?: The spare keyboard stand is in the rehearsal room\.$/);
   const listWhen = (name) => p.locator('#chat-threads .chat-member-row', { hasText: name }).locator('.chat-thread-time').innerText();
   assert.deepEqual([await listWhen('Eli Brooks'), await listWhen('Dana Reyes'), await listWhen('Sam Okafor')], ['Tuesday', 'Dec 3', 'Dec 3'], 'CHAT-LIST-DAY: Eli two days ago, Dana and Sam a week ago');
   // They/them (fixture, take-31 review): Eli's last message names Rosa, never "she".
-  assert.match(flat(await p.locator('#chat-threads .chat-member-row', { hasText: 'Eli Brooks' }).innerText()), /Yes, Rosa knows our book\. I'll send Rosa my charts\.$/);
+  assert.match(flat(await p.locator('#chat-threads .chat-member-row', { hasText: 'Eli Brooks' }).innerText()), /Yes, Rosa knows our book\. I'll send her my charts\.$/);
   // Request 160: Band Chat ringed, then the names below it, together (not tapped): "Each name below opens a chat".
   const memberRows = p.locator('#chat-threads .chat-member-row');
   assert.equal(await memberRows.count(), 4, 'Pat sees their four bandmates');

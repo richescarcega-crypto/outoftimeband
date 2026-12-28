@@ -41,7 +41,7 @@ import { frameWatch, frameStop, holdDim, holdDimPrep, holdDimProof } from './tut
 import { richRules } from './tutorial-richrules.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { homeHasArt, keepCut } from './tutorial-recut.mjs';
-import { lessonBand, JO_OTHER_BANDS, PIER } from './lesson-band.mjs';
+import { lessonBand, JO_OTHER_BANDS } from './lesson-band.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -49,7 +49,7 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('remove-member', { v2: true });
 // Content audit (Dec 24): no "tonight" on an evening with nothing booked; Jo's text is about the gig that's on.
-const JO_TEXT = `I'll bring the spare keyboard stand on the ${PIER.day}th.`;   // as lesson-band.mjs CHAT has it
+const JO_TEXT = 'The spare keyboard stand is in the rehearsal room.';   // as lesson-band.mjs CHAT has it
 const JO_DM = 'Pat, I left the setlist binder in your trunk.';   // as lesson-band.mjs DMS has it
 const JO_BANDS = JO_OTHER_BANDS;
 

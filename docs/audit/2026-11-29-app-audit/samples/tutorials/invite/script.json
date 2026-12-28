@@ -21,7 +21,7 @@
     {
       "id": "later",
       "who": "pat",
-      "text": "Later, Invitations is in Mates, under these three dots."
+      "text": "After your first bandmate joins, tap these three dots to find Invitations."
     },
     {
       "id": "invite",
@@ -34,12 +34,17 @@
     {
       "id": "forwho",
       "who": "pat",
-      "text": "Under Who is it for, type Sam's name and instrument, so you can keep track."
+      "text": "Under Who is it for, type Sam's name and instrument to label this invitation."
     },
     {
       "id": "musician",
       "who": "pat",
-      "text": "Choose Musician or Sub. Sam is joining as a full member, so leave Musician selected."
+      "text": "For a regular member, choose Musician. For a fill-in, choose Sub."
+    },
+    {
+      "id": "leave",
+      "who": "pat",
+      "text": "Sam is a regular member, so leave Musician selected."
     },
     {
       "id": "createlink",
@@ -50,14 +55,14 @@
       ]
     },
     {
-      "id": "blur",
+      "id": "link",
       "who": "pat",
       "text": "Here's Sam's invitation link. It works for one person."
     },
     {
       "id": "copy",
       "who": "pat",
-      "text": "Copy link puts it on your clipboard, to paste into an email or any app."
+      "text": "Copy link copies the link, so you can paste it into any app."
     },
     {
       "id": "textit",
@@ -72,7 +77,7 @@
     {
       "id": "days",
       "who": "pat",
-      "text": "The note says it works until Thursday, December 17."
+      "text": "Each link works for seven days. This one works until Thursday, December 17."
     },
     {
       "id": "another",
@@ -82,12 +87,12 @@
     {
       "id": "list",
       "who": "pat",
-      "text": "Underneath, each invitation shows Pending until that musician joins."
+      "text": "Pending means the musician hasn't joined yet."
     },
     {
       "id": "wrong",
       "who": "pat",
-      "text": "If it went to the wrong person, tap Cancel invitation.",
+      "text": "If you sent a link to the wrong person, tap Cancel invitation.",
       "taps": [
         "Cancel invitation"
       ]
@@ -103,20 +108,20 @@
     {
       "id": "wrongdone",
       "who": "pat",
-      "text": "A green note says Invitation canceled. That link no longer works."
+      "text": "This invitation is now marked Canceled, and that link no longer works."
     },
     {
       "id": "newlink",
       "who": "pat",
-      "text": "To make a new link, type Sam's name again, then tap Create invitation link.",
+      "text": "To make Sam a new link, tap Invite again.",
       "taps": [
-        "Create invitation link"
+        "Invite again"
       ]
     },
     {
       "id": "sendnew",
       "who": "pat",
-      "text": "To send it to Sam, tap Copy link, then paste it in a message.",
+      "text": "To send it to Sam, tap Copy link.",
       "taps": [
         "Copy link"
       ]
@@ -124,7 +129,7 @@
     {
       "id": "copied",
       "who": "pat",
-      "text": "A green note says the link is copied."
+      "text": "The link is copied. Paste it into a text or email to Sam."
     },
     {
       "id": "close",
@@ -142,12 +147,17 @@
       "text": "The page shows the band's name and who invited Sam."
     },
     {
+      "id": "already",
+      "who": "sam",
+      "text": "Anyone who already has an account taps Sign in and join."
+    },
+    {
       "id": "create",
       "who": "sam",
       "taps": [
         "Create an account and join"
       ],
-      "text": "Sam is new to the app, so Sam taps Create an account and join."
+      "text": "New to the app, Sam taps Create an account and join."
     },
     {
       "id": "form",
@@ -157,10 +167,7 @@
     {
       "id": "agree",
       "who": "sam",
-      "taps": [
-        "I’m 18 or older and agree to the Terms and Privacy policy"
-      ],
-      "text": "Sam checks: I’m 18 or older and agree to the Terms and Privacy policy."
+      "text": "Sam checks the box to confirm being 18 or older and agree to the terms."
     },
     {
       "id": "submit",
@@ -169,6 +176,11 @@
         "Create account"
       ],
       "text": "Then Sam taps Create account."
+    },
+    {
+      "id": "email",
+      "who": "sam",
+      "text": "GigLine also emails Sam a link to confirm the address."
     },
     {
       "id": "join",
@@ -181,17 +193,17 @@
     {
       "id": "joined",
       "who": "sam",
-      "text": "A green note says You joined Harbor Street Band."
+      "text": "Now Sam is in the band, as a Musician."
     },
     {
-      "id": "home",
+      "id": "welcome",
       "who": "sam",
-      "text": "Sam lands on the band's Home, with the quick overview ready to watch."
+      "text": "On Home, a welcome card shows what the app can do."
     },
     {
       "id": "mates",
       "who": "pat",
-      "text": "Back on your phone, Sam now appears on Mates."
+      "text": "Back on Pat's phone, Sam now appears on Mates."
     },
     {
       "id": "next",
