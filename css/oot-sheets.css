@@ -109,7 +109,7 @@ body.light{
 :root:not(#_1):not(#_2):not(#_3):not(#_4) .ov .mot{ margin: 0 !important; padding: 0 !important; flex: 1 1 auto !important; position: static !important; transform: none !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-band{ font-size: 16px !important; letter-spacing: .02em !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-top{ border-bottom: 1px solid var(--sh-line) !important; padding-bottom: 12px !important; margin-bottom: 12px !important; }
-/* Song editor: Save · ⋮ · × on the first line, the song's name (and artist) on its own full line under them. */
+/* Song details: the artist under the song's name (css/oot-song-page.css). */
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #si-artist-display{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font-size: 14px !important; margin-top: 2px !important; text-align: left !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #song-info-modal .si-title-row{ justify-content: flex-start !important; text-align: left !important; }
 
@@ -122,7 +122,7 @@ body.light{
   position: relative !important; inset: auto !important; flex: 0 0 auto !important; margin: 0 !important; transform: none !important;
 }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #r366-gig-menu-wrap{ margin: 0 !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.si-clear-link, .oot-cal-link, .oot-cal-forget, .oot-cal-update, #oot-show .onb-help summary){
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-cal-link, .oot-cal-forget, .oot-cal-update, #oot-show .onb-help summary){
   background: none !important; border: 0 !important; color: var(--sh-quiet-ink) !important; -webkit-text-fill-color: var(--sh-quiet-ink) !important;
   text-decoration: underline !important; text-decoration-color: var(--sh-line-strong) !important; text-underline-offset: 3px !important;
   font-weight: 600 !important; font-size: 14px !important; box-shadow: none !important; padding: 6px 0 !important; font-family: 'Exo 2', sans-serif !important;
@@ -212,14 +212,13 @@ body.light{
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .si-head-save{ min-height: 40px !important; height: 40px !important; padding: 0 16px !important; border-radius: 10px !important; position: relative !important; inset: auto !important; margin: 0 !important; flex: 0 0 auto !important; transform: none !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .oot-edit-inline{ min-height: 44px !important; width: 100% !important; margin: 4px 0 12px !important; }
 /* Secondary: outlined. One style for maps, calendar file, lyrics, add-to, the Flyer / Setlist tiles. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(#oot-show .gc-btn, .r366-gig-action-btn, .sd-practice, .sd-lyrics, .sd-add-setlist, .sd-add-reh, .sd-findmissing, .gd-q, #si-yt-btn, #evm .etb, .oot-cal-add){
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(#oot-show .gc-btn, .r366-gig-action-btn, .sd-add-setlist, .sd-add-reh, .gd-q, #si-yt-btn, #evm .etb, .oot-cal-add){
   background: var(--sh-secondary-bg) !important; background-image: none !important;
   border: 1.5px solid var(--sh-secondary-line) !important; border-radius: 12px !important; box-shadow: none !important;
   color: var(--sh-secondary-ink) !important; -webkit-text-fill-color: var(--sh-secondary-ink) !important; text-shadow: none !important;
   font-family: 'Exo 2', sans-serif !important; font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important;
   min-height: 44px !important; opacity: 1 !important;
 }
-:root:not(#_1):not(#_2):not(#_3):not(#_4) .sd-practice[disabled]{ border-style: dashed !important; color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) .gd-q .gd-q-ico{ color: var(--sh-icon) !important; background: none !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) .gd-q-txt b{ font-size: 15px !important; margin-top: 0 !important; }
 
@@ -272,20 +271,16 @@ body.light{
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(.ov .moh button[onclick*="clM"], .ov .moh [aria-label^="Close"], .oot-detail-kebab, #si-more, .sv-close){
   background: var(--sh-quiet-bg) !important; border: 0 !important; box-shadow: none !important; color: var(--sh-quiet-ink) !important; -webkit-text-fill-color: var(--sh-quiet-ink) !important;
 }
-/* Song editor header: Save · ⋮ · × on the first line, right; the song's name on its own full line under them,
-   with room before the facts (the old header was a fixed 98 px box). The ID is doubled to outrank the .ov rules above. */
+/* Song details' header: css/oot-song-page.css lays it out; here the old fixed 98 px box is undone. The ID is doubled to
+   outrank the .ov rules above. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #song-info-modal#song-info-modal .moh{ height: auto !important; min-height: 0 !important; max-height: none !important; flex: 0 0 auto !important; overflow: visible !important; contain: none !important; flex-wrap: wrap !important; justify-content: flex-end !important; align-items: center !important; row-gap: 8px !important; padding-bottom: 14px !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #song-info-modal#song-info-modal .moh > div:first-child{ order: 5 !important; flex: 1 0 100% !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #song-info-modal#song-info-modal .mot{ white-space: normal !important; font-size: 22px !important; flex: 0 1 auto !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #song-info-modal#song-info-modal .si-title-row{ display: flex !important; align-items: center !important; gap: 10px !important; flex-wrap: nowrap !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #song-info-modal #si-yt-icon{ position: static !important; flex: 0 0 auto !important; margin: 0 !important; transform: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #song-info-modal#song-info-modal .sd-summary{ margin-top: 12px !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(#eex > div:first-child, #evm .mo > div:not([class]):not([id])){ text-align: left !important; padding-left: 2px !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .r366-gig-edit-grid{ column-gap: 10px !important; row-gap: 6px !important; }
 /* Band / Mine notes switch: a two-part control in the icon blue (gold is for titles); the chosen half is filled. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #si-notes-toggle{ border: 1.5px solid var(--sh-icon) !important; border-radius: 10px !important; background: none !important; overflow: hidden !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #si-notes-toggle button{ background: transparent !important; color: var(--sh-icon) !important; -webkit-text-fill-color: var(--sh-icon) !important; font-family: 'Exo 2', sans-serif !important; font-size: 12px !important; font-weight: 700 !important; letter-spacing: .08em !important; border: 0 !important; box-shadow: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #si-notes-toggle button[style*="26, 58, 138"]{ background: var(--sh-icon) !important; color: var(--sh-bg) !important; -webkit-text-fill-color: var(--sh-bg) !important; }
 /* Gig page action buttons (Open in Maps, Make flyer) are written in sentence case at the source (CAPS-LEFT, Dec 10). */
 
 /* ── 13. Module sheets (.oot-sheet-card) and ⋮ menus (.oot-action-sheet): the same roles ─────────────────── */

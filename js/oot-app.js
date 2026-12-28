@@ -5100,7 +5100,7 @@ function _ootRenderTrailChip(){
 function _ootBackVis(el){ return !!el && !(window.OOT_BACK && OOT_BACK.closingNow(el)) && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0; }
 /**
  * Any other screen laid over the app (CLOSE-BACK-ALL): a fixed layer straight under <body> that covers a third of the
- * screen or more, or says it's a modal dialog (What's new, the lyrics editor, Set the timing, Play along, a portrait,
+ * screen or more, or says it's a modal dialog (What's new, the lyrics editor, Set lyrics to scroll, Practice this song, a portrait,
  * Announcements, a mate's card …). Back closes it with its own × (or ‹ Back), as a tap would; the named lists below
  * stay first so their order (a confirm over a sheet, an editor over the show view) is kept.
  */
@@ -5333,18 +5333,22 @@ function _ootPopMenu(btn, key, items, head){
     '<div class="songs-sheet-head"><img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
     '<div class="songs-sheet-title">' + _ootE(title) + '</div>' + (head.sub ? '<div class="songs-sheet-sub">' + _ootE(head.sub) + '</div>' : '') + '</div></div>';
   m.querySelector('.songs-sheet-x').onclick = function(x){ x.stopPropagation(); _ootCloseAllPopMenus(); };
-  items.filter(Boolean).forEach(function(it){
-    var parts = /^([^\s\p{L}\p{N}]+)\s+(.+)$/u.exec(String(it.label || '')), ico = parts ? parts[1] : '', label = parts ? parts[2] : String(it.label || '');
-    var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn cal-ev-item ' + (it.cls || '');
-    Object.keys(it.attrs || {}).forEach(function(k){ b.setAttribute(k, it.attrs[k]); });
-    b.innerHTML = '<span class="songs-sheet-btn-icon" aria-hidden="true">' + _ootE(ico) + '</span><span style="flex:1;min-width:0;"><span class="songs-sheet-btn-label">' + _ootE(label) + '</span>' + (it.sub ? '<span class="songs-sheet-btn-sub">' + _ootE(it.sub) + '</span>' : '') + '</span>' +
-      (it.value ? '<span class="songs-sheet-btn-val">' + _ootE(it.value) + '</span>' : '');   // a setting's state on the right (On / Off, ✓)
-    if(it.danger) _ootDangerRow(b, /^cancel/i.test(label) ? 'cancel' : 'delete');   // red (--oot-danger); Delete/Remove with its divider (js/oot-close.js)
-    b.onclick = function(x){ x.stopPropagation(); _ootCloseAllPopMenus(); it.fn(); };
-    m.appendChild(b);
-  });
+  items.filter(Boolean).forEach(function(it){ m.appendChild(_ootPopRow(it)); });
   wrap.appendChild(m); document.body.appendChild(wrap);
   if(btn && btn.setAttribute) btn.setAttribute('aria-expanded', 'true');
+}
+/** One row of a ⋮ menu (see _ootPopMenu's items). svg: a drawn icon from our own code instead of the label's symbol. */
+function _ootPopRow(it){
+  var parts = /^([^\s\p{L}\p{N}]+)\s+(.+)$/u.exec(String(it.label || '')), ico = parts ? parts[1] : '', label = parts ? parts[2] : String(it.label || '');
+  var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn cal-ev-item ' + (it.cls || '');
+  Object.keys(it.attrs || {}).forEach(function(k){ b.setAttribute(k, it.attrs[k]); });
+  b.innerHTML = '<span class="songs-sheet-btn-icon" aria-hidden="true">' + (it.svg || _ootE(ico)) + '</span><span style="flex:1;min-width:0;"><span class="songs-sheet-btn-label">' + _ootE(label) + '</span>' + (it.sub ? '<span class="songs-sheet-btn-sub">' + _ootE(it.sub) + '</span>' : '') + '</span>' +
+    (it.value ? '<span class="songs-sheet-btn-val">' + _ootE(it.value) + '</span>' : '');   // a setting's state on the right (On / Off, ✓)
+  if(it.danger) _ootDangerRow(b, /^cancel/i.test(label) ? 'cancel' : 'delete');   // red (--oot-danger); Delete/Remove with its divider (js/oot-close.js)
+  if(it.off) b.disabled = true;   // shown, not tappable: its line says what it needs
+  if(it.stay) b.setAttribute('data-stay', '1');   // it does its work in the menu (Tap to try again)
+  b.onclick = function(x){ x.stopPropagation(); if(!it.stay) _ootCloseAllPopMenus(); it.fn(); };
+  return b;
 }
 /**
  * Shared controls (private bands). Every editor and sheet builds its buttons here so the next one inherits the design:
@@ -6988,7 +6992,7 @@ function _ootFillVocalOptions(cur){
   var names = (members || []).map(function(m){ return m && m.name; }).filter(Boolean);
   if(cur && cur !== 'All' && names.indexOf(cur) < 0) names.push(cur);
   sel.innerHTML = '';
-  [['', '-- Select --']].concat(names.map(function(n){ return [n, n]; })).concat([['All', 'All']]).forEach(function(o){
+  [['', 'Choose']].concat(names.map(function(n){ return [n, n]; })).concat([['All', 'All']]).forEach(function(o){
     var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op);
   });
 }
@@ -12545,7 +12549,7 @@ function _ootOnbCreate(){
     (window.OOT_PAY_OPEN ? OOT_PAY_OPEN.setupHtml() : '') +   // PAY-OPEN-SETTING: who sees the band's money, off by default
     '<div class="onb-error" style="display:none"></div>' +
     '<button class="onb-primary onb-create-band" type="button">Create my band</button>' +
-    _ootOnbHelp('What happens when I create a band?', 'You become the band\'s <b>owner</b>. The band starts empty — its own calendar, songs, setlists, chat and pay — and only people you invite can see it. Next, invite your bandmates from <b>Mates → ⋮ → Invite a musician</b>.') +
+    _ootOnbHelp('What happens when I create a band?', 'You become the band\'s <b>owner</b>. The band starts empty — its own calendar, songs, setlists, chat and pay — and only people you invite can see it. Next, invite your bandmates from <b>Mates → ⋮ → Invitations</b>.') +
     _ootOnbHelp('Joining an existing band instead?', 'Don\'t create a new one — open the invitation link your bandleader sent you. If it has expired, ask them for a new link.') +
     // ONB-BACK-TWICE (Dec 25): inside the app, the × top right is the way back (_ootOnbControls); no second
     // "Back to my band" link at the foot. Before the app has started, Sign out stays.
@@ -12617,7 +12621,7 @@ function _ootOnbOpenBand(b){
 function _ootOnbNotMember(bandId){
   var card = _ootOnbScreen('not-member', 'You\'re not in this band',
     '<p class="onb-muted">This link opens a band you haven\'t joined. Band pages are private to their members.</p>' +
-    _ootOnbHelp('How do I get in?', 'Ask the bandleader to send you an <b>invitation link</b> (Mates → ⋮ → Invite a musician). Open it on this phone and sign in.') +
+    _ootOnbHelp('How do I get in?', 'Ask the bandleader to send you an <b>invitation link</b> (Mates → ⋮ → Invitations). Open it on this phone and sign in.') +
     '<button class="onb-primary onb-mine" type="button">Go to my bands</button>');
   card.querySelector('.onb-mine').onclick = function(){ OOT_ONB.wantBand = ''; _ootOnbStripParams(); _ootOnbLoadBandsAndGo(); };
 }
@@ -12759,7 +12763,12 @@ function _ootOnbEnterBand(bandId, membership, bandName, info){
     ootSwitchBand(bandId);
   }
   try { _ootWatchMyMembership(bandId); } catch(e){}   // LEAVE-DELETE-ERRORS: removed or band deleted while open
-  // Keep the account's band list current (a band just created or joined; Switch band and the band bar use it).
+  // SWITCH-BAND-LATE (Dec 28): a band just created or joined is on the list straight away, so Home ⋮ has Your bands and the
+  // busy choices know both bands even while the fresh list below is still on its way over a slow signal.
+  if(arriving && Array.isArray(OOT_ONB.bands) && !OOT_ONB.bands.some(function(b){ return b && b.bandId === bandId; }))
+    OOT_ONB.bands = OOT_ONB.bands.concat({ bandId: bandId, name: String(bandName || ''), role: membership.role, memberId: membership.memberId, joinedAt: Number(membership.joinedAt || 0) })
+      .sort(function(a, b){ return String(a.name || '').localeCompare(String(b.name || '')); });
+  // Keep the account's band list current (a band just created or joined; Your bands and the band bar use it).
   var fastM = { memberId: membership.memberId, displayName: membership.displayName || '', role: membership.role, status: membership.status };   // FAST-OPEN
   if(!info.fast) _ootFastSave({ bandId: bandId, name: String(bandName || ''), m: fastM, bands: (OOT_ONB.bands || []) });
   try { if(OOT_ONB.user) window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){ OOT_ONB.bands = bands;
@@ -12783,12 +12792,12 @@ function _ootAccountSignOut(){
   // PUSH-SIGNOUT: this phone stops getting this account's alerts (the next person on a shared phone doesn't get them).
   _ootPhoneAlertsSignOut().then(function(){ return firebase.auth().signOut(); }).then(function(){ _ootOnbStripParams(); window.location.reload(); });
 }
-/** Home ⋮ → Switch band (only when the account is in more than one band). */
+/** Home ⋮ → Your bands, the same list as Bands in the band bar (only when the account is in more than one band). */
 function _ootOpenBandChooser(){
   window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){ OOT_ONB.bands = bands; _ootOnbChooser(); });
 }
 
-// ── Invite a musician (Mates ⋮) ──
+// ── Invitations (Mates ⋮; request 495): invite a musician first, then who was sent one, Send again and Cancel invitation ──
 /** First-time setup: nobody else in the band yet (no real bandmate, no musicians moved from r968) and not dismissed. */
 function _ootInviteSetupStage(){
   try { if(localStorage.getItem('oot_invite_panel_dismissed:' + _ootBandIdNow()) === '1') return false; } catch(e){}
@@ -12821,7 +12830,8 @@ function _ootOpenInviteSheet(tries, first){
       var whenDay = function(ms){ return new Date(ms).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
       // Only the newest link for a person offers Invite again (an older one was already sent again).
       var newer = function(i){ var id = FU ? FU.identity(i) : ''; return !!id && list.some(function(j){ return j !== i && FU.identity(j) === id && Number(j.createdAt || 0) > Number(i.createdAt || 0); }); };
-      ov.innerHTML = '<div class="onb-card inv-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Invite a musician</div>' + _ootCloseBtn('inv-close') + '</div>' +
+      ov.innerHTML = '<div class="onb-card inv-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Invitations</div>' + _ootCloseBtn('inv-close') + '</div>' +
+        (created ? '' : '<div class="onb-brand inv-head" style="margin-top:14px">Invite a musician</div>') +
         '<p class="onb-muted">Send a link by text or email. Whoever opens it can sign in and join <b>' + _ootOnbEsc(_ootBandName()) + '</b> <span class="inv-as">' + (role === 'guest' ? 'as a sub' : 'as a musician') + '</span>.</p>' +
         (created ? '<label class="onb-label">' + (created.forName ? 'Invitation link for ' + _ootOnbEsc(FU ? FU.shortName(created.forName) : created.forName) : 'Invitation link') + '<input class="onb-input inv-link" readonly value="' + _ootOnbEsc(created.link) + '"></label>' +
           '<div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="onb-primary inv-copy" style="flex:1;margin-top:0">Copy link</button>' +
@@ -12840,7 +12850,7 @@ function _ootOpenInviteSheet(tries, first){
           return '<div class="inv-row inv-nj" data-r968="' + x.r968Id + '"><span><b class="inv-st inv-st-pending">Not joined yet</b> · ' + _ootOnbEsc(x.name) + '<span class="inv-sent">Moved from the original app · no invitation waiting</span></span>' +
             '<span class="inv-acts"><button type="button" class="onb-link inv-nj-send">Send an invitation</button>' + (x.reminded ? '<button type="button" class="onb-link inv-quiet" data-key="' + _ootOnbEsc(x.key) + '">Stop reminding me</button>' : '') + '</span></div>';
         }).join('') : '') +
-        '<div class="onb-brand" style="margin-top:14px">Invitations</div>' +
+        '<div class="onb-brand inv-sent-head" style="margin-top:14px">Sent invitations</div>' +
         (list.length ? list.map(function(i){
           var state = window.OOT_BAND_SETUP.inviteState(i, now), status = window.OOT_BAND_SETUP.invitationStatus(i, now);
           var who = (i.role === 'guest' ? ' · <span class="inv-sub">Sub</span>' : '') + (i.forName ? ' · for ' + _ootOnbEsc(i.forName) : '');
@@ -14228,7 +14238,7 @@ function _ootShowAcceptedSongNow(songId, x){
     library.push(s);
   }
   var det = songDetails[id] || {};
-  if(x.ref){ det.yt = x.ref; det.practice = x.ref; }
+  if(x.ref) det.yt = x.ref;
   if(x.dur) det.dur = x.dur;
   if(x.bpm) det.bpm = +x.bpm;
   if(x.lyrics) det.lyrics = x.lyrics;
@@ -14809,7 +14819,7 @@ function _ootOpenRolesSheet(){
     (others.length ? others.map(function(m){
       return '<div class="inv-row roles-row" data-member="' + _ootE(m.id) + '"><span>' + _ootE(m.name) + '</span><span class="fly-seg" style="margin:0;flex:0 0 auto">' +
         ['admin', 'member', 'guest'].map(function(r){ return '<button type="button" class="roles-set" data-role="' + r + '" aria-pressed="' + (m.role === r) + '">' + ({ admin: 'Admin', member: 'Musician', guest: 'Guest' })[r] + '</button>'; }).join('') + '</span></div>';
-    }).join('') : '<div class="onb-muted">Invite bandmates first (Mates ⋮ → Invite a musician).</div>') +
+    }).join('') : '<div class="onb-muted">Invite bandmates first (Mates ⋮ → Invitations).</div>') +
     _ootOnbHelp('What can each role do?', '<b>Admins</b> run the band with the owner: change gigs, send gig changes and follow-ups, setlists, band images and flyers. <b>Musicians</b> play, vote and chat (and change setlists if Mates ⋮ → Who can change setlists says Everyone). <b>Guests</b> (subs) can see the schedule but not proposals or pay.') + '</div>';
   ov.querySelector('.roles-close').onclick = function(){ ov.remove(); };
   // OWNER-HANDOVER: only the person who runs the band sees this; it opens the handover sheet.
@@ -26253,7 +26263,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
     if(_slEdit && !inEditor) sheet.appendChild(linkGigBtn);
     // `opens` (MENU-SHEET-GAP): the sheet the item opens after loading; the menu stays up until it's in the page.
     var _mk = function(label, sub, icon, fn, opens){ var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.innerHTML = '<span class="songs-sheet-btn-icon">' + icon + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + label + '</span><span class="songs-sheet-btn-sub">' + sub + '</span></span>'; b.onclick = function(e){ e.stopPropagation(); if(opens){ _ootSetlistMenuHandOff(opens, fn); return; } _ootSetlistMenuGo(fn); }; sheet.appendChild(b); };
-    if((s.songs || []).some(function(x){ return !x.divider; })) _mk('Stage mode', 'One song at a time in big text; swipe or tap Next; screen stays on', '▶', function(){ return _ootOpenStageMode(s); });
+    // Stage mode is the Stage button in the open setlist's header (js/oot-setlist-stage.js), not here as well.
     if((s.songs || []).some(function(x){ return !x.divider; }) && window.OOT_STAGE_SETTINGS) _mk('Stage settings', 'Click, text size and pedal buttons, for this phone or tablet', '⚙', function(){ OOT_STAGE_SETTINGS.open(); }, '#oot-stageset');
     // STAGE-GIG-DUPES (Dec 25 duplicates review): "Stage setlist" read as a twin of "Stage mode". It is the big-print
     // setlist for the floor or the monitor, so it says so. Find keeps "stage setlist" as a word for it.
@@ -27829,7 +27839,8 @@ function rSets() {
       '</div>';
     div.setAttribute('data-id', s.id);
     if(_slPlan && !isExpanded){ var _st = _slPlan.strip[s.id]; div.classList.add('sl-k-' + _st.kind); div.setAttribute('data-strip', _st.left); div.setAttribute('data-when', _st.right); }
-    if(isExpanded){
+    if(isExpanded && _ootIsBandMode()) _ootSetlistOpenHead(div, s, _view, idx);
+    else if(isExpanded){
       var backBtnR888 = document.createElement('button');
       backBtnR888.type = 'button';
       backBtnR888.className = 'setlist-back-pill-r888';
@@ -28004,8 +28015,38 @@ function _ootSetlistGig(id){ try { return _ootGigStore().get(id); } catch(e){ re
 function _ootSetlistGigStatus(){ try { return _ootGigStore().status(); } catch(e){ return 'error'; } }
 // SETLIST-SUB-CUT (stage-setlist frame review, Dec 24): the open setlist's gig line may take two lines; each short part
 // ("Harbor City", "Sat, Dec 19") stays whole, so a line never ends in "Sat, / Dec 19". The text is the same.
+/** The open setlist's header (the bandleader, Dec 28; request 494): a back arrow, the name across the full width, the gig, then the
+ *  song count and what's left to set, with a small Stage button at the bottom right. Look: css/oot-song-page.css. */
+function _ootSetlistOpenHead(div, s, view, idx){
+  var name = String(s.name || ''), gig = _r633SetlistGigLine(s);
+  // The first setlist's pink; every other one keeps the colour it has in the list.
+  // Both themes' colours are there, so the name follows a switch of theme without being drawn again.
+  var n = idx % _SL_TITLE_GRADIENTS.length;
+  var fade = '--sl-fade:' + (n ? _SL_TITLE_GRADIENTS[n] : 'linear-gradient(90deg,#f0568f,#ff9dbd)') + ';--sl-fade-light:' + (n ? _SL_TITLE_GRADIENTS_LIGHT[n] : 'linear-gradient(90deg,#c2255c,#e0447c)');
+  div.classList.add('sl-open');
+  div.innerHTML =
+    '<div class="sl-top">' +
+      '<button type="button" class="setlist-back-pill-r888" aria-label="Back to setlists"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18.5 11H3.8M10 4.6 3.6 11l6.4 6.4"/></svg></button>' +
+      '<div class="sl-name' + (name.length > 24 ? ' long' : '') + '"><span style="' + fade + '">' + _ootE(name) + '</span></div>' +
+      '<button type="button" class="setlist-expanded-kebab" aria-label="Setlist actions" title="Setlist actions">&#8942;</button>' +
+    '</div>' +
+    (gig ? '<div class="sl-gig-line">' + _ootGigLineHtml(gig) + '</div>' : '') +
+    _ootSetlistSentLine(s, view) +
+    '<div class="sl-foot' + (gig ? '' : ' bare') + '"><div class="sl-left">' +
+      (view.state === 'loading' ? '<div class="sl-time sl-loading" data-loading="1">Loading…</div>' : '<div class="sl-time">' + _r366Esc(_ootSetlistTime(view.songs || []).open) + '</div>') +
+    '</div></div>';
+  div.querySelector('.setlist-back-pill-r888').onclick = function(e){ e.stopPropagation(); window._expandedSetlistId = null; rSets(); };
+  div.querySelector('.setlist-expanded-kebab').onclick = function(e){ toggleExpandedSetlistMenu(e, s.id); };
+  if(window.OOT_SETLIST_STAGE){ try { OOT_SETLIST_STAGE.row(div.querySelector('.sl-foot'), s, view.state === 'loading' ? null : (view.songs || [])); } catch(e){} }
+}
 function _ootGigLineHtml(t){
-  return String(t || '').split(' · ').map(function(x){ return x.length <= 24 ? '<span style="white-space:nowrap">' + _r366Esc(x) + '</span>' : _r366Esc(x); }).join(' · ');
+  var keep = function(x){ return '<span style="white-space:nowrap">' + _r366Esc(x) + '</span>'; };
+  return String(t || '').split(' · ').map(function(x, i, all){
+    if(i < all.length - 1) x += ' ·';   // the dot stays with the words before it: no line starts with one
+    if(x.length <= 26) return keep(x);
+    var at = x.replace(/ ·$/, '').lastIndexOf(' ');
+    return at < 0 ? _r366Esc(x) : _r366Esc(x.slice(0, at + 1)) + keep(x.slice(at + 1));
+  }).join(' ');
 }
 function _r633SetlistGigLine(sl){
   if(!sl || !sl.linkedGigId) return '';
@@ -31016,7 +31057,7 @@ function toggleBandRosterMenu(ev){
     group('People');
     // MENU-SHEET-GAP (cancel-invite take-2 frame review, Dec 24): Mates showed bright for a frame between the menu and
     // the Invite sheet, whose card comes once the invitations load; the menu now stays up until that card is in.
-    if(_ootCanInvite()) add(btn('Invite a musician', 'Send a link, or see who hasn’t joined', '✉', function(){ _ootOpenInviteSheet(); }, '#oot-invite .inv-card'), 'rm-invite');
+    if(_ootCanInvite()) add(btn('Invitations', 'Invite a musician, check or cancel', '✉', function(){ _ootOpenInviteSheet(); }, '#oot-invite .inv-card'), 'rm-invite');
     if(admin) add(btn('Roles', 'Who’s an admin, musician or guest', '★', function(){ _ootOpenRolesSheet(); }));
     if(_ootCan('contacts.read')) add(btn('Share contacts', 'Send phone numbers and emails', '⇧', function(){ if(typeof exportContactsVCF === 'function') exportContactsVCF(); }));   // GUEST-UI
     if(_ootCanInvite() && _ootR968Roster().length) add(btn('Musicians from the original app', 'Who still needs to join', '↺', function(){ _ootOpenR968Links(); }), 'rm-r968');
@@ -31366,15 +31407,15 @@ function rBand() {
   var _oneFace = false; try { _oneFace = _ootOneFace(); } catch(e){}
   // Private bands, first-time setup only: a prominent "Invite your first bandmate" until a real bandmate joins
   // (or the band came from r968 with its roster) or the leader dismisses it. After that the roster comes first;
-  // Mates ⋮ → Invite a musician stays for owners and admins.
+  // Mates ⋮ → Invitations stays for owners and admins.
   if(_ootIsBandMode() && _ootCanInvite() && _ootInviteSetupStage()){
     var inv = document.createElement('div'); inv.className = 'oot-first'; inv.id = 'oot-mates-invite';
     inv.innerHTML = '<div style="display:flex;align-items:flex-start;gap:8px"><b style="flex:1">Invite your first bandmate</b><button type="button" class="oot-invite-dismiss" aria-label="Dismiss: invite later from Mates ⋮">Dismiss</button></div>' +
       '<div style="margin-top:4px">It\'s just you so far. Bandmates join with their own account and see the schedule, setlists and chat.</div>' +
-      '<span class="onb-muted" style="display:block;margin-top:4px">To save a venue, sound tech or promoter\'s details without them joining, open <b>Contacts</b> below and tap <b>+ Add contact</b>. Later, invite from <b>Mates ⋮ → Invite a musician</b>.</span>' +
+      '<span class="onb-muted" style="display:block;margin-top:4px">To save a venue, sound tech or promoter\'s details without them joining, open <b>Contacts</b> below and tap <b>+ Add contact</b>. Later, invite from <b>Mates ⋮ → Invitations</b>.</span>' +
       '<button type="button" class="onb-primary oot-invite-btn">Invite a musician</button>';
     inv.querySelector('.oot-invite-btn').onclick = function(){ _ootOpenInviteSheet(); };
-    inv.querySelector('.oot-invite-dismiss').onclick = function(){ try { localStorage.setItem('oot_invite_panel_dismissed:' + _ootBandIdNow(), '1'); } catch(e){} rBand(); toast('Invite anyone later from Mates ⋮ → Invite a musician.', {tone:'info', duration:4500}); };
+    inv.querySelector('.oot-invite-dismiss').onclick = function(){ try { localStorage.setItem('oot_invite_panel_dismissed:' + _ootBandIdNow(), '1'); } catch(e){} rBand(); toast('Invite anyone later from Mates ⋮ → Invitations.', {tone:'info', duration:4500}); };
     el.appendChild(inv);
   } else if(_ootIsBandMode() && window.OOT_PROFILE_PHOTO && !_oneFace){   // PROFILE-PHOTO: no photo yet: a small card (Add photo / Not now); PROFILE-ONE-FACE: unless it's coming from my other band
     window.OOT_PROFILE_PHOTO.mount(el, { bandMode: true, bandId: _ootBandIdNow(), uid: ME, me: (members || []).find(function(x){ return String(x.id) === String(ME); }), linked: _ootLinkedStandIns(ME), members: members || [], onAdd: function(){ _ootOpenMediaEditor('portrait'); } });
@@ -32692,9 +32733,7 @@ function _ootAddFindApply(v){
   d.hint = info.artistSure ? '' : (v.channel ? 'Who recorded it? (uploaded by ' + v.channel + ')' : 'Who recorded it?');
   var ae = document.getElementById('si-artist-edit'); if(ae) ae.placeholder = d.hint || 'Artist name';
   _ootAddFindSet('si-yt', 'yt', v.link || v.url);
-  // LOOK-4 (Rich, 2026-12-06): the version picked is also the practice reference when that is blank. It stays editable;
-  // a reference already there (typed, saved or an uploaded rehearsal recording) is never replaced.
-  _ootAddFindSet('si-practice', 'practice', v.link || v.url);
+  try { OOT_SONG_PAGE.links(); } catch(e){}   // SONG-PAGE: one link, one box (it was copied into the second box too, LOOK-4)
   if(info.version){ var ne = document.getElementById('si-notes'); if(ne && (!ne.value.trim() || d.auto.version)){ ne.value = 'Version: ' + info.version; d.auto.version = true; _siNotesDraft.band = ne.value; } }
   // Length: the recording's own, shown at once and editable (a length typed by hand is kept).
   _ootSiLenLookup(v.videoId);
@@ -32882,6 +32921,7 @@ function _ootSiLkCtx(mode){
     set: function(f, v, src){
       var el = _ootSiField(f); if(!el) return;
       el.value = v;
+      try { OOT_SONG_PAGE.filled(f); } catch(e){}
       if(_ootAF && mode === 'auto') _ootAF.auto[f] = true;
       if(f === 'dur'){ _ootSiLen.mine = false; _ootSiLen.src = (src && src.name === 'YouTube') ? 'video' : 'lookup'; _ootSiLenRender(); }
       if(f === 'title' || f === 'artist') try { _ootAddFindDup(); } catch(e){}
@@ -33234,7 +33274,7 @@ function _ootSiTsVal(){
 function _ootSiMetaReset(det){
   try { _ootSiTsSet(det && det.ts); } catch(e){}
   _ootSiMeta = { ytLen: String((det && det.ytLen) || ''), sources: Object.assign({}, (det && det.sources) || {}) };
-  _ootSiOne = null; var w = document.getElementById('si-lkone'); if(w) w.remove();
+  _ootSiOne = null; ['si-lkone', 'si-lyrfind'].forEach(function(id){ var w = document.getElementById(id); if(w) w.remove(); });   // another song's lookups
   // A value typed by the musician is theirs: it no longer carries where a lookup found it.
   [['si-title-edit', 'title'], ['si-artist-edit', 'artist'], ['si-dur', 'dur'], ['si-bpm', 'bpm'], ['si-lyrics', 'lyrics'], ['si-yt', 'yt']].forEach(function(p){
     var el = document.getElementById(p[0]); if(!el || el._ootSrc) return; el._ootSrc = 1;
@@ -33279,11 +33319,11 @@ function showAddSongForm(restore){
   // Hide YouTube and Delete buttons in add-new mode (no song to act on yet)
   var ytBtn = document.getElementById('si-yt-btn');
   if(ytBtn) ytBtn.style.display = 'none';
-  var ytIcon0 = document.getElementById('si-yt-icon'); if(ytIcon0) ytIcon0.hidden = true;
   _ootSongEditorMode('add');
   if(restore){
     Object.keys(restore.fields || {}).forEach(function(id){ var el = document.getElementById(id); if(el) el.value = restore.fields[id]; });
     _siNotesDraft.band = (restore.fields || {})['si-notes'] || '';
+    try { OOT_SONG_PAGE.links(); } catch(e){}
   }
   _ootSiLenReset();
   _ootSiMetaReset(restore && restore.meta ? restore.meta : null);
@@ -33385,6 +33425,7 @@ function setNotesMode(mode){
   var bandTab = document.getElementById('si-notes-tab-band');
   var mineTab = document.getElementById('si-notes-tab-mine');
   if(bandTab && mineTab){
+    bandTab.setAttribute('aria-pressed', String(mode==='band')); mineTab.setAttribute('aria-pressed', String(mode==='mine'));
     if(mode==='band'){
       bandTab.style.background = '#1a3a8a'; bandTab.style.color = '#fff';
       mineTab.style.background = 'transparent'; mineTab.style.color = '#8aa8d6';
@@ -33622,16 +33663,6 @@ function toggleSongKeys(){
 }
 
 
-function clearYTLink(){
-  if(!editingSongId) return;
-  document.getElementById('si-yt').value = '';
-  var det = songDetails[String(editingSongId)] || {};
-  det.yt = '';
-  songDetails[String(editingSongId)] = det;
-  var s = library.find(function(x){return x.id===editingSongId;});
-  if(s) s.yt = '';
-  _ootSongDetailsWrite(editingSongId, det, {merge:true});
-}
 /** Song details write. Legacy: r968's shared songdetails doc. Band: the band's copy, with an error if refused. */
 function _ootSongDetailsWrite(songId, det, opts){
   if(!_ootIsBandMode()){
@@ -34028,7 +34059,7 @@ function _ootFbSync(){
   // The song editor's ⋮ (Send feedback, and Delete for leaders): shown as soon as the beta status is known, even if
   // Add Song was opened in the first moment after the band loaded.
   var sm = document.getElementById('si-more');
-  if(sm && document.querySelector('#song-info-modal.on')){ var cd = !!editingSongId && (!_ootIsBandMode() || _ootIsBandAdmin()); var hide = !(cd || on); if(sm.hidden !== hide) sm.hidden = hide; }
+  if(sm && document.querySelector('#song-info-modal.on')){ var cd = !!editingSongId && (!_ootIsBandMode() || _ootIsBandAdmin()); var hide = !(cd || on || (_ootIsBandMode() && !!editingSongId)); if(sm.hidden !== hide) sm.hidden = hide; }
   var key = on ? R.key : '';
   if(key === F.key) return;
   if(F.unsub){ try { F.unsub(); } catch(e){} F.unsub = null; }
@@ -34405,9 +34436,28 @@ function saveSongInfo(){
   }
   _ootSaveSongInfoNow();
 }
+/**
+ * A song's three links as they are to be saved. A link can be in two places: the song's details and its Songs list row
+ * (the details' one shows, or the row's when the details have none). changed: the ones this person changed, for both
+ * places, so an emptied link stays gone. all: for the details; one nobody touched here is kept as it is saved now.
+ * practice.dup: the YouTube link saved a second time as Another recording, which shows once (js/oot-song-page.js).
+ */
+var _ootSiLinksWas = null;
+function _ootSiLinkNow(id){ var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
+function _ootSiLinksOut(det, s){
+  var was = _ootSiLinksWas || {}, all = {}, changed = {};
+  [['yt', 'si-yt'], ['lyrics', 'si-lyrics'], ['practice', 'si-practice']].forEach(function(p){
+    var now = _ootSiLinkNow(p[1]);
+    if(now !== String(was[p[0]] || '')) all[p[0]] = changed[p[0]] = now;
+    else all[p[0]] = det[p[0]] || s[p[0]] || '';
+  });
+  // The same recording twice: a new (or emptied) YouTube link is for both, so the old one doesn't come back below it.
+  if(was.dup && changed.yt !== undefined && changed.practice === undefined) all.practice = changed.practice = '';
+  return { all: all, changed: changed };
+}
 function _ootSaveSongInfoNow(){
   var newTitle = _ootTitleCaseText(document.getElementById('si-title-edit').value.trim());
-  if(!newTitle){ toast('Song title is required.', {tone:'error'}); return; }
+  if(!newTitle){ toast('Song title is required.', {tone:'error'}); try { OOT_SONG_PAGE.names(true); } catch(e){} return; }   // its box may be put away, or scrolled off
 
   // ADD mode - create new song
   if(!editingSongId){
@@ -34478,9 +34528,11 @@ function _ootSaveSongInfoNow(){
   };
   Object.assign(det, _ootSiMetaOut());
   // What lookups couldn't find stays remembered while the title, artist and recording are unchanged (STILL-MISSING).
+  var s = library.find(function(x){return x.id===editingSongId;});
+  var lk = _ootSiLinksOut(songDetails[String(editingSongId)] || {}, s || {});
+  Object.assign(det, lk.all);
   try { var keepLk = OOT_SONG_FIXES.keepLookup(songDetails[String(editingSongId)], { title: newTitle, artist: newArtist, yt: det.yt || det.practice }); if(keepLk) det.lookup = keepLk; } catch(e){}
   // Also update library item
-  var s = library.find(function(x){return x.id===editingSongId;});
   if(s){
     if(newTitle) s.title = newTitle;
     if(newArtist !== undefined) s.artist = newArtist;
@@ -34490,6 +34542,7 @@ function _ootSaveSongInfoNow(){
     s.dur = det.dur;
     s.keys = det.keys;
     s.notes = newBandNotes;
+    Object.assign(s, lk.changed);   // a link kept here too (songs from before, and every song added with one) follows the box
     _saveLibrarySong(s);  // r38: persist edits to library row
   }
   // Update modal title display
@@ -34579,7 +34632,8 @@ function _ootTimedSongsSummary(list, secondsFor){
   var need = untimed + (untimed === 1 ? '\u00a0needs' : '\u00a0need') + '\u00a0a\u00a0length';
   var played = formatDuration(secs) + '\u00a0playing\u00a0time';
   var time = !n ? '' : !untimed ? played : (secs ? played + ' · ' + need : (n === 1 ? 'length\u00a0needed' : 'lengths\u00a0needed'));
-  return { n: n, secs: secs, untimed: untimed, text: count + (time ? ' · ' + time : ''), time: time };
+  // open: the open setlist's own header. Its Missing details card, right below, says which lengths are missing.
+  return { n: n, secs: secs, untimed: untimed, text: count + (time ? ' · ' + time : ''), time: time, open: count + (secs ? ' · ' + (untimed ? 'at\u00a0least\u00a0' : '') + played : '') };
 }
 /** ONE-COUNT (request 341): the Songs header counts songs with any detail still blank, the same number as
  *  Find missing details (N) and What's left to add, instead of only the songs missing a length. */
@@ -34640,10 +34694,11 @@ function _ootSongEditorMode(mode){
   var add = mode === 'add';
   var sv = document.getElementById('si-save-btn'); if(sv){ sv.textContent = 'Save'; sv.setAttribute('aria-label', add ? 'Save new song' : 'Save changes to this song'); }
   var canDelete = !add && (!_ootIsBandMode() || _ootIsBandAdmin());   // Delete song… is the owners' and admins'
-  var more = document.getElementById('si-more'); if(more) more.hidden = !(canDelete || _ootFbOnNow());
-  var lbl = document.getElementById('si-edit-label'); if(lbl) lbl.textContent = add ? 'Song details' : 'Edit details';
+  var more = document.getElementById('si-more'); if(more) more.hidden = !(canDelete || _ootFbOnNow() || (!add && _ootIsBandMode()));   // SONG-PAGE: a saved song's ⋮ is for everyone
+  if(window.OOT_SONG_PAGE) OOT_SONG_PAGE.mode(add);   // names, links
 }
 function _ootSongMore(btn){
+  if(_ootIsBandMode() && editingSongId != null && window.OOT_SONG_PAGE) return OOT_SONG_PAGE.menu(btn);   // SONG-PAGE
   var title = (document.getElementById('si-title-edit') || {}).value || 'this song';
   var add = !editingSongId, canDelete = !add && (!_ootIsBandMode() || _ootIsBandAdmin());
   _ootPopMenu(btn, 'song-editor', [canDelete && { label: '🗑 Delete song…', sub: 'Removes "' + title + '" from the library', cls: 'si-delete-item', danger: true, fn: function(){ var d = document.getElementById('si-delete-btn'); if(d && d.onclick) d.onclick(); } }, _ootFbPopItem()], { title: 'Song options', sub: title });
@@ -34675,25 +34730,6 @@ function _ootSongFor(ref){
   if(byId) return byId;
   var t = String(ref.t || ref.title || ref || '').trim().toLowerCase();
   return library.find(function(x){ return String(x.title || '').trim().toLowerCase() === t; }) || null;
-}
-/** Song details, top: the band's key, BPM, lead vocal and length; the exact practice recording; Lyrics; Add to …. */
-function _ootSongSummary(s, det){
-  var box = document.createElement('div'); box.className = 'sd-summary';
-  var practice = det.practice || s.practice || '', lyrics = det.lyrics || s.lyrics || '';
-  // SONG-EDITOR-ONE (Dec 9 review 6.3): the key, BPM, lead vocal and length are the fields below, shown once (they were
-  // also a read-only summary here). No practice recording is a status line, not a button; short labels fit at 360 px.
-  box.innerHTML = '<div class="sd-links">' +
-      (practice ? '<button type="button" class="sd-practice">▶ Practice recording</button>' : '<span class="sd-nopractice" role="note">No practice recording yet</span>') +
-      '<button type="button" class="sd-lyrics">♪ ' + (lyrics ? 'Lyrics page' : 'Find lyrics page') + '</button></div>' +   // "page": the web page, not the band's own words (the Lyrics for Stage mode card below; DUPLICATES-REVIEW)
-    '<div class="sd-adds"><button type="button" class="sd-add-setlist" aria-label="Add to setlist">＋ Setlist</button><button type="button" class="sd-add-reh" aria-label="Add to rehearsal">＋ Rehearsal</button></div>';
-  var ret = _ootSongInfoReturn(s);
-  if(practice) box.querySelector('.sd-practice').onclick = function(){ _openExternalUrl(practice, ret); };
-  // A saved link opens the page. Blank: look for a page linked to this song and fill Lyrics (LYR-FIND, Rich Dec 6: Find
-  // lyrics used to open a web search, and a page opened in the browser can't hand its address back to the app).
-  box.querySelector('.sd-lyrics').onclick = function(){ if(lyrics) _openExternalUrl(lyrics, ret); else _ootSiFindLyrics(s, det, ret); };
-  box.querySelector('.sd-add-setlist').onclick = function(){ _ootAddSongToSetlist(s); };
-  box.querySelector('.sd-add-reh').onclick = function(){ _ootAddSongToRehearsal(s); };
-  return box;
 }
 /** A small chooser sheet over Song details (Back or × closes it; Song details stays). */
 function _ootSongChooser(title, rows, extraHtml, onPick){
@@ -34737,15 +34773,8 @@ function showSongInfo(id) {
   if(dur)rows.push({l:'Duration',v:dur});
   if(keys)rows.push({l:'Keyboards',v:'Yes'});
   if(_ootIsBandMode()){
-    rows = []; b.appendChild(_ootSongSummary(s, det));
-    // Only when this song has a blank artist, length, BPM or lyrics page (STILL-MISSING).
-    // Emptying one of those fields shows it at once (js/oot-song-fixes.js).
-    var blank = true; try { blank = OOT_SONG_FIXES.blanks(_ootBulkCur(s)).length > 0; } catch(e){}
-    var fm = document.createElement('button'); fm.type = 'button'; fm.className = 'sd-findmissing'; fm.textContent = '🔎 Find missing details'; fm.hidden = !blank;
-    fm.onclick = function(){ _ootSiFindMissing(); }; b.appendChild(fm);
-    // STAGE-LYRICS: the band's own lyrics for Stage mode (js/oot-lyrics-ui.js), read only when a song is opened.
-    try { if(window.OOT_LYRICS && OOT_LYRICS.card) b.appendChild(OOT_LYRICS.card(s)); } catch(e){}
-  }   // what the band plays, then the editable fields below
+    rows = [];   // SONG-PAGE: the fields below are the song; its actions are in ⋮ (js/oot-song-page.js)
+  }
   rows.forEach(function(r){
     var row=document.createElement('div');
     row.style.cssText='display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #0d1f3a;';
@@ -34762,17 +34791,6 @@ function showSongInfo(id) {
     ytBtn.onclick = function(){
       var url = savedYt || ('https://www.youtube.com/results?search_query='+encodeURIComponent(ytQuery));
       _openExternalUrl(url);  // r48b
-    };
-  }
-  // Private bands: a compact red play icon beside the title (replaces the bottom pill). It passes where to come
-  // back to, like Practice recording and Lyrics: this song's details, over the place they were opened from.
-  var ytIcon = document.getElementById('si-yt-icon');
-  if(ytIcon){
-    ytIcon.hidden = !_ootIsBandMode();
-    ytIcon.onclick = function(e){
-      if(e) e.stopPropagation();
-      var url = savedYt || ('https://www.youtube.com/results?search_query='+encodeURIComponent(ytQuery));
-      _openExternalUrl(url, _ootSongInfoReturn(s));
     };
   }
   _ootSongEditorMode('edit');
@@ -34814,7 +34832,10 @@ function showSongInfo(id) {
   document.getElementById('si-dur').value = dur||'';
   document.getElementById('si-yt').value = det.yt||s.yt||'';
   document.getElementById('si-lyrics').value = det.lyrics||s.lyrics||'';
-  document.getElementById('si-practice').value = det.practice||s.practice||'';
+  // The YouTube link saved again as Another recording: one recording, so its box stays empty (and what is saved stays saved).
+  var _dup = false; try { _dup = _ootIsBandMode() && OOT_SONG_PAGE.sameLink(det.yt||s.yt||'', det.practice||s.practice||''); } catch(e){}
+  document.getElementById('si-practice').value = _dup ? '' : det.practice||s.practice||'';
+  _ootSiLinksWas = { yt: _ootSiLinkNow('si-yt'), lyrics: _ootSiLinkNow('si-lyrics'), practice: _ootSiLinkNow('si-practice'), dup: _dup };
   // Hydrate notes drafts and reset toggle to Band view
   _siNotesDraft.band = det.notes || s.notes || '';
   _siNotesDraft.mine = personalNotes[String(id)] || '';
@@ -34826,6 +34847,7 @@ function showSongInfo(id) {
   if(_siNotesEl) _siNotesEl.value = _siNotesDraft.band;
   setNotesMode('band');
   _ootSiDurLabel();
+  if(window.OOT_SONG_PAGE && _ootIsBandMode()) OOT_SONG_PAGE.opened(s);   // its link buttons, and its lyrics fetched ahead of ⋮
   opM('song-info-modal');
   // A hidden scroll container ignores scrollTop changes and remembers the old position.
   // Reset only this song's details, after opening, so the underlying list keeps its place.
@@ -34841,7 +34863,7 @@ function _ootSongSaveWatch(add){
   if(add){ _ootSaveForget('song-info-modal'); return; }
   if(!window._ootSaveWatch) return;
   _ootSaveWatch(document.getElementById('song-info-modal'), { save: '#si-save-btn', what: 'song',
-    fields: document.querySelector('#song-info-modal .mo'), skip: '#si-notes, #si-body *, #si-lkone *, #si-dur-note *',
+    fields: document.querySelector('#song-info-modal .mo'), skip: '#si-notes, #si-notes-toggle *, #si-body *, #si-lkone *, #si-dur-note *',
     read: function(){ var d = { band: _siNotesDraft.band || '', mine: _siNotesDraft.mine || '' }, n = document.getElementById('si-notes'); if(n) d[notesMode] = n.value; return editingSongKeys + '\u0003' + d.band + '\u0003' + d.mine; } });
 }
 // PAY
@@ -35323,7 +35345,7 @@ function toggleHomeMenu(ev){
   gMe.items.push(mk('Privacy & data', '🔒', function(){ if(typeof showPrivacyModal === 'function') showPrivacyModal(); }));
   // Bands: switch (2+ bands) and create another.
   if(_ootAccountsEnabled() && OOT_ONB.user){
-    if((OOT_ONB.bands || []).length > 1) gBands.items.push(mk('Switch band', '⇄', function(){ _ootOpenBandChooser(); }, { cls: 'hm-switch-band' }));
+    if((OOT_ONB.bands || []).length > 1) gBands.items.push(mk('Your bands', '⇄', function(){ _ootOpenBandChooser(); }, { cls: 'hm-switch-band' }));
     gBands.items.push(mk('Create another band', '+', function(){ _ootOnbCreate(); }, { cls: 'hm-new-band' }));
   }
   // About

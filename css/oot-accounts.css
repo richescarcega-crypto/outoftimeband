@@ -39,7 +39,7 @@ body.light .onb-logo.is-small{box-shadow:0 0 0 1px rgba(0,0,0,.06),0 1px 2px rgb
 #oot-invite .inv-subnote[hidden]{display:none;}
 /* Light mode: the invite sheet's Text it link and Cancel invitation kept the dark theme's pale text on the white card (hard to read). Same colours as the
    light theme's other secondary buttons in band sheets. */
-body.light #oot-invite a.inv-text{background:#fff;color:#1d3a6e;-webkit-text-fill-color:#1d3a6e;border-color:#8fa8d0;}
+body.light #oot-invite :is(a.inv-text, button.onb-secondary){background:#fff;color:#1d3a6e;-webkit-text-fill-color:#1d3a6e;border-color:#8fa8d0;}
 body.light #oot-invite .inv-revoke{color:#1d4fa0;}
 .inv-row .onb-link{margin:0;padding:0;}
 /* INVITE-FOLLOWUP (Dec 25): when a link went out, and what to do about it (Send again, Invite again, Stop reminding me) on its own line. */
@@ -118,10 +118,7 @@ body.light .spv-text{background:#f4f7fc;color:#1a2a4a;}
 .spv-acts button{flex:1 1 44%;min-height:46px;padding:8px 10px;border-radius:12px;border:1px solid rgba(138,168,214,.5);background:rgba(10,22,40,.55);color:inherit;font-size:14px;cursor:pointer;text-align:left;}
 .spv-acts .spv-sms,.spv-acts .spv-email{border-color:#06d6a0;}
 .spv-acts .spv-file small{display:block;font-size:11px;opacity:.75;margin-top:2px;}
-#song-info-modal .si-title-row{display:flex;align-items:center;gap:2px;min-width:0;}
 #song-info-modal .si-title-row #si-title{min-width:0;}
-#song-info-modal .moh #si-yt-icon{position:static !important;top:auto !important;right:auto !important;flex:0 0 auto;width:48px !important;height:48px !important;margin:-8px 0 -8px 0 !important;padding:0 !important;border:0 !important;border-radius:50% !important;background:transparent !important;box-shadow:none !important;display:inline-flex !important;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto !important;}
-#song-info-modal .moh #si-yt-icon[hidden]{display:none !important;}
 #si-yt-icon:focus-visible{outline:2px solid #f5c518;outline-offset:2px;}
 body.oot-band-mode #si-action-row #si-yt-btn{display:none !important;}
 .oot-invite-dismiss{min-height:36px;padding:4px 12px;border-radius:18px;border:1px solid rgba(138,168,214,.55);background:transparent;color:inherit;font-size:12.5px;cursor:pointer;}
@@ -1012,12 +1009,6 @@ body.oot-band-mode #si-action-row #si-yt-btn{min-height:44px !important;border-r
 .mbr-inst-add{background:none;border:0;padding:0;color:#ffd75e;text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
 body.light .mbr-inst{color:#1d2b4a;}
 body.light .mbr-inst-add{color:#7a5a00;}
-.sd-summary{margin:2px 0 10px;}
-.sd-links,.sd-adds{display:flex;gap:8px;margin-top:8px;}
-.sd-links button,.sd-adds button{flex:1;min-height:44px;border-radius:12px;font-size:14px;border:1.5px solid #4a9eff;background:#0a1628;color:#e8f0ff;}
-.sd-links .sd-practice:not([disabled]){border-color:#f5c518;color:#f5c518;}
-.sd-links button[disabled]{opacity:.55;font-size:12px;}
-.sd-adds button{border-color:rgba(245,197,24,.7);color:#f5c518;}
 #oot-song-pick .sp-list{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:52vh;overflow:auto;}
 #oot-song-pick .sp-row{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:48px;padding:8px 12px;border-radius:10px;border:1px solid rgba(74,158,255,.35);background:#0a1628;color:#e8f0ff;}
 #oot-song-pick .sp-row span{font-size:12px;color:#8aa8d6;}
@@ -1167,11 +1158,6 @@ body.light.oot-band-mode #sc-sets #sll > .expanded-setlist-header::after {
 }
 body.light.oot-band-mode #sc-sets .sl-gig-line {
   color:#315967 !important;
-}
-body.light.oot-band-mode #sc-sets .setlist-back-pill-r888 {
-  color:#165967 !important;
-  background:#e4f5f4 !important;
-  border-color:#84b9bb !important;
 }
 body.light.oot-band-mode #sc-sets .sl-findtimes-bar {
   color:#13233f;
@@ -1336,14 +1322,13 @@ body.light .bk-intro,body.light .bk-prog,body.light .bk-t span,body.light .bk-no
 body.light .bk-t b{color:#0f1c30;}
 body.light .bk-song{background:#f4f7fc;border-color:#c4d0e2;}
 body.light .bk-stop{color:#1d3b6e;border-color:#7d9ccc;}
-.sd-findmissing{display:block;width:100%;margin:8px 0 0;padding:9px;border-radius:10px;border:1px dashed rgba(143,180,255,.55);background:transparent;color:#cfe0ff;font:inherit;font-size:13px;cursor:pointer;}
 body.light .lk-panel{background:#f4f7fc;border-color:#c4d0e2;}
 body.light .lk-head{color:#24508f;}
 body.light .lk-head small,body.light .lk-l,body.light .lk-why,body.light .lk-none,body.light .lk-credit,body.light .lk-busy,body.light .lk-note,body.light .lk-runtime{color:#41557a;}
 body.light .lk-v,body.light .lk-mine{color:#0f1c30;}
 body.light a.lk-v,body.light .lk-src{color:#1557b0;}
 body.light .lk-row[data-act="filled"] .lk-why,body.light .lk-row[data-act="same"] .lk-why{color:#0a7a5c;}
-body.light .lk-use,body.light .lk-opt,body.light .sd-findmissing{color:#1d3b6e;border-color:#7d9ccc;}
+body.light .lk-use,body.light .lk-opt{color:#1d3b6e;border-color:#7d9ccc;}
 body.light .lk-replace{color:#8a6100;}
 #si-find .af-chosen-acts button{min-height:40px;padding:6px 12px;border-radius:20px;border:1px solid rgba(74,158,255,.55);background:#0a1628;color:#dbe9ff;font-size:12.5px;}
 #si-find .af-chosen-acts .af-listen{border-color:rgba(255,80,80,.45);color:#ff8a8a;}
@@ -1681,7 +1666,6 @@ body.light #oot-fb .fb-state,body.light #oot-fb .fb-item-line,body.light #oot-fb
 body.light #oot-fb .fb-btns button{color:#14203a;border-color:#9fb2d4;}
 body.light #oot-fb .fb-done{background:#e6f9f1;color:#0b4a33;}
 body.light #oot-fb .fb-done b{color:#0b6b48;}
-body.light .si-clear-link{color:#b0101e !important;}
 body.light #sll .sl-nogig{color:#3d4d6b !important;}
 body.light #oot-twin .oot-pill-gig .op-k{color:#12388f !important;}
 .cal-ev-menu .mbr-remove .cal-ev-sub{opacity:1;color:#f0a3ae;}
@@ -1726,7 +1710,6 @@ body.light #sc-cal #calendar-hero #cal-next-gig-venue{color:#14213d !important;-
 body.light #sc-cal #calendar-hero #cal-next-gig-time{color:#5a4100 !important;-webkit-text-fill-color:#5a4100 !important;}
 #sc-cal #calendar-hero #cal-next-gig-day{color:#1a1200 !important;-webkit-text-fill-color:#1a1200 !important;text-shadow:none !important;}
 body.light #thread-name{color:#7a5600 !important;-webkit-text-fill-color:#7a5600 !important;}
-body.light .sd-links .sd-practice[disabled]{opacity:1 !important;color:#3b4a66 !important;background:#e9eef7 !important;border-color:#b8c4d8 !important;}
 body.light .cal-ev-menu .mbr-remove{color:#b3122a !important;}
 body.light .cal-ev-menu .mbr-remove .cal-ev-sub{color:#9c2a3a !important;}
 body.light .msg-time{color:#44536e !important;}
@@ -2061,10 +2044,6 @@ body.light .songs-sheet-btn-val{ color: #1f6fd6; }
 /* FLYER-SAVED-HEAD (Dec 23 review): the gig name and date under "Flyer" wrap to a second line instead of being cut
    off by Share. */
 #oot-flyer .fly-head .fly-head-sub{ white-space:normal; overflow:visible; text-overflow:clip; }
-
-/* SETLIST-SUB-CUT (Dec 24): the open setlist's gig line ("Pier Street Social · Pier Street Hall · Har…") may take two
-   lines, split evenly, instead of being cut. Closed cards keep one line. */
-body.oot-band-mode #sll .expanded-setlist-header .sl-gig-line{white-space:normal !important;display:-webkit-box !important;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-wrap:balance;line-height:1.35;}
 
 /* TERMS-AT-SIGNUP (Dec 24): the Terms and Privacy policy page (js/oot-legal.js), a full-height sheet over whatever is
    open (the sign-up form keeps what was typed underneath), and the one agreement checkbox on Create your account. */

@@ -86,10 +86,10 @@
     'personal-event': 'personal event only me private appointment busy',
     'answer-offer': 'gig offer in out yes no answer reply available',
     'lyrics-import': 'lyrics folder files chordpro word pdf text dropbox drive import',
-    'lyrics-timing': 'lyrics timing scroll speed sync set the timing',
+    'lyrics-timing': 'match fix lyrics timing scroll speed sync set the timing',
     'vote-song': 'vote song suggestion thumbs yes no',
     'stage-mode': 'stage mode count in click metronome pedal stomp box airturn bluetooth big text',
-    'play-along': 'play along scrolling lyrics teleprompter karaoke words',
+    'play-along': 'play along practice practise home scrolling lyrics teleprompter karaoke words',
     'offline-show': 'offline no signal wifi venue no internet airplane',
     'leave-band': 'leave band quit delete account remove me close account'
   };
@@ -143,7 +143,7 @@
     'lyrics-timing': 'Tap along once, and the lyrics scroll in time with the song.',
     'vote-song': 'Say yes or no to a song a bandmate suggested.',
     'stage-mode': 'Big lyrics and chords on stage, a count-in, and a pedal to turn pages.',
-    'play-along': 'Practise with the lyrics scrolling as the song plays.',
+    'play-along': 'Practice at home: the lyrics scroll with the recording.',
     'offline-show': 'Weak signal at the venue? Tonight\'s gig and setlist are still on your phone.',
     'leave-band': 'Step out of one band, or close your account for good.'
   };
@@ -212,7 +212,7 @@
         { id: 'add-song', title: 'Add a song with its recording and lyrics', aud: ALL, file: 'tutorials/add-song', len: '1:44', rev: '3f810a64', burned: false },
         { id: 'fill-details', title: 'Fill in missing song details', aud: ALL, file: 'tutorials/fill-details', len: '1:34', rev: '2d72b2f6', burned: false },
         { id: 'lyrics-import', title: 'Import a folder of lyrics files', aud: ALL },   // LYR-FOLDER
-        { id: 'lyrics-timing', title: 'Set the timing for scrolling lyrics', aud: ALL },
+        { id: 'lyrics-timing', title: 'Set lyrics to scroll', aud: ALL },
         // SUGGEST-SONG-TITLE: the Songs ⋮ menu's own label.
         { id: 'propose-song', title: 'Suggest a song', aud: ALL, file: 'tutorials/propose-song', len: '2:24', rev: '9cf0b6fc', burned: false },
         { id: 'vote-song', title: 'Vote on a suggested song', aud: ALL }
@@ -226,7 +226,7 @@
       { id: 'night', title: 'Gig night', lessons: [
         { id: 'gig-day', title: 'Find everything for tonight\'s gig', aud: ALL, file: 'tutorials/gig-day', len: '0:50', rev: '38651dd2', burned: false },
         { id: 'stage-mode', title: 'Use Stage mode: count-in and stomp box', aud: ALL },
-        { id: 'play-along', title: 'Play along with scrolling lyrics', aud: ALL },
+        { id: 'play-along', title: 'Practice a song with scrolling lyrics', aud: ALL },
         { id: 'stage-setlist', title: 'Print or share a setlist', aud: ALL, file: 'tutorials/stage-setlist', len: '1:33', rev: '8c6a076f', burned: false },
         { id: 'offline-show', title: 'Play the show with no signal', aud: ALL }
       ] },
@@ -477,6 +477,7 @@
     '#oot-help .hlp-feats-h{margin:0 4px 8px;font:700 13px/1.2 "Exo 2",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#f5c518;}',
     '#oot-help .hlp-ff{margin:0 0 10px;padding:12px;border-radius:14px;background:#13254a;border:1.5px solid rgba(143,194,255,.35);}',
     '#oot-help .hlp-ff-n{display:block;font:700 17px/1.25 "Exo 2",system-ui,sans-serif;color:#fff;}',
+    '#oot-help .hlp-ff-what{display:block;margin-top:3px;font-size:15px;line-height:1.4;color:#fff;}','body.light #oot-help .hlp-ff-what{color:#14213d;}',
     '#oot-help .hlp-ff-w{display:block;margin-top:3px;font-size:14px;line-height:1.35;color:#cfe0ff;}',
     '#oot-help .hlp-ff-go{margin-top:10px;min-height:44px;padding:8px 16px;border-radius:12px;border:1.5px solid #f5c518;background:#f5c518;color:#14213d;font:700 15px/1.1 "Exo 2",system-ui,sans-serif;cursor:pointer;}',
     '#oot-help .hlp-ff.hlp-ff-lo{background:transparent;border-style:dashed;}',
@@ -830,8 +831,8 @@
         var yes = r.features.slice(0, 4), lo = r.leaderOnly.slice(0, yes.length >= 4 ? 1 : 2);
         shown = yes;
         feats.innerHTML = (yes.length || lo.length ? '<p class="hlp-feats-h">In the app</p>' : '') +
-          yes.map(function (f, i) { return '<div class="hlp-ff" data-f="' + esc(f.id) + '"><span class="hlp-ff-n">' + esc(f.name) + '</span><span class="hlp-ff-w">' + esc(f.where) + '</span><button type="button" class="hlp-ff-go" data-i="' + i + '">Take me there</button></div>'; }).join('') +
-          lo.map(function (f) { return '<div class="hlp-ff hlp-ff-lo" data-f="' + esc(f.id) + '"><span class="hlp-ff-n">' + esc(f.name) + '</span><span class="hlp-ff-w">' + esc(f.where) + '</span><span class="hlp-ff-pill">Bandleader only</span></div>'; }).join('');
+          yes.map(function (f, i) { return '<div class="hlp-ff" data-f="' + esc(f.id) + '"><span class="hlp-ff-n">' + esc(f.name) + '</span>' + (f.what ? '<span class="hlp-ff-what">' + esc(f.what) + '</span>' : '') + '<span class="hlp-ff-w">' + esc(f.where) + '</span><button type="button" class="hlp-ff-go" data-i="' + i + '">Take me there</button></div>'; }).join('') +
+          lo.map(function (f) { return '<div class="hlp-ff hlp-ff-lo" data-f="' + esc(f.id) + '"><span class="hlp-ff-n">' + esc(f.name) + '</span>' + (f.what ? '<span class="hlp-ff-what">' + esc(f.what) + '</span>' : '') + '<span class="hlp-ff-w">' + esc(f.where) + '</span><span class="hlp-ff-pill">Bandleader only</span></div>'; }).join('');
         feats.hidden = !(yes.length || lo.length);
         return yes.length + lo.length;
       };

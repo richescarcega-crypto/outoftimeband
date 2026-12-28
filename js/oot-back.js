@@ -175,7 +175,7 @@
     // Calendar ⋮ back over the list when it closed); only a click from the row's own press is passed over.
     var lastR = rets[rets.length - 1];
     if (lastR && !lastR.child && lastR.press !== presses && !(lastR.bd.isConnected && lastR.bd.contains(t))) rets.pop();
-    var row = t.closest(ROW), bd = row && row.closest('.oot-action-backdrop');
+    var row = t.closest(ROW), bd = row && !row.hasAttribute('data-stay') && row.closest('.oot-action-backdrop');   // data-stay: the row works in its menu, and opens nothing
     if (bd) {
       var nr = pushRet(bd, bd._ootReopen ? function () { bd._ootReopen(); var all = doc.querySelectorAll('.oot-action-backdrop'); return all.length ? all[all.length - 1] : null; } : function () { doc.body.appendChild(bd); return bd; }, '.oot-action-sheet');
       nr.press = presses;

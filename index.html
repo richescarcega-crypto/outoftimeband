@@ -285,13 +285,13 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
 <head>
   <!-- r335: Calendar weekday band compressed and date grid proportionally expanded. Upload index.html only. -->
   <!-- r334: Calendar Month/Year text changed to warm gold and increased by 5px. Upload index.html only; return_current_month_icon.png remains unchanged from r333. -->
-  <script src="js/oot-brand.js?v=3710aed"></script><!-- the product name, one place (PRODUCT-NAME) -->
-  <script src="js/oot-error-log.js?v=3710aed"></script><!-- app problems this phone noticed, offered in Send feedback (CRASH-CAPTURE) -->
-  <script src="js/oot-offline.js?v=3710aed"></script><!-- the gig with no signal: the band's data and the app kept on this device (SHOW-1) -->
-  <script src="js/oot-leave-band.js?v=3710aed"></script><!-- Privacy & data → Leave this band (LEAVE-BAND-SELF) -->
-  <script src="js/oot-delete-account.js?v=3710aed"></script><!-- Privacy & data → Delete my account (ACCOUNT-DELETE) -->
-  <script src="js/oot-account-login.js?v=3710aed"></script><!-- Privacy & data → Sign-in: change email or password (CHANGE-LOGIN) -->
-  <script src="js/oot-legal.js?v=3710aed"></script><!-- Terms and Privacy policy pages, and the agreement at sign-up (TERMS-AT-SIGNUP) -->
+  <script src="js/oot-brand.js?v=309734e"></script><!-- the product name, one place (PRODUCT-NAME) -->
+  <script src="js/oot-error-log.js?v=309734e"></script><!-- app problems this phone noticed, offered in Send feedback (CRASH-CAPTURE) -->
+  <script src="js/oot-offline.js?v=309734e"></script><!-- the gig with no signal: the band's data and the app kept on this device (SHOW-1) -->
+  <script src="js/oot-leave-band.js?v=309734e"></script><!-- Privacy & data → Leave this band (LEAVE-BAND-SELF) -->
+  <script src="js/oot-delete-account.js?v=309734e"></script><!-- Privacy & data → Delete my account (ACCOUNT-DELETE) -->
+  <script src="js/oot-account-login.js?v=309734e"></script><!-- Privacy & data → Sign-in: change email or password (CHANGE-LOGIN) -->
+  <script src="js/oot-legal.js?v=309734e"></script><!-- Terms and Privacy policy pages, and the agreement at sign-up (TERMS-AT-SIGNUP) -->
   <script>window.__ootLaunchSearch = location.search;   /* the address as opened (a phone alert's link), before start-up rewrites it */</script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>window.OOT_BAND_PUSH = {"url":"https://oot-push-live.rich-escarcega.workers.dev","appId":"e06e94e9-9159-4218-a2e0-50a9ea8d9138"}; // live alert relay (production/push.json)
@@ -429,12 +429,12 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging-compat.js"></script> 
-<link rel="stylesheet" href="css/oot-app.css?v=3710aed">
-<link rel="stylesheet" href="css/oot-accounts.css?v=3710aed">
-<link rel="stylesheet" href="css/oot-sheets.css?v=3710aed">
-<link rel="stylesheet" href="css/oot-colour-e.css?v=3710aed"><link rel="stylesheet" href="css/oot-menu-consistency.css?v=3710aed"><link rel="stylesheet" href="css/oot-splash.css?v=3710aed">
-<link rel="stylesheet" href="css/oot-contacts-card.css?v=3710aed"><link rel="stylesheet" href="css/oot-tab-icons.css?v=3710aed"><link rel="stylesheet" href="css/oot-setlist-perms.css?v=3710aed"><link rel="stylesheet" href="css/oot-sideways.css?v=3710aed">
-<meta name="oot-build" content="3710aed">
+<link rel="stylesheet" href="css/oot-app.css?v=309734e">
+<link rel="stylesheet" href="css/oot-accounts.css?v=309734e">
+<link rel="stylesheet" href="css/oot-sheets.css?v=309734e">
+<link rel="stylesheet" href="css/oot-colour-e.css?v=309734e"><link rel="stylesheet" href="css/oot-menu-consistency.css?v=309734e"><link rel="stylesheet" href="css/oot-splash.css?v=309734e">
+<link rel="stylesheet" href="css/oot-contacts-card.css?v=309734e"><link rel="stylesheet" href="css/oot-tab-icons.css?v=309734e"><link rel="stylesheet" href="css/oot-setlist-perms.css?v=309734e"><link rel="stylesheet" href="css/oot-song-page.css?v=309734e"><link rel="stylesheet" href="css/oot-sideways.css?v=309734e">
+<meta name="oot-build" content="309734e">
 </head>
 <body>
 <!-- Request 279: the opening screen (css/oot-splash.css). Filled from what this phone last showed: the band's logo and
@@ -854,7 +854,7 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
   <div class="mo">
     <div class="moh" style="position:sticky;top:-18px;background:var(--n2);z-index:5;margin:-18px -14px 12px -14px;padding:14px 14px 10px 14px;border-bottom:1px solid var(--n3);align-items:flex-start;">
       <div style="flex:1;min-width:0;">
-        <div class="si-title-row"><div class="mot" id="si-title" style="white-space:normal;line-height:1.15;">Song info</div><button type="button" id="si-yt-icon" hidden aria-label="Play on YouTube" title="Play on YouTube"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><rect x="1.5" y="5" width="21" height="14" rx="4" fill="#ff0000"/><polygon points="10,9 16,12 10,15" fill="#fff"/></svg></button></div>
+        <div class="si-title-row"><div class="mot" id="si-title" style="white-space:normal;line-height:1.15;">Song info</div></div>
         <div id="si-artist-display" style="font-size:14px;color:#f5c518;margin-top:4px;font-family:'Exo 2',sans-serif;font-weight:400;"></div>
       </div>
       <button type="button" id="si-save-btn" class="si-head-save" onclick="saveSongInfo()">Save</button>
@@ -862,79 +862,62 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
       <button style="background:none;border:none;color:#8aa8d6;font-size:18px;cursor:pointer;padding:2px 6px;flex-shrink:0;line-height:1;" onclick="try{_cancelSongResourcesExternalRestore('song-details-closed');}catch(e){}clM('song-info-modal')" aria-label="Close song details">&#10005;</button>
     </div>
     <div id="si-body"></div>
-    <div class="mdi"></div>
-    <div id="si-edit-label" style="font-family:Russo One,sans-serif;font-size:9px;letter-spacing:2px;color:#4a6a9a;margin-bottom:10px;">Edit details</div>
-    <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <div class="si-flabel" style="color:#aaa;font-size:13px;margin-bottom:6px;">Title</div>
-      <input id="si-title-edit" class="mi" style="width:100%;margin:0;font-size:13px;" placeholder="Song title" autocapitalize="words" oninput="_ootTitleCaseLater(this)" onblur="_ootSuggestTitleCommit(this)">
+    <!-- SONG-PAGE (Dec 27): the song first (name and artist in the header), then its facts, its notes and its links.
+         Everything you do with a song is in its ⋮ (js/oot-song-page.js). -->
+    <div id="si-names">
+      <div class="si-f"><label class="si-flabel" for="si-title-edit">Title</label>
+        <input id="si-title-edit" class="mi" placeholder="Song title" autocapitalize="words" oninput="_ootTitleCaseLater(this)" onblur="_ootSuggestTitleCommit(this)"></div>
+      <div class="si-f"><label class="si-flabel" for="si-artist-edit">Artist</label>
+        <input id="si-artist-edit" class="mi" placeholder="Artist name" autocapitalize="words" oninput="_ootTitleCaseLater(this)" onblur="_ootSuggestTitleCommit(this)"></div>
     </div>
-    <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <div class="si-flabel" style="color:#aaa;font-size:13px;margin-bottom:6px;">Artist</div>
-      <input id="si-artist-edit" class="mi" style="width:100%;margin:0;font-size:13px;" placeholder="Artist name" autocapitalize="words" oninput="_ootTitleCaseLater(this)" onblur="_ootSuggestTitleCommit(this)">
-    </div>
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <span class="si-flabel" style="color:#aaa;font-size:13px;">Keyboards / keys</span>
-      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-        <span style="font-size:12px;color:#4a6a9a;" id="si-keys-lbl">No</span>
-        <div id="si-keys-toggle" onclick="toggleSongKeys()" style="width:36px;height:20px;border-radius:10px;background:#1a3a8a;position:relative;cursor:pointer;transition:background .2s;">
-          <div id="si-keys-knob" style="width:16px;height:16px;border-radius:50%;background:#fff;position:absolute;top:2px;left:2px;transition:left .2s;"></div>
-        </div>
-      </label>
-    </div>
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <span class="si-flabel" style="color:#aaa;font-size:13px;">Key</span>
-      <input id="si-key" class="mi" style="width:80px;margin:0;padding:6px 8px;text-align:center;" placeholder="e.g. Am">
-    </div>
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <span class="si-flabel" style="color:#aaa;font-size:13px;">BPM</span>
-      <input id="si-bpm" class="mi" style="width:80px;margin:0;padding:6px 8px;text-align:center;" placeholder="e.g. 120" type="number">
-    </div>
-    <div id="si-ts-row" style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <span class="si-flabel" style="color:#aaa;font-size:13px;">Time signature</span>
-      <span style="display:flex;align-items:center;gap:6px;">
-        <input id="si-ts-other" class="mi" style="display:none;width:64px;margin:0;padding:6px 8px;text-align:center;" placeholder="e.g. 7/4" maxlength="5" aria-label="Time signature, for example 7/4">
-        <select id="si-ts" aria-label="Time signature" style="background:#060e1c;border:1px solid #1a3a8a;border-radius:6px;padding:6px 8px;color:#e8f0ff;font-family:Exo 2,sans-serif;font-size:12px;">
+    <div id="si-facts">
+      <div class="si-f si-f-dur"><label id="si-dur-label" class="si-flabel" for="si-dur">Length</label>
+        <input id="si-dur" class="mi" placeholder="e.g. 3:30" inputmode="text" oninput="fmtDuration(this)" maxlength="5"></div>
+      <div class="si-f si-f-bpm"><label class="si-flabel" for="si-bpm">BPM</label>
+        <input id="si-bpm" class="mi" placeholder="e.g. 120" type="number"></div>
+      <div class="si-f"><label class="si-flabel" for="si-key">Key</label>
+        <input id="si-key" class="mi" placeholder="e.g. Am"></div>
+      <div class="si-f" id="si-ts-row"><span class="si-flabel">Time signature</span>
+        <span class="si-ts-wrap"><input id="si-ts-other" class="mi" style="display:none;" placeholder="e.g. 7/4" maxlength="5" aria-label="Time signature, for example 7/4">
+        <select id="si-ts" aria-label="Time signature">
           <option value="4/4">4/4</option><option value="2/4">2/4</option><option value="3/4">3/4</option><option value="5/4">5/4</option>
           <option value="6/8">6/8</option><option value="7/8">7/8</option><option value="9/8">9/8</option><option value="12/8">12/8</option>
           <option value="other">Other…</option>
-        </select>
-      </span>
+        </select></span></div>
+      <div class="si-f"><label class="si-flabel" for="si-vocal">Lead vocal</label>
+        <select id="si-vocal"><option value="">Choose</option><option value="All">All</option></select></div>
+      <div class="si-f"><span class="si-flabel">Keyboards</span>
+        <label class="si-keys-cell">
+          <div id="si-keys-toggle" onclick="toggleSongKeys()"><div id="si-keys-knob"></div></div>
+          <span id="si-keys-lbl">No</span>
+        </label></div>
     </div>
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <span class="si-flabel" style="color:#aaa;font-size:13px;">Lead vocal</span>
-      <select id="si-vocal" style="background:#060e1c;border:1px solid #1a3a8a;border-radius:6px;padding:6px 8px;color:#e8f0ff;font-family:Exo 2,sans-serif;font-size:12px;">
-        <option value="">-- Select --</option>
-        <option value="All">All</option>
-      </select>
-    </div>
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <span id="si-dur-label" class="si-flabel" style="color:#aaa;font-size:13px;">Duration</span>
-      <input id="si-dur" class="mi" style="width:80px;margin:0;padding:6px 8px;text-align:center;" placeholder="3:30" oninput="fmtDuration(this)" maxlength="5">
-    </div>
-    <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <div class="si-flabel" style="color:#aaa;font-size:13px;margin-bottom:6px;">YouTube link</div>
-      <input id="si-yt" class="mi" style="width:100%;margin:0;font-size:11px;" placeholder="Paste YouTube URL here" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
-      <button onclick="clearYTLink()" class="si-clear-link" style="background:none;border:none;color:#ff9aa5;font-size:12px;font-weight:600;cursor:pointer;margin-top:6px;padding:6px 0;font-family:Russo One,sans-serif;">&#10005; Clear saved link</button>
-    </div>
-    <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <div class="si-flabel" style="color:#aaa;font-size:13px;margin-bottom:6px;">Lyrics link</div>
-      <input id="si-lyrics" class="mi" style="width:100%;margin:0;font-size:11px;" placeholder="Paste lyrics URL here" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
-    </div>
-    <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <div class="si-flabel" style="color:#aaa;font-size:13px;margin-bottom:6px;">Practice recording link</div>
-      <input id="si-practice" class="mi" style="width:100%;margin:0;font-size:11px;" placeholder="YouTube, Google Drive or Dropbox link" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
-      <div id="si-practice-hint" class="si-hint" style="font-size:13px;line-height:1.4;margin-top:6px;opacity:.8;">Your own recording? Put it in Google Drive or Dropbox, share it as "Anyone with the link", and paste the link here.</div>
-    </div>
-    <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
+    <div class="sd-adds" id="si-adds" hidden><span class="si-flabel"></span><button type="button" class="sd-add-setlist"></button><button type="button" class="sd-add-reh"></button></div>
+    <div class="si-notes-sec">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:8px;">
-        <div class="si-flabel" style="color:#aaa;font-size:13px;">Notes</div>
+        <div class="si-flabel">Notes</div>
         <div id="si-notes-toggle" style="display:flex;background:#0a1628;border:1px solid #1a3a8a;border-radius:6px;overflow:hidden;flex-shrink:0;">
-          <button type="button" id="si-notes-tab-band" onclick="setNotesMode('band')" style="background:#1a3a8a;border:none;color:#fff;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;padding:5px 10px;cursor:pointer;">BAND</button>
-          <button type="button" id="si-notes-tab-mine" onclick="setNotesMode('mine')" style="background:transparent;border:none;color:#8aa8d6;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;padding:5px 10px;cursor:pointer;">MINE</button>
+          <button type="button" id="si-notes-tab-band" aria-pressed="true" onclick="setNotesMode('band')" style="background:#1a3a8a;border:none;color:#fff;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;padding:5px 10px;cursor:pointer;">Band</button>
+          <button type="button" id="si-notes-tab-mine" aria-pressed="false" onclick="setNotesMode('mine')" style="background:transparent;border:none;color:#8aa8d6;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;padding:5px 10px;cursor:pointer;">Mine</button>
         </div>
       </div>
       <div id="si-notes-hint" style="font-size:10px;color:#4a6a9a;margin-bottom:6px;font-style:italic;">Visible to everyone in the band.</div>
       <textarea id="si-notes" class="mi" style="width:100%;margin:0;font-size:13px;resize:vertical;min-height:64px;" placeholder="Anything to remember about this song..." rows="3" autocapitalize="sentences"></textarea>
+    </div>
+    <div id="si-links">
+      <div class="si-f"><label class="si-flabel" for="si-yt">YouTube link</label>
+        <div class="si-linkrow"><input id="si-yt" class="mi" placeholder="Paste YouTube link here" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <button type="button" id="si-yt-icon" class="si-linkbtn" hidden aria-label="Play on YouTube" title="Play on YouTube"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true" focusable="false"><rect x="1.5" y="5" width="21" height="14" rx="4" fill="#ff0000"/><polygon points="10,9 16,12 10,15" fill="#fff"/></svg></button></div>
+        <div class="si-hint">The version your band plays. Practice uses it.</div></div>
+      <div class="si-f" id="si-lyrics-row"><label class="si-flabel" for="si-lyrics">Lyrics link</label>
+        <div class="si-linkrow"><input id="si-lyrics" class="mi" placeholder="Paste lyrics link here" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <button type="button" class="si-linkbtn sd-lyrics" hidden></button></div>
+        <div class="si-hint">A web page with the words.</div></div>
+      <button type="button" id="si-rec-add" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span><b></b><small></small></span></button>
+      <div class="si-f" id="si-rec"><label class="si-flabel" for="si-practice">Another recording</label>
+        <div class="si-linkrow"><input id="si-practice" class="mi" placeholder="YouTube, Google Drive or Dropbox link" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <button type="button" class="si-linkbtn sd-practice" hidden></button></div>
+        <div id="si-practice-hint" class="si-hint">Just for listening. Your band's own? Put it in Google Drive or Dropbox, share it as "Anyone with the link", and paste the link here.</div></div>
     </div>
     <div id="si-action-row" style="display:flex;gap:7px;margin-top:14px;align-items:center;justify-content:flex-end;">
       <button id="si-yt-btn" title="Open YouTube" aria-label="Open YouTube" style="flex:0 0 auto;min-width:82px;background:linear-gradient(135deg,rgba(12,31,65,.92),rgba(7,18,39,.95));border:1px solid rgba(245,197,24,.34);border-radius:10px;padding:7px 8px;color:#fff;font-family:Russo One,sans-serif;font-size:9px;letter-spacing:.8px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 0 0 1px rgba(74,158,255,.12), inset 0 1px 0 rgba(255,255,255,.06);">
@@ -1223,64 +1206,64 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
   <div id="name-picker-list" style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px;"></div>
 </div>
 
-<script src="js/flyer-template-manifest.js?v=3710aed"></script>
-<script src="js/flyer-template-adapter.js?v=3710aed"></script>
-<script src="js/flyer-layer-helpers.js?v=3710aed"></script>
-<script src="js/calendar-date-helpers.js?v=3710aed"></script><script src="js/oot-event-types.js?v=3710aed"></script><script src="js/oot-busy-mark.js?v=3710aed"></script><script src="js/oot-cal-month.js?v=3710aed"></script>
-<script src="js/oot-toast-time.js?v=3710aed"></script><script src="js/oot-money.js?v=3710aed"></script><script src="js/oot-pay-ledger.js?v=3710aed"></script><script src="js/oot-pay.js?v=3710aed"></script><script src="js/oot-pay-edit.js?v=3710aed"></script><script src="js/oot-pay-terms.js?v=3710aed"></script><script src="js/oot-pay-open.js?v=3710aed"></script>
-<script src="js/oot-band-setup.js?v=3710aed"></script>
-<script src="js/oot-media.js?v=3710aed"></script>
-<script src="js/vendor/qrcode-generator.js?v=3710aed"></script>
-<script src="js/oot-band-flyer.js?v=3710aed"></script>
-<script src="js/oot-practice-art.js?v=3710aed"></script>
-<script src="js/oot-drafts.js?v=3710aed"></script>
-<script src="js/oot-gig-change.js?v=3710aed"></script>
-<script src="js/oot-assist.js?v=3710aed"></script><!-- ASSIST-P0: any form opens filled in from a prefill (no AI here) -->
-<script src="js/oot-assist-parse.js?v=3710aed"></script><script src="js/oot-assist-schema.js?v=3710aed"></script><script src="js/oot-assist-ui.js?v=3710aed"></script><!-- ASSIST-P2: the Assistant box (staging builds only, window.OOT_STAGING) -->
-<script src="js/oot-ics.js?v=3710aed"></script>
-<script src="js/oot-setlist-publish.js?v=3710aed"></script>
-  <script src="js/oot-stage-mode.js?v=3710aed"></script><!-- Setlist ⋮ → Stage mode: one song at a time, big text, screen stays on (STAGE-MODE) -->
-  <script src="js/oot-lyrics.js?v=3710aed"></script><script src="js/oot-chordpro.js?v=3710aed"></script><script src="js/oot-lyrics-ui.js?v=3710aed"></script><script src="js/oot-lyrics-files.js?v=3710aed"></script><script src="js/oot-lyrics-import.js?v=3710aed"></script><script src="js/oot-lyrics-play.js?v=3710aed"></script><script src="js/oot-stage-voice.js?v=3710aed"></script><script src="js/oot-stage-click.js?v=3710aed"></script><script src="js/oot-stage-settings.js?v=3710aed"></script><script src="js/oot-stage-tempo.js?v=3710aed"></script><script src="js/oot-stage-lyrics.js?v=3710aed"></script><!-- The band's lyrics: paste in Song details, line by line in Stage mode, Set the timing, the click (STAGE-LYRICS) -->
-<script src="js/oot-availability.js?v=3710aed"></script>
-<script src="js/oot-asks.js?v=3710aed"></script>
-<script src="js/oot-rehearsal.js?v=3710aed"></script>
-<script src="js/oot-gig-offer.js?v=3710aed"></script><script src="js/oot-gig-offer-ui.js?v=3710aed"></script><!-- GIG-OFFER: a venue's date the band answers In / Maybe / Out before it's booked -->
-<script src="js/oot-rehvote-card.js?v=3710aed"></script><!-- REH-VOTE-HOME-CARD: Home's blue rehearsal vote card, under the gig offer card -->
-<script src="js/oot-band-access.js?v=3710aed"></script><script src="js/oot-setlist-perms.js?v=3710aed"></script>
-<script src="js/oot-setlist-store.js?v=3710aed"></script>
-<script src="js/oot-gig-store.js?v=3710aed"></script><script src="js/oot-setlist-plan.js?v=3710aed"></script><script src="js/oot-find-times.js?v=3710aed"></script>
-<script src="js/oot-song-store.js?v=3710aed"></script>
-<script src="js/oot-suggestions.js?v=3710aed"></script><script src="js/oot-alert-tag.js?v=3710aed"></script>
-<script src="js/oot-text-case.js?v=3710aed"></script><script src="js/oot-song-lookup.js?v=3710aed"></script><script src="js/oot-song-panel.js?v=3710aed"></script><script src="js/oot-song-fixes.js?v=3710aed"></script>
-<script src="js/oot-chat-search.js?v=3710aed"></script><script src="js/oot-profile-photo.js?v=3710aed"></script><script src="js/oot-bandview.js?v=3710aed"></script>
-<script src="js/oot-chat-store.js?v=3710aed"></script>
-<script src="js/oot-beta-study.js?v=3710aed"></script>
-<script src="js/oot-beta-feedback.js?v=3710aed"></script>
-<script src="js/oot-beta-dashboard.js?v=3710aed"></script>
-<script src="js/oot-release-notes.js?v=3710aed"></script><script src="js/oot-home-fit.js?v=3710aed"></script>
-<script src="js/oot-contact-format.js?v=3710aed"></script>
-<script src="js/oot-photo-choices.js?v=3710aed"></script>
-<script src="js/oot-brand-sheet.js?v=3710aed"></script>
-<script src="js/oot-find.js?v=3710aed"></script><!-- FIND-ANYTHING: one box finds features, lessons, songs, setlists, gigs and mates -->
-<script src="js/oot-contacts.js?v=3710aed"></script><script src="js/oot-guide.js?v=3710aed"></script><!-- Show me walkthroughs (js/guides/*.js): one script tag each, below -->
-<script src="js/guides/profile-photo.js?v=3710aed"></script>
-<script src="js/guides/second-band.js?v=3710aed"></script>
-<script src="js/guides/feedback.js?v=3710aed"></script>
-<script src="js/guides/phone-setup.js?v=3710aed"></script>
-<script src="js/guides/quick-start.js?v=3710aed"></script>
-<script src="js/guides/unavailable.js?v=3710aed"></script>
-<script src="js/guides/phone-calendar.js?v=3710aed"></script>
-<script src="js/guides/book-gig.js?v=3710aed"></script>
-<script src="js/guides/propose-rehearsal.js?v=3710aed"></script>
-<script src="js/guides/chat.js?v=3710aed"></script>
-<script src="js/guides/pay-me.js?v=3710aed"></script><script src="js/guides/pay-open.js?v=3710aed"></script>
-<script src="js/guides/build-setlist.js?v=3710aed"></script>
-<script src="js/guides/gig-day.js?v=3710aed"></script>
-<script src="js/guides/fill-details.js?v=3710aed"></script>
-<script src="js/oot-help.js?v=3710aed"></script><script src="js/oot-newhere.js?v=3710aed"></script><script src="js/oot-ios-install.js?v=3710aed"></script><script src="js/oot-home-needs.js?v=3710aed"></script><script src="js/oot-welcome-tutorials.js?v=3710aed"></script><script src="js/oot-invite-followup.js?v=3710aed"></script>
-<script src="js/oot-close.js?v=3710aed"></script><script src="js/oot-back.js?v=3710aed"></script><!-- CLOSE-BACK-ALL: one history entry per open level; Back closes exactly one --><script src="js/oot-fixed-heads.js?v=3710aed"></script><script src="js/oot-switch-account.js?v=3710aed"></script>
-<script src="js/oot-event-cancel.js?v=3710aed"></script>
-<script src="js/oot-pickers.js?v=3710aed"></script><script src="js/oot-menu-consistency.js?v=3710aed"></script>
+<script src="js/flyer-template-manifest.js?v=309734e"></script>
+<script src="js/flyer-template-adapter.js?v=309734e"></script>
+<script src="js/flyer-layer-helpers.js?v=309734e"></script>
+<script src="js/calendar-date-helpers.js?v=309734e"></script><script src="js/oot-event-types.js?v=309734e"></script><script src="js/oot-busy-mark.js?v=309734e"></script><script src="js/oot-cal-month.js?v=309734e"></script>
+<script src="js/oot-toast-time.js?v=309734e"></script><script src="js/oot-money.js?v=309734e"></script><script src="js/oot-pay-ledger.js?v=309734e"></script><script src="js/oot-pay.js?v=309734e"></script><script src="js/oot-pay-edit.js?v=309734e"></script><script src="js/oot-pay-terms.js?v=309734e"></script><script src="js/oot-pay-open.js?v=309734e"></script>
+<script src="js/oot-band-setup.js?v=309734e"></script>
+<script src="js/oot-media.js?v=309734e"></script>
+<script src="js/vendor/qrcode-generator.js?v=309734e"></script>
+<script src="js/oot-band-flyer.js?v=309734e"></script>
+<script src="js/oot-practice-art.js?v=309734e"></script>
+<script src="js/oot-drafts.js?v=309734e"></script>
+<script src="js/oot-gig-change.js?v=309734e"></script>
+<script src="js/oot-assist.js?v=309734e"></script><!-- ASSIST-P0: any form opens filled in from a prefill (no AI here) -->
+<script src="js/oot-assist-parse.js?v=309734e"></script><script src="js/oot-assist-schema.js?v=309734e"></script><script src="js/oot-assist-ui.js?v=309734e"></script><!-- ASSIST-P2: the Assistant box (staging builds only, window.OOT_STAGING) -->
+<script src="js/oot-ics.js?v=309734e"></script>
+<script src="js/oot-setlist-publish.js?v=309734e"></script>
+  <script src="js/oot-stage-mode.js?v=309734e"></script><!-- Setlists → a setlist → Stage mode: one song at a time, big text, screen stays on (STAGE-MODE) -->
+  <script src="js/oot-lyrics.js?v=309734e"></script><script src="js/oot-chordpro.js?v=309734e"></script><script src="js/oot-lyrics-ui.js?v=309734e"></script><script src="js/oot-lyrics-files.js?v=309734e"></script><script src="js/oot-lyrics-import.js?v=309734e"></script><script src="js/oot-lyrics-play.js?v=309734e"></script><script src="js/oot-stage-voice.js?v=309734e"></script><script src="js/oot-stage-click.js?v=309734e"></script><script src="js/oot-stage-settings.js?v=309734e"></script><script src="js/oot-stage-tempo.js?v=309734e"></script><script src="js/oot-stage-lyrics.js?v=309734e"></script><!-- The band's lyrics: paste in Song details, line by line in Stage mode, Set the timing, the click (STAGE-LYRICS) -->
+<script src="js/oot-availability.js?v=309734e"></script>
+<script src="js/oot-asks.js?v=309734e"></script>
+<script src="js/oot-rehearsal.js?v=309734e"></script>
+<script src="js/oot-gig-offer.js?v=309734e"></script><script src="js/oot-gig-offer-ui.js?v=309734e"></script><!-- GIG-OFFER: a venue's date the band answers In / Maybe / Out before it's booked -->
+<script src="js/oot-rehvote-card.js?v=309734e"></script><!-- REH-VOTE-HOME-CARD: Home's blue rehearsal vote card, under the gig offer card -->
+<script src="js/oot-band-access.js?v=309734e"></script><script src="js/oot-setlist-perms.js?v=309734e"></script>
+<script src="js/oot-setlist-store.js?v=309734e"></script>
+<script src="js/oot-gig-store.js?v=309734e"></script><script src="js/oot-setlist-plan.js?v=309734e"></script><script src="js/oot-find-times.js?v=309734e"></script>
+<script src="js/oot-song-store.js?v=309734e"></script>
+<script src="js/oot-suggestions.js?v=309734e"></script><script src="js/oot-alert-tag.js?v=309734e"></script>
+<script src="js/oot-text-case.js?v=309734e"></script><script src="js/oot-song-lookup.js?v=309734e"></script><script src="js/oot-song-panel.js?v=309734e"></script><script src="js/oot-song-fixes.js?v=309734e"></script><script src="js/oot-song-page.js?v=309734e"></script><script src="js/oot-setlist-stage.js?v=309734e"></script>
+<script src="js/oot-chat-search.js?v=309734e"></script><script src="js/oot-profile-photo.js?v=309734e"></script><script src="js/oot-bandview.js?v=309734e"></script>
+<script src="js/oot-chat-store.js?v=309734e"></script>
+<script src="js/oot-beta-study.js?v=309734e"></script>
+<script src="js/oot-beta-feedback.js?v=309734e"></script>
+<script src="js/oot-beta-dashboard.js?v=309734e"></script>
+<script src="js/oot-release-notes.js?v=309734e"></script><script src="js/oot-home-fit.js?v=309734e"></script>
+<script src="js/oot-contact-format.js?v=309734e"></script>
+<script src="js/oot-photo-choices.js?v=309734e"></script>
+<script src="js/oot-brand-sheet.js?v=309734e"></script>
+<script src="js/oot-find.js?v=309734e"></script><!-- FIND-ANYTHING: one box finds features, lessons, songs, setlists, gigs and mates -->
+<script src="js/oot-contacts.js?v=309734e"></script><script src="js/oot-guide.js?v=309734e"></script><!-- Show me walkthroughs (js/guides/*.js): one script tag each, below -->
+<script src="js/guides/profile-photo.js?v=309734e"></script>
+<script src="js/guides/second-band.js?v=309734e"></script>
+<script src="js/guides/feedback.js?v=309734e"></script>
+<script src="js/guides/phone-setup.js?v=309734e"></script>
+<script src="js/guides/quick-start.js?v=309734e"></script>
+<script src="js/guides/unavailable.js?v=309734e"></script>
+<script src="js/guides/phone-calendar.js?v=309734e"></script>
+<script src="js/guides/book-gig.js?v=309734e"></script>
+<script src="js/guides/propose-rehearsal.js?v=309734e"></script>
+<script src="js/guides/chat.js?v=309734e"></script>
+<script src="js/guides/pay-me.js?v=309734e"></script><script src="js/guides/pay-open.js?v=309734e"></script>
+<script src="js/guides/build-setlist.js?v=309734e"></script>
+<script src="js/guides/gig-day.js?v=309734e"></script>
+<script src="js/guides/fill-details.js?v=309734e"></script>
+<script src="js/oot-help.js?v=309734e"></script><script src="js/oot-newhere.js?v=309734e"></script><script src="js/oot-ios-install.js?v=309734e"></script><script src="js/oot-home-needs.js?v=309734e"></script><script src="js/oot-welcome-tutorials.js?v=309734e"></script><script src="js/oot-invite-followup.js?v=309734e"></script>
+<script src="js/oot-close.js?v=309734e"></script><script src="js/oot-back.js?v=309734e"></script><!-- CLOSE-BACK-ALL: one history entry per open level; Back closes exactly one --><script src="js/oot-fixed-heads.js?v=309734e"></script><script src="js/oot-switch-account.js?v=309734e"></script>
+<script src="js/oot-event-cancel.js?v=309734e"></script>
+<script src="js/oot-pickers.js?v=309734e"></script><script src="js/oot-menu-consistency.js?v=309734e"></script>
 <script>
 "use strict";
 // ── KNOWN DEAD CODE (future cleanup) ──────────────────────────────────
@@ -1348,26 +1331,26 @@ firebase.initializeApp(firebaseConfig);
 // console → Authentication → Sign-in method → Google, Dec 21); set false to offer email only.
 window.OOT_GOOGLE_SIGNIN = true;
 var db = firebase.firestore();
-// PUBLISHED BUILD 3710aed — accounts on (production/build-live.mjs).
+// PUBLISHED BUILD 309734e — accounts on (production/build-live.mjs).
 window.OOT_ACCOUNTS = true;
-window.OOT_APP_VERSION = {"n":1010,"at":"2026-12-28T04:10:07.865Z"}; // production/app-version.mjs
+window.OOT_APP_VERSION = {"n":1011,"at":"2026-12-28T06:28:28.844Z"}; // production/app-version.mjs
 window.OOT_YT_SEARCH_KEY = "AIzaSyAIFDBZ12kTIUwuspecli2cw8IZDR8ddC0"; // Song suggestions search (production/youtube.json)
 window.OOT_LYRICS_URL = "https://oot-lyrics.rich-escarcega.workers.dev"; // Lyrics helper, Genius (production/lyrics.json)
 window.OOT_ASSIST_LIVE = true; window.OOT_ASSIST_URL = "https://oot-assist-live.rich-escarcega.workers.dev"; window.OOT_ASSIST_CONFIRM = true; // band assistant (production/assist.json), confirm card on
 if(window.OOT_OFFLINE) OOT_OFFLINE.start(db);   // SHOW-1: keep what was loaded on this device (before any read), and the app's own files
 
 // Bump WHATS_NEW_VERSION when shipping a change (see js/oot-app.js, "What's New"). It stays here: phones read it from index.html to spot an update.
-var WHATS_NEW_VERSION = '2026-07-17-r968-flyer-template-pack-seam-b3710aed';
+var WHATS_NEW_VERSION = '2026-07-17-r968-flyer-template-pack-seam-b309734e';
 window.__ootSetupDone = true;   // js/oot-app.js starts only after this setup ran to the end (as when it was one script)
 </script>
-<script src="js/oot-app.js?v=3710aed"></script>
-  <script src="oot_home_band_image.js?v=3710aed"></script>
-  <script src="oot_home_alert_rail.js?v=3710aed"></script>
-  <script src="oot_home_cue_renderer.js?v=3710aed"></script>
-  <script src="oot_home_gig_slot.js?v=3710aed"></script>
-  <script src="oot_home_layout_engine.js?v=3710aed"></script>
-  <link rel="stylesheet" href="oot_home_layout_engine.css?v=3710aed">
-  <script src="oot_home_diag.js?v=3710aed"></script>
+<script src="js/oot-app.js?v=309734e"></script>
+  <script src="oot_home_band_image.js?v=309734e"></script>
+  <script src="oot_home_alert_rail.js?v=309734e"></script>
+  <script src="oot_home_cue_renderer.js?v=309734e"></script>
+  <script src="oot_home_gig_slot.js?v=309734e"></script>
+  <script src="oot_home_layout_engine.js?v=309734e"></script>
+  <link rel="stylesheet" href="oot_home_layout_engine.css?v=309734e">
+  <script src="oot_home_diag.js?v=309734e"></script>
   <script>
   // Phase 1: Thin guard for Home diagnostics module (oot_home_diag.js).
   // External module owns implementation; no inline fallback.
@@ -1383,8 +1366,8 @@ window.__ootSetupDone = true;   // js/oot-app.js starts only after this setup ra
     } catch(e){}
   })(window);
   </script>
-  <script src="oot_home_controller.js?v=3710aed"></script>
-  <script src="oot_compat_home.js?v=3710aed"></script>
+  <script src="oot_home_controller.js?v=309734e"></script>
+  <script src="oot_compat_home.js?v=309734e"></script>
 <script>
 
 var savedName=localStorage.getItem('oot_me');
@@ -1985,7 +1968,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
 })();
 </script>
 
-  <script src="oot_version_r941.js?v=3710aed"></script>
+  <script src="oot_version_r941.js?v=309734e"></script>
 <script>
 // r938: Safety bridge for Build Version module.
 // If the external module fails to load or attach its globals, define the legacy
@@ -2093,7 +2076,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
   window._copyVersionFallback = window._copyVersionFallback || _copyVersionFallback;
 })(window, document);
 </script>
-  <script src="oot_compat_r941.js?v=3710aed"></script>
+  <script src="oot_compat_r941.js?v=309734e"></script>
 
 </body>
 </html>

@@ -1,6 +1,6 @@
 /** Show me: Bandleader quick start (leaders: owners and admins). A tour the member watches (`auto`): it moves on by
  *  itself, with Back and Pause on the card. Inviting the musicians comes first and is shown step by step (Mates ⋮ →
- *  Invite a musician → the invitation sheet), then songs (Songs ⋮ → Add new song, Import or paste songs), then the
+ *  Invitations → the invitation sheet), then songs (Songs ⋮ → Add new song, Import or paste songs), then the
  *  first gig, and it ends on the band's Home. Each of those has its own lesson. Order and wording: the bandleader's
  *  notes, Dec 14. The tour opens menus and the invitation sheet to show them, and closes them as it moves on; it
  *  never creates an invitation or a song. */
@@ -15,7 +15,7 @@
     steps: [
       { tab: 'band', target: '#band-roster-menu-btn', text: 'First, invite your musicians. On Mates, tap ⋮.',
         say: 'First, invite your musicians. On Mates, tap the three dots.' },
-      { tab: 'band', target: '#band-roster-action-backdrop .rm-invite', text: 'Then tap Invite a musician.',
+      { tab: 'band', target: '#band-roster-action-backdrop .rm-invite', text: 'Then tap Invitations.',
         enter: function () { if (!document.getElementById('band-roster-action-backdrop')) click('band-roster-menu-btn'); },
         leave: function () { gone('#band-roster-action-backdrop'); } },
       { tab: 'band', target: '#oot-invite .inv-create', text: 'Type who it’s for, then tap Create invitation link. Text the link to them.',

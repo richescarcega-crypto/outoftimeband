@@ -21,7 +21,16 @@
     { date: '2026-12-28', notes: [
       'The app opens faster: your band\'s Home, logo and photo show straight away, and the newest details fill in behind them.',
       'What\'s new now starts with your version number. It goes up with every update, and it tells you if a newer one is ready.',
-      'Contacts is one plain list again, with more names on the screen. The A to Z down the right side still jumps to a letter.'
+      'Contacts is one plain list again, with more names on the screen. The A to Z down the right side still jumps to a letter.',
+      'Open a song and you see the song first: length, BPM, key, notes and links. Everything you can do with it is in its ⋮, with How lyrics work to explain each one.',
+      'Play along is now Practice this song, for learning it at home. Set the timing is now Set lyrics to scroll: tap along with a song once, and its lyrics scroll by themselves.',
+      'Stage mode is for gig night, so it\'s now on the open setlist: tap Stage. If you edit songs, the setlist also tells you how many still need their lyrics set to scroll.',
+      'One recording per song: the YouTube link is the version your band plays, and Practice uses it. Have another one, like your own in Google Drive? Tap Add another recording.',
+      'Clear a song\'s YouTube, lyrics or recording link and it now stays cleared, on every bandmate\'s phone.',
+      'An open setlist shows its whole name, with an arrow to go back.',
+      'Invitations are in one place: Mates ⋮ → Invitations. Invite a musician, see who hasn\'t joined yet, or cancel one.',
+      'In more than one band? Home ⋮ → Your bands (it was Switch band) opens the same list as Bands at the top, and a new band is on it straight away.',
+      'Your band\'s logo is the same size on the Calendar as on every other tab.'
     ] },
     { date: '2026-12-27', notes: [
       'Rehearsal votes are on Home now, in a blue card under any gig offer. Tap Yes, Maybe or Can\'t right there, or Choose dates when there are several. The card then shows your answer, with Change my answer.',

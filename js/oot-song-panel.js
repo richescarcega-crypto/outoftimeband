@@ -17,7 +17,7 @@
  *     video's runtime inside the Length card. The button says what it does ("Save 2 details to the song"; nothing
  *     ticked: a quiet "Nothing to add"). The same report in Add Song, Suggest a Song and Find missing details.
  * Uses the app's globals: _ootE, toast, db, library, songDetails, editingSongId, _ootBandScopedCollection, _ootSiField,
- * _ootSiLkCtx, _ootSiMeta, _ootLkSuggest, _ootLkKeys, _ootBulkCur, _ootSongSummary, _openExternalUrl, …
+ * _ootSiLkCtx, _ootSiMeta, _ootLkSuggest, _ootLkKeys, _ootBulkCur, OOT_SONG_PAGE, _openExternalUrl, …
  */
 var _ootSiOne = null;
 var _OOT_LK_CREDIT = { MusicBrainz: 'https://musicbrainz.org', YouTube: 'https://www.youtube.com', Deezer: 'https://www.deezer.com', GetSongBPM: 'https://getsongbpm.com', Genius: 'https://genius.com', Wikidata: 'https://www.wikidata.org' };
@@ -252,7 +252,7 @@ function _ootSiSaveWhy(e){
 function _ootSiUnsavedEdits(s, det){
   var t = function(v){ return String(v == null ? '' : v).trim(); };
   var pairs = [['si-title-edit', s.title], ['si-artist-edit', s.artist], ['si-key', det.key || s.key], ['si-bpm', (det.bpm || s.bpm) ? String(det.bpm || s.bpm) : ''], ['si-dur', det.dur || s.dur],
-    ['si-yt', det.yt || s.yt], ['si-lyrics', det.lyrics || s.lyrics], ['si-practice', det.practice || s.practice]];
+    ['si-yt', det.yt || s.yt], ['si-lyrics', det.lyrics || s.lyrics], ['si-practice', _ootSiLinksWas && _ootSiLinksWas.dup ? '' : det.practice || s.practice]];
   var tsEdited = typeof _ootSiTsVal === 'function' && document.getElementById('si-ts') && _ootSiTsVal() !== String(det.ts || '4/4');   // STAGE-LYRICS
   var out = pairs.filter(function(p){ var el = document.getElementById(p[0]); if(!el) return false; var v = t(el.value); if(p[0] === 'si-bpm' && v === '0') v = ''; return p[0].indexOf('title') > 0 || p[0].indexOf('artist') > 0 ? v.toLowerCase() !== t(p[1]).toLowerCase() : v !== t(p[1]); }).map(function(p){ return p[0]; });
   if(tsEdited) out.push('si-ts');
@@ -303,8 +303,7 @@ function _ootSiSaveFound(songId, take, res){
     Object.keys(theirs).forEach(function(f){ var el = _ootSiField(f); if(el) el.value = theirs[f]; });
     var open = String(editingSongId) === String(songId) && s;
     if(open){
-      var sum = document.querySelector('#si-body .sd-summary');
-      if(sum) try { sum.replaceWith(_ootSongSummary(s, det)); } catch(e){}
+      try { OOT_SONG_PAGE.links(); } catch(e){}
     }
     try { rLib(); } catch(e){}
     try { var sc = document.getElementById('sc-sets'); if(sc && sc.classList.contains('on')){ if(setsViewState === 'edit' && aSL) rEd(); else rSets(); } } catch(e){}
@@ -323,11 +322,13 @@ function _ootSiFindLyrics(s, det, ret){
   var body = document.getElementById('si-body'); if(!body || !window.OOT_SONG_LOOKUP) return;
   _ootSiOne = null; var other = document.getElementById('si-lkone'); if(other) other.remove();   // one panel at a time
   var wrap = document.getElementById('si-lyrfind');
-  if(!wrap){ wrap = document.createElement('div'); wrap.id = 'si-lyrfind'; wrap.className = 'lk-panel'; var sum = body.querySelector('.sd-summary'); body.insertBefore(wrap, sum ? sum.nextSibling : body.firstChild); }
+  if(!wrap){ wrap = document.createElement('div'); wrap.id = 'si-lyrfind'; wrap.className = 'lk-panel'; var lr = document.getElementById('si-lyrics-row'); lr.parentNode.insertBefore(wrap, lr.nextSibling); }   // under the Lyrics link box
   var title = String((_ootSiField('title') || {}).value || s.title || '').trim(), artist = String((_ootSiField('artist') || {}).value || s.artist || '').trim();
   var sid = editingSongId, canSave = _ootSiCanSave(), fld = _ootSiField('lyrics'), job = wrap._job = {};
+  // Another song (or Add new song) is open now: this lookup is over, whatever comes back.
+  var over = function(){ return wrap._job !== job || !wrap.isConnected || String(editingSongId) !== String(sid); };
   var show = function(html, state){ wrap.setAttribute('data-state', state || 'done'); wrap.innerHTML = '<div class="lk-head">Lyrics <small>for ' + _ootE(title) + (artist ? ' · ' + _ootE(artist) : '') + '</small></div>' + html; };
-  var webBtn = '<button type="button" class="onb-secondary lyr-web">Search the web for lyrics</button><div class="lk-note">Found the page yourself? Copy its address from the browser, come back and paste it into Lyrics below, then Save.</div>';
+  var webBtn = '<button type="button" class="onb-secondary lyr-web">Search the web for lyrics</button><div class="lk-note">Found the page yourself? Copy its address from the browser, come back and paste it into Lyrics link above, then Save.</div>';
   var site = function(u){ return String(u).replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, ''); };
   var fill = function(pg){
     if(!fld) return;
@@ -336,14 +337,15 @@ function _ootSiFindLyrics(s, det, ret){
     _ootSiMeta.sources.lyrics = (pg.source && pg.source.name) || '';
   };
   var use = function(pg){
+    if(over()) return;
     fill(pg);
-    if(!canSave){ show('<div class="lk-row" data-act="filled"><span class="lk-l">Lyrics page</span><b class="lk-v">' + _ootE(site(pg.url)) + '</b><span class="lk-why">Filled in Lyrics below · tap Save to keep it</span></div>'); toast('Lyrics link filled — tap Save to keep it', {tone:'success'}); return; }
+    if(!canSave){ show('<div class="lk-row" data-act="filled"><span class="lk-l">Lyrics page</span><b class="lk-v">' + _ootE(site(pg.url)) + '</b><span class="lk-why">Filled in above · tap Save to keep it</span></div>'); toast('Lyrics link filled — tap Save to keep it', {tone:'success'}); return; }
     show('<div class="lk-saved" role="status" data-ok="true">Saving…</div>', 'busy');
     _ootSiSaveFound(sid, [{ field: 'lyrics', value: pg.url, source: pg.source, onlyIfBlank: true }], null).then(function(out){
-      if(wrap._job !== job) return;
+      if(over()) return;
       show(_ootLkSavedHtml({ saved: out }) + (out.saved.length ? '<div class="lk-row" data-act="filled"><span class="lk-l">Lyrics page</span>' + _ootLkVal('lyrics', pg.url) + '<span class="lk-why">✓ Saved · ' + _ootLkFrom('lyrics', pg.source) + '</span></div>' : ''), out.saved.length ? 'saved' : 'done');
       _ootSiSavedToast(title, out);
-    }, function(e){ if(wrap._job === job) show('<div class="lk-saved" role="status" data-ok="false">Not saved — ' + _ootE(_ootSiSaveWhy(e)) + '</div>', 'err'); });
+    }, function(e){ if(!over()) show('<div class="lk-saved" role="status" data-ok="false">Not saved — ' + _ootE(_ootSiSaveWhy(e)) + '</div>', 'err'); });
   };
   var wire = function(pages){
     wrap.querySelectorAll('.lyr-use').forEach(function(b){ b.onclick = function(){ var pg = pages[+b.getAttribute('data-i')]; if(pg) use(pg); }; });
@@ -353,7 +355,7 @@ function _ootSiFindLyrics(s, det, ret){
   show('<div class="lk-busy" role="status">Looking for this song\'s lyrics page…</div>', 'busy');
   try { wrap.scrollIntoView({ block: 'nearest' }); } catch(e){}
   _ootLkSuggest({ title: title, artist: artist, lyricsOnly: true }).then(function(res){
-    if(wrap._job !== job || String(editingSongId) !== String(sid)) return;
+    if(over()) return;
     var l = (res && res.fields && res.fields.lyrics) || { state: 'unavailable', note: '' }, pages = [];
     if(l.state === 'found' && l.value) pages = [{ url: l.value, source: l.source }];
     else if(l.state === 'ambiguous') pages = (l.options || []).map(function(o){ return { url: o.value, source: o.source }; });
@@ -368,7 +370,7 @@ function _ootSiFindLyrics(s, det, ret){
       show('<div class="lk-note">No lyrics page found for this song on ' + (helper ? 'MusicBrainz or Genius' : 'MusicBrainz') + _ootE(why) + '.</div>' + webBtn + credit);
     }
     wire(pages);
-  }, function(){ if(wrap._job === job){ show('<div class="lk-note">Couldn\'t look for lyrics just now.</div>' + webBtn); wire([]); } });
+  }, function(){ if(!over()){ show('<div class="lk-note">Couldn\'t look for lyrics just now.</div>' + webBtn); wire([]); } });
 }
 
 /** Song details → 🔎 Find missing details: the saved recording (or the title) → the panel, ticked for blanks;

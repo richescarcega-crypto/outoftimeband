@@ -319,7 +319,7 @@
           var lab = el('label', 'li-rep'), cb = el('input'); cb.type = 'checkbox'; cb.className = 'li-replace'; cb.checked = !!r.replace;
           cb.onchange = function () { r.replace = cb.checked; draw(); };
           var tx = el('span', '', 'Replace current lyrics?');
-          tx.appendChild(el('small', '', song.title + ' already has lyrics (' + plural(sm.parts, 'part') + ' · ' + plural(sm.lines, 'line') + (L.timingFor(r.had) ? ', with timing' : '') + '). ' + (r.replace ? 'These replace them' + (L.timingFor(r.had) ? ', and the timing has to be set again.' : '.') : 'Left unticked, they are kept.')));
+          tx.appendChild(el('small', '', song.title + ' already has lyrics (' + plural(sm.parts, 'part') + ' · ' + plural(sm.lines, 'line') + (L.timingFor(r.had) ? ', set to scroll' : '') + '). ' + (r.replace ? 'These replace them' + (L.timingFor(r.had) ? ', and they have to be set to scroll again.' : '.') : 'Left unticked, they are kept.')));
           lab.appendChild(cb); lab.appendChild(tx); row.appendChild(lab);
         }
         row.appendChild(preview(r));
@@ -409,7 +409,7 @@
       if (st.bad.length) li(plural(st.bad.length, 'file') + ' couldn\'t be read: ' + st.bad.map(function (b) { return b.name; }).join(', ') + '.');
       if (c.pick) li(plural(c.pick, 'file') + ' had no song picked: ' + st.rows.filter(function (r) { return fate(r) === 'pick'; }).map(function (r) { return r.name; }).join(', ') + '. Import ' + (c.pick === 1 ? 'it' : 'them') + ' again and pick the song.');
       if (failed.length) li(plural(failed.length, 'song') + ' not saved (check the connection and import ' + (failed.length === 1 ? 'it' : 'them') + ' again): ' + failed.map(function (r) { return (r.target && r.target.title) || r.name; }).join(', ') + '.');
-      if (ok) li('Open a song in Songs to see its lyrics, set the timing, or ▶ Play along with its recording.');
+      if (ok) li('Open a song in Songs to see its lyrics, match them to the song, or practice with its recording.');
       body.appendChild(ul);
       var doneB = btn('onb-primary li-close', 'Done'); doneB.onclick = close; body.appendChild(doneB);
       toast(line, failed.length ? 'error' : 'success');
