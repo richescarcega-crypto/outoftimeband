@@ -7170,7 +7170,8 @@ theme and to show the import toast, the reminder banner and the suggestion notic
   - *Suggested fix:* a gig counts as tonight until 4 AM, in one shared helper used by Home, Setlists and the offline copy.
   - *Proof:* a phone with its clock at 11:55 PM, then 12:05 AM and 4:05 AM: tonight's setlist and the Tonight card stay until 4 AM for the leader and a bandmate.
   - *Built:* last night's gig stays tonight until 4 AM on Home (this band's and another band's), in Setlists and in the saved copy. A canceled gig or a daytime show moves on at midnight. The Calendar still changes day at midnight.
-  - *Not tested:* another band's line and the no-signal copy after midnight (code only).
+  - *Another band's gig:* HT3 proves its line stays until 4 AM (it says "Also tonight" after midnight) and then goes.
+  - *Not tested:* the no-signal copy after midnight (code only).
   - TMP5 (stagetempo) failed once on GitHub because it ran across midnight UTC.
 
 - [ ] **HEIC-HELP-TRUE** (lesson review, Dec 28) When an iPhone photo is in HEIC format, the app's help says to tap Share → Save to Files. That probably keeps the photo as HEIC, so the same message comes back. *Who gets stuck:* a leader adding a logo or band photo on an iPhone. *Proof needed:* the steps on a real iPhone, or advice that doesn't depend on them.

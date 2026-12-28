@@ -292,3 +292,31 @@ test('HT2 today: two gigs (one canceled) — the active one leads, the other is 
   assert.equal(await page.locator('#oot-tonight-other .tn-other').count(), 0, 'stays hidden today');
   for (const s of [rich, sam]) await s.ctx.close();
 });
+
+test('HT3 GIG-PAST-MIDNIGHT: another band\'s night gig stays on Home until 4 AM, on a phone open on a band with nothing that day', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('HT3-rich', [], null, CTX);
+  const sam = await J.phone('HT3-sam', [], null, CTX);
+  const page = rich.page, today = new Date();
+  await J.startBand(rich, 'Rich', 'rich@example.test', 'OOT Staging Band');
+  await J.startBand(sam, 'Sam', 'sam@example.test', 'Second Set');
+  await J.addGig(sam.page, { months: 0, day: today.getDate(), name: 'Late Show', venue: 'Night Owl Club', loadin: '10', settime: '11' });
+  await J.join(rich, await J.inviteLink(sam.page), 'Rich', 'rich@example.test', 'Second Set');
+  await J.switchBand(page, 'OOT Staging Band');
+  // SHORTCUT: the page's clock is set to 11:57 PM and moved on.
+  const t0 = new Date(today); t0.setHours(23, 57, 0, 0);
+  await page.clock.install({ time: t0 });
+  await page.reload(); await J.homeShows(page, 'OOT Staging Band').catch(() => {});
+  await J.openTab(page, 'home', '#home-menu-btn');
+  const line = () => page.evaluate(() => [...document.querySelectorAll('#oot-tonight-other .tn-other')].map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
+  await page.waitForSelector('#oot-tonight-other .tn-other', { timeout: 20000 });
+  assert.deepEqual(await line(), ['Also today · Second Set: Late Show · Load-in 10:00 PM ›'], '11:57 PM');
+  const on = async (jump) => { await page.clock.fastForward(jump); await page.clock.runFor(31000); await page.waitForTimeout(1500); await page.clock.runFor(1000); };
+  await on('05:00');
+  assert.match(await page.evaluate(() => new Date().toTimeString()), /^00:0/);
+  assert.deepEqual(await line(), ['Also tonight · Second Set: Late Show · Load-in 10:00 PM ›'], 'after midnight, still playing');
+  await shot(page, 'ht3-other-band-after-midnight');
+  await on('04:00:00');
+  assert.match(await page.evaluate(() => new Date().toTimeString()), /^04:0/);
+  assert.deepEqual(await line(), [], 'after 4 AM it is over');
+});

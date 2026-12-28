@@ -6224,7 +6224,7 @@ function _ootRenderOtherBandTonight(){
   var el = old || document.createElement('div');
   el.id = 'oot-tonight-other';
   el.innerHTML = others.map(function(g){
-    return '<div class="tn-other-row"><button type="button" class="tn-other" data-band="' + _ootE(g.bandId) + '" data-gig="' + _ootE(g.gigId) + '"><span>Also today · <b>' + _ootE(_ootBandLabel(g.bandId)) + '</b>: ' + _ootE(g.title || 'Gig') + (g.canceled ? ' — <em>CANCELED</em>' : (g.loadin ? ' · Load-in ' + _ootE(g.loadin) : (g.settime ? ' · Show ' + _ootE(g.settime) : ''))) + '</span><b>›</b></button><button type="button" class="tn-other-x" data-hide="' + _ootE(_ootOtherHideKey(g)) + '" aria-label="Hide for today">✕</button></div>';
+    return '<div class="tn-other-row"><button type="button" class="tn-other" data-band="' + _ootE(g.bandId) + '" data-gig="' + _ootE(g.gigId) + '"><span>' + (g.date && g.date !== _ootTodayIso() ? 'Also tonight' : 'Also today') + ' · <b>' + _ootE(_ootBandLabel(g.bandId)) + '</b>: ' + _ootE(g.title || 'Gig') + (g.canceled ? ' — <em>CANCELED</em>' : (g.loadin ? ' · Load-in ' + _ootE(g.loadin) : (g.settime ? ' · Show ' + _ootE(g.settime) : ''))) + '</span><b>›</b></button><button type="button" class="tn-other-x" data-hide="' + _ootE(_ootOtherHideKey(g)) + '" aria-label="Hide for today">✕</button></div>';
   }).join('');
   if(!old) row.appendChild(el);
   el.querySelectorAll('.tn-other').forEach(function(b){ b.onclick = function(evt){
@@ -15645,7 +15645,7 @@ function _ootGigDayIso(){
   if(night === today) return today;
   return (events || []).some(function(e){ if(!e || e.type !== 'gig' || e.date !== night) return false; var d = gigDetails[String(e.id)] || {}; return _ootNightGig(d.settime, e.canceled || d.canceled); }) ? night : today;
 }
-function _ootHomeDayKey(){ return _ootTodayIso() + '|' + _ootGigDayIso(); }
+function _ootHomeDayKey(){ return _ootTodayIso() + '|' + _ootNightIso() + '|' + _ootGigDayIso(); }   // the 4 AM change counts even without a gig here (another band's line)
 function _ootTodayIso(){ var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function _ootVenueFor(det, venues){
   if(!det) return null;
