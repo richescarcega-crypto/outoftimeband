@@ -14841,7 +14841,7 @@ function _ootRemoveMember(m){
   var owed = ''; try { owed = m.sample ? '' : (OOT_PAY_UI.owes(m.id) || ''); } catch(e){}
   appConfirm({ title: 'Remove ' + m.name + ' from ' + _ootBandName() + '?',
     message: m.name + ' loses access to ' + _ootBandName() + ' and stops getting its notices, rehearsal nudges and phone alerts.\n' +
-      (m.sample ? 'This is a sample mate (no account).' : 'Their account, personal calendar and other bands are not affected. Past messages, votes and setlists stay, marked "(left the band)".') +
+      (m.sample ? 'This is a sample mate (no account).' : 'Their account, personal calendar and other bands are not affected. Past messages and setlists stay, marked "(left the band)". Their votes on rehearsal and gig dates no longer count.') +
       (owed ? '\nThe band still owes ' + String(m.name).split(' ')[0] + ' ' + owed + '. Once removed, they can\u2019t see their pay here.' : ''),
     okLabel: 'Remove', cancelLabel: 'Keep', destructive: true }).then(function(ok){
     if(!ok) return;

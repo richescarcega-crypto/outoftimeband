@@ -18,6 +18,9 @@
   'use strict';
 
   var RELEASES = [
+    { date: 'unreleased', notes: [
+      'Leaving a band, or removing someone, now says plainly what stays: messages and setlists do; votes on rehearsal and gig dates no longer count.'
+    ] },
     { date: '2026-12-28-6', notes: [
       'New lessons in Help: Add your band\'s logo and photo, Book a gig, and Bring in a sub for a gig, all made again to match the app today.',
       'The short message after you save now fades in place, so it never crosses the tabs.'

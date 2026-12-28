@@ -202,7 +202,7 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   const box = flat(await p.innerText('#app-confirm'));
   assert.match(box, /Remove Jo Marsh from Harbor Street Band\?/);
   assert.match(box, /Jo Marsh loses access to Harbor Street Band and stops getting its notices/);
-  assert.match(box, /Past messages, votes and setlists stay, marked "\(left the band\)"/);
+  assert.match(box, /Past messages and setlists stay, marked "\(left the band\)"\. Their votes on rehearsal and gig dates no longer count\./);
   // Dec 24 wording pass: each line rings what it reads out, through the whole line (the card's ring used to drop after
   // 1.8 s, mid-line): the question, then what Jo loses and what stays. The ring stays up from line to line until
   // Remove is ringed, so the dim doesn't pulse between them (take-21 pattern).
