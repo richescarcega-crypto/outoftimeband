@@ -134,7 +134,7 @@
     { head: 'To learn it' },
     { icon: 'home', name: 'Practice this song', edit: 'Hear the recording while the lyrics scroll.', lesson: 'play-along' },
     { head: 'On gig night' },
-    { icon: 'mic', name: 'Stage mode', edit: 'Open your setlist and tap Stage mode. The lyrics scroll, song after song, while the band plays.', lesson: 'stage-mode' }
+    { icon: 'mic', name: 'Stage mode', edit: 'Open your setlist and tap Stage. The lyrics scroll, song after song, while the band plays.', lesson: 'stage-mode' }
   ];
   function el(tag, cls, text) { var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   /** The lesson, once it is filmed (Help's own list): no button before that. */

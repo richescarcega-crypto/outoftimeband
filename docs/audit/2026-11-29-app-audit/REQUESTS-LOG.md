@@ -1847,6 +1847,9 @@ it in other places too: sentence structure and word choice.
 - **493 (MATES-MENU-ORDER)** Mates ⋮: "we want the most important most used stuff up front stuff that's not used as frequently goes down at
   the bottom"; then "I'll just go with the order of your team picked". Leaders: People, You, Band settings, then Lessons and Send feedback.
   Bandmates: the same order without headings. Shorter second lines; an eye for Who sees the band's money. Live Dec 28 (version 1009).
-- **494 (STAGE-LINE-WORDS, Dec 28)** The open setlist: "you don't need to say for gig night just get rid of those words and start it with
-  the number of songs left to set the scroll". The line reads "1 song not set to scroll yet"; none left, no signal or a
-  bandmate who can't edit songs: the button alone. Checked in lyricsstory (LST1, LST2). Not published yet.
+- **494 (SETLIST-HEAD, Dec 28)** The open setlist's header: Stage mode was "way too big"; "maybe that can just be an arrow like a back
+  arrow"; the name and details should "cover more of the header"; "you don't need to say for gig night just get rid of those words
+  and start it with the number of songs left to set the scroll"; and the missing lengths, said again in the card below, go from the
+  header. Built as the picked design 1: arrow, the name across the header, a small Stage button at the bottom right, "1 song not set
+  to scroll yet" for whoever edits songs. The count line reads "4 songs", "4 songs · at least 7:51 playing time" or "4 songs · 15:02
+  playing time". Closed cards keep their words. Checked in setlisthead (SLH1, SLH2) and lyricsstory. Not published yet.

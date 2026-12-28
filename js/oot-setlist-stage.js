@@ -2,8 +2,9 @@
  * OOT_SETLIST_STAGE — Stage mode, on the setlist itself (the bandleader, Dec 27: "did you set up a set list for a gig and
  * then on gig night you go to that setlist you bring it up and you select stage mode that's what makes sense to me").
  *
- *  - row(header, setlist, songs): the gold Stage mode button under an open setlist's title, and beside it, for whoever
- *    edits lyrics, how many of its songs still need their lyrics set to scroll (none left: no words). The button never waits for that.
+ *  - row(foot, setlist, songs): the small Stage button at the bottom right of an open setlist's header (.sl-foot), and under
+ *    the song count, for whoever edits lyrics, how many songs still need their lyrics set to scroll (none left: no words).
+ *    The button never waits for that.
  *  - Tapping the count lists those songs; each goes to its own setup (OOT_LYRICS.openTiming).
  *
  * What counts: a song that has words to sing and no timing, or a timing the words have since outgrown. A song with no lyrics,
@@ -37,32 +38,38 @@
     var pub = ((W._ootPubs || {})[String(setlist.id)] || [])[0] || null;
     return { songs: pub ? pub.songs || [] : songs || [], known: !!pub || !W._ootPubsLive || W._ootPubsLive.state === 'ready' };
   }
+  var was = {};   // setlist id → its last count
   /** songs: what this phone shows of the setlist; null while the sent setlist is on its way: the button is in its place, dimmed, under
    *  the header's own "Loading…". */
-  function row(header, setlist, songs) {
+  function row(foot, setlist, songs) {
     var wait = !songs, p = plays(setlist, songs || setlist.songs);
     if (!p.songs.some(function (x) { return x && !x.divider; })) return;   // an empty setlist has nothing to play
     var r = el('div', 'sl-stage'), go = el('button', 'sl-stage-go');
-    go.type = 'button'; go.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z"/></svg><span>Stage mode</span>';
+    go.type = 'button'; go.setAttribute('aria-label', 'Stage mode');
+    go.innerHTML = '<svg width="8" height="10" viewBox="0 0 8 10" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1 1.1v7.8c0 .5.5.7.9.5l5.7-3.9c.3-.2.3-.7 0-.9L1.9.6C1.5.4 1 .6 1 1.1z"/></svg><span>Stage</span>';
     go.onclick = function () { W._ootOpenStageMode(setlist); }; go.disabled = wait;
     r.onclick = function (e) { e.stopPropagation(); };   // the header around it closes the setlist
-    r.appendChild(go); header.appendChild(r);
+    r.appendChild(go); foot.appendChild(r);
     if (wait || !p.known || !canSet()) return;
     var ids = idsOf(p.songs);
-    r._ootCheck = function () { find(ids, false, function (left, by) { count(r, left, ids, by); }); };
+    r._ootCheck = function () { find(ids, false, function (left, by) { was[setlist.id] = { ids: ids.join(), left: left, by: by }; count(r, left, ids, by); }); };
     r._ootIds = ids;
+    // Drawn again (the list redraws often): the count it had, straight away, so the header doesn't shrink and grow.
+    var w = was[setlist.id];
+    if (w && w.ids === ids.join() && navigator.onLine !== false) count(r, w.left.filter(function (id) { var d = W.OOT_LYRICS.cached(id); return d === undefined || needs(d); }), ids, w.by);
     r._ootCheck();
   }
-  /** The line beside the button: how many songs are left. None left, or nobody knows: no words, and no element. */
+  /** The line under the song count, level with the button: how many songs are left. None left, or nobody knows: no words, and no element. */
   function count(r, left, ids, by) {
-    var old = r.querySelector('.sl-stage-say'), n = left.length;
+    var foot = r.parentNode, old = foot.querySelector('.sl-stage-say'), n = left.length;
+    foot.classList.toggle('noted', n > 0);
     if (!n) { if (old) old.remove(); return; }
     var now = el('button', 'sl-stage-say sl-stage-need'); now.type = 'button';
     now.appendChild(el('b', '', n + (n === 1 ? ' song' : ' songs')));
     now.appendChild(D.createTextNode(' not set to scroll yet'));
-    now.onclick = function () { list(left, ids, by); };
+    now.onclick = function (e) { e.stopPropagation(); list(left, ids, by); };
     if (old && old.className === now.className && old.textContent === now.textContent) { old.onclick = now.onclick; return; }
-    if (old) old.replaceWith(now); else r.appendChild(now);
+    if (old) old.replaceWith(now); else foot.querySelector('.sl-left').appendChild(now);
   }
 
   // ── The songs that still need it ──────────────────────────────────────────────────────────────────────────

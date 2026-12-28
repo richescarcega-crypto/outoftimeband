@@ -105,7 +105,11 @@ async function addToSetlist(page, title, setlist) {
 }
 const setTotal = async (page, setlist, want) => {
   await J.openTab(page, 'sets', '#sll');
-  await page.waitForFunction(([s, w]) => Array.from(document.querySelectorAll('#sll .slc')).some((c) => c.innerText.includes(s) && new RegExp(w).test(c.innerText.replace(/\s+/g, ' '))), [setlist, want], { timeout: 10000 });
+  // want: a closed card's words. Open, the header leaves missing lengths to the card below it (request 494): no length known
+  // is the count alone, some known is "at least".
+  const open = want.replace(/ · lengths? needed$/, '').replace(/ · ([\d:]+ playing time) · \d+ needs? a length$/, ' · at least $1');
+  await page.waitForFunction(([s, w, o]) => Array.from(document.querySelectorAll('#sll .slc')).some((c) => { if (!c.innerText.includes(s)) return false;
+    const x = c.querySelector('.sl-time').textContent.replace(/\s+/g, ' ').trim(); return x === (c.classList.contains('expanded-setlist-header') ? o : w); }), [setlist, want, open], { timeout: 10000 });
   return flat(await page.locator('#sll .slc', { hasText: setlist }).first().innerText());
 };
 const lib = async (B) => Object.values(await listDocs(testEnv, `bands/${B}/library`));
@@ -283,8 +287,16 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   const songBody = songModal.locator('#song-info-scroll-body');
   const closeDetails = songModal.getByRole('button', { name: 'Close song details' });
   await paperRow.click();
-  await songModal.locator('#si-rec-add').scrollIntoViewIfNeeded();   // the last thing on the page (the notes can fit without scrolling)
-  assert.ok(await songBody.evaluate((el) => el.scrollTop > 0), 'the links at the bottom scrolled the details');
+  // The redesigned page is short: at 915 px high its notes need no scrolling. With the keyboard up (a phone's page gets shorter;
+  // here the window does) they do: tapping the notes brings the whole box above the keyboard.
+  const tall = page.viewportSize();
+  await songModal.locator('#si-notes').tap().catch(() => songModal.locator('#si-notes').click());
+  await page.setViewportSize({ width: tall.width, height: 480 }); await page.waitForTimeout(700);
+  const box = await page.evaluate(() => { const n = document.getElementById('si-notes').getBoundingClientRect(), b = document.getElementById('song-info-scroll-body'), v = b.getBoundingClientRect(); return { focus: document.activeElement.id, top: Math.round(n.top - v.top), under: Math.round(Math.min(v.bottom, innerHeight) - n.bottom), scrolled: b.scrollTop }; });
+  assert.ok(box.focus === 'si-notes' && box.scrolled > 0 && box.top >= 0 && box.under >= 0, 'the notes being typed in are in view above the keyboard: ' + JSON.stringify(box));
+  await songModal.locator('#si-rec-add').scrollIntoViewIfNeeded();
+  assert.ok(await songBody.evaluate((el) => el.scrollTop > 0), 'the details are scrolled down');
+  await page.setViewportSize(tall);
   await closeDetails.click();
   for (const row of [paperRow, ferryRow]) {
     await row.click();
@@ -412,7 +424,7 @@ test('ST2 Find missing times looks up songs with no recording online: one clear 
     saved = s2.dur || d2.dur || ''; if (!saved) await page.waitForTimeout(200);
   }
   assert.equal(saved, '3:33', 'typed in the setlist, saved on the song in Songs');
-  await setTotal(page, 'Lantern set', '3 songs · 10:59 playing time(?! ·)');   // 3:21 + 4:05 + 3:33: every song timed
+  await setTotal(page, 'Lantern set', '3 songs · 10:59 playing time');   // 3:21 + 4:05 + 3:33: every song timed
   await rich.ctx.close();
 });
 

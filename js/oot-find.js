@@ -38,7 +38,7 @@
   // "Bandleader only", with no Take me there. `hideIfNot: true` hides an entry outright (a sub and the band's pay).
   var FEATURES = [
     // ── Setlists ──
-    { id: 'stage-mode', name: 'Stage mode', where: 'Setlists → a setlist → Stage mode', tab: 'sets',
+    { id: 'stage-mode', name: 'Stage mode', where: 'Setlists → a setlist → Stage', tab: 'sets',
       what: 'Big lyrics on your phone at the gig, while the band plays.',
       words: 'stage live perform performance play show gig night big text one song at a time teleprompter prompter lyrics scrolling scroll words pedal page turner swipe next song', go: { setlist: 'stage', item: 'Stage mode' } },
     { id: 'stage-settings', name: 'Stage settings: click, count-in, text size, pedal', where: 'Setlists → a setlist → ⋮ → Stage settings', tab: 'sets',
@@ -566,7 +566,7 @@
         // FIND-RETURN: with no setlist at all, "Which setlist? Open a setlist" pointed at nothing.
         var none = !(glob('sets') || []).some(function (x) { return x && x.name; });
         toast(none ? 'No setlists yet. ' + (can('setlist.create') ? 'Add one first: Setlists \u22ee \u2192 Add setlist.' : 'They show here once the band adds one.')
-          : 'Which setlist? ' + (g.setlist === 'stage' ? 'Open a setlist: Stage mode is under its name.' : chooseHint('setlist') + ' ' + f.name + ' is in that menu.'));
+          : 'Which setlist? ' + (g.setlist === 'stage' ? 'Open a setlist, then tap Stage.' : chooseHint('setlist') + ' ' + f.name + ' is in that menu.'));
         return Promise.resolve();
       }
       return expandSetlist(p.setlist).then(function () {

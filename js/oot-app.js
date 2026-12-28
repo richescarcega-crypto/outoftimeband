@@ -26257,7 +26257,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
     if(_slEdit && !inEditor) sheet.appendChild(linkGigBtn);
     // `opens` (MENU-SHEET-GAP): the sheet the item opens after loading; the menu stays up until it's in the page.
     var _mk = function(label, sub, icon, fn, opens){ var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.innerHTML = '<span class="songs-sheet-btn-icon">' + icon + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + label + '</span><span class="songs-sheet-btn-sub">' + sub + '</span></span>'; b.onclick = function(e){ e.stopPropagation(); if(opens){ _ootSetlistMenuHandOff(opens, fn); return; } _ootSetlistMenuGo(fn); }; sheet.appendChild(b); };
-    // Stage mode is the gold button under the setlist's title (js/oot-setlist-stage.js), not here as well.
+    // Stage mode is the Stage button in the open setlist's header (js/oot-setlist-stage.js), not here as well.
     if((s.songs || []).some(function(x){ return !x.divider; }) && window.OOT_STAGE_SETTINGS) _mk('Stage settings', 'Click, text size and pedal buttons, for this phone or tablet', '⚙', function(){ OOT_STAGE_SETTINGS.open(); }, '#oot-stageset');
     // STAGE-GIG-DUPES (Dec 25 duplicates review): "Stage setlist" read as a twin of "Stage mode". It is the big-print
     // setlist for the floor or the monitor, so it says so. Find keeps "stage setlist" as a word for it.
@@ -27833,7 +27833,8 @@ function rSets() {
       '</div>';
     div.setAttribute('data-id', s.id);
     if(_slPlan && !isExpanded){ var _st = _slPlan.strip[s.id]; div.classList.add('sl-k-' + _st.kind); div.setAttribute('data-strip', _st.left); div.setAttribute('data-when', _st.right); }
-    if(isExpanded){
+    if(isExpanded && _ootIsBandMode()) _ootSetlistOpenHead(div, s, _view, idx);
+    else if(isExpanded){
       var backBtnR888 = document.createElement('button');
       backBtnR888.type = 'button';
       backBtnR888.className = 'setlist-back-pill-r888';
@@ -27852,7 +27853,6 @@ function rSets() {
       expMenuBtn.style.cssText = 'width:30px;height:30px;border-radius:50%;border:1px solid rgba(245,197,24,.36);background:rgba(8,18,37,.58);color:#f5c518;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;touch-action:manipulation;flex-shrink:0;';
       expMenuBtn.onclick = function(e){ toggleExpandedSetlistMenu(e, s.id); };
       div.appendChild(expMenuBtn);
-      if(_ootIsBandMode() && window.OOT_SETLIST_STAGE){ try { OOT_SETLIST_STAGE.row(div, s, _view.state === 'loading' ? null : _shown); } catch(e){} }   // Stage mode, for gig night
     }
     div.onmouseover = function(){ this.style.transform = 'translateX(2px)'; this.style.boxShadow = '0 0 18px '+stripe+'22'; };
     div.onmouseout = function(){ this.style.transform = ''; this.style.boxShadow = ''; };
@@ -28009,8 +28009,32 @@ function _ootSetlistGig(id){ try { return _ootGigStore().get(id); } catch(e){ re
 function _ootSetlistGigStatus(){ try { return _ootGigStore().status(); } catch(e){ return 'error'; } }
 // SETLIST-SUB-CUT (stage-setlist frame review, Dec 24): the open setlist's gig line may take two lines; each short part
 // ("Harbor City", "Sat, Dec 19") stays whole, so a line never ends in "Sat, / Dec 19". The text is the same.
+/** The open setlist's header (the bandleader, Dec 28; request 494): a back arrow, the name across the full width, the gig, then the
+ *  song count and what's left to set, with a small Stage button at the bottom right. Look: css/oot-song-page.css. */
+function _ootSetlistOpenHead(div, s, view, idx){
+  var name = String(s.name || ''), gig = _r633SetlistGigLine(s);
+  // The first setlist's pink; every other one keeps the colour it has in the list.
+  // Both themes' colours are there, so the name follows a switch of theme without being drawn again.
+  var n = idx % _SL_TITLE_GRADIENTS.length;
+  var fade = '--sl-fade:' + (n ? _SL_TITLE_GRADIENTS[n] : 'linear-gradient(90deg,#f0568f,#ff9dbd)') + ';--sl-fade-light:' + (n ? _SL_TITLE_GRADIENTS_LIGHT[n] : 'linear-gradient(90deg,#c2255c,#e0447c)');
+  div.classList.add('sl-open');
+  div.innerHTML =
+    '<div class="sl-top">' +
+      '<button type="button" class="setlist-back-pill-r888" aria-label="Back to setlists"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18.5 11H3.8M10 4.6 3.6 11l6.4 6.4"/></svg></button>' +
+      '<div class="sl-name' + (name.length > 24 ? ' long' : '') + '"><span style="' + fade + '">' + _ootE(name) + '</span></div>' +
+      '<button type="button" class="setlist-expanded-kebab" aria-label="Setlist actions" title="Setlist actions">&#8942;</button>' +
+    '</div>' +
+    (gig ? '<div class="sl-gig-line">' + _ootGigLineHtml(gig) + '</div>' : '') +
+    _ootSetlistSentLine(s, view) +
+    '<div class="sl-foot' + (gig ? '' : ' bare') + '"><div class="sl-left">' +
+      (view.state === 'loading' ? '<div class="sl-time sl-loading" data-loading="1">Loading…</div>' : '<div class="sl-time">' + _r366Esc(_ootSetlistTime(view.songs || []).open) + '</div>') +
+    '</div></div>';
+  div.querySelector('.setlist-back-pill-r888').onclick = function(e){ e.stopPropagation(); window._expandedSetlistId = null; rSets(); };
+  div.querySelector('.setlist-expanded-kebab').onclick = function(e){ toggleExpandedSetlistMenu(e, s.id); };
+  if(window.OOT_SETLIST_STAGE){ try { OOT_SETLIST_STAGE.row(div.querySelector('.sl-foot'), s, view.state === 'loading' ? null : (view.songs || [])); } catch(e){} }
+}
 function _ootGigLineHtml(t){
-  return String(t || '').split(' · ').map(function(x){ return x.length <= 24 ? '<span style="white-space:nowrap">' + _r366Esc(x) + '</span>' : _r366Esc(x); }).join(' · ');
+  return String(t || '').split(' · ').map(function(x){ return x.length <= 24 ? '<span style="white-space:nowrap">' + _r366Esc(x) + '</span>' : _r366Esc(x); }).join('&nbsp;· ');
 }
 function _r633SetlistGigLine(sl){
   if(!sl || !sl.linkedGigId) return '';
@@ -34596,7 +34620,8 @@ function _ootTimedSongsSummary(list, secondsFor){
   var need = untimed + (untimed === 1 ? '\u00a0needs' : '\u00a0need') + '\u00a0a\u00a0length';
   var played = formatDuration(secs) + '\u00a0playing\u00a0time';
   var time = !n ? '' : !untimed ? played : (secs ? played + ' · ' + need : (n === 1 ? 'length\u00a0needed' : 'lengths\u00a0needed'));
-  return { n: n, secs: secs, untimed: untimed, text: count + (time ? ' · ' + time : ''), time: time };
+  // open: the open setlist's own header. Its Missing details card, right below, says which lengths are missing.
+  return { n: n, secs: secs, untimed: untimed, text: count + (time ? ' · ' + time : ''), time: time, open: count + (secs ? ' · ' + (untimed ? 'at\u00a0least\u00a0' : '') + played : '') };
 }
 /** ONE-COUNT (request 341): the Songs header counts songs with any detail still blank, the same number as
  *  Find missing details (N) and What's left to add, instead of only the songs missing a length. */

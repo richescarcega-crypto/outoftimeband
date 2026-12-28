@@ -141,10 +141,11 @@ test('SN1 a gig\'s setlist button reads View setlist for leader and musician; th
   await page.click('#app-prompt-ok');
   await waitForToast(page, (t) => t.text === 'Linked setlist created');
   await page.waitForSelector('#sll .expanded-setlist-header .sl-gig-line', { timeout: 15000 });
-  const title = await oneLine(page, '#sll .expanded-setlist-header > div > div:first-child');
-  assert.ok(title.nowrap && title.ellipsis && title.cut && title.h < title.lh * 1.6 && title.inView, 'long setlist name: one line, ellipsis: ' + JSON.stringify(title));
+  // Request 494: open, the whole name shows, on as many lines as it needs.
+  const title = await page.$eval('#sll .expanded-setlist-header .sl-name', (el) => { const r = el.getBoundingClientRect(); return { text: el.textContent, cut: el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1, size: getComputedStyle(el).fontSize, inView: r.left >= 0 && r.right <= window.innerWidth + 1 }; });
+  assert.deepEqual(title, { text: LONG, cut: false, size: '20px', inView: true }, 'long setlist name: whole');
   // SETLIST-SUB-CUT (Dec 24): the gig line may wrap to two lines rather than being cut; it is whole and in view.
-  const gl = await page.$eval('#sll .expanded-setlist-header .sl-gig-line', (el) => { const cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight); const r = el.getBoundingClientRect(); return { wrap: cs.whiteSpace, clamp: cs.webkitLineClamp, lines: Math.round(r.height / lh), cut: el.scrollHeight > el.clientHeight + 1, inView: r.right <= window.innerWidth + 1 }; });
+  const gl = await page.$eval('#sll .expanded-setlist-header .sl-gig-line', (el) => { const cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight); const r = el.getBoundingClientRect(); return { wrap: cs.whiteSpace, lines: Math.round(r.height / lh), cut: el.scrollHeight > el.clientHeight + 1, inView: r.right <= window.innerWidth + 1 }; });
   assert.ok(gl.wrap === 'normal' && gl.lines <= 2 && !gl.cut && gl.inView, 'gig line: whole, on at most two lines: ' + JSON.stringify(gl));
   assert.match(flat(await page.innerText('#sll .expanded-setlist-header .sl-gig-line')), /^Gig · Harbor Lights · Bayview · /);
   await shot(page, 'after-setlist-header-long', '#sll .expanded-setlist-header');

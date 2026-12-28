@@ -219,6 +219,8 @@ test('GR1 Galaxy review: Import or paste songs preview, Add Song → Find, needs
   const card = page.locator('#sll .slc', { hasText: 'November Party set' }).first();
   await page.waitForFunction(() => /3 songs · 3:45 playing time · 2 need a length/.test(document.getElementById('sll').innerText.replace(/\s+/g, ' ')), null, { timeout: 8000 });
   await card.click();
+  // Open, its header doesn't repeat what the card below it says (request 494).
+  await page.waitForFunction(() => { const e = document.querySelector('#sll .expanded-setlist-header .sl-time'); return e && e.textContent.replace(/\s+/g, ' ') === '3 songs · at least 3:45 playing time'; }, null, { timeout: 8000 });
   // One "Find missing times" for the setlist (no per-song + Length): neither song has a recording linked, so it
   // reports both as still needing a time and offers Type time.
   await page.waitForSelector('.setlist-expanded-panel .sl-findtimes');
@@ -268,7 +270,7 @@ test('GR1 Galaxy review: Import or paste songs preview, Add Song → Find, needs
   await page.fill('#app-prompt-input', '4:10');
   await page.click('#app-prompt-ok');
   await waitForToast(page, (t) => t.text === 'Harbor Lights: 4:10');
-  await page.waitForFunction(() => /3 songs · 7:55 playing time · 1 needs a length/.test(document.getElementById('sll').innerText.replace(/\s+/g, ' ')), null, { timeout: 8000 });
+  await page.waitForFunction(() => /3 songs · at least 7:55 playing time/.test(document.getElementById('sll').innerText.replace(/\s+/g, ' ')), null, { timeout: 8000 });
   await shot(page, 'gr1-d-setlist-time');
 
   // ── 5. Gig details: labeled Flyer and Setlist; the occasional actions under ⋮. ──

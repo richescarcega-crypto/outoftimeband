@@ -95,8 +95,8 @@ async function openSet(page, name) {
 const said = (page, text) => page.waitForFunction((t) => (document.querySelector('#sll .sl-stage-say') || {}).textContent === t, text, { timeout: 15000 });
 /** None left, no signal, or someone who can't edit songs: the button alone. No words, and nothing empty left beside it. */
 const quiet = async (page) => {
-  const now = () => { const h = document.querySelector('#sll .expanded-setlist-header'), r = h && h.querySelector('.sl-stage'); return r ? [Array.from(r.children).map((c) => c.className), r.textContent.trim(), /gig night/i.test(h.textContent)] : null; };
-  const want = JSON.stringify([['sl-stage-go'], 'Stage mode', false]);
+  const now = () => { const h = document.querySelector('#sll .expanded-setlist-header'), r = h && h.querySelector('.sl-stage'); return r ? [Array.from(r.children).map((c) => c.className), r.textContent.trim(), Array.from(h.querySelector('.sl-left').children).map((c) => c.className), /gig night|scroll/i.test(h.textContent)] : null; };
+  const want = JSON.stringify([['sl-stage-go'], 'Stage', ['sl-time'], false]);
   await page.waitForFunction(([f, w]) => JSON.stringify((0, eval)('(' + f + ')')()) === w, [now.toString(), want], { timeout: 15000 });
   await page.waitForTimeout(900);
   assert.equal(JSON.stringify(await page.evaluate(now)), want, 'still only the button a moment later');
@@ -108,11 +108,11 @@ const fits = async (page) => {
       return { go: r('#sll .sl-stage-go'), say: document.querySelector('#sll .sl-stage-say') ? r('#sll .sl-stage-say') : null, head: r('#sll .expanded-setlist-header'), ttl: r('#sll .setlist-expanded-kebab'), side: document.documentElement.scrollWidth <= innerWidth + 1,
         tap: [0, 1, 2].map((i) => { const b = document.querySelector('#sll .sl-stage-go').getBoundingClientRect(), y = i === 0 ? b.top - 7 : i === 1 ? b.top + b.height / 2 : b.bottom + 7; const e = document.elementFromPoint(b.left + b.width / 2, y); return !!(e && e.closest('.sl-stage-go')); }) }; });
     assert.ok(m.side, 'no sideways scroll at ' + w);
-    assert.ok(m.go[4] <= 30, 'the button is small in the header at ' + w + ': ' + m.go[4]);   // the bandleader, Dec 28: "way too big"
+    assert.ok(m.go[4] <= 24.5 && m.go[1] - m.go[0] <= 72, 'the button is small in the header at ' + w + ': ' + m.go[4]);   // the bandleader, Dec 28: "way too big"
     assert.deepEqual(m.tap, [true, true, true], 'still 44 px to tap at ' + w);
     assert.ok(m.go[0] >= m.head[0] && m.go[1] <= m.head[1] + 1 && m.go[3] <= m.head[3] + 1, 'the button inside the header at ' + w + ': ' + JSON.stringify(m));
     if (m.say) assert.ok(m.say[4] <= 30, 'the words stay on one line at ' + w + ': ' + m.say[4]);
-    if (m.say) assert.ok(m.go[1] <= m.say[0] && m.say[1] <= m.head[1] + 1 && m.say[3] <= m.head[3] + 1, 'button and words side by side, inside the header at ' + w + ': ' + JSON.stringify(m));
+    if (m.say) assert.ok(m.say[0] >= m.head[0] && m.say[1] <= m.go[0] && Math.abs((m.say[2] + m.say[3]) - (m.go[2] + m.go[3])) <= 4 && m.say[3] <= m.head[3] + 1, 'words on the left, button on the right, level, inside the header at ' + w + ': ' + JSON.stringify(m));
     assert.ok(m.go[2] >= m.ttl[3] - 1, 'under the title row at ' + w + ': ' + JSON.stringify(m));
   }
   await page.setViewportSize({ width: 412, height: 915 });
