@@ -13129,7 +13129,7 @@ function _ootListenBranding(){
   if(!_ootIsBandMode() || _ootBrand.gen === _ootBandListenerGen) return;
   var gen = _ootBrand.gen = _ootBandListenerGen;
   _ootBrand.branding = {}; _ootBrand.homeSrc = ''; _ootBrand.logoSrc = ''; _ootBrand.portraits = {}; _ootBrand.loading = {};
-  _ootBrand.ready = false; _ootBrand.shown = {};
+  _ootBrand.ready = false; _ootBrand.shown = {}; _ootBrand.shape = 0;
   var brandReady = function(b){
     if(gen !== _ootBandListenerGen) return;
     _ootBrand.ready = true; _ootRenderBandHomeImages(); _ootMediaSheetCatchUp();
@@ -13158,6 +13158,11 @@ function _ootListenBranding(){
       };
       var use = function(p){ _ootBrand.homeSrc = p[0]; _ootBrand.logoSrc = p[1]; _ootBrand.iconSrc = p[2]; brandReady(b); _ootPicsSave(st.bandId, b, p); };
       var current = function(){ return gen === _ootBandListenerGen && _ootBrand.branding === b; };   // a newer change is on its way: it draws
+      // HOME-PHOTO-SHIFT: the photo's small record says what shape it will be, so Home's cards take their places before it arrives.
+      if(b.homePhoto && b.homePhoto.assetId) M.loadAsset(db, st.bandId, b.homePhoto.assetId, true).then(function(a){
+        var c = (a.crops || {}).home || { w: 1, h: 1 }, w = c.w * a.width, h = c.h * a.height;
+        if(current() && !_ootBrand.homeSrc && !b.homePhoto.fit && w > 0 && h > 0){ _ootBrand.shape = Math.round(h / w * 1e5) / 1e5; _ootRenderBandHomeImages(); }
+      }).catch(none);
       load(true).then(function(p){
         if(!current()) return;
         use(p);
@@ -13212,14 +13217,16 @@ function _ootRenderBandHomeImages(){
       var fit = !!(_ootBrand.branding.homePhoto && _ootBrand.branding.homePhoto.fit);
       slot.setAttribute('data-state', 'photo');
       slot.setAttribute('data-fit', fit ? 'whole' : 'fill');
+      if(fit) slot.removeAttribute('data-shape');
       slot.innerHTML = (fit ? '<div class="oot-home-photo-backdrop" style="background-image:url(\'' + _ootBrand.homeSrc + '\')"></div>' : '') +
         '<img class="oot-home-photo-img" alt="Band photo" src="' + _ootBrand.homeSrc + '">';   // Change band photo is in Home ⋮ (Rich, Dec 8: HOME-EDIT-MENU)
     } else if(_ootMyBandRole() == null || !_ootBrand.ready){
       // Who you are in the band, or the band's photo, hasn't loaded yet: a quiet placeholder, never "Add band photo" or
       // the musician's "will appear here" note for a photo that's on its way (HOME-PHOTO-FLASH).
       slot.setAttribute('data-state', 'loading'); slot.innerHTML = '';
+      if(_ootBrand.shape) slot.setAttribute('data-shape', String(_ootBrand.shape)); else slot.removeAttribute('data-shape');
     } else {
-      slot.setAttribute('data-state', 'empty');
+      slot.setAttribute('data-state', 'empty'); slot.removeAttribute('data-shape');
       slot.innerHTML = admin
         ? '<button type="button" class="oot-home-photo-add"><span aria-hidden="true">📷</span><b>Add a band photo</b><span>Your band\'s photo shows here for everyone</span></button>'
         : '<div class="oot-home-photo-empty">Your band photo will appear here once the bandleader adds one.</div>';

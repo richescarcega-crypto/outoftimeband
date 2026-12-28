@@ -16,8 +16,8 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
-import { bandArt } from './tutorial-paced.mjs';
+import { journeys, PW } from './journeys.mjs';
+import { bandArt, HARBOR_ART } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -133,4 +133,46 @@ test('HOME-PHOTO-FLASH-2 a band with no photo, gig or rehearsal still tells its 
   assert.match(await sp.innerText('#oot-twin .oot-pill-gig'), /NO GIG YET/);
   assert.match(await sp.innerText('#oot-twin .oot-pill-reh'), /NO REHEARSAL\s+Nothing booked/);
   await sam.ctx.close(); await pat.ctx.close();
+});
+
+// HOME-PHOTO-SHIFT (Dec 28): the first time a phone opens a band, Home's tiles take their place before the band photo
+// arrives and don't move when it does. Shortcuts: the photo's download is held back 7 s by an init script (a slow
+// connection), and the test reads the tiles' position on every drawn frame with page.evaluate.
+const SLOWPHOTO = `(() => {
+  const iv = setInterval(() => {
+    const M = window.OOT_MEDIA; if (!M || !M.loadRendition) return; clearInterval(iv);
+    const real = M.loadRendition; M.loadRendition = function (db, band, id, slot) { const a = arguments; return slot === 'home' ? new Promise((r) => setTimeout(r, 7000)).then(() => real.apply(M, a)) : real.apply(M, a); };
+  }, 5);
+  window.__tiles = [];
+  (function frame() {
+    const t = document.getElementById('oot-twin'), ph = document.getElementById('oot-home-photo');
+    if (t && t.offsetParent && document.body.classList.contains('oot-band-mode')) {
+      const y = Math.round(t.getBoundingClientRect().top * 10) / 10, st = ph && ph.getAttribute('data-state'), a = window.__tiles, l = a[a.length - 1];
+      const ov = document.getElementById('oot-onboard'), up = !!document.getElementById('oot-splash') || !!(ov && getComputedStyle(ov).display !== 'none');
+      if (!l || l.y !== y || l.st !== st || l.up !== up) a.push({ y, st, up, shape: !!(ph && ph.getAttribute('data-shape')), ms: Math.round(performance.now()) });
+    }
+    requestAnimationFrame(frame);
+  })();
+})();`;
+
+test('HOME-PHOTO-SHIFT Home\'s tiles hold still when the band photo arrives on a phone\'s first opening', { timeout: 240000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('HPS-pat');
+  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
+  await bandArt(J, pat.page, Object.assign({}, HARBOR_ART, { fit: 'fill' }));   // zoomed to fill its panel: the case that moved
+  const other = await J.phone('HPS-pat-new-phone', [], SLOWPHOTO);
+  const p = other.page;
+  await p.goto(server.origin + '/?accounts=1');
+  await p.click('#oot-onboard .onb-go-signin', { timeout: 20000 });
+  await p.fill('#oot-onboard .onb-email', 'pat@example.test');
+  await p.fill('#oot-onboard .onb-password', PW);
+  await p.click('#oot-onboard .onb-submit');
+  await p.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
+  await p.waitForTimeout(1000);
+  const tiles = await p.evaluate(() => window.__tiles), last = tiles[tiles.length - 1], why = JSON.stringify(tiles);
+  const seen = tiles.filter((x) => !x.up);   // Home in view: the opening screen has lifted
+  assert.equal(seen[0].st, 'loading', 'Home came into view before its photo: ' + why);
+  assert.equal(last.st, 'photo', 'and the photo came after: ' + why);
+  for (const x of seen) assert.ok(Math.abs(x.y - last.y) <= 0.5, 'the tiles never move once Home is in view: ' + why);
+  await other.ctx.close(); await pat.ctx.close();
 });
