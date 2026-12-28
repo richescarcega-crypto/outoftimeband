@@ -18,6 +18,11 @@
   'use strict';
 
   var RELEASES = [
+    { date: '2026-12-28-3', notes: [
+      'Set lyrics to scroll has much more room for the lyrics. Gold is now the line being sung, just like in Practice. Tap Next line, or the white line, as it starts.',
+      'Made a mistake while setting a song to scroll? Start over is always there, Back one also rewinds the recording, and Cancel stops without saving.',
+      'Practice starts the lyrics at the top of the screen, so you see more of the song.'
+    ] },
     { date: '2026-12-28-2', notes: [
       'Downloaded the full band schedule to your phone\'s calendar? Home now tells you when one of those dates changes.',
       'Changing the band logo, band photo or your profile photo? Closing without saving now asks first, so you don\'t lose the change by accident.',

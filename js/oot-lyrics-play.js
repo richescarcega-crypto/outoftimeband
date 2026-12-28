@@ -71,7 +71,7 @@
       '#oot-playalong .pa-ask-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}',
       '#oot-playalong .pa-ask-row button{flex:1 1 180px;min-height:56px;padding:0 14px;font-size:16px;font-weight:700}',
       '#oot-playalong .pa-ask-row .pa-settime{border-color:#ffd84a!important;color:#ffd84a!important;-webkit-text-fill-color:#ffd84a!important}',
-      '#oot-playalong .pa-list{flex:1;min-height:0;overflow-y:auto;margin:8px 0 0;padding:20vh max(5vw,14px) 30vh;scroll-behavior:smooth}',
+      '#oot-playalong .pa-list{flex:1;min-height:0;overflow-y:auto;position:relative;margin:8px 0 0;padding:0 max(5vw,14px) 45vh;scroll-behavior:smooth}',
       '#oot-playalong .pa-part{font-family:"Russo One",sans-serif;font-size:clamp(11px,2.6vw,15px);letter-spacing:1.5px;color:#8fb4ff;padding:14px 0 2px;text-transform:uppercase}',
       '#oot-playalong .pa-line{font-size:clamp(22px,6.2vw,46px);line-height:1.25;font-weight:600;color:#8d9cb8;padding:6px 0 6px 12px;border-left:6px solid transparent;overflow-wrap:anywhere;cursor:pointer;transition:color .15s}',
       '#oot-playalong .pa-line.inst{font-style:italic;font-weight:400}',
@@ -84,7 +84,7 @@
       '#oot-playalong .pa-play{flex:2.2;background:#13254a!important;border-color:#ffd84a!important;color:#ffd84a!important;-webkit-text-fill-color:#ffd84a!important}',
       '#oot-playalong .pa-play:disabled,#oot-playalong .pa-restart:disabled{opacity:.45}',
       '#oot-playalong .pa-time{font-variant-numeric:tabular-nums;color:#9fb3d9;font-size:14px;text-align:center;padding:4px 0 0}',
-      '@media (min-width:900px) and (orientation:landscape){#oot-playalong .pa-main{flex-direction:row}#oot-playalong .pa-side{flex:0 0 42%;justify-content:flex-start}#oot-playalong .pa-player{max-height:none;width:auto;align-self:stretch}#oot-playalong .pa-list{padding-top:12vh}}'
+      '@media (min-width:900px) and (orientation:landscape){#oot-playalong .pa-main{flex-direction:row}#oot-playalong .pa-side{flex:0 0 42%;justify-content:flex-start}#oot-playalong .pa-player{max-height:none;width:auto;align-self:stretch}#oot-playalong .pa-list{padding-top:8px}}'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -167,7 +167,8 @@
         rows.forEach(function (r, k) { r.classList.toggle('cur', k === i); r.classList.toggle('done', k < i); r.classList.toggle('soon', k === i + 1 || (i < 0 && k === 0)); });
         ov.setAttribute('data-line', String(i));
         var target = rows[Math.max(0, i)];
-        if (target) { try { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { target.scrollIntoView(); } }
+        // The words start right at the top; then the line being sung stays a quarter of the way down, with what's coming under it.
+        if (target) list.scrollTop = i < 1 ? 0 : Math.max(0, target.offsetTop - list.clientHeight / 4);
       }
       function jump(i) {
         if (!st.clock || !st.ts) return;
