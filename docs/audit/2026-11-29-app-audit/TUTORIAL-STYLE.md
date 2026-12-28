@@ -55,6 +55,9 @@ the lesson automatically; the rest are checked by hand in every review, every ti
    not overlap the app's note while it shows, unless the ring goes round the note itself: wait for the note to go; (W, a
    warning) a ring up under 0.7 s in the film is too quick to follow. A box is ringed 0.5 s before its first key, and typed at least
    45 ms a key. These checks help the reviewers; they don't replace them.
+   **Words before filming (Dec 28, after films kept failing on wording):** an independent reviewer checks every line of a
+   new or changed script against the app and for plain speech *before* it is filmed. This doesn't replace the two reviews
+   of the finished film.
 10. **Sending:** one video at a time, under 20 MB, shown inline.
 11. **Closing screens in the overview (request 322, Dec 19).** The overview has no "Tap the X…" lines: an X, Back or a
     second tap on the same pill closes the screen with no line of its own (`R.closeTap`, which shows the tap but isn't
