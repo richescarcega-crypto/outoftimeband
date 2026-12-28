@@ -6844,6 +6844,8 @@ real worker code in stub mode on localhost, and type the words instead of saying
   venue out when it matches the gig's name (or the Assistant leaves Gig name empty for the leader to name). **Proof:**
   a browser test books a gig through the Assistant and reads Sam's banner once. The lesson renames the gig on camera
   ("Tap any field to edit."), so it doesn't show the doubled banner.
+- [x] **AZ-LANDS (Dec 28)** In Contacts, a letter tapped while the list was still gliding could leave that letter's first contact
+  under the search box (39 px off). The app now puts it right. **Proof:** contacts CT6 (fails without the fix).
 - [x] **SWITCH-BAND-LATE (Dec 28)** On a slow signal, right after starting or joining a second band, Home ⋮ had no row for
   switching until the band list came back (Bands at the top still worked). **Proof:** firstsession (FS1) holds the list up 6 s;
   fails without the fix.

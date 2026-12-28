@@ -564,6 +564,15 @@ async function ct6List(s, label) {
   const rafael = await page.locator('#contacts-list [data-contact-id]', { hasText: F6('Rafael Ortega') }).boundingBox();
   assert.ok(await scrollTopOf(page) > t0 + 100, label + ': tapping R scrolled the list');
   assert.ok(rafael.y >= search.y + search.height && rafael.y <= search.y + search.height + 30, label + ': the first R contact is just under the search box ' + JSON.stringify({ rafael, search }));
+  // AZ-LANDS (Dec 28; CI caught it once, 39 px off): a list still gliding when the letter is tapped carried on past the letter's place
+  // and left the first contact under the search box. Shortcut a customer can't take: the leftover glide is 39 px added by script.
+  await body.evaluate((el) => { el.scrollTop -= 300; });
+  await page.waitForTimeout(150);
+  await body.evaluate((el) => el.addEventListener('scroll', () => { el.scrollTop += 39; }, { once: true }));
+  await page.locator('#ct-az button[data-l="R"]').tap();
+  await page.waitForTimeout(300);
+  const again = await page.locator('#contacts-list [data-contact-id]', { hasText: F6('Rafael Ortega') }).boundingBox();
+  assert.ok(again.y >= search.y + search.height && again.y <= search.y + search.height + 30, label + ': a leftover glide is put right ' + JSON.stringify({ again, search }));
   // Held: the big letter beside the thumb.
   const zBox = await page.locator('#ct-az button[data-l="Z"]').boundingBox();
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: Math.round(zBox.x + zBox.width / 2), y: Math.round(zBox.y + zBox.height / 2) }] });

@@ -105,7 +105,7 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   // item is tapped (no extra wait: rule 14, no silence over 3.5 s).
   await p.locator('#band-roster-action-sheet .rm-invite').waitFor({ state: 'visible' });
   R.say(pat, 'invite');
-  await P.tap(pat, '#band-roster-action-sheet .rm-invite', 'Invite a musician', '#band-roster-action-sheet .rm-invite .songs-sheet-btn-label');
+  await P.tap(pat, '#band-roster-action-sheet .rm-invite', 'Invitations', '#band-roster-action-sheet .rm-invite .songs-sheet-btn-label');
   await p.waitForSelector('#oot-invite .inv-create');
   const roleBtn = (v) => p.locator(`#oot-invite .inv-role[data-v="${v}"]`);
   const pressed = () => p.$$eval('#oot-invite .inv-role', (bs) => bs.map((b) => [b.textContent.trim(), b.getAttribute('aria-pressed')]));

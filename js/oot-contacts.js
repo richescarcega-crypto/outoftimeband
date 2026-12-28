@@ -392,6 +392,16 @@
       // One plain list (the bandleader, Dec 27): no letter headings in it; a letter goes to its first contact.
       var first = $('contacts-list') && $('contacts-list').querySelector('[data-contact-id][data-letter="' + L + '"]'); if (!first) return;
       scrollToY(first.getBoundingClientRect().top, 8);
+      // AZ-LANDS (Dec 28): a list still gliding from a flick can carry on past the letter's place, so it is put right over the next
+      // few frames, until another letter or a touch on the list takes over.
+      var body = bandBody(), turn = jump.turn = (jump.turn || 0) + 1, frames = 0;
+      var stop = function (e) { if (!(e.target.closest && e.target.closest('#ct-az'))) jump.turn++; };
+      ['touchstart', 'wheel'].forEach(function (k) { body.addEventListener(k, stop, { once: true, passive: true }); });
+      (function settle() {
+        if (jump.turn !== turn || !first.isConnected || ++frames > 10) { ['touchstart', 'wheel'].forEach(function (k) { body.removeEventListener(k, stop); }); return; }
+        scrollToY(first.getBoundingClientRect().top, 8);
+        win.requestAnimationFrame(settle);
+      })();
       var nav = $('ct-az');
       if (nav) [].forEach.call(nav.children, function (b) { b.classList.toggle('is-on', b === btn); });
       // The letter, big, beside the thumb while it's down (and for a moment after a tap).
