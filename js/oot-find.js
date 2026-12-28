@@ -141,7 +141,10 @@
     { id: 'share-gig', name: 'Share a gig', where: 'Calendar → a gig → ⋮ → Share gig', tab: 'cal',
       words: 'share gig send details text', go: { gig: 'menu', item: 'Share gig' } },
     { id: 'change-gig', name: 'Change or cancel a gig', where: 'Calendar → a gig → ⋮ → Send a gig change… or Cancel gig…', tab: 'cal', who: 'leader', lesson: 'change-gig',
-      words: 'change edit move reschedule cancel canceled update time gig got it', also: ['Edit ', 'Cancel gig…'], go: { gig: 'menu', item: 'Send a gig change', show: true } },
+      words: 'change edit cancel canceled update time gig got it', also: ['Cancel gig…'], go: { gig: 'menu', item: 'Send a gig change', show: true } },
+    // Send a gig change has no date, so moving a gig to another day is Edit gig.
+    { id: 'move-gig', name: 'Move a gig to another day', where: 'Calendar → a gig → ⋮ → Edit gig', tab: 'cal', who: 'leader',
+      words: 'move reschedule postpone change edit date day gig', also: ['Edit '], go: { gig: 'menu', item: 'Edit gig', show: true } },
     { id: 'change-rehearsal', name: 'Change or cancel a rehearsal', where: 'Calendar → a rehearsal → ⋮ → Edit rehearsal or Cancel rehearsal…', tab: 'cal', who: 'leader',
       words: 'change edit move reschedule cancel canceled rehearsal practice', also: ['Cancel rehearsal…'], go: { tab: 'cal', hint: 'Open the rehearsal, then ⋮.' } },
     { id: 'venue-note', name: 'Note for next time at a venue', where: 'Calendar → a gig → ⋮ → Note for next time here', tab: 'cal', who: 'member', hideIfNot: true,

@@ -246,6 +246,19 @@ test('FIND2 leader-only actions show to a musician as Bandleader only; the bandl
   assert.equal((await featureNames(k))[0], 'Stage settings: click, count-in, text size, pedal');
   await k.click('#oot-find .fnd-go[data-f="stage-settings"]');
   await k.waitForSelector('#oot-stageset', { state: 'visible' });
+  await k.click('#oot-stageset .ss-done');
+  // "move a gig" points at Edit gig (Send a gig change has no date): the gig's menu is up, and Edit gig opens on the date.
+  await openFind(k);
+  await search(k, 'move a gig');
+  assert.equal((await featureNames(k))[0], 'Move a gig to another day');
+  await k.click('#oot-find .fnd-go[data-f="move-gig"]');
+  const edit = k.locator('.oot-action-backdrop .oot-find-spot');
+  await edit.waitFor({ state: 'visible' });
+  assert.match(await edit.innerText(), /Edit gig/);
+  await shot(k, 'find-move-gig');
+  await edit.click();
+  await k.waitForFunction(() => (document.getElementById('gd-title') || {}).textContent === 'Edit gig');
+  assert.match(await k.innerText('#gig-detail-modal'), /(^|\n)\s*Date/i, 'the gig form has its date');
 });
 
 test('FIND3 Help keeps one search box, and it finds features too: "stage" lists Stage mode with Take me there, plus the lessons', { timeout: 120000 }, async () => {

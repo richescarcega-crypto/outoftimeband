@@ -49,7 +49,7 @@
     'gig-day': 'tonight show night load in soundcheck directions map gig sheet print got it',
     'gig-offer': 'offer inquiry hold request venue asked are you free in out book it delete',
     'book-gig': 'add gig new show booking date venue',
-    'change-gig': 'edit move reschedule cancel update time load in got it',
+    'change-gig': 'edit cancel update time load in got it',
     'propose-rehearsal': 'rehearsal vote poll practice date availability when',
     unavailable: 'availability busy away vacation blackout cant make out of town',
     'phone-calendar': 'google calendar apple calendar outlook subscribe sync export ics',

@@ -135,6 +135,13 @@ test('FIND3 "stage" lists Stage mode, Printable setlist and On stage, plus the l
   assert.equal(F.search('   ', member).toks.length, 0, 'empty: no words');
 });
 
+test('FIND-MOVE moving a gig to another day leads to Edit gig, where the date is; canceling still leads to Change or cancel', () => {
+  const first = (q) => ids(F.search(q, leader))[0];
+  for (const q of ['move a gig', 'reschedule gig', 'postpone gig', 'change gig date', 'postpone']) assert.equal(first(q), 'move-gig', q);
+  for (const q of ['cancel gig', 'change gig time']) assert.equal(first(q), 'change-gig', q);
+  assert.equal(F.FEATURES.find((f) => f.id === 'move-gig').go.item, 'Edit gig');
+});
+
 test('FIND4 role-aware: a musician sees leader-only actions as Bandleader only; a sub never sees pay or contacts', () => {
   const m = F.search('publish', member);
   assert.ok(!ids(m).includes('publish'));
