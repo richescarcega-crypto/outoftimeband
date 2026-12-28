@@ -446,3 +446,46 @@ test('LYI3 Open lyrics page: beside the paste box when the song has a lyrics pag
   assert.equal(await d.locator('#oot-lyred .lyr-openpage').count(), 0, 'no lyrics page: no button');
   await d.click('#oot-lyred .lyr-close');
 });
+
+test('LYI4 one song, any file (request 505): Songs → a song → ⋮ → Import a lyrics file takes Word, PDF, a spreadsheet and text; what it can\'t read says what to do; the bandmate sees the words', async () => {
+  assert.ok(dell && tam, 'LYI1 ran');
+  const d = dell.page, C = '#oot-chopro', dir = DIR.folder, own = fs.mkdtempSync(path.join(os.tmpdir(), 'oot-one-'));
+  fs.writeFileSync(path.join(own, 'our lyrics.csv'), 'Title,Artist,Lyrics\nSome Other Song,Dee Vance,"Not this one\nNot at all"\nHarbor Bell,Mira Holt,"[Verse 1]\nRing once for the harbor, twice for the sea\n\n[Chorus]\nHarbor bell, ring for me"\n');
+  fs.writeFileSync(path.join(own, 'song list.csv'), 'Title,Artist\nHarbor Bell,Mira Holt\n');
+  fs.writeFileSync(path.join(own, 'bell.pages'), 'x');
+  await closeSongPage(d);   // LYI3 ended on a song
+  await J.openTab(d, 'songs', '#library-list');
+  await addSong(d, 'Harbor Bell', 'Mira Holt');
+  await openSong(d, 'Harbor Bell');
+  assert.match(await songMenuText(d, '.sd-lyr-imp'), /^Import a lyrics file\s*PDF, Word, text, spreadsheet and more/);
+  await songMenu(d, '.sd-lyr-imp');
+  await d.waitForSelector(C + ' .cp-file');
+  assert.match(await d.innerText(C + ' .cp-kinds'), /PDF, Word \(\.docx\), plain text \(\.txt\), a spreadsheet \(\.xlsx or \.csv\), \.rtf or ChordPro/);
+  await shot(d, 'phone-onefile-1-start');
+  const give = async (p, re) => { await d.setInputFiles(C + ' .cp-input', p); await d.waitForFunction(([c, r]) => new RegExp(r).test(document.querySelector(c + ' .cp-out').innerText + '\n' + document.querySelector(c + ' .cp-src').innerText), [C, re], { timeout: 20000 }); };
+  const lines = () => d.$$eval(C + ' .lyr-pline', (e) => e.map((x) => x.textContent));
+  await give(path.join(dir, 'Tide Jig.docx'), 'In comes the tide');
+  assert.deepEqual(await d.$$eval(C + ' .lyr-part > .onb-label', (e) => e.map((x) => x.textContent)), ['Verse 1', 'Chorus'], 'Word: its headings name the parts');
+  assert.match(await d.innerText(C + ' .cp-other'), /The file is “Tide Jig”/, 'a file named for another song says so');
+  await give(path.join(dir, 'Paper Moon.pdf'), 'Paper moon over the bay');
+  assert.equal((await lines()).length, 4, 'PDF');
+  await give(path.join(dir, 'Lantrn Raod.txt'), 'Light the lantern'); assert.equal((await lines()).length, 2, 'text');
+  for (const [p, re] of [[path.join(dir, 'Scanned Song.pdf'), 'photo of the words'], [path.join(dir, 'Old Song.doc'), 'save it as .docx'], [path.join(own, 'bell.pages'), 'export this as Word'], [path.join(own, 'song list.csv'), 'list of songs with no lyrics']]) {
+    await give(p, re); assert.ok(await d.isDisabled(C + ' .cp-use'), re + ': nothing to save');
+  }
+  await give(path.join(own, 'our lyrics.csv'), 'Ring once');
+  assert.equal(await d.innerText(C + ' .cp-src'), 'our lyrics.csv · Harbor Bell, one of 2 songs in it', 'the spreadsheet\'s row for this song');
+  assert.equal(await d.locator(C + ' .cp-other').count(), 0);
+  assert.deepEqual(await lines(), ['Ring once for the harbor, twice for the sea', 'Harbor bell, ring for me']);
+  await shot(d, 'phone-onefile-2-preview');
+  await d.click(C + ' .cp-use');
+  await waitForToast(d, (t) => /^Imported Harbor Bell: 2 parts · 2 lines/.test(t.text));
+  await closeSongPage(d);
+  const t = tam.page;
+  await openSong(t, 'Harbor Bell');
+  await songMenu(t, '.sd-lyr-edit');
+  await t.waitForFunction(() => /Ring once for the harbor/.test((document.getElementById('oot-lyred') || {}).innerText || ''), null, { timeout: 15000 });
+  await t.click('#oot-lyred .lyr-close');
+  fs.rmSync(own, { recursive: true, force: true });
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+});

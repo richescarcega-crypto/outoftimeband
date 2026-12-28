@@ -1859,6 +1859,12 @@ it in other places too: sentence structure and word choice.
   form, "Sent invitations" heads the list. The yellow button on a new band's Mates page still says Invite a musician. Help paths,
   Find, the empty states and the quick start guide say Invitations. Lessons that show the row are re-filmed. Not published yet.
 - **497, changed Dec 28:** the bandleader doesn't want the Earlier/Later and One line late buttons in Practice ("too visually confusing"), and the new setup screen no longer causes the problem. Taken out before it was ever published. A song saved one line late is set again: open it, Start over. If it's ever needed, their idea is one scroll control you drag until the words match.
+- **504 (STAGE-FIRST, Dec 28)** Stage mode and scrolling lyrics are among the app's best features: promote them. A notice the first time
+  someone opens Stage mode, with Watch the tutorial and a way to dismiss it; once dismissed it comes back one more time, then never. The
+  lesson is in that screen's own menu, and highlighted in Help. The lesson walks the whole way: a song in the song list, its lyrics
+  imported, into the setlist for a gig, and scrolling on stage. Built (STAGE-TIP, STAGE-FIRST); the lesson is to be filmed (STAGE-LESSON).
+- **505 (LYRICS-ANY-FILE, Dec 28)** Don't focus on ChordPro: bands keep lyrics as PDF, CSV, Word and more. All of them import, and the
+  button says so. Built.
 - **503 (SUB-WORDS, Dec 28)** The sub lesson's words are poor: open with "bringing in a sub without sharing confidential band information";
   one clear sentence each for Copy link, Text it and Share ("Share offers more ways to send the invitation"); and say plainly that a
   canceled link stops working and nobody can use it to join. To be re-filmed.

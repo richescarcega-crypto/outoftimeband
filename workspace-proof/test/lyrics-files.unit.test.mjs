@@ -128,3 +128,23 @@ test('play along: synced to the recording when the timing was tapped to it; othe
   assert.equal(P.times({ parts }, 'vid1', 0), null, 'no length known yet: nothing guessed');
 });
 
+
+// Request 505 (Dec 28): "not everybody is using ChordPro … PDF, CSV, Word etc., and we need to allow all of those".
+test('LYR-KINDS spreadsheets: a row per song, one song line by line, Excel; a song list with no lyrics says so; the picker takes every kind', () => {
+  const songs = F.fromRows('our songs.csv', F.csvRows('\uFEFFTitle,Artist,Lyrics\nHarbor Lights,Mira Holt,"[Verse 1]\nThe boats come in, the ""late"" ones too\n\n[Chorus]\nHarbor lights, harbor lights"\nNo Words Yet,Dee Vance,\nLantern Road,The Fictionals,"[G]Lantern [D]road, [A]home"\n')).items;
+  assert.deepEqual(songs.map((s) => [s.title, s.artist, s.parts.length]), [['Harbor Lights', 'Mira Holt', 2], ['Lantern Road', 'The Fictionals', 1]], 'a song with no words is left out');
+  assert.deepEqual(songs[0].parts[0].lines, ['The boats come in, the "late" ones too'], 'commas and quotes inside a cell are kept');
+  assert.deepEqual(songs[1].parts[0].lines, ['Lantern road, home'], 'chords in a cell come out of the words');
+  const one = F.fromRows('Salt and Rain.csv', F.csvRows('Salt and Rain\n[Verse 1]\nSalt on the window\nRain on the road\n\n[Chorus]\n"Salt, salt and rain"\n')).items;
+  assert.equal(one.length, 1); assert.equal(one[0].title, 'Salt and Rain');
+  assert.deepEqual(one[0].parts.map((p) => [p.label, p.lines]), [['Verse 1', ['Salt on the window', 'Rain on the road']], ['Chorus', ['Salt, salt and rain']]]);
+  assert.match(F.fromRows('list.csv', F.csvRows('Song;Artist;Key\nHarbor Lights;Mira Holt;G\n')).bad, /list of songs with no lyrics/);
+  assert.deepEqual(F.fromRows('empty.csv', F.csvRows('')), { items: [] });
+  const sheet = '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="C1" t="s"><v>1</v></c></row><row r="2"/><row r="3"><c r="A3" t="inlineStr"><is><t>Copper Sky</t></is></c><c r="C3" t="s"><v>2</v></c></row></sheetData></worksheet>';
+  const shared = '<sst><si><t>Title</t></si><si><t>Lyrics</t></si><si><r><t>Copper &amp; gold</t></r><r><t xml:space="preserve">\nSky of mine</t></r></si></sst>';
+  assert.deepEqual(F.xlsxRows(sheet, shared), [['Title', '', 'Lyrics'], [], ['Copper Sky', '', 'Copper & gold\nSky of mine']]);
+  const x = F.fromRows('book.xlsx', F.xlsxRows(sheet, shared)).items;
+  assert.deepEqual([x[0].title, x[0].parts[0].lines], ['Copper Sky', ['Copper & gold', 'Sky of mine']]);
+  for (const [n, k] of [['a.csv', 'csv'], ['a.TSV', 'csv'], ['a.xlsx', 'xlsx'], ['a.xls', 'sheet'], ['a.numbers', 'sheet'], ['a.pages', 'word'], ['a.odt', 'word'], ['a.jpg', null]]) assert.equal(F.kindOf(n), k, n);
+  for (const e of ['.pdf', '.docx', '.txt', '.rtf', '.csv', '.xlsx', '.cho']) assert.ok(F.ACCEPT.split(',').includes(e), e);
+});

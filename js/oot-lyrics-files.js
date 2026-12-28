@@ -14,7 +14,12 @@
  *  rtfText(rtf)                 -> plain text
  *  pdfText(pages)               -> { text, chars }  lines rebuilt from the text's positions; two columns read in turn
  *  limits(parts)                -> null | { why }   what the lyrics rule can't hold (never cut quietly)
- *  kindOf(fileName)             -> 'text' | 'chordpro' | 'docx' | 'pdf' | 'rtf' | 'doc' | null
+ *  kindOf(fileName)             -> 'text' | 'chordpro' | 'docx' | 'pdf' | 'rtf' | 'csv' | 'xlsx', the ones to save another way first
+ *                                  ('doc' | 'sheet' | 'word'), or null
+ *  csvRows(text)                -> [[cell, …], …]   commas, semicolons or tabs; quoted cells keep their line breaks
+ *  xlsxRows(sheetXml, sharedXml)-> the same, from an Excel sheet
+ *  fromRows(name, rows)         -> the songs in a spreadsheet: a row per song under Title / Artist / Lyrics headings, else one
+ *                                  song, a line of lyrics per row; { bad } when it's a song list with no lyrics in it
  * Lyrics are the band's own (copied from wherever they have the right to): nothing here goes to the internet.
  */
 (function (root) {
@@ -22,7 +27,7 @@
   var L = root.OOT_LYRICS || (typeof require === 'function' ? require('./oot-lyrics.js') : null);
   var C = root.OOT_CHORDPRO || (typeof require === 'function' ? require('./oot-chordpro.js') : null);
 
-  var ACCEPT = '.txt,.text,.cho,.chopro,.chordpro,.pro,.crd,.docx,.pdf,.rtf,.doc,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  var ACCEPT = '.pdf,.docx,.doc,.txt,.text,.rtf,.csv,.tsv,.xlsx,.xls,.numbers,.ods,.pages,.odt,.cho,.chopro,.chordpro,.pro,.crd,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain,text/csv';
   function str(v) { return v == null ? '' : String(v); }
 
   function kindOf(name) {
@@ -33,6 +38,10 @@
     if (ext === 'pdf') return 'pdf';
     if (ext === 'rtf') return 'rtf';
     if (ext === 'doc') return 'doc';
+    if (ext === 'csv' || ext === 'tsv') return 'csv';
+    if (ext === 'xlsx') return 'xlsx';
+    if (/^(xls|numbers|ods)$/.test(ext)) return 'sheet';   // named, with what to do
+    if (/^(pages|odt)$/.test(ext)) return 'word';
     return null;
   }
 
@@ -159,12 +168,66 @@
     if (C && (kind === 'chordpro' || C.looksLike(text))) {
       return C.split(text).map(function (one) {
         var r = C.parse(one);
-        return { title: r.meta.title || '', artist: r.meta.artist || '', parts: r.parts, meta: r.meta, chordPro: true };
+        return { title: r.meta.title || '', artist: r.meta.artist || '', parts: r.parts, meta: r.meta, chordPro: true, text: one };
       }).filter(function (x) { return x.parts.length || x.title; });
     }
     var fl = firstLine(text), tl = titleLine(fl, name), body = text;
     if (tl) body = text.replace(/^\s*[^\n]*\n?/, '');
-    return [{ title: tl ? tl.title : '', artist: tl && tl.artist ? tl.artist : '', parts: L.parse(body), meta: { first: tl ? '' : (fl.length <= 60 ? fl : '') }, chordPro: false }];
+    return [{ title: tl ? tl.title : '', artist: tl && tl.artist ? tl.artist : '', parts: L.parse(body), meta: { first: tl ? '' : (fl.length <= 60 ? fl : '') }, chordPro: false, text: body }];
+  }
+
+  // ── Spreadsheets ─────────────────────────────────────────────────────────────────────────────────────────
+  function csvRows(text) {
+    text = str(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    var top = text.split('\n')[0].replace(/"[^"]*"/g, ''), n = function (c) { return top.split(c).length; };
+    var sep = n('\t') > n(',') && n('\t') > n(';') ? '\t' : n(';') > n(',') ? ';' : ',';
+    var rows = [], row = [], cell = '', q = false, i = 0;
+    for (; i < text.length; i++) {
+      var ch = text.charAt(i);
+      if (q) { if (ch !== '"') cell += ch; else if (text.charAt(i + 1) === '"') { cell += '"'; i++; } else q = false; }
+      else if (ch === '"' && !cell.trim()) { q = true; cell = ''; }
+      else if (ch === sep) { row.push(cell); cell = ''; }
+      else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += ch;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+  /** Excel's sheet1.xml and sharedStrings.xml → rows. */
+  function xlsxRows(sheet, shared) {
+    var words = function (x) { var t = '', m, re = /<(?:\w+:)?t(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?t>/g; x = x.replace(/<(?:\w+:)?rPh\b[\s\S]*?<\/(?:\w+:)?rPh>/g, ''); while ((m = re.exec(x))) t += xmlDecode(m[1]); return t.replace(/\r\n?/g, '\n'); };
+    var list = (str(shared).match(/<(?:\w+:)?si\b[\s\S]*?<\/(?:\w+:)?si>/g) || []).map(words), rows = [];
+    (str(sheet).match(/<(?:\w+:)?row\b[^>]*?(?:\/>|>[\s\S]*?<\/(?:\w+:)?row>)/g) || []).forEach(function (r) {
+      var at = Number((/^<[^>]*?\sr="(\d+)"/.exec(r) || [])[1]) || rows.length + 1, row = [];
+      while (rows.length < at - 1 && rows.length < 5000) rows.push([]);
+      (r.match(/<(?:\w+:)?c\b[^>]*?(?:\/>|>[\s\S]*?<\/(?:\w+:)?c>)/g) || []).forEach(function (c) {
+        var head = /^<[^>]*>/.exec(c)[0], ref = (/\sr="([A-Z]+)\d+"/.exec(head) || [])[1], kind = (/\st="(\w+)"/.exec(head) || [])[1], col = row.length;
+        if (ref) col = ref.split('').reduce(function (a, l) { return a * 26 + l.charCodeAt(0) - 64; }, 0) - 1;
+        var v = (/<(?:\w+:)?v(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?v>/.exec(c) || [])[1];
+        if (col < 200) row[col] = kind === 'inlineStr' ? words(c) : v == null ? '' : kind === 's' ? (list[Number(v)] || '') : xmlDecode(v);
+      });
+      for (var i = 0; i < row.length; i++) if (row[i] == null) row[i] = '';
+      rows.push(row);
+    });
+    return rows;
+  }
+  function fromRows(name, rows) {
+    rows = (rows || []).map(function (r) { return r.map(str); });
+    var used = rows.findIndex(function (r) { return r.some(function (c) { return c.trim(); }); });
+    if (used < 0) return { items: [] };
+    var head = rows[used].map(function (c) { return c.trim().toLowerCase(); });
+    var col = function (re) { return head.findIndex(function (h) { return re.test(h); }); };
+    var ti = col(/^(song|songs|title|song title|song name|name)$/), ar = col(/^(artist|band|by|performer|original artist)$/), ly = col(/^(lyrics?|words|text|song lyrics)$/);
+    if (ly >= 0 && head.length > 1) {
+      return { items: rows.slice(used + 1).filter(function (r) { return str(r[ly]).trim(); }).map(function (r) {
+        var body = str(r[ly]), it = C && C.looksLike(body) ? fromText('x.cho', body)[0] : { parts: L.parse(body), meta: {}, chordPro: false, text: body };
+        it.title = (ti >= 0 && str(r[ti]).trim()) || it.title || ''; it.artist = (ar >= 0 && str(r[ar]).trim()) || it.artist || '';
+        return it;
+      }) };
+    }
+    if (ti >= 0 && ar >= 0) return { bad: 'This is a list of songs with no lyrics in it. To add the songs, use Songs \u22ee \u2192 Import or paste songs.' };
+    var body = rows.slice(ly === 0 ? used + 1 : used).map(function (r) { return r.map(function (c) { return c.trim(); }).filter(Boolean).join(' '); }).join('\n');
+    return { items: fromText(str(name).replace(/\.[a-z0-9]+$/i, '.txt'), body) };
   }
 
   function xmlDecode(s) {
@@ -369,7 +432,7 @@
   }
 
   var api = { ACCEPT: ACCEPT, kindOf: kindOf, cleanName: cleanName, normTitle: normTitle, similarity: similarity, candidates: candidates, match: match, assign: assign,
-    fromText: fromText, titleLine: titleLine, docxText: docxText, rtfText: rtfText, pdfText: pdfText, limits: limits, decode: decode, unzipEntry: unzipEntry, xmlDecode: xmlDecode };
+    fromText: fromText, csvRows: csvRows, xlsxRows: xlsxRows, fromRows: fromRows, titleLine: titleLine, docxText: docxText, rtfText: rtfText, pdfText: pdfText, limits: limits, decode: decode, unzipEntry: unzipEntry, xmlDecode: xmlDecode };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.OOT_LYRICS_FILES = api;
 })(typeof self !== 'undefined' ? self : this);

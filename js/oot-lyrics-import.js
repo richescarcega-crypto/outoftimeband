@@ -5,7 +5,8 @@
  *
  *  - Computer: choose the whole folder. Phone: choose several files at once.
  *  - .txt .text (plain words, through the paste-and-split), .cho .chopro .chordpro .pro .crd (and a .txt with
- *    ChordPro in it: through the ChordPro reader), .docx (Word), .pdf (its text; PDF.js is loaded only now), .rtf.
+ *    ChordPro in it: through the ChordPro reader), .docx (Word), .pdf (its text; PDF.js is loaded only now), .rtf, and a
+ *    spreadsheet (.csv, Excel .xlsx: a row per song under Title / Artist / Lyrics, or one song with a line per row).
  *    An old .doc, a picture-only PDF, an empty or unreadable file is listed with what to do, and skipped.
  *  - Each file is matched to a song by its ChordPro title, else its name (js/oot-lyrics-files.js: forgiving about
  *    case, punctuation, "the", "&"/"and" and small typos; the artist breaks ties).
@@ -20,6 +21,7 @@
   'use strict';
   var L = root.OOT_LYRICS, F = root.OOT_LYRICS_FILES;
   var MAX_FILES = 300;
+  var KINDS_OR = 'PDF, Word (.docx), plain text (.txt), a spreadsheet (.xlsx or .csv), .rtf or ChordPro';
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function btn(cls, text, aria) { var b = el('button', cls, text); b.type = 'button'; if (aria) b.setAttribute('aria-label', aria); return b; }
@@ -100,16 +102,26 @@
       });
     });
   }
-  /** A file → { items: [{ title, artist, parts, meta, chordPro }] } or { bad: 'what to do' }. */
+  /** A file → { items: [{ title, artist, parts, meta, chordPro, text }] } or { bad: 'what to do' }. One song's Import a lyrics
+   *  file (js/oot-lyrics-ui.js) reads its file here too, so both take the same kinds. */
   function readOne(f) {
     var kind = F.kindOf(f.name);
-    if (!kind) return Promise.resolve({ bad: 'Not a lyrics file the app reads. Use .txt, ChordPro, Word (.docx), PDF or .rtf.' });
+    if (!kind) return Promise.resolve({ bad: 'Not a lyrics file the app reads. Use ' + KINDS_OR + '.' });
     if (kind === 'doc') return Promise.resolve({ bad: 'This is an old Word file (.doc). Open it in Word and save it as .docx or .txt, then try again.' });
+    if (kind === 'sheet') return Promise.resolve({ bad: 'Save this spreadsheet as Excel (.xlsx) or CSV (.csv) first, then try again.' });
+    if (kind === 'word') return Promise.resolve({ bad: 'Save or export this as Word (.docx) or PDF first, then try again.' });
     if (f.size > 5 * 1024 * 1024) return Promise.resolve({ bad: 'Too big to be one song\'s lyrics (' + Math.round(f.size / 1048576) + ' MB).' });
     if (!f.size) return Promise.resolve({ bad: 'The file is empty.' });
     return bytesOf(f).then(function (buf) {
       if (kind === 'text' || kind === 'chordpro') return { items: F.fromText(f.name, F.decode(buf)) };
       if (kind === 'rtf') return { items: F.fromText(f.name.replace(/\.rtf$/i, '.txt'), F.rtfText(F.decode(buf))) };
+      if (kind === 'csv') return F.fromRows(f.name, F.csvRows(F.decode(buf)));
+      if (kind === 'xlsx') {
+        return Promise.all([F.unzipEntry(buf, 'xl/worksheets/sheet1.xml'), F.unzipEntry(buf, 'xl/sharedStrings.xml')]).then(function (x) {
+          if (!x[0]) return { bad: 'This spreadsheet couldn\'t be opened. Save it as CSV (.csv) and try again.' };
+          return F.fromRows(f.name, F.xlsxRows(F.decode(x[0]), x[1] ? F.decode(x[1]) : ''));
+        }, function () { return { bad: 'This browser can\'t open Excel files. Save it as CSV (.csv) and try again.' }; });
+      }
       if (kind === 'docx') {
         return F.unzipEntry(buf, 'word/document.xml').then(function (x) {
           if (!x) return { bad: 'This Word file couldn\'t be opened. Save it again as .docx or .txt and try again.' };
@@ -156,7 +168,7 @@
 
     function start() {
       body.textContent = '';
-      body.appendChild(el('div', 'onb-muted', 'Bring in the lyrics you keep on your computer or phone, one file per song. Each file is matched to a song in your list by its name (or the title inside it), and you check every match before anything is saved.'));
+      body.appendChild(el('div', 'onb-muted', 'Bring in the lyrics you keep on your computer or phone: one file per song, or a spreadsheet of them. Each file is matched to a song in your list by its name (or the title inside it), and you check every match before anything is saved.'));
       var pick = el('div', 'li-pick');
       if (canFolder) {
         var fb = btn('onb-primary li-choose-folder', '📁 Choose a folder');
@@ -167,7 +179,7 @@
       fl.onclick = function () { filesIn.click(); };
       pick.appendChild(fl);
       body.appendChild(pick);
-      body.appendChild(el('div', 'li-kinds', 'Plain text (.txt, as saved from Notepad), ChordPro (.cho, .chopro, .pro, .crd, as Songbook shares them), Word (.docx), PDF and .rtf. ' +
+      body.appendChild(el('div', 'li-kinds', 'Works with ' + KINDS_OR + '. In a spreadsheet, put each song on its own row, with the headings Title, Artist and Lyrics. ' +
         (canFolder ? 'On a phone, choose several files at once.' : 'Tap and hold to choose several files at once.') + ' Lyrics stay private to your band.'));
     }
     function take(input) {
@@ -176,7 +188,7 @@
       var seen = all.filter(function (f) { return !/(^|\/)\./.test(f.webkitRelativePath || f.name); });   // hidden files (.DS_Store) aren't mentioned
       var files = seen.filter(function (f) { return F.kindOf(f.name); });
       st.other = seen.length - files.length;
-      if (!files.length) { toast(all.length ? 'No lyrics files in there. The app reads .txt, ChordPro, Word (.docx), PDF and .rtf.' : 'No files chosen', 'error'); return; }
+      if (!files.length) { toast(all.length ? 'No lyrics files in there. Use ' + KINDS_OR + '.' : 'No files chosen', 'error'); return; }
       if (files.length > MAX_FILES) { toast('That\'s ' + files.length + ' files. Choose up to ' + MAX_FILES + ' at a time.', 'error'); return; }
       files.sort(function (a, b) { return String(a.webkitRelativePath || a.name).localeCompare(String(b.webkitRelativePath || b.name)); });
       readAll(files);
@@ -427,5 +439,5 @@
     return ov;
   }
 
-  root.OOT_LYRICS_IMPORT = { open: open, _readOne: readOne };
+  root.OOT_LYRICS_IMPORT = { open: open, readFile: readOne, KINDS: KINDS_OR, _readOne: readOne };
 })(typeof self !== 'undefined' ? self : this);

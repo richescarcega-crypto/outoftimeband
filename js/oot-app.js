@@ -16159,6 +16159,7 @@ function _ootOpenStageMode(s){
       revLabel: pub ? _ootPubLabel(pub) : 'Working draft: not published yet',
       songs: pub ? pub.songs : _ootPlaySongs(s.songs), isDivider: SP().isDivider,
       status: function(){ return _ootOfflineStatus(s.linkedGigId); },   // SHOW-1: "Saved for tonight · no signal needed"
+      tip: true,   // STAGE-TIP: the lesson, offered the first two times
       onClose: function(){ try { var sc = document.getElementById('sc-sets'); if(sc && sc.classList.contains('on') && setsViewState !== 'edit') rSets(); } catch(e){} },   // STAGE-LYRICS: the no-tempo line
       lookup: function(x){ var lid = x.libId != null ? String(x.libId) : ''; var d = lid && songDetails[lid] ? songDetails[lid] : {};
         var l = lid ? (library || []).find(function(e){ return String(e.id) === lid; }) : null;
@@ -26537,7 +26538,7 @@ function toggleSongsMenu(ev){
     }));    // LYR-FOLDER (Rich Dec 25): a folder (computer) or several files (phone) of lyrics, each matched to a song and
     // checked before anything is saved (js/oot-lyrics-import.js). The band's lyrics records, so band mode only.
     if(_ootIsBandMode() && window.OOT_LYRICS_IMPORT){
-      var lif = btn('Import lyrics files', 'A folder or files of lyrics: text, ChordPro, Word or PDF', '🎤', function(){ OOT_LYRICS_IMPORT.open(); }, '#oot-lyrimp');
+      var lif = btn('Import lyrics files', 'PDF, Word, text, spreadsheet and more', '🎤', function(){ OOT_LYRICS_IMPORT.open(); }, '#oot-lyrimp');
       lif.classList.add('ss-lyrimport'); sheet.appendChild(lif);
     }
   }

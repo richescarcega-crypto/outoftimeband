@@ -19,3 +19,7 @@ test('a setlist with no breaks has no set name; details come from the song, then
 test('only breaks: no songs, nothing to show', () => {
   assert.equal(S.items([{ divider: true, t: 'Set 2' }], null, div).filter((x) => x.kind === 'song').length, 0);
 });
+
+test('STAGE-TIP: the lesson is offered twice, then never; once watched, never again', () => {
+  assert.deepEqual([null, '', '1', '2', '3', 'done'].map(S.tipDue), [true, true, true, false, false, false]);
+});

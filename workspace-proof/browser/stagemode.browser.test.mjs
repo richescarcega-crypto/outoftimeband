@@ -193,5 +193,61 @@ test('STAGE1 Stage mode: a musician plays the sent setlist one song at a time: N
   await p.keyboard.press('Escape');
   assert.equal(await p.locator('#oot-stagemode').count(), 0, 'Escape closes it');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+
+  // STAGE-TIP (request 504): the Stage mode lesson, offered the first two times, then never; always in ⋮. Shortcut: until it
+  // is filmed, the overview's file stands in for it; and "the first time" is this phone's record cleared (it was opened above).
+  const film = async (page) => page.evaluate(() => { const l = OOT_HELP.byId(OOT_HELP.TUTORIALS, 'stage-mode'); if (!l.file) { l.file = 'tutorials/overview'; l.len = '2:10'; } localStorage.removeItem('oot_stage_tip'); });
+  const filmed = await p.evaluate(() => !!OOT_HELP.byId(OOT_HELP.TUTORIALS, 'stage-mode').file);
+  if (!filmed) {
+    await setlistMenu(p, 'Dockside Set', 'Stage mode'); await p.waitForSelector('#oot-stagemode');
+    assert.equal(await p.locator('.sm-tip').count(), 0, 'no notice before there is a lesson to watch');
+    await p.click('#oot-stagemode .sm-x');
+  }
+  await film(p);
+  const openStage = async (page) => { await setlistMenu(page, 'Dockside Set', 'Stage mode'); await page.waitForSelector('#oot-stagemode'); };
+  for (const time of ['first', 'second']) {
+    await openStage(p);
+    await p.waitForSelector('.sm-tip');
+    assert.match(await p.innerText('.sm-tip'), /New to Stage mode\? See how to get your lyrics scrolling on stage\. The lesson is always in ⋮ above\.\s*▶ Watch the tutorial · \d+:\d\d\s*Not now/, time);
+    const over = await p.evaluate(() => { const t = document.querySelector('.sm-tip').getBoundingClientRect(), b = document.querySelector('#oot-stagemode .sm-body').getBoundingClientRect(), x = document.querySelector('#oot-stagemode .sm-top').getBoundingClientRect(); return t.bottom > b.top + 1 || t.top < x.bottom - 1; });
+    assert.equal(over, false, 'it covers neither the song nor the top bar');
+    if (time === 'first') await themeShots(p, 'stage-tip');
+    await p.click('.sm-tip-no');
+    assert.equal(await p.locator('.sm-tip').count(), 0, 'Not now puts it away');
+    assert.ok(await p.isVisible('#oot-stagemode'), 'and Stage mode stays open');
+    await p.click('#oot-stagemode .sm-x');
+  }
+  await openStage(p);
+  assert.equal(await p.locator('.sm-tip').count(), 0, 'never a third time');
+  await p.click('#oot-stagemode .sm-menu');
+  await themeShots(p, 'stage-tip-menu');
+  await p.click('#oot-stageset .ss-lesson');
+  await p.waitForSelector('#oot-help .hlp-card.hlp-playing');
+  const top = (page) => page.evaluate(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !!(e && e.closest('#oot-help')); });
+  assert.ok(await top(p), 'the lesson plays on top of Stage mode');
+  await p.goBack();   // the phone's Back
+  await p.waitForSelector('#oot-help', { state: 'detached' });
+  assert.ok(await p.isVisible('#oot-stagemode'), 'back on Stage mode, still open');
+  await p.click('#oot-stagemode .sm-x');
+  // Kit watches it the first time: it isn't offered again.
+  await kit.page.click('.setlist-edit-x-r886').catch(() => {});
+  await film(kit.page); await openStage(kit.page);
+  await kit.page.click('.sm-tip-watch');
+  await kit.page.waitForSelector('#oot-help .hlp-card.hlp-playing');
+  assert.ok(await top(kit.page));
+  await kit.page.click('#oot-help .hlp-close');
+  await kit.page.waitForSelector('#oot-help', { state: 'detached' });
+  assert.equal(await title(kit.page), 'Harbor Lights', 'back on the song');
+  assert.equal(await kit.page.locator('.sm-tip').count(), 0);
+  await kit.page.click('#oot-stagemode .sm-x'); await openStage(kit.page);
+  assert.equal(await kit.page.locator('.sm-tip').count(), 0, 'watched: never offered again');
+  await kit.page.click('#oot-stagemode .sm-x');
+  // Help: its own heading above All lessons, right after Start here.
+  await kit.page.evaluate(() => _ootOpenHelp());
+  await kit.page.waitForSelector('#oot-help .hlp-feat[data-t="stage"]');
+  assert.deepEqual(await kit.page.$$eval('#oot-help .hlp-feat', (e) => e.map((x) => x.getAttribute('data-t'))), ['start', 'stage']);
+  await themeShots(kit.page, 'stage-help');
+  await kit.page.click('#hlp-t-stage'); await themeShots(kit.page, 'stage-help-open');
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
   await kit.ctx.close(); await rue.ctx.close();
 });

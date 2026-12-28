@@ -91,6 +91,8 @@ the *judgment* behind them: read it before writing a script, and review every cu
 17. **A filmed photo fills its frame (request 502).** No bars left and right, on the photo screen or on Home.
 18. **Say what a button does in one full sentence (request 503).** Never a clipped list of button names, and never "offers more
     ways" without saying ways to do what. "Share offers more ways to send the invitation."
+19. **Lyrics files are never "ChordPro files" (request 505).** Show a PDF or Word file, and say the app takes PDF, Word, plain text and
+    spreadsheets. ChordPro is named last, if at all.
 
 12. **The screen tells the truth (Rich, Dec 24: the chat lesson's message said load-in 5:30 while the gig card said
    6:00 PM the whole way through; "these are things that I shouldn't be having to point out").** Before any lesson is

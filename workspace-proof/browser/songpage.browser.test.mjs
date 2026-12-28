@@ -120,7 +120,7 @@ test('SPG1 the page reads name, facts, Add to, Notes, links; the ⋮ has the res
   await songMenu(k);
   await k.waitForSelector('.song-menu .sd-lyr-add');
   assert.deepEqual(await k.$$eval('.song-menu .sm-group', (e) => e.map((x) => x.textContent)), ['Lyrics', 'This song']);
-  assert.deepEqual(await labels(k), ['Add lyrics', 'Import a chord file', 'Practice this song', 'How lyrics work', 'Find missing details', 'Edit name or artist', 'Send feedback', 'Delete song…']);
+  assert.deepEqual(await labels(k), ['Add lyrics', 'Import a lyrics file', 'Practice this song', 'How lyrics work', 'Find missing details', 'Edit name or artist', 'Send feedback', 'Delete song…']);
   assert.equal(await k.locator('.song-menu .sd-add-setlist, .song-menu .sd-add-reh').count(), 0, 'the Add buttons are on the page only');
   await shots(k, 'menu-new');
   await k.click('.song-menu .sd-lyr-add');

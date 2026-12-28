@@ -10,6 +10,11 @@
  *   bandNote, myCue }, isDivider(song), status() -> { online, text } (SHOW-1: "Saved for tonight · no signal needed") }
  * TABLETS (SHOW-1 phase 0): on a screen at least 700 x 600 the text and buttons grow with the screen (clamp on vmin), so
  * an iPad or Android tablet on a mic stand uses its space, upright or sideways. Phones keep exactly the sizes they had.
+ * STAGE-TIP (request 504, Rich Dec 28: "the first time somebody opens the stage mode there needs to be a flash button that
+ *   says watch this tutorial", with a way to dismiss it; "I want that message to come up a second time and then never come up
+ *   again"): a strip above the song offers the Stage mode lesson (opts.tip). Not now: once more the next time, then never.
+ *   Watching it ends it too. It's gone while a song plays, and only there once the lesson is filmed. The lesson is always
+ *   in ⋮ (Stage settings) as well.
  * items(songs, lookup, isDivider): the cards, pure (unit-tested).
  * THE SIMPLER STAGE SCREEN (Rich Dec 24, with the design team): the top bar is ✕, where you are, the click's two boxes
  * (a lyrics song) and ⋮ for Stage settings (js/oot-stage-settings.js; never mid-song). A−/A+ became a pinch: two
@@ -90,6 +95,16 @@
       '#oot-stagemode .sm-keep .sm-keep-all{border-color:#4a9eff!important;background:#13254a!important}',
       '#oot-stagemode .sm-fwd small,#oot-stagemode .sm-back small{display:block;font-size:.62em;font-weight:500;color:#9fb3d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '#oot-stagemode.sm-lyrsong .sm-nav .sm-back{flex:0 0 auto;min-width:min(30%,150px)}',
+      // STAGE-TIP: in the page's flow, so it never covers the words; gone while a song plays. A lesson plays on top.
+      '#oot-stagemode .sm-tip{margin:8px max(3vw,10px) 0;padding:10px 12px;background:#13254a;border:1px solid #ffd84a;border-radius:14px;font-size:16px;line-height:1.35;color:#e8f0ff}',
+      '#oot-stagemode .sm-tip b{color:#ffd84a}',
+      '#oot-stagemode .sm-tip-b{display:flex;gap:8px;margin-top:8px}',
+      '#oot-stagemode .sm-tip button{min-height:48px!important;border-radius:12px!important;font-size:16px!important;font-weight:700;padding:0 14px}',
+      '#oot-stagemode .sm-tip .sm-tip-watch{flex:1;background:#ffd84a!important;border-color:#ffd84a!important;color:#1a1400!important;-webkit-text-fill-color:#1a1400!important;animation:smTip 1.6s ease-in-out 5}',
+      '@keyframes smTip{50%{box-shadow:0 0 0 5px rgba(255,216,74,.4)}}',
+      '@media (prefers-reduced-motion:reduce){#oot-stagemode .sm-tip .sm-tip-watch{animation:none}}',
+      '#oot-stagemode.sm-running .sm-tip{display:none}',
+      'body:has(#oot-stagemode) #oot-help#oot-help{z-index:100010}',
       '#oot-stagemode .sm-body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:12px max(5vw,18px);overflow-y:auto}',
       '#oot-stagemode .sm-num{font-family:"Russo One",sans-serif;font-size:calc(20px*var(--sm-scale,1));color:#8fb4ff;letter-spacing:1px}',
       '#oot-stagemode .sm-title{font-family:"Russo One",sans-serif;font-size:calc(46px*var(--sm-scale,1));line-height:1.08;margin:4px 0 6px;overflow-wrap:anywhere}',
@@ -139,6 +154,24 @@
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
 
   function SET() { return root.OOT_STAGE_SETTINGS || null; }
+  // STAGE-TIP
+  var TIP = 'oot_stage_tip', TIP_TIMES = 2;
+  /** The Stage mode lesson, once it is filmed. */
+  function lesson() { var H = root.OOT_HELP, l = null; try { l = H && H.byId(H.TUTORIALS, 'stage-mode'); } catch (e) {} return l && l.file && root._ootOpenHelp ? l : null; }
+  function watch() { store(TIP, 'done'); var b = st && st.ov.querySelector('.sm-tip'); if (b) b.remove(); if (SET()) SET().close(); root._ootOpenHelp({ play: 'stage-mode' }); }
+  /** seen: how often it has been offered ('1' …, or 'done' once watched). */
+  function tipDue(seen) { return seen !== 'done' && !(Number(seen) >= TIP_TIMES); }
+  function tip(ov) {
+    var l = lesson(), seen = store(TIP);
+    if (!l || !tipDue(seen)) return;
+    store(TIP, String((Number(seen) || 0) + 1));
+    var b = document.createElement('div'); b.className = 'sm-tip'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', 'Stage mode lesson');
+    b.innerHTML = '<div class="sm-tip-t"><b>New to Stage mode?</b> See how to get your lyrics scrolling on stage. The lesson is always in \u22ee above.</div>' +
+      '<div class="sm-tip-b"><button type="button" class="sm-tip-watch">\u25b6 Watch the tutorial' + (l.len ? ' \u00b7 ' + esc(l.len) : '') + '</button><button type="button" class="sm-tip-no">Not now</button></div>';
+    ov.insertBefore(b, ov.querySelector('.sm-body'));
+    b.querySelector('.sm-tip-watch').onclick = function (e) { e.stopPropagation(); watch(); };
+    b.querySelector('.sm-tip-no').onclick = function (e) { e.stopPropagation(); b.remove(); if (st && st.lyr && st.lyr.relayout) st.lyr.relayout(); };
+  }
   /** Keep the screen awake (Stage settings can turn it off); whether this device can is shown in Stage settings. */
   function wake() {
     if (st && SET() && !SET().prefs().awake) { try { if (st.lock) st.lock.release(); } catch (e) {} st.lock = null; st.awake = 'off'; return; }
@@ -199,7 +232,7 @@
   }
   function onKey(e) {
     if (!st) return;
-    if (SET() && SET().isOpen()) return;   // Stage settings has the keys (the pedal test)
+    if ((SET() && SET().isOpen()) || document.getElementById('oot-help')) return;   // Stage settings (the pedal test) or a lesson has the keys
     var k = e.key;
     // STAGE-LYRICS: on a song with lyrics the pedal moves the line, never the song (Next song stays a button).
     if (st.lyr && k !== 'Escape') { st.lyr.key(e); return; }
@@ -289,10 +322,11 @@
     ov.querySelector('.sm-menu').onclick = function (e) {
       e.stopPropagation();
       if (!SET() || (st.lyr && st.lyr.running())) return;
-      SET().open({ onChange: function () { if (st) { wake(); var keep = st.lyr && st.lyr.phase ? st.lyr.phase() : ''; if (keep !== 'run') paint(); } } });
+      SET().open({ lesson: lesson(), onLesson: watch, onChange: function () { if (st) { wake(); var keep = st.lyr && st.lyr.phase ? st.lyr.phase() : ''; if (keep !== 'run') paint(); } } });
     };
     ov.querySelector('.sm-back').onclick = function () { go(-1); };
     ov.querySelector('.sm-fwd').onclick = function () { if (st.i === st.items.length - 1) { st.i = 0; store(st.posKey, '0'); lyrFresh(0); paint(); } else go(1); };
+    if (opts.tip) tip(ov);
     pinchAndSwipe(ov);
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('visibilitychange', onVis);
@@ -368,6 +402,7 @@
    *  true when Stage mode was open and took the Back. */
   function back() {
     if (!st) return false;
+    if (document.getElementById('oot-help')) return false;   // a lesson opened from here is on top: it closes first
     if (SET() && SET().isOpen()) { SET().close(); return true; }
     close();
     return true;
@@ -391,6 +426,6 @@
     if (ov) ov.remove();
   }
 
-  var api = { open: open, close: close, back: back, isOpen: function () { return !!st; }, items: items, songKey: songKey, _state: function () { return st; } };
+  var api = { open: open, close: close, back: back, isOpen: function () { return !!st; }, items: items, songKey: songKey, tipDue: tipDue, _state: function () { return st; } };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.OOT_STAGE_MODE = api;
 })(typeof self !== 'undefined' ? self : this);

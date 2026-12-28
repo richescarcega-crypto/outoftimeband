@@ -633,7 +633,7 @@ test('LYR4 ChordPro: import a Songbook file from the lyrics card with a preview;
   await J.openTab(k, 'songs', '#library-list');
   await addSong(k, 'Lantern Road', 'The Fictionals');
   await openSong(k, 'Lantern Road');
-  assert.match(await songMenuText(k, '.sd-lyr-imp'), /^Import a chord file/);
+  assert.match(await songMenuText(k, '.sd-lyr-imp'), /^Import a lyrics file/);
   await shot(k, 'phone-10-chordpro-card');
   const [chooser] = await Promise.all([k.waitForEvent('filechooser'), (async () => { await songMenu(k, '.sd-lyr-imp'); await k.click('#oot-chopro .cp-file'); })()]);
   await chooser.setFiles(CHO('lantern-road.cho'));   // shortcut: the file is handed to the picker (named above)

@@ -7237,6 +7237,20 @@ theme and to show the import toast, the reminder banner and the suggestion notic
   when money is owed:* "The band still owes Rosa $150.00. Once removed, they can't see their pay here." *Proof once built:* a leader
   removes an owed sub and sees the line; a paid sub's question stays as it is. Not covered by it: a gig whose pay hasn't been split yet.
 
+## STAGE-FIRST and LYRICS-ANY-FILE (Dec 28, requests 504 and 505)
+
+- [x] **STAGE-TIP** Stage mode offers its lesson the first two times it's opened (Watch the tutorial / Not now), then never; watching it
+  ends it too. In the page's flow above the song, gone while a song plays. Always in Stage mode's ⋮ as well. Stage mode closes under a
+  Show me started from there. Proof: STAGE1 (kit and bandmate), unit STAGE-TIP. **Shows only once the Stage mode lesson is filmed.**
+- [x] **STAGE-FIRST** Help has Stage mode & scrolling lyrics right under Start here, above All lessons (the four lyrics lessons moved there,
+  none listed twice). **Hidden until one of the four is filmed.** Proof: help units, STAGE1.
+- [ ] **STAGE-LESSON** Film "Scroll your lyrics on stage, start to finish" (one song: import its file, set it to scroll, setlist, Stage,
+  the bandmate's phone), then lyrics-timing, play-along and lyrics-import. Until then nobody sees STAGE-TIP or STAGE-FIRST.
+- [x] **LYRICS-ANY-FILE** Import a lyrics file (a song's ⋮, and the lyrics editor's Import a file) took ChordPro only; it now takes PDF, Word,
+  text, .xlsx, .csv, .rtf and ChordPro, as Songs ⋮ → Import lyrics files does. Old .doc, .xls, Numbers, Pages and scanned PDFs say what to
+  do. Proof: LYI4 (invented files, through the page's file box), unit LYR-KINDS. Not tried: files made by real Excel, Numbers or Pages.
+- [ ] **LYRICS-PHOTO-OCR** A photo or scan of lyrics can't be read; whoever only has paper pastes or types. Proof: a scanned PDF imports words.
+
 ## SEVEN-YES and the band-look / sub-gig notes (Dec 28, requests 501 to 503)
 
 - [x] **SEVEN-YES** Six app changes, proved by sevenyes SY1 and SY2 (a new band, no seeds), homevote, rehvotecard, toasttime and
