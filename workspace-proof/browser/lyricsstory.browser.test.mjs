@@ -146,6 +146,27 @@ test('LST1 a new song, its lyrics, set to scroll, practiced, into a setlist; the
   await k.click('#oot-playalong .pa-play');
   await k.evaluate(() => { window.__ytT = 18.5; });
   await k.waitForFunction(() => /Under a borrowed paper moon/.test((document.querySelector('#oot-playalong .cur') || {}).textContent || ''), null, { timeout: 8000 });
+  // SCROLL-SHIFT (request 497): the words run behind the singer. Every line moves together, saved for the band.
+  const gold = (t, re) => k.evaluate((x) => { window.__ytT = x; }, t).then(() => k.waitForFunction((r) => new RegExp(r).test((document.querySelector('#oot-playalong .cur') || {}).textContent || ''), re, { timeout: 8000 }));
+  const shot = async (n) => { if (process.env.SHIFT_SHOTS) { await k.waitForTimeout(500); await k.screenshot({ path: `${process.env.SHIFT_SHOTS}/${n}.png` }); } };
+  await gold(17.6, 'harbor hums'); await shot('1-link');
+  await k.click('#oot-playalong .pa-off');
+  assert.equal(await k.isDisabled('#oot-playalong .pa-move-save'), true, 'nothing moved: nothing to save');
+  await shot('2-open');
+  await k.click('#oot-playalong .pa-earlier'); await k.click('#oot-playalong .pa-earlier');
+  assert.equal(await k.innerText('#oot-playalong .pa-move-say'), 'Every line 0.5 seconds earlier');
+  await gold(17.6, 'borrowed paper moon'); await shot('3-moved');
+  // Closing without Save asks; Keep editing stays.
+  await k.click('#oot-playalong .pa-x'); await k.waitForSelector('#app-confirm', { state: 'visible' });
+  await k.click('#app-confirm-cancel'); await k.waitForSelector('#app-confirm', { state: 'hidden' });
+  await k.click('#oot-playalong .pa-move-save');
+  await waitForToast(k, (t) => t.text.startsWith('Saved. The words moved for the whole band'));
+  assert.equal(await k.isVisible('#oot-playalong .pa-move'), false, 'the buttons fold away');
+  await k.click('#oot-playalong .pa-x'); await k.waitForSelector('#oot-playalong', { state: 'detached' });
+  // Opened again: still moved. Only opened: it just closes.
+  await songMenu(k, '.sd-lyr-play');
+  await k.waitForSelector('#oot-playalong .yt-stub');
+  await gold(17.6, 'borrowed paper moon'); await gold(17.4, 'harbor hums');
   await k.click('#oot-playalong .pa-x'); await k.waitForSelector('#oot-playalong', { state: 'detached' });
   await k.waitForSelector('.song-menu .songs-sheet-x'); await k.click('.song-menu .songs-sheet-x');
   // Into the setlist, from the song's page.

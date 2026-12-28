@@ -7,9 +7,12 @@
  *    replay, using the saved timing. A tap on a line plays from there.
  *  - No timing tapped to this recording yet: Set lyrics to scroll first (tap along once; whoever edits songs), or play with
  *    the words moving at an even pace through the recording, said plainly ("they won't match the singer exactly").
+ *  - The words run a little behind or ahead of the singer (taps are often late)? Whoever edits songs taps "Words off?" and
+ *    moves every line together, a quarter second at a time, while the song plays, then saves it for the band (SCROLL-SHIFT,
+ *    request 497). Stage mode follows the same lines, so it moves there too.
  *  - Always dark, like Stage mode and Set lyrics to scroll. Phone: the player small at the top, the words big below.
  *    A tablet held sideways: the player and the buttons on the left, the words on the right.
- *  Pure (unit-tested): times(doc, ytId, durationSec) and lineAt(times, t).
+ *  Pure (unit-tested): times(doc, ytId, durationSec), lineAt(times, t) and shift(timing, seconds).
  */
 (function (root) {
   'use strict';
@@ -40,6 +43,14 @@
     var i = -1; if (!ts) return i;
     while (i + 1 < ts.length && ts[i + 1] <= t + 1e-6) i++;
     return i;
+  }
+  /** The timing with every line moved by d seconds (minus: earlier). The song's first beat stays; no line goes before the recording starts. */
+  function shift(tm, d) {
+    var r = function (x) { return Math.round(x * 100) / 100; };
+    d = r(Math.max(Number(d) || 0, -(tm.start + tm.t[0])));
+    var out = Object.assign({}, tm, { t: tm.t.map(function (x) { return r(x + d); }) });
+    if (Array.isArray(tm.b) && tm.bpm > 0) out.b = tm.b.map(function (x) { return r(x + d * tm.bpm / 60); });
+    return out;
   }
   function durSec(s) { var m = String(s || '').match(/^(\d{1,3}):(\d{2})$/); return m ? Number(m[1]) * 60 + Number(m[2]) : 0; }
 
@@ -84,6 +95,14 @@
       '#oot-playalong .pa-play{flex:2.2;background:#13254a!important;border-color:#ffd84a!important;color:#ffd84a!important;-webkit-text-fill-color:#ffd84a!important}',
       '#oot-playalong .pa-play:disabled,#oot-playalong .pa-restart:disabled{opacity:.45}',
       '#oot-playalong .pa-time{font-variant-numeric:tabular-nums;color:#9fb3d9;font-size:14px;text-align:center;padding:4px 0 0}',
+      '#oot-playalong .pa-off{align-self:center;min-height:44px;padding:0 12px;font-size:14px;background:none!important;border:none!important;color:#9fc0ff!important;-webkit-text-fill-color:#9fc0ff!important;text-decoration:underline;text-underline-offset:3px}',
+      '#oot-playalong .pa-move{margin:8px max(4vw,12px) 0;padding:10px;border:1px solid #2b3f66;border-radius:12px;background:#0b1424}',
+      '#oot-playalong .pa-move[hidden],#oot-playalong .pa-off[hidden]{display:none}',
+      '#oot-playalong .pa-move-say{font-size:14px;line-height:1.4;color:#c9d8f5;text-align:center}',
+      '#oot-playalong .pa-move-row{display:flex;gap:8px;margin-top:8px}',
+      '#oot-playalong .pa-move-row button{flex:1;min-height:52px;font-size:16px;font-weight:700}',
+      '#oot-playalong .pa-move-save{border-color:#ffd84a!important;color:#ffd84a!important;-webkit-text-fill-color:#ffd84a!important}',
+      '#oot-playalong .pa-move-row button:disabled{opacity:.45}',
       '@media (min-width:900px) and (orientation:landscape){#oot-playalong .pa-main{flex-direction:row}#oot-playalong .pa-side{flex:0 0 42%;justify-content:flex-start}#oot-playalong .pa-player{max-height:none;width:auto;align-self:stretch}#oot-playalong .pa-list{padding-top:12vh}}'
     ].join('\n');
     document.head.appendChild(s);
@@ -98,7 +117,7 @@
       if (!doc) { toast('Add the lyrics first'); return null; }
       var det = (root.songDetails || {})[String(song.id)] || {};
       var ls = L.lines(doc.parts), n = ls.length;
-      var st = { clock: null, player: null, ts: times(doc, yt, 0), even: false, cur: -2, timer: null };
+      var st = { clock: null, player: null, ts: times(doc, yt, 0), off: 0, saving: false, even: false, cur: -2, timer: null };
 
       var ov = el('div'); ov.id = 'oot-playalong'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Practice this song');
       var top = el('div', 'pa-top');
@@ -110,6 +129,12 @@
       var note = el('div', 'pa-note'); note.setAttribute('aria-live', 'polite'); side.appendChild(note);
       var ask = el('div', 'pa-ask'); ask.hidden = true; side.appendChild(ask);
       var time = el('div', 'pa-time'); side.appendChild(time);
+      // SCROLL-SHIFT: one quiet link; the buttons show only when it's tapped.
+      var offB = btn('pa-off', 'Words off? Move them'), move = el('div', 'pa-move'), moveSay = el('div', 'pa-move-say'), moveRow = el('div', 'pa-move-row');
+      var earlier = btn('pa-earlier', '‹ Earlier', 'Move the words a quarter second earlier'), keep = btn('pa-move-save', 'Save'), later = btn('pa-later', 'Later ›', 'Move the words a quarter second later');
+      offB.hidden = !(st.ts && st.ts.synced && canEdit()); move.hidden = true; moveSay.setAttribute('aria-live', 'polite');
+      moveRow.appendChild(earlier); moveRow.appendChild(keep); moveRow.appendChild(later); move.appendChild(moveSay); move.appendChild(moveRow);
+      side.appendChild(offB); side.appendChild(move);
       var nav = el('div', 'pa-nav');
       var restart = btn('pa-restart', '↺ Start over'), play = btn('pa-play', '▶ Play');
       restart.disabled = play.disabled = true;
@@ -133,6 +158,35 @@
         var why = st.ts.why === 'live' ? 'These lyrics were set to scroll live at rehearsal, not to this recording, so ' : (st.ts.why === 'other' ? 'These lyrics were set to scroll with another recording, so ' : 'Not set to scroll yet, so ');
         return why + 'the words move at an even pace through the recording. They won\'t match the singer exactly.' + (canEdit() ? ' Set them to scroll once to make them follow.' : '');
       }
+      function drawMove() {
+        var a = Math.abs(st.off);
+        moveSay.textContent = !a ? 'Words behind the singer? Tap Earlier. Ahead? Tap Later.'
+          : 'Every line ' + String(a) + ' second' + (a === 1 ? '' : 's') + (st.off < 0 ? ' earlier' : ' later');
+        keep.disabled = !a || st.saving; keep.textContent = st.saving ? 'Saving…' : 'Save';
+        earlier.disabled = st.saving || st.ts.t[0] <= 0; later.disabled = st.saving;
+      }
+      function moveBy(d) {
+        st.off = Math.round((st.off + d) * 100) / 100;
+        st.ts = times(Object.assign({}, doc, { timing: shift(doc.timing, st.off) }), yt, 0);
+        drawMove(); paint(true);
+      }
+      offB.onclick = function () { offB.hidden = true; move.hidden = false; drawMove(); };
+      earlier.onclick = function () { moveBy(-0.25); };
+      later.onclick = function () { moveBy(0.25); };
+      keep.onclick = function () {
+        st.saving = true; drawMove();
+        // Read again first: a bandmate may have changed the words or tapped the song again meanwhile.
+        L.get(song.id, true).then(function (now) {
+          var tm = L.timingFor(now);
+          if (!tm || tm.at !== doc.timing.at || JSON.stringify(now.parts) !== JSON.stringify(doc.parts)) { st.saving = false; drawMove(); toast('A bandmate just changed these lyrics. Close Practice and open it again.', 'error'); return; }
+          var by = root.ME != null ? String(root.ME) : '';
+          return L.save(song.id, now.parts, Object.assign(shift(tm, st.off), { by: by, at: Date.now() }), { countBars: now.countBars, countBy: now.countBy, countSec: now.countSec, settleBars: now.settleBars }).then(function (d) {
+            doc = d; st.off = 0; st.saving = false; st.ts = times(doc, yt, 0);
+            move.hidden = true; offB.hidden = false; paint(true);
+            toast('Saved. The words moved for the whole band, in Practice and Stage mode.', 'success');
+          });
+        }).catch(function () { st.saving = false; drawMove(); toast('Not saved. Check the connection and try again.', 'error'); });
+      };
       function askFirst() {
         ask.textContent = '';
         ask.appendChild(el('b', '', 'These lyrics aren\'t set to scroll with this recording yet'));
@@ -208,7 +262,7 @@
       restart.onclick = function () { var c = st.clock; if (!c) return; c.seek(0); if (st.ts) c.play(); paint(true); };
       function onKey(e) {
         if (!document.body.contains(ov)) return;
-        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tryClose(); }
         else if (e.key === ' ' && !(e.target && /^(BUTTON|INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))) { e.preventDefault(); play.onclick(); }
       }
       function close() {
@@ -216,7 +270,15 @@
         if (st.clock && st.clock.destroy) st.clock.destroy();
         ov.remove();
       }
-      x.onclick = close;
+      function tryClose() {
+        if (!st.off || st.saving || !root._ootDiscardPrompt) return close();
+        // The question sits above this full-screen view (the app's confirm is under it otherwise).
+        var ac = document.getElementById('app-confirm'), z = ac ? ac.style.zIndex : '';
+        if (ac && ac.style.display === 'flex') return;
+        if (ac) ac.style.zIndex = '100001';
+        root._ootDiscardPrompt('You moved the words but haven\'t saved it.').then(function (ok) { if (ac) ac.style.zIndex = z; if (ok) close(); });
+      }
+      x.onclick = tryClose;
       document.addEventListener('keydown', onKey, true);
       st.timer = setInterval(function () { if (!document.body.contains(ov)) { clearInterval(st.timer); return; } paint(false); }, 150);
       paint(true);
@@ -224,7 +286,7 @@
     }, function () { toast('The lyrics couldn\'t load. Check the connection and try again.', 'error'); return null; });
   }
 
-  var api = { times: times, lineAt: lineAt, open: open };
+  var api = { times: times, lineAt: lineAt, shift: shift, open: open };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.OOT_LYRICS_PLAY = api; if (root.OOT_LYRICS) { root.OOT_LYRICS.openPlayAlong = open; root.OOT_LYRICS.tappedTo = function (doc, yt) { return tapped(L.timingFor(doc), yt); }; } }
 })(typeof self !== 'undefined' ? self : this);

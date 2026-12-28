@@ -1858,5 +1858,8 @@ it in other places too: sentence structure and word choice.
   "Invitations" with "Invite a musician, check or cancel" under it. The screen is titled Invitations, "Invite a musician" heads the
   form, "Sent invitations" heads the list. The yellow button on a new band's Mates page still says Invite a musician. Help paths,
   Find, the empty states and the quick start guide say Invitations. Lessons that show the row are re-filmed. Not published yet.
+- **497 (SCROLL-SHIFT, Dec 28)** In Practice the words ran about a line behind the singer: "add that feature that will allow me to move the
+  song forward or back". Practice → Words off? Move them → Earlier or Later (0.25 s each, every line together) → Save, for the whole band and
+  Stage mode too. Whoever edits songs. Proof: lyricsstory LST1, unit SCROLL-SHIFT.
 - **496 (YOUR-BANDS, Dec 28)** The band bar says Bands but Home ⋮ said "Switch band" for the same list: "It doesn't say switch band ...
   it just says band". Then: "Yes, change it to Your bands". Home ⋮ and the Help search path read Your bands. Not published yet.
