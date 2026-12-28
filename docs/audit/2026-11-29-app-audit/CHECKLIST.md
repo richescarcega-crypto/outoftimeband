@@ -7224,3 +7224,4 @@ theme and to show the import toast, the reminder banner and the suggestion notic
 - [x] **STAGE-COUNT-SENT** The count is for the version Stage mode plays; the button keeps its place while the sent setlist loads. Proof: LST3, LST4.
 - [x] **LYRICS-READS** Opening a 30-song setlist read 30 lyrics records each time the app was opened, and 30 more for its list. Now 30 the first time
   on a phone, then 0 (the phone's own copy). Stage mode still asks once per song while the app is open. Proof: LST5 counts them.
+- [ ] **SCROLL-TIMES-TWO-CLOCKS:** in Set lyrics to scroll, "Song starts" shows the recording's time and the lines show time since the song started, so a first line can read 0:04 under a start of 0:06. Whoever checks a line against the video is misled. Fix: show every row on the recording's clock. Proof: LST6 compares a row with the video's time.
