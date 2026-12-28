@@ -164,7 +164,6 @@ test('SPG1 the page reads name, facts, Add to, Notes, links; the ⋮ has the res
   await k.waitForSelector('#oot-lyrhow .lh-step');
   assert.deepEqual(await k.$$eval('#oot-lyrhow .lh-text b', (e) => e.map((x) => x.textContent)), ['Add lyrics', 'Set lyrics to scroll', 'Practice this song', 'Stage mode']);
   assert.equal(await k.locator('#oot-lyrhow .lh-done').count(), 1, 'lyrics are in; not set to scroll yet');
-  assert.match(await k.innerText('#oot-lyrhow'), /Words off\? You can move them all earlier or later\./);
   const filmed = await k.evaluate(() => ['lyrics-timing', 'play-along', 'stage-mode'].filter((id) => OOT_HELP.byId(OOT_HELP.TUTORIALS, id).file));
   assert.deepEqual(await k.$$eval('#oot-lyrhow .lh-watch', (e) => e.map((x) => x.getAttribute('data-l'))), filmed);
   assert.equal(await k.$eval('#oot-lyrhow .oot-sheet-card', (c) => c.scrollWidth <= c.clientWidth + 1), true);

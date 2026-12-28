@@ -582,9 +582,9 @@
       '#oot-lyrtime .lt-title b{color:#ffd84a;display:block}',
       '#oot-lyrtime [hidden]{display:none!important}',
       '#oot-lyrtime button:disabled{opacity:.45}',
-      '#oot-lyrtime .lt-src{order:1;flex:none;display:flex;gap:6px;padding:8px max(4vw,12px) 0}',
-      '#oot-lyrtime .lt-src button{flex:1;min-height:56px;font-size:15px}',
-      '#oot-lyrtime .lt-src button[aria-pressed="true"]{border-color:#ffd84a!important;color:#ffd84a!important;-webkit-text-fill-color:#ffd84a!important}',
+      '#oot-lyrtime .lt-src{order:3;flex:none;display:flex;flex-direction:column;align-items:center;gap:0;padding:0 max(4vw,12px)}',
+      '#oot-lyrtime .lt-src-say{font-size:15px;line-height:1.35;text-align:center;color:#c9d6f5;padding-top:6px}',
+      '#oot-lyrtime .lt-src button{min-height:44px;font-size:15px;background:none!important;border:0!important;padding:0 14px;color:#9db8ff!important;-webkit-text-fill-color:#9db8ff!important;text-decoration:underline;text-underline-offset:3px}',
       '#oot-lyrtime .lt-player{order:2;flex:none;margin:8px max(4vw,12px) 0;height:200px;background:#0b1424;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#9fb3d9;font-size:15px;text-align:center}',
       '#oot-lyrtime .lt-player iframe,#oot-lyrtime .lt-player > div{width:100%;height:100%}',
       '#oot-lyrtime.live .lt-player{height:72px}',
@@ -616,7 +616,7 @@
       '#oot-lyrtime .lt-row .lt-t{flex:0 0 5.2em;font-variant-numeric:tabular-nums;color:#7f93b8;font-size:clamp(13px,3.4vw,18px)}',
       '#oot-lyrtime .lt-row .lt-l{flex:1;min-width:0;font-size:clamp(17px,4.6vw,30px);line-height:1.25;color:#c9d8f5;overflow-wrap:anywhere}',
       '#oot-lyrtime .lt-row.inst .lt-l{font-style:italic;color:#9fb3d9}',
-      '#oot-lyrtime .lt-row.done .lt-t{color:#7fe3bd}',
+      '#oot-lyrtime .lt-row.done .lt-t{color:#9db0d0}',
       // Gold is always the line being sung (as in Practice); the white box is the one to tap next.
       '#oot-lyrtime .lt-row.lit{box-shadow:inset 6px 0 0 #ffd84a;background:rgba(255,216,74,.10);padding-left:16px}',
       '#oot-lyrtime .lt-row.lit .lt-l{color:#ffd84a;font-weight:700}',
@@ -709,8 +709,9 @@
       // Two groups: one column on a phone, side by side in landscape.
       var colL = el('div', 'lt-colL'), colR = el('div', 'lt-colR'); ov.appendChild(colL); ov.appendChild(colR);
       var srcRow = el('div', 'lt-src');
-      var srcYt = btn('lt-src-yt', '▶ The recording'), srcLive = btn('lt-src-live', '♪ Live at rehearsal');
-      srcRow.appendChild(srcYt); srcRow.appendChild(srcLive); colL.appendChild(srcRow);
+      // The recording nearly always: tapping along with the band in the room is a small link, not half the top of the screen.
+      var srcSay = el('span', 'lt-src-say'), srcYt = btn('lt-src-yt', 'Use the recording'), srcLive = btn('lt-src-live', 'Tap along live instead');
+      srcRow.appendChild(srcSay); srcRow.appendChild(srcYt); srcRow.appendChild(srcLive); colL.appendChild(srcRow);
       var player = el('div', 'lt-player'); colL.appendChild(player);
       var sum = el('div', 'lt-sum'), sumSay = el('span', 'lt-sum-say'), sumB = btn('lt-sum-change', 'Change'); sum.appendChild(sumSay); sum.appendChild(sumB); colL.appendChild(sum);
       // The song's BPM (the map is kept in beats, so the lyrics follow the click) and its count-in.
@@ -844,9 +845,9 @@
         fix.appendChild(b);
       }
       function draw() {
-        srcYt.setAttribute('aria-pressed', String(st.src === 'yt')); srcLive.setAttribute('aria-pressed', String(st.src === 'live'));
-        srcYt.disabled = !yt;
-        if (!yt) srcYt.title = 'Save the song\'s YouTube link in Song details first';
+        srcLive.hidden = st.src !== 'yt'; srcYt.hidden = st.src === 'yt' || !yt;
+        srcSay.textContent = st.src === 'yt' ? '' : 'Tap while the band plays. Live timing works in Stage mode, not in Practice.' + (yt ? '' : ' To use a recording, add its YouTube link in Song details.');
+        srcSay.hidden = st.src === 'yt';
         var m = mtr();
         bpmWord.textContent = 'BPM ' + m.note + ' ';
         // STAGE-GIG-FIXES: the count-in is each player's Stage setting (3 bars unless changed); 2 here is this song's floor.

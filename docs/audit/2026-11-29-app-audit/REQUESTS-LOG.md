@@ -1858,7 +1858,8 @@ it in other places too: sentence structure and word choice.
   "Invitations" with "Invite a musician, check or cancel" under it. The screen is titled Invitations, "Invite a musician" heads the
   form, "Sent invitations" heads the list. The yellow button on a new band's Mates page still says Invite a musician. Help paths,
   Find, the empty states and the quick start guide say Invitations. Lessons that show the row are re-filmed. Not published yet.
-- **500 (ALREADY-SET, Dec 28)** Set lyrics to scroll on a finished song now says "✓ Already set to scroll", and doesn't ask its tempo again. Proof: LST6.
+- **497, changed Dec 28:** the bandleader doesn't want the Earlier/Later and One line late buttons in Practice ("too visually confusing"), and the new setup screen no longer causes the problem. Taken out before it was ever published. A song saved one line late is set again: open it, Start over. If it's ever needed, their idea is one scroll control you drag until the words match.
+- **500 (ALREADY-SET, Dec 28)** Set lyrics to scroll on a finished song now says "✓ Already set to scroll", and doesn't ask its tempo again. The notice is green; the line times are now grey-blue, so the two don't match. The two big source buttons became one small link, "Tap along live instead" (proposed Dec 28, waiting for a yes). Proof: LST6.
 - **499 (PRACTICE-TOP, Dec 28)** Practice opened with half the lyrics area empty: "they need to start higher right". The words start under the
   buttons, and the gold line stays a quarter of the way down. Proof: lyricsstory LST6.
 - **498 (TAP-SCREEN, Dec 28)** Set lyrics to scroll: "the window to see the lyrics is too small", tapping the lyrics opened the fix tools

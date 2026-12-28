@@ -82,6 +82,7 @@ async function lyrics(page, title, words, row = '.sd-lyr-add') {
 }
 async function tapAlong(page, at) {
   await page.waitForSelector('#oot-lyrtime .yt-stub');
+  if (await page.isVisible('#oot-lyrtime .lt-ask-skip')) await page.click('#oot-lyrtime .lt-ask-skip');   // no BPM: it asks first
   await page.click('#oot-lyrtime .lt-next'); await page.waitForFunction(() => /Song starts/.test(document.querySelector('#oot-lyrtime .lt-next').textContent));   // ▶ Play the song
   for (const t of at) { await page.evaluate((x) => { window.__ytT = x; }, t); await page.click('#oot-lyrtime .lt-next'); await page.waitForTimeout(180); }
   await page.click('#oot-lyrtime .lt-save');
@@ -147,27 +148,6 @@ test('LST1 a new song, its lyrics, set to scroll, practiced, into a setlist; the
   await k.click('#oot-playalong .pa-play');
   await k.evaluate(() => { window.__ytT = 18.5; });
   await k.waitForFunction(() => /Under a borrowed paper moon/.test((document.querySelector('#oot-playalong .cur') || {}).textContent || ''), null, { timeout: 8000 });
-  // SCROLL-SHIFT (request 497): the words run behind the singer. Every line moves together, saved for the band.
-  const gold = (t, re) => k.evaluate((x) => { window.__ytT = x; }, t).then(() => k.waitForFunction((r) => new RegExp(r).test((document.querySelector('#oot-playalong .cur') || {}).textContent || ''), re, { timeout: 8000 }));
-  const shot = async (n) => { if (process.env.SHIFT_SHOTS) { await k.waitForTimeout(500); await k.screenshot({ path: `${process.env.SHIFT_SHOTS}/${n}.png` }); } };
-  await gold(17.6, 'harbor hums'); await shot('1-link');
-  await k.click('#oot-playalong .pa-off');
-  assert.equal(await k.isDisabled('#oot-playalong .pa-move-save'), true, 'nothing moved: nothing to save');
-  await shot('2-open');
-  await k.click('#oot-playalong .pa-earlier'); await k.click('#oot-playalong .pa-earlier');
-  assert.equal(await k.innerText('#oot-playalong .pa-move-say'), 'Every line 0.5 seconds earlier');
-  await gold(17.6, 'borrowed paper moon'); await shot('3-moved');
-  // Closing without Save asks; Keep editing stays.
-  await k.click('#oot-playalong .pa-x'); await k.waitForSelector('#app-confirm', { state: 'visible' });
-  await k.click('#app-confirm-cancel'); await k.waitForSelector('#app-confirm', { state: 'hidden' });
-  await k.click('#oot-playalong .pa-move-save');
-  await waitForToast(k, (t) => t.text.startsWith('Saved. The words moved for the whole band'));
-  assert.equal(await k.isVisible('#oot-playalong .pa-move'), false, 'the buttons fold away');
-  await k.click('#oot-playalong .pa-x'); await k.waitForSelector('#oot-playalong', { state: 'detached' });
-  // Opened again: still moved. Only opened: it just closes.
-  await songMenu(k, '.sd-lyr-play');
-  await k.waitForSelector('#oot-playalong .yt-stub');
-  await gold(17.6, 'borrowed paper moon'); await gold(17.4, 'harbor hums');
   await k.click('#oot-playalong .pa-x'); await k.waitForSelector('#oot-playalong', { state: 'detached' });
   await k.waitForSelector('.song-menu .songs-sheet-x'); await k.click('.song-menu .songs-sheet-x');
   // Into the setlist, from the song's page.
@@ -382,7 +362,7 @@ test('LST5 a 30-song setlist: lyrics are read from the phone first', { timeout: 
   await k.click(SM + ' .sm-x');
 });
 
-test('LST6 TAP-SCREEN: gold is the line being sung, as in Practice; tap the white line or Next line; pause, Back one, Start over, Cancel; a song tapped one line late is fixed in one tap', { timeout: 300000 }, async () => {
+test('LST6 TAP-SCREEN: gold is the line being sung, as in Practice; tap the white line or Next line; pause, Back one, Start over, Cancel; Practice lights each line as it is sung', { timeout: 300000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const u = await J.phone('LST6-kit', [], null, { viewport: { width: 412, height: 835 }, deviceScaleFactor: 2 });
   await u.ctx.addInitScript(YT_STUB); await u.page.evaluate(YT_STUB).catch(() => {});
@@ -431,9 +411,9 @@ test('LST6 TAP-SCREEN: gold is the line being sung, as in Practice; tap the whit
   assert.equal(await k.evaluate(() => window.__ytT), 0);
   // Cancel mid-song: it asks, stops, and nothing is saved.
   await k.click(T + ' .lt-next'); await next(8); await k.click(T + ' .lt-x'); await k.click('#app-confirm-ok'); await k.waitForSelector(T, { state: 'detached' });
-  // Now every line one late, as the old screen invited: tapped when the line after it started.
+  // Every line tapped as it starts: Practice then lights each one while it's sung, the first line included.
   await songMenu(k, '.sd-lyr-time'); await k.waitForSelector(T + ' .yt-stub'); if (await k.locator(T + ' .lt-ask-skip').count()) await k.click(T + ' .lt-ask-skip');
-  await k.click(T + ' .lt-next'); await next(6); for (const t of SUNG.slice(1).concat(50)) await next(t);
+  await k.click(T + ' .lt-next'); await next(6); for (const t of SUNG) await next(t);
   assert.equal(await say(), 'Every line has a time. Check it, then save.'); await k.waitForTimeout(700); await pic('6-done');
   await k.locator(T + ' .lt-row', { hasText: WORDS[8] }).click(); await pic('7-fix'); { const row = await k.innerText(T + ' .lt-row.sel .lt-t'); assert.ok((await k.innerText(T + ' .lt-fix-say')).endsWith(row.split('\n')[0]), 'the same time in both places: ' + row); } await k.click(T + ' .lt-fix-done');
   await k.click(T + ' .lt-save'); await k.waitForSelector(T, { state: 'detached' });
@@ -442,11 +422,9 @@ test('LST6 TAP-SCREEN: gold is the line being sung, as in Practice; tap the whit
   const from = (sel) => k.evaluate((x) => { const L = document.querySelector('#oot-playalong .pa-list').getBoundingClientRect(), e = document.querySelector(x).getBoundingClientRect(); return [e.top - L.top, L.height]; }, sel);
   await pic('8-practice-start'); assert.ok((await from('#oot-playalong .pa-part'))[0] < 24, 'the first part starts at the top');
   const gold = async (t, w) => { await at(t); await k.waitForFunction((x) => ((document.querySelector('#oot-playalong .cur') || {}).textContent || '').includes(x), w, { timeout: 6000 }); };
-  await gold(19, WORDS[1]);   // the singer is on line 3
-  await gold(47, WORDS[8]); await k.waitForTimeout(900); { const [y, h] = await from('#oot-playalong .cur'); assert.ok(y > 0 && y < h / 2, 'the gold line is in the top half: ' + y + ' of ' + h); }
-  await gold(19, WORDS[1]);
-  await k.click('#oot-playalong .pa-off'); await k.click('#oot-playalong .pa-line'); await gold(19, WORDS[2]); await pic('9-one-line');
-  await k.click('#oot-playalong .pa-move-save'); await waitForToast(k, (t) => t.text.startsWith('Saved. The words moved'));
+  assert.ok(await k.$eval('#oot-playalong .pa-line', (e) => parseFloat(getComputedStyle(e).fontSize)) >= 22, 'big enough to sing from');
+  await gold(SUNG[0] + 1, WORDS[0]); await pic('9-first-line');
+  await gold(SUNG[8] + 1, WORDS[8]); await k.waitForTimeout(900); { const [y, h] = await from('#oot-playalong .cur'); assert.ok(y > 0 && y < h / 2, 'the gold line is in the top half: ' + y + ' of ' + h); }
   for (const i of [0, 4, 9]) await gold(SUNG[i] + 1, WORDS[i]);
   // Landscape: two columns, the lyrics beside the video.
   await k.click('#oot-playalong .pa-x'); await k.waitForSelector('#oot-playalong', { state: 'detached' });
@@ -454,6 +432,8 @@ test('LST6 TAP-SCREEN: gold is the line being sung, as in Practice; tap the whit
   await songMenu(k, '.sd-lyr-time'); await k.waitForSelector(T + ' .yt-stub');
   assert.equal(await k.innerText(T + ' .lt-already'), '✓ Already set to scroll'); assert.equal(await k.innerText(T + ' .lt-x'), '✕ Close');
   assert.equal(await k.locator(T + ' .lt-ask').count(), 0, 'its tempo was skipped once: not asked again'); assert.equal(await k.isVisible(T + ' .lt-save'), false, 'nothing to save');
+  const ink = (q) => k.$eval(T + ' ' + q, (e) => getComputedStyle(e).color);
+  assert.notEqual(await ink('.lt-already'), await ink('.lt-row.done .lt-t'), 'green is the notice only');
   await k.waitForTimeout(200); await pic('12-already');
   await k.click(T + ' .lt-over'); await k.click('#app-confirm-ok'); await k.waitForSelector(T + ' .lt-next', { state: 'visible' });
   await k.click(T + ' .lt-next'); await next(8); await next(10);

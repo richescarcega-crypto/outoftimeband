@@ -239,7 +239,7 @@ test('LYR1 setup from nothing: paste and split lyrics, tap-along timing from the
   // ── The timing: Song starts on beat 1 of the recording, then each line ──
   await songMenu(k, '.sd-lyr-time');
   await k.waitForSelector('#oot-lyrtime .yt-stub');
-  assert.equal(await k.getAttribute('#oot-lyrtime .lt-src-yt', 'aria-pressed'), 'true', 'the song\'s recording');
+  assert.equal(await k.innerText('#oot-lyrtime .lt-src-live'), 'Tap along live instead'); assert.equal(await k.isVisible('#oot-lyrtime .lt-src-yt'), false, 'the song\'s recording is what plays');
   assert.equal(await k.inputValue('#oot-lyrtime .lt-bpm'), '120');
   assert.equal(await k.innerText('#oot-lyrtime .lt-cin'), 'Device', 'the count-in: each player\'s Stage setting (3 bars unless changed; STAGE-GIG-FIXES)');
   assert.equal(await k.innerText('#oot-lyrtime .lt-ts'), '4/4');
