@@ -39,7 +39,7 @@ body.light .onb-logo.is-small{box-shadow:0 0 0 1px rgba(0,0,0,.06),0 1px 2px rgb
 #oot-invite .inv-subnote[hidden]{display:none;}
 /* Light mode: the invite sheet's Text it link and Cancel invitation kept the dark theme's pale text on the white card (hard to read). Same colours as the
    light theme's other secondary buttons in band sheets. */
-body.light #oot-invite a.inv-text{background:#fff;color:#1d3a6e;-webkit-text-fill-color:#1d3a6e;border-color:#8fa8d0;}
+body.light #oot-invite :is(a.inv-text, button.onb-secondary){background:#fff;color:#1d3a6e;-webkit-text-fill-color:#1d3a6e;border-color:#8fa8d0;}
 body.light #oot-invite .inv-revoke{color:#1d4fa0;}
 .inv-row .onb-link{margin:0;padding:0;}
 /* INVITE-FOLLOWUP (Dec 25): when a link went out, and what to do about it (Send again, Invite again, Stop reminding me) on its own line. */

@@ -187,6 +187,11 @@ test('OB1 Rich and Mary each start a band from a blank phone; Rich invites his d
   assert.deepEqual(row, { sameRow: true, fits: true }, 'Text it sits beside Copy link, on screen');
   assert.match(await rich.page.evaluate(() => document.getElementById('oot-invite').innerText), /^\s*Invitations\b[\s\S]*Sent invitations\s+Pending · works until/i); // the heading is a section title, shown in capitals
   await shot(rich.page, 'ob1-invite-sheet');
+  // INVITE-LIGHT (Dec 28): Text it and Invite another read as clearly in light mode (Invite another was pale blue on white).
+  await rich.page.evaluate(() => toggleDarkMode());
+  const inks = await rich.page.$$eval('#oot-invite .inv-text, #oot-invite .inv-another', (els) => els.map((e) => getComputedStyle(e).webkitTextFillColor));
+  await rich.page.evaluate(() => toggleDarkMode());
+  assert.equal(inks.length, 2); assert.deepEqual([...new Set(inks)], ['rgb(29, 58, 110)'], 'dark blue on white: ' + inks.join(' | '));
   await rich.page.click('#oot-invite .inv-close');
 
   // Drummer: opens the link on a blank phone → sees who invited him → creates an account → joins.
