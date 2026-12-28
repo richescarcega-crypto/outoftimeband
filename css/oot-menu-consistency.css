@@ -224,6 +224,7 @@
    (The panel's display and direction are set inline when it opens, so the columns come from wrapping the column.) */
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 600px){
   :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #cal-key-sheet #cal-legend-panel{ flex-wrap: wrap !important; justify-content: flex-start !important; align-content: stretch !important; max-height: 212px !important; column-gap: 0 !important; }
+  :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #cal-key-sheet .cal-legend-item:nth-child(4){ border-bottom: 0 !important; }   /* the foot of the first column */
   :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #cal-key-sheet .cal-legend-item{ width: 50% !important; }
 }
 
