@@ -556,7 +556,7 @@
       var ref = db().collection(P + '/activityLog').doc();
       var data = { who: session.memberId, action: action, target: str(target), summary: clip(summary, 280), ts: FieldValue.serverTimestamp() };
       if (tx) tx.set(ref, data); else return ref.set(data);
-      return null;
+      return ref.id;
     }
 
     var ready = Promise.resolve().then(function () {
@@ -934,8 +934,8 @@
             if (!isManager(fresh)) throw rehError('permission-denied', 'Only the person who proposed it, an owner or an admin can delete this proposal');
             if (fresh.status === 'confirmed') throw rehError('closed', 'This rehearsal is confirmed: cancel it from the Calendar');
             tx.delete(ref);
-            activityDoc(tx, 'proposal.delete', fresh.id, 'deleted ' + (fresh.title || 'Rehearsal'));
-            return { already: false, voted: Object.keys(fresh.responses || {}).filter(function (m) { return hasResponded(fresh, m) && m !== str(session.memberId); }).sort() };
+            var line = activityDoc(tx, 'proposal.delete', fresh.id, 'deleted ' + (fresh.title || 'Rehearsal'));
+            return { already: false, activityId: line, voted: Object.keys(fresh.responses || {}).filter(function (m) { return hasResponded(fresh, m) && m !== str(session.memberId); }).sort() };
           });
         });
       },

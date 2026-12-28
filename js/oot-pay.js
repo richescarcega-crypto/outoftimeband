@@ -988,7 +988,17 @@
     } catch (e) { fail(e); }
   }
   /** Shows "Add how bandmates can pay you" under Request reimbursement until you've saved at least one way. */
-  function nudge() {}   // Dec 10: the "Add how bandmates can pay you" line was removed (How to pay me is in Pay ⋮)
+  // STARTHERE-AUTOTICK: my details arrived; Help's Start here list ticks its step.
+  function nudge() { try { window.dispatchEvent(new Event('oot-steps')); } catch (e) {} }
+  /** Have I saved a way to be paid? */
+  function hasHandles() { ensureHandles(); var h = handles[me()] || {}; return !!(h.venmo || h.cashapp || h.paypal || h.zelle || h.prefer); }
+  /** What the band still owes this person, as money ('' = nothing): asked before they're removed. */
+  function owes(id) {
+    if (!admin()) return '';
+    var p = L().ledger(entries(), roster()).people.filter(function (x) { return String(x.id) === String(id); })[0];
+    return p && p.balance > 0 ? fmt(p.balance) : '';
+  }
+  // Dec 10: the "Add how bandmates can pay you" line was removed (How to pay me is in Pay ⋮)
   /** Pay ⋮: the less frequent jobs that used to be buttons at the bottom of Pay. */
   function menuItems() {
     // SUB-OWN-PAY: a sub's menu is their own report and how to pay them (subs don't log pay or ask to be paid back).
@@ -1824,7 +1834,7 @@
     return '\uFEFF' + rows.map(function (r) { return r.join(','); }).join('\r\n') + '\r\n';
   }
 
-  window.OOT_PAY_UI = { formOpened: formOpened, gigPicked: gigPicked, decorate: decorate, save: save, breakdown: breakdown, afterRender: afterRender, personSheet: personSheet, reportSheet: reportSheet, adjustSheet: adjustSheet, markPaid: markPaid,
+  window.OOT_PAY_UI = { hasHandles: hasHandles, owes: owes, formOpened: formOpened, gigPicked: gigPicked, decorate: decorate, save: save, breakdown: breakdown, afterRender: afterRender, personSheet: personSheet, reportSheet: reportSheet, adjustSheet: adjustSheet, markPaid: markPaid,
     newOnPay: newOnPay, markTabSeen: markTabSeen,
     askSheet: askSheet, requestSheet: requestSheet, handlesSheet: handlesSheet, attention: attention, attentionHtml: attentionHtml, wireAttention: wireAttention, openRequest: openRequest, onPay: onPay, menuItems: menuItems, toggleNew: toggleNew, owedSheet: owedSheet, openFormSheet: openFormSheet, closeFormSheet: closeFormSheet,
     openLogSheet: openLogSheet, reopenBreakdown: reopenBreakdown, openIncome: openIncome,

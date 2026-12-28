@@ -35,6 +35,10 @@
  * here or "Also today" sit on it, so they clear the band's social buttons), and the logo panel gives up the height,
  * down to HERO_MIN px; the logo shrinks with it (--oot-logo-k) so it stays whole and centred.
  *
+ * HOME-PHOTO-SHIFT (Dec 28): the first time a phone opens a band, the photo arrives after Home shows, and the cards
+ * moved when it did. The photo's small record (its size and crop) comes first, so the panels take their final heights
+ * from that (data-shape on the photo panel: height / width), and nothing moves when the picture itself is drawn.
+ *
  * Only for private bands (body.oot-band-mode with the twin pills); the original app's Home is unchanged.
  */
 (function () {
@@ -104,14 +108,16 @@
     var grow = GROW_BASE, roomy = false, wholeH = 0;
     var slot = document.getElementById('oot-home-photo');
     var img = slot && slot.getAttribute('data-fit') === 'fill' ? slot.querySelector('img.oot-home-photo-img') : null;
-    if (img && img.complete && img.naturalWidth && img.naturalHeight) {
-      var ib = img.getBoundingClientRect(), rb = row.getBoundingClientRect();
+    var drawn = !!(img && img.complete && img.naturalWidth && img.naturalHeight);
+    var shape = drawn ? img.naturalHeight / img.naturalWidth : slot ? px(slot.getAttribute('data-shape')) : 0;   // on its way: its record's shape
+    if (shape > 0) {
+      var rb = row.getBoundingClientRect(), ib = drawn ? img.getBoundingClientRect() : { width: slot.clientWidth, height: slot.clientHeight };
       var frameX = rb.width - ib.width, frameY = rb.height - ib.height;     // the panel's border around the photo
-      var whole = (rm.w - frameX) * img.naturalHeight / img.naturalWidth + frameY;
+      var whole = (rm.w - frameX) * shape + frameY;
       wholeH = whole;
       var spare = full - whole;
       if (spare > 0) grow += Math.min(spare, extraMax);
-      if (spare > extraMax + 0.5) roomy = true;
+      if (drawn && spare > extraMax + 0.5) roomy = true;
     } else grow += fr;   // no photo framed to fill (empty panel, "Show the whole photo"): the logo panel takes the freed height
     if (slot) {
       var bd = slot.querySelector('.oot-home-photo-backdrop[data-home-fit]');
@@ -156,7 +162,7 @@
     // The logo panel starts with its base gain so the first frame already has the thin strips.
     if (!sc.style.getPropertyValue(VAR)) sc.style.setProperty(VAR, GROW_BASE + 'px');
     if (window.ResizeObserver) { var ro = new ResizeObserver(soon); ro.observe(sc); ro.observe(row); var tw = document.getElementById('oot-twin'); if (tw) ro.observe(tw); }
-    new MutationObserver(soon).observe(sc, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-fit', 'data-state', 'src'] });
+    new MutationObserver(soon).observe(sc, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-fit', 'data-state', 'data-shape', 'src'] });
     new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     // A photo that finishes loading changes nothing in the layout by itself: catch its load.
     document.addEventListener('load', function (e) { if (e.target && e.target.classList && e.target.classList.contains('oot-home-photo-img')) soon(); }, true);

@@ -85,10 +85,10 @@
     'setlist-permission': 'who can edit setlists permission change setlist',
     'personal-event': 'personal event only me private appointment busy',
     'answer-offer': 'gig offer in out yes no answer reply available',
-    'lyrics-import': 'lyrics folder files chordpro word pdf text dropbox drive import',
+    'lyrics-import': 'lyrics folder files chordpro word pdf text csv excel spreadsheet dropbox drive import',
     'lyrics-timing': 'match fix lyrics timing scroll speed sync set the timing',
     'vote-song': 'vote song suggestion thumbs yes no',
-    'stage-mode': 'stage mode count in click metronome pedal stomp box airturn bluetooth big text',
+    'stage-mode': 'stage mode lyrics scroll scrolling teleprompter count in click metronome pedal stomp box airturn bluetooth big text',
     'play-along': 'play along practice practise home scrolling lyrics teleprompter karaoke words',
     'offline-show': 'offline no signal wifi venue no internet airplane',
     'leave-band': 'leave band quit delete account remove me close account'
@@ -117,7 +117,7 @@
     'build-setlist': 'Put songs in order and see the running time.',
     'publish-setlist': 'Everyone gets the same setlist on their phone.',
     'republish-setlist': 'Swap a song; the band sees what changed.',
-    'stage-setlist': 'Print it, save it as pictures or a file, or send it as a message.',
+    'stage-setlist': 'Print it, save it as images or a file, or send it as a message.',
     chat: 'Band chat and one-to-one messages, in the app.',
     flyer: 'A poster made from the gig, ready for socials.',
     announcement: 'A notice at the top of everyone\'s Home.',
@@ -134,15 +134,15 @@
     'second-band': 'Join or start another band, and switch between them.',
     assistant: 'Say or type what you need; it fills in the form for you.',
     feedback: 'Tell us what works and what doesn\'t.',
-    'band-pictures': 'Choose Home\'s band photo from the pictures your band already has.',
+    'band-pictures': 'Choose Home\'s band photo from the photos your band already has.',
     'invite-again': 'Someone hasn\'t joined yet? Send the link again, or a fresh one.',
     'setlist-permission': 'Decide who in the band can change setlists.',
     'personal-event': 'Your own plans, private to you; bandmates only see you\'re busy.',
     'answer-offer': 'Say if you\'re in or out, so your bandleader can book it.',
-    'lyrics-import': 'Bring in a whole folder of lyrics, one file per song.',
+    'lyrics-import': 'PDF, Word, text, a spreadsheet and more, matched to your songs.',
     'lyrics-timing': 'Tap along once, and the lyrics scroll in time with the song.',
     'vote-song': 'Say yes or no to a song a bandmate suggested.',
-    'stage-mode': 'Big lyrics and chords on stage, a count-in, and a pedal to turn pages.',
+    'stage-mode': 'One song, from adding its lyrics to watching them scroll at the gig.',
     'play-along': 'Practice at home: the lyrics scroll with the recording.',
     'offline-show': 'Weak signal at the venue? Tonight\'s gig and setlist are still on your phone.',
     'leave-band': 'Step out of one band, or close your account for good.'
@@ -175,10 +175,18 @@
         { id: 'unavailable', title: 'Mark the dates you can\'t make', aud: ALL },
         { id: 'pay-me', title: 'Tell the band how to pay you', aud: ALL, file: 'tutorials/pay-me', len: '1:16', rev: 'c5f28cf3', burned: false }
       ] },
+      // STAGE-FIRST (request 504, Rich Dec 28: "one of the better features of this app … it needs to be promoted and
+      // highlighted"): everything about lyrics that scroll, in one heading right under Start here. The whole road first.
+      { id: 'stage', title: 'Stage mode & scrolling lyrics', lessons: [
+        { id: 'stage-mode', title: 'Scroll your lyrics on stage, start to finish', aud: ALL },
+        { id: 'lyrics-import', title: 'Import your lyrics files', aud: ALL },   // LYR-FOLDER
+        { id: 'lyrics-timing', title: 'Set lyrics to scroll', aud: ALL },
+        { id: 'play-along', title: 'Practice a song with scrolling lyrics', aud: ALL }
+      ] },
       { id: 'band', title: 'Your band & members', lessons: [
         { id: 'quick-start', title: 'Set up your band: songs, a gig, invites', aud: LEADER },
         { id: 'band-look', title: 'Add your band\'s logo and photo', aud: LEADER, file: 'tutorials/band-look', len: '2:37', rev: '879a38a6', burned: false },
-        { id: 'band-pictures', title: 'Pick the Home photo from band pictures', aud: LEADER },
+        { id: 'band-pictures', title: 'Pick the Home photo from your band photos', aud: LEADER },
         // Dec 13: the first bandleader lesson. Includes the bandmate's side: the invite page, an account, Join band.
         { id: 'invite', title: 'Invite your musicians', aud: LEADER, file: 'tutorials/invite', len: '2:49', rev: '5bee95f2', burned: false },
         { id: 'invite-again', title: 'Send an invitation again', aud: LEADER },   // INVITE-FOLLOWUP
@@ -211,8 +219,6 @@
         { id: 'import-songs', title: 'Import or paste songs', aud: ALL, file: 'tutorials/import-songs', len: '2:16', rev: '55ee1539', burned: false },
         { id: 'add-song', title: 'Add a song with its recording and lyrics', aud: ALL, file: 'tutorials/add-song', len: '1:44', rev: '3f810a64', burned: false },
         { id: 'fill-details', title: 'Fill in missing song details', aud: ALL, file: 'tutorials/fill-details', len: '1:34', rev: '2d72b2f6', burned: false },
-        { id: 'lyrics-import', title: 'Import a folder of lyrics files', aud: ALL },   // LYR-FOLDER
-        { id: 'lyrics-timing', title: 'Set lyrics to scroll', aud: ALL },
         // SUGGEST-SONG-TITLE: the Songs ⋮ menu's own label.
         { id: 'propose-song', title: 'Suggest a song', aud: ALL, file: 'tutorials/propose-song', len: '2:24', rev: '9cf0b6fc', burned: false },
         { id: 'vote-song', title: 'Vote on a suggested song', aud: ALL }
@@ -225,8 +231,6 @@
       ] },
       { id: 'night', title: 'Gig night', lessons: [
         { id: 'gig-day', title: 'Find everything for tonight\'s gig', aud: ALL, file: 'tutorials/gig-day', len: '0:50', rev: '38651dd2', burned: false },
-        { id: 'stage-mode', title: 'Use Stage mode: count-in and stomp box', aud: ALL },
-        { id: 'play-along', title: 'Practice a song with scrolling lyrics', aud: ALL },
         { id: 'stage-setlist', title: 'Print or share a setlist', aud: ALL, file: 'tutorials/stage-setlist', len: '1:33', rev: '8c6a076f', burned: false },
         { id: 'offline-show', title: 'Play the show with no signal', aud: ALL }
       ] },
@@ -271,10 +275,10 @@
   // A recorded lesson not named here is listed under More at the end, so nothing ever goes missing.
   var GROUPS = [
     { id: 'start', title: 'Getting started', sub: 'Your first steps', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['phone-setup', 'profile-photo', 'invite', 'invite-again', 'notifications', 'quick-start'] },
-    { id: 'home', title: 'Home', ico: '🏠', c: '#f5a623', d: '#936415', ids: ['gig-day', 'stage-mode', 'play-along', 'offline-show', 'band-look', 'band-pictures', 'announcement', 'second-band', 'assistant', 'leave-band', 'feedback'] },
+    { id: 'home', title: 'Home', ico: '🏠', c: '#f5a623', d: '#936415', ids: ['gig-day', 'offline-show', 'band-look', 'band-pictures', 'announcement', 'second-band', 'assistant', 'leave-band', 'feedback'] },
     { id: 'cal', title: 'Calendar', ico: '📅', c: '#4f7bff', d: '#2f4a99', ids: ['phone-calendar', 'bandmate-busy', 'gig-offer', 'book-gig', 'change-gig', 'propose-rehearsal', 'share-rehearsal', 'flyer', 'sub-gig', 'unavailable', 'personal-event', 'answer-offer'] },
-    { id: 'songs', title: 'Songs', ico: '📀', c: '#14b8a6', d: '#0c6e64', ids: ['propose-song', 'vote-song', 'add-song', 'import-songs', 'fill-details', 'lyrics-import', 'lyrics-timing'] },
-    { id: 'sets', title: 'Setlists', ico: '🎵', c: '#9b6bff', d: '#5d4099', ids: ['build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'setlist-permission'] },
+    { id: 'songs', title: 'Songs', ico: '📀', c: '#14b8a6', d: '#0c6e64', ids: ['propose-song', 'vote-song', 'add-song', 'import-songs', 'fill-details', 'lyrics-import', 'lyrics-timing', 'play-along'] },
+    { id: 'sets', title: 'Setlists', ico: '🎵', c: '#9b6bff', d: '#5d4099', ids: ['build-setlist', 'publish-setlist', 'republish-setlist', 'stage-mode', 'stage-setlist', 'setlist-permission'] },
     { id: 'chat', title: 'Chat', ico: '💬', c: '#22b8e8', d: '#146e8b', ids: ['chat'] },
     { id: 'mates', title: 'Mates', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['change-role', 'remove-member', 'cancel-invite', 'contacts'] },
     { id: 'pay', title: 'Pay', ico: '💰', c: '#2fbf6a', d: '#1c7340', ids: ['pay', 'pay-me', 'settle-up', 'pay-open'] }
@@ -285,6 +289,7 @@
   var JOB_GROUPS = [
     // Set up your band leads Start here for a band's owners and admins only (it's under Your band & members for all).
     { id: 'start', title: 'Start here', sub: 'Your first steps', ico: '🚀', c: '#e866b4', d: '#9c2f74', lead: ['quick-start'] },
+    { id: 'stage', title: 'Stage mode & scrolling lyrics', sub: 'Never lose your place', ico: '📜', c: '#b07f00', d: '#5e4300', feat: true },
     { id: 'band', title: 'Your band & members', ico: '🎸', c: '#f5a623', d: '#936415' },
     { id: 'cal', title: 'Calendar & rehearsals', ico: '📅', c: '#4f7bff', d: '#2f4a99' },
     { id: 'gigs', title: 'Gigs', ico: '🎤', c: '#7a5cff', d: '#45339b' },
@@ -578,7 +583,10 @@
     var seen = function () { try { return JSON.parse(get('local', 'oot_help_watched') || '{}') || {}; } catch (e) { return {}; } };
     var markWatched = function (id) { if (!id) return; var w = seen(); if (w[id]) return; w[id] = Date.now(); set('local', 'oot_help_watched', JSON.stringify(w)); };
     // START-HERE (Dec 25): a walkthrough finished (or left) counts as done, a video watched as watched.
-    var badge = function (l) { var w = seen(); return w[l.id] ? '<span class="hlp-done">✓ ' + (l.file ? 'Watched' : 'Done') + '</span>' : (isNew(l.id) ? '<span class="hlp-new">New</span>' : ''); };
+    // STARTHERE-AUTOTICK: a Start here step whose result exists (env.stepDone, from the band's own records) is Done.
+    var stepDone = function (l) { try { return !!(env.stepDone && env.stepDone(l.id)); } catch (e) { return false; } };
+    var finished = function (l) { return !!seen()[l.id] || stepDone(l); };
+    var badge = function (l) { return finished(l) ? '<span class="hlp-done">✓ ' + (l.file && !stepDone(l) ? 'Watched' : 'Done') + '</span>' : (isNew(l.id) ? '<span class="hlp-new">New</span>' : ''); };
     var guided = function (l) { var g = G_(); return !!(g && g.has(l.id)); };
     var myRole = function () { return doc.body && doc.body.getAttribute('data-band-role'); };
     // START-HERE: one row for every lesson: its tile(s), the title, its one line, and a meta line with the Bandleader tag,
@@ -594,7 +602,7 @@
     };
     var tx = function (l, o) { return '<span class="hlp-tx"><b>' + esc(l.title) + '</b>' + (DESC[l.id] ? '<small class="hlp-desc">' + esc(DESC[l.id]) + '</small>' : '') + meta(l, o) + '</span>'; };
     // The small green ✓ on a tile's corner: this lesson is watched or done on this phone.
-    var tick = function (l) { return seen()[l.id] ? '<span class="hlp-tick" aria-hidden="true">✓</span>' : ''; };
+    var tick = function (l) { return finished(l) ? '<span class="hlp-tick" aria-hidden="true">✓</span>' : ''; };
     var img = function (l) { return '<img class="hlp-thumb" alt="" loading="lazy" src="' + esc(posterOf(l) + (l.rev ? '?v=' + encodeURIComponent(l.rev) : '')) + '">'; };
     var plIco = '<span class="hlp-pl" aria-hidden="true">▶</span>';
     // The video tile's inside (the poster, ▶, the length in its corner); the ☝ SHOW ME tile's inside.
@@ -626,13 +634,13 @@
     // START-HERE: Start here counts what this person has done of the rows they see ("2 of 5 done"); the other headings
     // count their lessons (videos and walkthroughs alike).
     var lessonsN = function (n) { return n + (n === 1 ? ' lesson' : ' lessons'); };
-    var startSub = function (g) { var w = seen(), d = g.lessons.filter(function (l) { return w[l.id]; }).length; return g.sub + ' · ' + d + ' of ' + g.lessons.length + ' done'; };
+    var startSub = function (g) { var d = g.lessons.filter(finished).length; return g.sub + ' · ' + d + ' of ' + g.lessons.length + ' done'; };
     var group = function (g) {
-      var on = isOpen(g.id), n = lessonsN(g.lessons.length), st0 = g.id === 'start' ? startSub(g) : '';
+      var on = isOpen(g.id), n = lessonsN(g.lessons.length), st0 = g.id === 'start' ? startSub(g) : g.feat ? g.sub + ' · ' + n : '';
       var ico = g.img ? '<span class="hlp-tico hlp-tico-img" style="background-image:url(' + g.img + ')"></span>' : '<span class="hlp-tico">' + g.ico + '</span>';
-      return '<div class="hlp-topic' + (g.id === 'start' ? ' hlp-feat' : '') + '" data-t="' + g.id + '" style="--c:' + g.c + ';--d:' + g.d + '">' +
+      return '<div class="hlp-topic' + (g.id === 'start' || g.feat ? ' hlp-feat' : '') + '" data-t="' + g.id + '" style="--c:' + g.c + ';--d:' + g.d + '">' +
         '<button type="button" class="hlp-tbtn" id="hlp-t-' + g.id + '" aria-expanded="' + on + '" aria-controls="hlp-p-' + g.id + '" aria-label="' + esc(g.title + ', ' + (st0 || n)) + '">' + ico +
-          (g.id === 'start' ? '<span class="hlp-tw"><span class="hlp-ttl">' + esc(g.title) + '</span><small class="hlp-tsub">' + esc(st0) + '</small></span>'
+          (st0 ? '<span class="hlp-tw"><span class="hlp-ttl">' + esc(g.title) + '</span><small class="hlp-tsub">' + esc(st0) + '</small></span>'
             : '<span class="hlp-ttl">' + esc(g.title) + '</span><span class="hlp-n">' + g.lessons.length + '</span>') +
           '<span class="hlp-chev" aria-hidden="true">›</span></button>' +
         '<div class="hlp-panel" id="hlp-p-' + g.id + '" role="region" aria-labelledby="hlp-t-' + g.id + '"' + (on ? '' : ' hidden') + '>' + g.lessons.map(function (l) { return row(l, g); }).join('') + '</div></div>';
@@ -648,9 +656,11 @@
       var sg = gs.filter(function (g) { return g.id === 'start'; })[0], sb = box.querySelector('#hlp-t-start'), sub = sb && sb.querySelector('.hlp-tsub');
       if (sg && sub) { var t = startSub(sg); sub.textContent = t; sb.setAttribute('aria-label', sg.title + ', ' + t); }
     };
+    var onSteps = function () { if (!box.isConnected) { window.removeEventListener('oot-steps', onSteps); return; } paintTicks(); };
     var gs = groups(T, Object.assign({}, env, { role: myRole() }));
-    var feat = gs.filter(function (g) { return g.id === 'start'; }).map(group).join('');
-    var tabs = gs.filter(function (g) { return g.id !== 'start'; }).map(group).join('');
+    // Above All lessons: Start here, then Stage mode & scrolling lyrics (request 504).
+    var feat = gs.filter(function (g) { return g.id === 'start' || g.feat; }).map(group).join('');
+    var tabs = gs.filter(function (g) { return g.id !== 'start' && !g.feat; }).map(group).join('');
     var mid = J ? '<div class="hlp-allbar"><h3 class="hlp-section-title">All lessons</h3><button type="button" class="hlp-all"></button></div>'
       : '<h3 class="hlp-section-title">By tab</h3>';
     var ov = T.overview;
@@ -683,6 +693,7 @@
         '<div class="hlp-cap" aria-hidden="true" hidden><span></span></div>' +
       '</div></div>';
     doc.body.appendChild(box);
+    window.addEventListener('oot-steps', onSteps);
     var q = function (s) { return box.querySelector(s); };
     var card = q('.hlp-card'), list = q('.hlp-list'), pl = q('.hlp-player'), v = q('video'), x = q('.hlp-close');
     var ccBtn = q('.hlp-cc'), cap = q('.hlp-cap'), capTx = q('.hlp-cap>span'), end = q('.hlp-end');
@@ -921,6 +932,6 @@
   /** Has this phone started the overview? (Home's "New here?" line, the Home ⋮ dot.) */
   function overviewWatched() { return get('local', 'oot_overview_watched') === '1'; }
   /** HELP-TAB-LESSONS: which Help sections hold each tab's lessons. */
-  var TAB_GROUPS = { home: ['start', 'band'], calendar: ['cal', 'gigs'], songs: ['songs'], setlists: ['sets', 'night'], chat: ['talk'], mates: ['band'], pay: ['pay'] };
+  var TAB_GROUPS = { home: ['start', 'band'], calendar: ['cal', 'gigs'], songs: ['songs', 'stage'], setlists: ['sets', 'stage', 'night'], chat: ['talk'], mates: ['band'], pay: ['pay'] };
   return { lessonShown: lessonShown, TAB_GROUPS: TAB_GROUPS, KEYWORDS: KEYWORDS, DESC: DESC, isNew: isNew, overviewWatched: overviewWatched, TUTORIALS: TUTORIALS, AUD: AUD, fmtLen: fmtLen, posterOf: posterOf, groups: groups, GROUPS: GROUPS, JOB_GROUPS: JOB_GROUPS, tabOf: tabOf, order: order, nextOf: nextOf, byId: byId, parseVtt: parseVtt, cueAt: cueAt, CSS: CSS, open: open };
 });

@@ -202,7 +202,7 @@
         tools.insertBefore(openB, tools.firstChild);   // first: open the page, copy, come back and paste
       }
       if (root.OOT_CHORDPRO) {
-        var impB = btn('onb-secondary lyr-import', '📄 Import ChordPro');
+        var impB = btn('onb-secondary lyr-import', '📄 Import a file');
         impB.onclick = function () { openImport(song); };
         tools.appendChild(impB);
       }
@@ -210,8 +210,8 @@
       cardEl.appendChild(x2);
       // Pasted ChordPro ({title:}, {soc}, [G] chords): offer the import, which keeps sections, formatting and chords.
       var cpOffer = el('div', 'lyr-cp'); cpOffer.hidden = true;
-      cpOffer.appendChild(el('div', '', 'This looks like ChordPro. Import it to keep its parts, bold and highlighted lines and notes; the chords are kept for later.'));
-      var cpGo = btn('onb-primary lyr-cp-go', 'Import as ChordPro');
+      cpOffer.appendChild(el('div', '', 'These lyrics have chords in them. Import them to keep the parts, bold and highlighted lines and notes; the chords are kept for later.'));
+      var cpGo = btn('onb-primary lyr-cp-go', 'Import with the chords');
       cpGo.onclick = function () { openImport(song, ta.value); };
       cpOffer.appendChild(cpGo);
       cardEl.appendChild(cpOffer);
@@ -368,14 +368,6 @@
     add('ts', 'time', meta.time, det.ts && det.ts !== '4/4' ? det.ts : (meta.time === '4/4' && det.ts ? '4/4' : ''));
     return out;
   }
-  function readFile(f) {
-    return new Promise(function (res, rej) {
-      var r = new FileReader();
-      r.onload = function () { res(String(r.result || '')); };
-      r.onerror = function () { rej(r.error); };
-      r.readAsText(f, 'utf-8');
-    });
-  }
   /** Lyrics that replace what's there ask first. Resolves true to go ahead. */
   function askReplace(list) {
     if (!list.length) return Promise.resolve(true);
@@ -390,29 +382,30 @@
   }
   function sameLines(a, b) { var x = L.lines(a).map(function (l) { return l.text; }), y = L.lines(b).map(function (l) { return l.text; }); return x.length === y.length && x.every(function (t, i) { return t === y[i]; }); }
 
-  /** Import one song's ChordPro, by file or paste, with a preview before anything is saved. */
+  /** Import one song's lyrics, by file or paste, with a preview before anything is saved. Any kind Songs ⋮ → Import lyrics
+   *  files takes (js/oot-lyrics-import.js readFile): PDF, Word, text, a spreadsheet, .rtf, ChordPro. */
   function openImport(song, text) {
     css();
-    var C = root.OOT_CHORDPRO;
-    if (!C || !canEdit()) return null;
+    var C = root.OOT_CHORDPRO, I = root.OOT_LYRICS_IMPORT, F = root.OOT_LYRICS_FILES;
+    if (!C || !I || !F || !canEdit()) return null;
     var old = document.getElementById('oot-chopro'); if (old) old.remove();
-    var ov = el('div', 'oot-sheet-ov'); ov.id = 'oot-chopro'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Import ChordPro');
+    var ov = el('div', 'oot-sheet-ov'); ov.id = 'oot-chopro'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Import lyrics');
     var card = el('div', 'onb-card oot-sheet-card');
     var head = el('div'); head.style.cssText = 'display:flex;align-items:center;gap:8px';
-    var brand = el('div', 'onb-brand', 'Import ChordPro'); brand.style.cssText = 'flex:1;margin:0';
+    var brand = el('div', 'onb-brand', 'Import lyrics'); brand.style.cssText = 'flex:1;margin:0';
     head.appendChild(brand);
     head.insertAdjacentHTML('beforeend', root._ootCloseBtn ? root._ootCloseBtn('cp-x', 'Close') : '<button type="button" class="cp-x" aria-label="Close">✕</button>');
     card.appendChild(head);
     card.appendChild(el('div', 'onb-muted cp-song', song.title + (song.artist ? ' · ' + song.artist : '')));
-    card.appendChild(el('div', 'onb-muted', 'From Songbook or any chord app: share or export the song as a ChordPro file (.cho, .chopro, .pro, .crd or .txt), or copy its text and paste it here. Many songs at once: Songs ⋮ → Import or paste songs → Choose a file.'));
+    card.appendChild(el('div', 'onb-muted cp-kinds', 'Choose the file with this song\u2019s lyrics: ' + I.KINDS + '. Have lyrics for many songs? Use Songs \u22ee \u2192 Import lyrics files.'));
     var fileBtn = btn('onb-secondary cp-file', '📄 Choose a file');
-    var input = el('input'); input.type = 'file'; input.accept = C.ACCEPT; input.hidden = true; input.className = 'cp-input';
+    var input = el('input'); input.type = 'file'; input.accept = F.ACCEPT; input.hidden = true; input.className = 'cp-input';
     card.appendChild(fileBtn); card.appendChild(input);
-    var ta = el('textarea', 'onb-input mi cp-text'); ta.setAttribute('aria-label', 'ChordPro text');
-    ta.placeholder = 'Or paste it here:\n{title: …}\n{soc}\n[G]Words with [D]chords\n{eoc}';
+    var ta = el('textarea', 'onb-input mi cp-text'); ta.setAttribute('aria-label', 'Lyrics to import');
+    ta.placeholder = 'Or paste the lyrics here';
     ta.spellcheck = false;
     card.appendChild(ta);
-    var src = el('div', 'cp-src'); card.appendChild(src);
+    var src = el('div', 'cp-src'); src.setAttribute('aria-live', 'polite'); card.appendChild(src);
     var out = el('div', 'cp-out'); card.appendChild(out);
     var foot = el('div', 'cp-foot');
     var cancel = btn('onb-secondary cp-cancel', 'Cancel'), use = btn('onb-primary cp-use', 'Use these lyrics');
@@ -420,13 +413,17 @@
     foot.appendChild(cancel); foot.appendChild(use); card.appendChild(foot);
     ov.appendChild(card); document.body.appendChild(ov); ov.style.display = 'flex';
 
-    var res = null, facts = [];
+    // from: the file's own title and artist, and whether it's a chord file (its name says so even with no chords in it).
+    var res = null, facts = [], from = {}, turn = 0;
     function draw() {
       out.textContent = '';
-      res = ta.value.trim() ? C.parse(ta.value) : null;
+      res = !ta.value.trim() ? null : from.chordPro || C.looksLike(ta.value) ? C.parse(ta.value) : { meta: {}, parts: L.parse(ta.value), stats: {} };
+      if (res && !res.meta.title && from.title) { res.meta.title = from.title; res.meta.artist = res.meta.artist || from.artist; }
       use.disabled = !(res && res.parts.length);
       if (!res) return;
-      if (!res.parts.length) { out.appendChild(el('div', 'cp-warn', 'No lyrics found. A ChordPro song has its words on plain lines, with chords in brackets like [G].')); return; }
+      if (!res.parts.length) { warn('No lyrics found in it.'); return; }
+      var big = F.limits(res.parts);
+      if (big) { use.disabled = true; warn(big.why === 'line' ? 'One line is too long to show on stage. Put each line of the song on its own line, then try again.' : 'This is too long to be one song\u2019s lyrics. Remove what isn\u2019t part of the song, then try again.'); }
       var m = res.meta;
       if (m.title && norm(m.title) !== norm(song.title)) out.appendChild(el('div', 'cp-warn cp-other', 'The file is “' + m.title + '”' + (m.artist ? ' by ' + m.artist : '') + '. Check it\'s this song; it keeps its name, ' + song.title + '.'));
       facts = factsFor(song, m);
@@ -466,19 +463,26 @@
       if (res.stats.skipped) bits.push(res.stats.skipped + ' tab or grid section' + (res.stats.skipped === 1 ? '' : 's') + ' left out');
       out.appendChild(el('div', 'cp-sum', bits.join(' · ')));
     }
+    function warn(t) { out.appendChild(el('div', 'cp-warn', t)); }
     function norm(x) { return String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
     function cap(x) { return x.charAt(0).toUpperCase() + x.slice(1); }
-    ta.addEventListener('input', function () { src.textContent = ''; draw(); });
+    ta.addEventListener('input', function () { turn++; src.textContent = ''; if (!ta.value.trim()) from = {}; draw(); });
     fileBtn.onclick = function () { input.click(); };
     input.onchange = function () {
       var f = input.files && input.files[0]; if (!f) return;
-      readFile(f).then(function (t) {
-        var songs = C.split(t);
-        ta.value = songs[0] || t;
-        src.textContent = f.name + (songs.length > 1 ? ' · the first of ' + songs.length + ' songs in it' : '');
+      var mine = ++turn;
+      src.textContent = 'Reading ' + f.name + '\u2026';
+      I.readFile(f).catch(function () { return { bad: 'The file couldn\u2019t be read.' }; }).then(function (r) {
+        if (mine !== turn || !ov.isConnected) return;
+        var items = (r.items || []).filter(function (x) { return x.parts && x.parts.length; });
+        // A file with several songs in it: this song's, when one of them carries its name.
+        var it = items.find(function (x) { return norm(x.title) === norm(song.title); }) || items[0];
+        src.textContent = f.name + (items.length > 1 ? norm(it.title) === norm(song.title) ? ' · ' + it.title + ', one of ' + items.length + ' songs in it' : ' · the first of ' + items.length + ' songs in it' : '');
+        from = it ? { title: it.title, artist: it.artist, chordPro: it.chordPro } : {};
+        ta.value = it ? String(it.text || L.toText(it.parts)).trim() : '';
         draw();
-        if (res && !res.parts.length) toast('No lyrics found in ' + f.name, 'error');
-      }, function () { toast('Could not read that file', 'error'); });
+        if (!it) warn(r.bad || 'No words found in it.');
+      });
       try { input.value = ''; } catch (e) {}
     };
     if (text) { ta.value = text; draw(); }

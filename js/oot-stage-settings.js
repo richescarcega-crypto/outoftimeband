@@ -102,6 +102,7 @@
       '#oot-stageset button{font:inherit;cursor:pointer;color:#e8f0ff;-webkit-text-fill-color:#e8f0ff;background:#10213f;border:1px solid #2b3f66;border-radius:12px;min-height:48px;min-width:48px;box-shadow:none}',
       '#oot-stageset button:disabled{opacity:.45}',
       '#oot-stageset .ss-done{background:#13254a;border-color:#4a9eff;font-weight:700;padding:0 18px}',
+      '#oot-stageset .ss-lesson{display:block;width:100%;margin-top:10px;font-weight:700;font-size:16px;text-align:left;padding:0 14px}',
       '#oot-stageset h3{margin:16px 0 6px;font:700 13px "Exo 2",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#9fb3d9}',
       '#oot-stageset .ss-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}',
       '#oot-stageset .ss-seg button{font-weight:700;font-size:16px}',
@@ -160,6 +161,10 @@
     var head = el('div', 'ss-head'); head.appendChild(el('b', '', 'Stage settings'));
     var done = button('ss-done', 'Done'); head.appendChild(done); card.appendChild(head);
     card.appendChild(el('div', 'ss-help', 'For this phone or tablet only. A song\u2019s own count-in is in its Set lyrics to scroll.'));
+    if (opts.lesson && opts.onLesson) {   // STAGE-TIP: the lesson, always here
+      var lb = button('ss-lesson', '\u25b6 Watch the Stage mode lesson' + (opts.lesson.len ? ' \u00b7 ' + opts.lesson.len : ''));
+      lb.onclick = opts.onLesson; card.appendChild(lb);
+    }
     var changed = function () { try { if (opts.onChange) opts.onChange(); } catch (e) {} };
 
     // Click

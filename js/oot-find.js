@@ -94,7 +94,7 @@
       what: 'The version your band plays. Practice uses it.',
       words: 'youtube link video recording our version band original listen', go: { song: 'yt' } },
     { id: 'import-lyrics', name: 'Import lyrics files', where: 'Songs → ⋮ → Import lyrics files', tab: 'songs', who: 'can:library.create',
-      words: 'import lyrics files folder chordpro word pdf text dropbox drive upload', go: { menu: 'songs', item: 'Import lyrics files' } },
+      words: 'import lyrics files folder chordpro word pdf text csv excel spreadsheet dropbox drive upload', go: { menu: 'songs', item: 'Import lyrics files' } },
     { id: 'add-song', name: 'Add a song', where: 'Songs → ⋮ → Add new song', tab: 'songs', who: 'can:library.create', lesson: 'add-song',
       words: 'add new song library create recording youtube spotify key tempo', go: { menu: 'songs', item: 'Add new song' } },
     { id: 'import-songs', name: 'Import or paste songs', where: 'Songs → ⋮ → Import or paste songs', tab: 'songs', who: 'can:library.create', lesson: 'import-songs',

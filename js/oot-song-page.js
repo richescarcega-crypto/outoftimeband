@@ -29,7 +29,7 @@
     see:         ['See the lyrics', 'The words the band has on stage'],
     seeNone:     ['See the lyrics', 'Nobody has added them yet'],
     add:         ['Add lyrics', 'Paste them in once for everyone'],
-    importFile:  ['Import a chord file', 'ChordPro, from Songbook and others'],
+    importFile:  ['Import a lyrics file', 'PDF, Word, text, spreadsheet and more'],
     time:        ['Set lyrics to scroll', 'Tap along once, ready for the gig'],
     timeDone:    ['Set lyrics to scroll', 'Done. Tap to redo it'],
     timeStage:   ['Set lyrics to scroll', 'Done for Stage mode only. Tap to redo it'],
@@ -106,7 +106,7 @@
       : [row('failed', 'mic', 'sd-lyr-again' + c, again, { stay: true }), row('playNoWords', 'play', c)];
     var doc = lyr.doc;
     if (!doc) return edit
-      ? [row('add', 'mic', 'sd-lyr-add' + c, function () { L.openEditor(s); }), W.OOT_CHORDPRO ? row('importFile', 'file', 'sd-lyr-imp' + c, function () { L.openImport(s); }) : null, row('playNoWords', 'play', c)]
+      ? [row('add', 'mic', 'sd-lyr-add' + c, function () { L.openEditor(s); }), W.OOT_LYRICS_IMPORT ? row('importFile', 'file', 'sd-lyr-imp' + c, function () { L.openImport(s); }) : null, row('playNoWords', 'play', c)]
       : [row('seeNone', 'mic', c), row('playNoWords', 'play', c)];
     var play = !L.openPlayAlong ? null
       : linkWaits(s) ? row('playUnsaved', 'play', 'sd-lyr-save' + c)

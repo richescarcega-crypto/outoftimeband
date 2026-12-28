@@ -323,6 +323,7 @@
     if (!GUIDES[id]) return false;
     if (st) st.onEnd = null;   // starting another walkthrough is not an ending
     stop();
+    try { if (window.OOT_STAGE_MODE) OOT_STAGE_MODE.close(); } catch (e) {}   // Show me from a lesson opened on stage: the app is underneath
     st = { id: id, i: 0, shownAt: Date.now(), auto: !!GUIDES[id].auto, onEnd: o && o.onEnd };
     st.steps = stepsFor(id); st.pre = st.steps.filter(function (s) { return s.pre; }).length;
     preload(id);

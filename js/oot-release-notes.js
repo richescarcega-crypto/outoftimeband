@@ -18,6 +18,18 @@
   'use strict';
 
   var RELEASES = [
+    { date: '2026-12-28-5', notes: [
+      'Import a song\'s lyrics from almost any file: PDF, Word, plain text, or an Excel or CSV spreadsheet. Open the song, tap ⋮, then Import a lyrics file.',
+      'Songs ⋮ → Import lyrics files takes spreadsheets too: one song per row.',
+      'A returning musician says it\'s them? Home now asks the bandleader to confirm, so they get their history.',
+      'The short message after you save now sits above the tabs, so it never covers them.',
+      'Start here ticks off each step once you\'ve really done it, like adding your photo or sending your first invitation.',
+      'While the band is voting on a rehearsal, Home shows how many people have answered.',
+      'Removing someone the band still owes? The app tells you how much first.',
+      'What can each role do? now says that admins can invite and remove bandmates and see everyone\'s pay.',
+      'Changing the band logo: the words Drag to move go away once you move or resize it, so you see the whole logo.',
+      'Home\'s cards stay in place while the band photo loads.'
+    ] },
     { date: '2026-12-28-4', notes: [
       'Waiting for someone to join? The open Invitations screen now shows Accepted by itself.',
       'Closing a gig offer or a rehearsal proposal before you post it now asks first, so you don\'t lose what you typed.',
