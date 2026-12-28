@@ -185,8 +185,12 @@
     var m = sheet(), s = song(); if (!m || !s) return;
     var old = m.querySelectorAll('.sd-lyr-item'); if (!old.length) return;
     var fresh = lyricRows(s).filter(Boolean).map(function (it) { return W._ootPopRow(it); });
-    var same = fresh.length === old.length && fresh.every(function (b, i) { return b.className === old[i].className && b.textContent === old[i].textContent; });
+    var bare = function (b) { return b.className.replace(/\s*\boot-find-spot\b/, ''); };
+    var same = fresh.length === old.length && fresh.every(function (b, i) { return b.className === bare(old[i]) && b.textContent === old[i].textContent; });
     if (same) return;
+    // The row Help is pointing at (Take me there) keeps its ring when the answer redraws it.
+    var ringed = Array.prototype.findIndex.call(old, function (b) { return b.classList.contains('oot-find-spot'); });
+    if (fresh[ringed]) { fresh[ringed].classList.add('oot-find-spot'); setTimeout(function () { fresh[ringed].classList.remove('oot-find-spot'); }, 2600); }
     fresh.forEach(function (b) { m.insertBefore(b, old[0]); });
     Array.prototype.forEach.call(old, function (b) { b.remove(); });
   }

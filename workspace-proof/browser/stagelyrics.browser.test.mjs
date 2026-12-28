@@ -47,7 +47,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { songMenu, songMenuText } from './journeys.mjs';
+import { songMenu, closeSongPage, songMenuText } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -278,7 +278,7 @@ test('LYR1 setup from nothing: paste and split lyrics, tap-along timing from the
   await waitForToast(k, (t) => /^Lyrics set to scroll for Harbor Lights/.test(t.text));
   await k.waitForSelector('#oot-lyrtime', { state: 'detached' });
   assert.equal(await songMenuText(k, '.sd-lyr-time'), 'Set lyrics to scroll Done. Tap to redo it');
-  await k.click('#song-info-modal [aria-label="Close song details"]');
+  await closeSongPage(k);
 
   // ── Salt and Rain: lyrics, no timing (symbols stay plain text) ──
   await openSong(k, 'Salt and Rain');
@@ -287,14 +287,14 @@ test('LYR1 setup from nothing: paste and split lyrics, tap-along timing from the
   assert.deepEqual(await labels(), ['Chorus', 'Verse 1', 'Chorus'], 'a block sung twice is the Chorus');
   await k.click('#oot-lyred .lyr-save');
   await waitForToast(k, (t) => t.text === 'Lyrics saved for Salt and Rain');
-  await k.click('#song-info-modal [aria-label="Close song details"]');
+  await closeSongPage(k);
   for (const [t, w] of [['Lantern Waltz', 'One two three, the lantern sways\nRound the room on a summer\'s day'], ['Tide Jig', 'In comes the tide and out goes the boat\nSing it high and keep afloat']]) {
     await openSong(k, t);
     await songMenu(k, '.sd-lyr-add');
     await k.fill('#oot-lyred .lyr-text', w);
     await k.click('#oot-lyred .lyr-save');
     await waitForToast(k, (x) => x.text === 'Lyrics saved for ' + t);
-    await k.click('#song-info-modal [aria-label="Close song details"]');
+    await closeSongPage(k);
   }
 
   // ── The setlist, sent ──
@@ -658,7 +658,7 @@ test('LYR4 ChordPro: import a Songbook file from the lyrics card with a preview;
     const l = (await c.firestore().doc('bands/' + band + '/lyrics/' + libId).get()).data();
     assert.equal(l.parts[1].chords[0], '[D]Lantern road and the [G]lamps burn low', 'chords stored for the later chords feature');
   });
-  await k.click('#song-info-modal [aria-label="Close song details"]');
+  await closeSongPage(k);
 
   // Jo, on his own phone: the editor's preview and Stage mode show the bold and highlighted lines and the notes, no chords.
   const j = jo.page;
@@ -697,10 +697,10 @@ test('LYR4 ChordPro: import a Songbook file from the lyrics card with a preview;
   await k.click('#oot-chopro .cp-cancel');
   await k.fill('#oot-lyred .lyr-text', harbor);
   await k.click('#oot-lyred .lyr-close');
-  await k.click('#song-info-modal [aria-label="Close song details"]');
+  await closeSongPage(k);
   await openSong(k, 'Harbor Lights');
   assert.match(await songMenuText(k, '.sd-lyr-time'), /Done\. Tap to redo it/, 'Harbor Lights keeps its lyrics and their timing');
-  await k.click('#song-info-modal [aria-label="Close song details"]');
+  await closeSongPage(k);
 
   // Many songs at once: Songs ⋮ → Import or paste songs → Choose a file, with a file holding two songs.
   await J.openTab(k, 'songs', '#songs-menu-btn');
@@ -719,7 +719,7 @@ test('LYR4 ChordPro: import a Songbook file from the lyrics card with a preview;
   await lyrToast;
   await openSong(k, 'Quiet Pier');
   assert.match(await songMenuText(k, '.sd-lyr-edit'), /^Edit lyrics/);
-  await k.click('#song-info-modal [aria-label="Close song details"]');
+  await closeSongPage(k);
   const saltId = await k.evaluate(() => String((window.library || []).find((x) => x.title === 'Salt Road').id));
   await testEnv.withSecurityRulesDisabled(async (c) => {
     const d = (await c.firestore().doc('bands/' + band + '/songdetails/' + saltId).get()).data();
@@ -731,7 +731,7 @@ test('LYR4 ChordPro: import a Songbook file from the lyrics card with a preview;
 /** Stage mode on Jo's phone, at the song named (‹ Back / Next song between songs, as a person would). */
 async function stageAt(p, title) {
   if ((await p.locator(SM).count()) && !/ of 5\b/.test(await where(p))) { await p.click(SM + ' .sm-x'); await J.closeOverlays(p); }
-  if (await p.isVisible('#song-info-modal [aria-label="Close song details"]')) { await p.click('#song-info-modal [aria-label="Close song details"]'); await p.waitForSelector('#song-info-modal.on', { state: 'hidden' }); }
+  if (await p.isVisible('#song-info-modal [aria-label="Close song details"]')) { await closeSongPage(p); await p.waitForSelector('#song-info-modal.on', { state: 'hidden' }); }
   if (!(await p.locator(SM).count())) { await setlistMenu(p, 'Dockside Set', 'Stage mode'); await p.waitForSelector(SM + ' .sm-body'); }
   for (let i = 0; i < 10; i++) {
     const w = await where(p);
@@ -748,7 +748,7 @@ async function setBpm(p, title, bpm) {
   await p.fill('#si-bpm', String(bpm));
   await p.click('#si-save-btn');
   await waitForToast(p, () => true).catch(() => {});
-  if (await p.isVisible('#song-info-modal [aria-label="Close song details"]')) await p.click('#song-info-modal [aria-label="Close song details"]');
+  if (await p.isVisible('#song-info-modal [aria-label="Close song details"]')) await closeSongPage(p);
   await p.waitForSelector('#song-info-modal.on', { state: 'hidden' });
 }
 /** Two fingers on the lyrics, apart by `factor` (touch points through the browser's DevTools input, as a touchscreen sends). */

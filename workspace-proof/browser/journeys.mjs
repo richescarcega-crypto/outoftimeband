@@ -519,3 +519,9 @@ export async function songMenuText(page, sel) {
   await page.waitForFunction(() => !document.querySelector('.song-menu'));
   return t;
 }
+/** Closes the song, first its ⋮ if closing a screen opened from there brought it back (CLOSE-BACK-ALL). */
+export async function closeSongPage(page) {
+  await page.waitForTimeout(500);
+  if (await page.locator('.song-menu').count()) { await page.click('.oot-action-backdrop .song-menu .songs-sheet-x'); await page.waitForFunction(() => !document.querySelector('.song-menu')); }
+  await page.click('#song-info-modal [aria-label="Close song details"]');
+}

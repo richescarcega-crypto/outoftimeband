@@ -37,7 +37,7 @@ import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { songMenuText } from './journeys.mjs';
+import { songMenu, songMenuText } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -180,7 +180,7 @@ for (const mode of ['dark', 'light']) {
     for (let i = 0; i < 5; i++) { await rp.click('#si-tap-tempo'); if (i < 4) await rp.waitForTimeout(500); }
     const tapped = Number(await rp.inputValue('#si-bpm'));
     assert.ok(tapped >= 105 && tapped <= 135, 'tapped about 120 BPM: ' + tapped);
-    assert.match(flat(await rp.innerText('#si-tap-tempo')), /^Tap · \d+$/);
+    assert.match(flat(await rp.innerText('#si-tap-tempo')), /^Tap$/);
     await rp.locator('#si-tap-tempo').scrollIntoViewIfNeeded();
     await shot(rp, mode + '-4-tap-tempo');
     await rp.fill('#si-bpm', '118');   // he settles on the band's own tempo by typing it

@@ -161,7 +161,7 @@ async function addSong(page, title, artist, yt) {
 async function openSong(page, title) {
   await J.openTab(page, 'songs', '#library-list');
   await page.locator('#library-list .song-lib-card', { hasText: title }).first().click();
-  await page.waitForSelector('#song-info-modal.on #si-body');
+  await page.waitForSelector('#song-info-modal.on #si-facts');
 }
 const closeSong = (page) => page.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();
 async function setlistMenu(page, name) {

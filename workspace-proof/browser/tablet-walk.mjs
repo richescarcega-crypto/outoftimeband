@@ -437,7 +437,7 @@ await p.fill('#si-yt', 'https://www.youtube.com/watch?v=tabletTide1');
 await p.click('#si-save-btn');
 await p.waitForFunction(() => Array.from(document.querySelectorAll('#library-list .song-lib-card')).some((r) => r.innerText.includes('Tablet Tide')), null, { timeout: 15000 });
 await p.locator('#library-list .song-lib-card', { hasText: 'Tablet Tide' }).first().click();
-await p.waitForSelector('#song-info-modal.on #si-body');
+await p.waitForSelector('#song-info-modal.on #si-facts');
 await look(p, 'song-details-ipad-pro11');
 await songMenu(p, '.sd-lyr-add');
 await p.waitForSelector('#oot-lyred .lyr-text');

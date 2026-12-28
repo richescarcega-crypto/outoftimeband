@@ -52,7 +52,7 @@ async function shots(page, name) {
   for (const w of [412, 360]) for (const light of [false, true]) {
     await page.setViewportSize({ width: w, height: w === 412 ? 915 : 800 });
     if ((await page.evaluate(() => document.body.classList.contains('light'))) !== light) await page.evaluate(() => toggleDarkMode());
-    await page.waitForFunction(() => !document.querySelector('.toast, .oot-toast'), null, { timeout: 9000 }).catch(() => {});
+    await page.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || !t.getClientRects().length || getComputedStyle(t).opacity === '0' || getComputedStyle(t).display === 'none'; }, null, { timeout: 9000 }).catch(() => {});
     await page.waitForTimeout(400);
     await page.screenshot({ path: `${SHOTS}/lyrstory-${name}-${w}-${light ? 'light' : 'dark'}.png` });
   }

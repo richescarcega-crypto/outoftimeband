@@ -34,7 +34,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { songMenu } from './journeys.mjs';
+import { songMenu, closeSongPage } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -153,7 +153,7 @@ test('GIG1 setup from nothing: two songs at 120 BPM, Harbor Lights timed to its 
   await addSong(k, 'Salt and Rain', 'The Fictionals', 120, '', '100');
   await openSong(k, 'Salt and Rain');
   assert.equal(await k.inputValue('#si-dur'), '1:00', 'Salt and Rain is a minute long');
-  await k.click('#song-info-modal [aria-label="Close song details"]');
+  await closeSongPage(k);
 
   for (const [t, words] of [['Harbor Lights', HARBOR], ['Salt and Rain', SALT]]) {
     await openSong(k, t);
@@ -169,7 +169,7 @@ test('GIG1 setup from nothing: two songs at 120 BPM, Harbor Lights timed to its 
       await k.click('#oot-lyrtime .lt-save');
       await waitForToast(k, (x) => /^Lyrics set to scroll for Harbor Lights/.test(x.text));
     }
-    await k.click('#song-info-modal [aria-label="Close song details"]');
+    await closeSongPage(k);
   }
 
   await J.addGig(k, { months: F.months, day: F.day, name: 'Harbor Night', venue: 'The Lamplighter', loadin: '6', settime: '8' });

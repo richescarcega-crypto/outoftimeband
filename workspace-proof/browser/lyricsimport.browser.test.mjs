@@ -31,7 +31,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { songMenu, songMenuText } from './journeys.mjs';
+import { songMenu, closeSongPage, songMenuText } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -156,7 +156,6 @@ async function openSong(page, title) {
   await page.locator('#library-list .song-lib-card', { hasText: title }).first().click();
   await page.waitForSelector('#song-info-modal.on');
 }
-async function closeSong(page) { await page.click('#song-info-modal [aria-label="Close song details"]'); }
 async function shot(page, name, themes = ['dark', 'light']) {
   if (!SHOTS) return;
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -204,7 +203,7 @@ test('LYI1 a folder of lyrics files, from nothing: each matched to a song, every
   await d.fill('#oot-lyred .lyr-text', '[Verse 1]\nThe harbor hums a quiet tune\nUnder a borrowed paper moon\n\n[Chorus]\nCopper lights on the water\nHold on, hold on');
   await d.click('#oot-lyred .lyr-save');
   await waitForToast(d, (t) => t.text === 'Lyrics saved for Harbor Lights');
-  await closeSong(d);
+  await closeSongPage(d);
 
   // ── Songs ⋮ → Import lyrics files → Choose a folder ──
   await openImport(d);
@@ -301,7 +300,7 @@ test('LYI1 a folder of lyrics files, from nothing: each matched to a song, every
   assert.equal(await t.innerText('#oot-lyred .lyr-count'), '2 parts · 3 lines');
   await t.click('#oot-lyred .lyr-close');
   await t.click('.song-menu .songs-sheet-x');
-  await closeSong(t);
+  await closeSongPage(t);
 
   // ── Tam, on her phone (touch): Choose files, two at once; no folder button ──
   const stT = async (file) => (await rowOf(t, file).locator('.li-st').innerText()).trim();
@@ -328,7 +327,7 @@ test('LYI1 a folder of lyrics files, from nothing: each matched to a song, every
   await d.fill('#oot-lyred .lyr-text', '[Verse 1]\nThe harbor hums a quiet tune\nUnder a borrowed paper moon\n\n[Chorus]\nCopper lights on the water\nHold on, hold on');
   await d.click('#oot-lyred .lyr-save');
   await waitForToast(d, (x) => x.text === 'Lyrics saved for Harbor Lights');
-  await closeSong(d);
+  await closeSongPage(d);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 });
 
@@ -345,12 +344,12 @@ test('LYI2 Practice this song: no timing offers Set lyrics to scroll or even scr
   await d.setViewportSize({ width: 412, height: 915 });
   await openSong(d, 'Harbor Lights');
   assert.equal(await songMenuText(d, '.sd-lyr-play'), 'Practice this song Lyrics scroll with the recording');
-  await closeSong(d);
+  await closeSongPage(d);
   await openSong(d, 'Salt and Rain');
   assert.equal(await songMenuText(d, '.sd-lyr-nolink'), 'Practice this song Add a YouTube link first. Tap to add it', 'no recording: it says what it needs');
   await songMenu(d, '.sd-lyr-nolink');
   await d.waitForFunction(() => document.activeElement && document.activeElement.id === 'si-yt');   // …and goes there
-  await closeSong(d);
+  await closeSongPage(d);
   await openSong(d, 'Harbor Lights');
   await songMenu(d, '.sd-lyr-play');
   await d.waitForSelector(PA + ' .yt-stub');
@@ -420,7 +419,7 @@ test('LYI2 Practice this song: no timing offers Set lyrics to scroll or even scr
   await d.keyboard.press('Escape');
   await d.waitForSelector(PA, { state: 'detached' });
   await d.setViewportSize({ width: 412, height: 915 });
-  await closeSong(d);
+  await closeSongPage(d);
 });
 
 test('LYI3 Open lyrics page: beside the paste box when the song has a lyrics page, opened in a new tab', async () => {
@@ -439,7 +438,7 @@ test('LYI3 Open lyrics page: beside the paste box when the song has a lyrics pag
   await tab.close();
   assert.ok(await d.isVisible('#oot-lyred .lyr-text'), 'the paste box is still there to paste into');
   await d.click('#oot-lyred .lyr-close');
-  await closeSong(d);
+  await closeSongPage(d);
   await openSong(d, 'Paper Moon');
   await songMenu(d, '.sd-lyr-edit');
   await d.waitForSelector('#oot-lyred .lyr-text');

@@ -37,7 +37,8 @@ const KNOWN = [];
 const dangerOk = (it) => /^(Delete|Remove|Cancel)\b/.test(String(it.text || '')) && /^#ff4757$/i.test(String(it.fg || '')) && it.ratio >= 2.2;
 const known = (s, it) => KNOWN.some((k) => k.mode === s.mode && k.who === s.who && k.screen === s.screen && k.sel.test(it.sel) && k.text.test(it.text));
 // Active controls fixed in the review: each must be measured, in both themes, and read at AA.
-const MUST_PASS = [['band-chat', /^Share \/ Save$/], ['song-details-links', /^✕ Clear saved link$/]];
+// ("Clear saved link" is gone with SONG-PAGE: emptying the box clears the link. Its place in the list is the button under the links.)
+const MUST_PASS = [['band-chat', /^Share \/ Save$/], ['song-details-links', /^Add another recording/]];
 const BAND = 'Harbor Street Practice';
 const CTX = { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const plus = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
@@ -114,7 +115,7 @@ test('DA1 design audit: every tab, its menus and selected states, as leader and 
     await step('s', async () => { await page.click('#songs-menu-btn'); await snap(P, 'pat', 'songs-menu'); await close(page); });
     await step('x', async () => { await page.locator('.song-card-title').first().click(); await page.waitForSelector('#song-info-modal.on'); await snap(P, 'pat', 'song-details');
       // Further down the same screen (the links).
-      await page.locator('#song-info-modal  #si-practice').scrollIntoViewIfNeeded(); await snap(P, 'pat', 'song-details-links');
+      await page.locator('#song-info-modal #si-rec-add').scrollIntoViewIfNeeded(); await snap(P, 'pat', 'song-details-links');
     await page.locator('#song-info-modal.on [aria-label="Close song details"]').first().click(); });
     await step('s', async () => { await J.openTab(page, 'sets', '#sll'); await snap(P, 'pat', 'setlists'); });
     await step('x', async () => { await page.locator('#sll .slc').first().click(); await snap(P, 'pat', 'setlist-open');

@@ -26,7 +26,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, pageErrors, gigMenu } from './app-page.mjs';
 import { journeys, openInvite, menuCameBack } from './journeys.mjs';
-import { songMenu } from './journeys.mjs';
+import { songMenu, closeSongPage } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -77,7 +77,7 @@ async function addLyrics(page, title, words) {
   await page.fill('#oot-lyred .lyr-text', words);
   await page.click('#oot-lyred .lyr-save');
   await waitForToast(page, (t) => t.text === 'Lyrics saved for ' + title);
-  await page.click('#song-info-modal [aria-label="Close song details"]');
+  await closeSongPage(page);
 }
 async function openSetlist(page, name) {
   await J.openTab(page, 'sets', '#sll .slc');
@@ -262,7 +262,7 @@ test('TMP4 Set lyrics to scroll asks for the tempo first; Skip keeps seconds; Us
 test('TMP5 tonight: the show view\'s line with Fix; a sub without the song-edit permission is told to ask the bandleader', async () => {
   const k = kit.page;
   const TODAY = new Date().getDate();
-  if (await k.isVisible('#song-info-modal [aria-label="Close song details"]')) await k.click('#song-info-modal [aria-label="Close song details"]');   // TMP4 ends in Song details
+  if (await k.isVisible('#song-info-modal [aria-label="Close song details"]')) await closeSongPage(k);   // TMP4 ends in Song details
   await J.closeOverlays(k);
   await J.addGig(k, { months: 0, day: TODAY, name: 'Lamp Lane at the Pier', venue: 'Pier Hall', loadin: '6', settime: '8' });
   await J.openTab(k, 'sets', '#setlists-menu-btn');

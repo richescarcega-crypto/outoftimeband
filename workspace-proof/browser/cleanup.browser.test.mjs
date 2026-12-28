@@ -256,7 +256,7 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   await page.click('#si-more');
   await page.waitForSelector('.song-menu .sd-lyr-add');
   const sheetLabels = await page.$$eval('.song-menu .songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim()));
-  assert.deepEqual(await sheetLabels, ['Add lyrics', 'Import a chord file', 'Practice this song', 'Find missing details', 'Edit name or artist', 'Send feedback', 'Delete song…']);   // request 277: Send feedback in every band
+  assert.deepEqual(await sheetLabels, ['Add lyrics', 'Import a chord file', 'Practice this song', 'How lyrics work', 'Find missing details', 'Edit name or artist', 'Send feedback', 'Delete song…']);   // request 277: Send feedback in every band
   await page.click('.cal-ev-menu .songs-sheet-x');   // the ⋮ sheet's × (POP-MENUS-NAVY)
   await page.evaluate(() => document.getElementById('si-action-row').scrollIntoView({ block: 'end' }));
   await shot(page, 'h-song-editor');

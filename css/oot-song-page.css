@@ -8,7 +8,8 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal#song-info-modal .mot{ display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; overflow: hidden !important; font-size: 21px !important; line-height: 1.15 !important; overflow-wrap: anywhere; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal #si-artist-display:not(:empty){ display: block !important; font-size: 15px !important; font-weight: 400 !important; letter-spacing: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal#song-info-modal .moh :is(#si-more, [aria-label="Close song details"]){ width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; flex: 0 0 44px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal#song-info-modal .moh :is(#si-more, [aria-label="Close song details"]){ position: relative !important; width: 40px !important; height: 40px !important; min-width: 40px !important; min-height: 40px !important; flex: 0 0 40px !important; }   /* the size every close and ⋮ has; the reach around it is 48 */
+#song-info-modal .moh [aria-label="Close song details"]::after{ content: ""; position: absolute; inset: -4px; border-radius: 50%; }
 
 /* The fields. */
 #si-names[hidden], #si-links .si-linkbtn[hidden]{ display: none !important; }

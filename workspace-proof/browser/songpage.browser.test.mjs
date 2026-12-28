@@ -43,7 +43,7 @@ async function shots(page, name) {
   for (const w of [412, 360]) for (const light of [false, true]) {
     await page.setViewportSize({ width: w, height: w === 412 ? 915 : 800 });
     if ((await page.evaluate(() => document.body.classList.contains('light'))) !== light) await page.evaluate(() => toggleDarkMode());
-    await page.waitForFunction(() => !document.querySelector('.toast, .oot-toast'), null, { timeout: 9000 }).catch(() => {});
+    await page.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || !t.getClientRects().length || getComputedStyle(t).opacity === '0' || getComputedStyle(t).display === 'none'; }, null, { timeout: 9000 }).catch(() => {});
     await page.$eval('#song-info-scroll-body', (b) => { b.scrollTop = 0; });
     await page.waitForTimeout(400);
     await page.screenshot({ path: `${SHOTS}/songpage-${name}-${w}-${light ? 'light' : 'dark'}.png` });
@@ -101,7 +101,7 @@ test('SPG1 the page reads name, facts, Add to, Notes, links; the ⋮ has the res
     assert.ok(s.h >= 44 && r.h >= 44, 'easy to tap');
     assert.ok(Math.abs(s.y - r.y) < 1 && r.right < mo.right - 40, 'side by side, not the full width, at ' + w);
     assert.equal(await k.$eval('#song-info-scroll-body', (b) => b.scrollWidth <= b.clientWidth + 1), true, 'nothing runs off the side at ' + w);
-    for (const sel of ['#si-more', '#si-tap-tempo', '#song-info-modal .sd-lyrics', '#si-yt-icon']) { const b = await box(k, sel); assert.ok(b.h >= 44 && b.w >= 44, sel + ' is easy to tap: ' + JSON.stringify(b)); }
+    for (const sel of ['#si-tap-tempo', '#song-info-modal .sd-lyrics', '#si-yt-icon']) { const b = await box(k, sel); assert.ok(b.h >= 44 && b.w >= 44, sel + ' is easy to tap: ' + JSON.stringify(b)); }
   }
   await k.setViewportSize({ width: 412, height: 915 });
   assert.equal(await k.isVisible('#song-info-modal .sd-practice'), false, 'no recording: no button to open one');

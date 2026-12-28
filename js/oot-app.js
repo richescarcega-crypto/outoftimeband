@@ -34800,7 +34800,7 @@ function _ootSongSaveWatch(add){
   if(add){ _ootSaveForget('song-info-modal'); return; }
   if(!window._ootSaveWatch) return;
   _ootSaveWatch(document.getElementById('song-info-modal'), { save: '#si-save-btn', what: 'song',
-    fields: document.querySelector('#song-info-modal .mo'), skip: '#si-notes, #si-body *, #si-lkone *, #si-dur-note *',
+    fields: document.querySelector('#song-info-modal .mo'), skip: '#si-notes, #si-notes-toggle *, #si-body *, #si-lkone *, #si-dur-note *',
     read: function(){ var d = { band: _siNotesDraft.band || '', mine: _siNotesDraft.mine || '' }, n = document.getElementById('si-notes'); if(n) d[notesMode] = n.value; return editingSongKeys + '\u0003' + d.band + '\u0003' + d.mine; } });
 }
 // PAY

@@ -291,7 +291,7 @@ test('FH4 labels and sheet titles read in sentence case; tags keep their capital
   await seen('Band photo', ['Band photo', 'Zoom', 'Whole photo', 'Change picture', 'Save']);
   await page.goto(J.appUrl()); await J.homeShows(page, BAND);
   await openSong(page, 'Twist and Shout');
-  await seen('Song editor', ['Edit details', 'Title', 'Lead vocal']);
+  await seen('Song details', ['Length', 'Time signature', 'Lead vocal', 'Notes']);
   await page.click('#song-info-modal .sd-add-reh'); await page.waitForSelector('#oot-song-pick .sp-cue');
   await seen('Add to a rehearsal', ['Add Twist and Shout to a rehearsal', 'Cue for this rehearsal (optional)']);
   await page.screenshot({ path: path.join(OUT, 'dark-case-add-to-rehearsal.png') });
