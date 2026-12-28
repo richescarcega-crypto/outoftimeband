@@ -893,6 +893,8 @@
       if (dates[0] && dates[0].weekend) f.until = addDays(dates[0].date, 1);
       if (times[0] && times[0].end) { f.from = times[0].t; f.to = times[0].end; }
       var nt = spoken.match(/\b(?:for|got|have|it's|its)\s+(?:a |an |my |the )?((?:family|work|day job|wedding|funeral|vacation|trip|doctor|surgery|graduation|kid'?s|school|church|another gig|other gig|out of town)[\w\s'’-]{0,30})/i);
+      // "I can't make it Saturday, family thing": the reason at the end, after a comma or "because".
+      if (!nt) nt = spoken.match(/(?:,|;|\bbecause(?: of)?\b|\bcause\b)\s*(?:a |an |my |the |i'?m )?((?:family|work|day job|wedding|funeral|vacation|trip|doctor|surgery|graduation|kid'?s|school|church|another gig|other gig|out of town)[\w\s'’-]{0,30})[.!]*\s*$/i);
       if (nt) f.note = nt[1].trim().replace(/[.,!]+$/, '');
     } else if (action === 'suggestSong') {
       var s1 = findSongs(spoken)[0];

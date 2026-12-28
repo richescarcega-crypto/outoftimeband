@@ -11517,6 +11517,11 @@ function _ootRehOpenForm(id, opts){
     });
   }
   render();
+  // A new proposal: closing asks first once something is typed, or the Assistant filled it.
+  if(!p && window._ootSaveWatch){
+    var d0 = _ootRehFormDraft, nw = _ootSaveWatch(document.getElementById('reh-sheet'), { snap: function(){ return JSON.stringify(_ootRehFormDraft); }, alive: function(){ return _ootRehFormDraft === d0; } });
+    if(nw) nw.message = function(){ return 'You haven\u2019t posted this rehearsal proposal yet.'; };
+  }
   if(!p && opts && opts.prefill && window.OOT_ASSIST) OOT_ASSIST.fillRehearsal(opts.prefill);   // ASSIST-P0
   // Editing a proposal: Save changes dims until something changes (the draft, its dates and your answers).
   if(p && window._ootSaveWatch) _ootSaveWatch(document.getElementById('reh-sheet'), { save: '.reh-save-proposal', what: 'proposal',
@@ -11533,7 +11538,7 @@ function _ootRehSubmitForm(btn){
     btn.disabled = true;
     st.create(fields, _ootRehVoterIds()).then(function(newId){
       _ootPushEvent('proposal-posted', 'proposalId', newId);
-      _ootRehCloseSheet();
+      _ootSaveForget('reh-sheet'); _ootRehCloseSheet();
       _ootBeta('rehearsal.proposed'); toast('Proposal posted', {tone:'success'});
     }, function(err){ btn.disabled = false; _ootRehFail('Not posted', err); });
     return;
@@ -12826,9 +12831,23 @@ function _ootOpenInviteSheet(tries, first){
   if(!ov){ ov = document.createElement('div'); ov.id = 'oot-invite'; ov.onclick = function(e){ if(e.target === ov) ov.remove(); }; document.body.appendChild(ov); }
   var role = 'member';   // who the next link is for: a musician ('member') or a sub ('guest')
   var FU = window.OOT_INVITE_FOLLOWUP;
-  function render(created){
+  // INV-SHEET-STALE: someone joins while the sheet is open (the bandleader waits on it): their row turns to Accepted by itself.
+  var turn = 0, shown = null;
+  function who(){ return (typeof members !== 'undefined' ? members : []).map(function(m){ return m && (m.id + ':' + (m.status || '')); }).sort().join('|'); }
+  var here = who();
+  clearInterval(ov._joinTimer);
+  ov._joinTimer = setInterval(function(){
+    if(!document.body.contains(ov)){ clearInterval(ov._joinTimer); return; }
+    var w = who(); if(w === here) return;
+    here = w; render(shown, true);
+  }, 1000);
+  function render(created, keep){
+    var mine = ++turn; shown = created;
     Promise.all([window.OOT_BAND_SETUP.listInvitesWithJoins(db, bandId), FU ? window.OOT_BAND_SETUP.listR968Links(db, bandId).catch(function(){ return []; }) : []]).then(function(r){
+      if(mine !== turn) return;   // a newer drawing is on its way
       var list = r[0], now = Date.now();
+      // Drawn again by itself: the name being typed and the place on the page stay.
+      var oldFor = keep && ov.querySelector('.inv-for'), typed = oldFor ? oldFor.value : '', typing = !!oldFor && document.activeElement === oldFor, oldCard = keep && ov.querySelector('.inv-card'), at = oldCard ? oldCard.scrollTop : 0;
       // INVITE-FOLLOWUP (Dec 25): which rows Home is reminding me about, and musicians from the original app with no link yet.
       var fu = FU ? FU.forSheet(list, r[1]) : { byKey: {}, standIns: [] };
       var whenDay = function(ms){ return new Date(ms).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
@@ -12875,6 +12894,7 @@ function _ootOpenInviteSheet(tries, first){
         }).join('') : '<div class="onb-muted">None yet.</div>') +
         _ootOnbHelp('Sent it to the wrong person?', 'Tap <b>Cancel invitation</b>. Nobody can join with it after that, and you can create a new one. A link also stops working once someone joins with it, or after ' + window.OOT_BAND_SETUP.INVITE_DAYS + ' days.') +
         _ootOnbHelp('Someone hasn\'t joined?', '<b>Send again</b> gives you the same link to text them again. Once it has expired or been canceled, <b>Invite again</b> makes a new one for the same person. Home reminds you when a link has waited ' + (FU ? FU.REMIND_DAYS : 3) + ' days; <b>Stop reminding me</b> turns that off for one person.') + '</div>';
+      if(keep){ var newFor = ov.querySelector('.inv-for'); if(newFor){ newFor.value = typed; if(typing) newFor.focus({ preventScroll: true }); } ov.querySelector('.inv-card').scrollTop = at; }
       ov.querySelector('.inv-close').onclick = function(){ ov.remove(); };
       ov.querySelectorAll('.inv-role').forEach(function(b){
         b.onclick = function(){
@@ -12947,7 +12967,7 @@ function _ootOpenInviteSheet(tries, first){
           FU.quiet(b.getAttribute('data-key')).then(function(){ toast('Home won\'t remind you about this one. The invitation stays as it is.', {tone:'success'}); render(created); }, function(){ b.disabled = false; toast('Not saved. Check your connection and try again.', {tone:'error'}); });
         };
       });
-    }, function(err){ toast('Couldn\'t load invitations — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
+    }, function(err){ if(keep) return; toast('Couldn\'t load invitations — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
   }
   render(first || null);
 }

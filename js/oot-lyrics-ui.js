@@ -805,11 +805,11 @@
       /** The line sits a third of the way down, at once: the thumb never chases it. */
       function place(row) { list.scrollTop = Math.max(0, row.offsetTop - list.clientHeight / 3); }
       function rel(i) { return abs[i] == null || startAbs == null ? null : abs[i] - startAbs; }
-      /** The line's time from the song's start, and (with a BPM) in beats under it. */
+      /** The time on the recording's own clock, the one the video shows, and (with a BPM) the beats from the song's start under it. */
       function timeCell(i) {
         var c = el('span', 'lt-t'), r = rel(i);
         if (r == null) { c.textContent = '—'; return c; }
-        c.textContent = L.fmtTime(r);
+        c.textContent = L.fmtTime(abs[i]);
         if (st.bpm > 0) c.appendChild(el('small', '', '+' + (Math.round(r * st.bpm / 60 * 10) / 10) + ' beats'));
         return c;
       }
@@ -835,7 +835,7 @@
       function drawFix() {
         fix.textContent = '';
         var i = st.sel; if (i == null) return;
-        fix.appendChild(el('div', 'lt-fix-say', i < 0 ? 'Song starts at ' + L.fmtTime(startAbs) : '“' + ls[i].text.slice(0, 40) + '” starts at ' + L.fmtTime(rel(i))));
+        fix.appendChild(el('div', 'lt-fix-say', i < 0 ? 'Song starts at ' + L.fmtTime(startAbs) : '“' + ls[i].text.slice(0, 40) + '” starts at ' + L.fmtTime(abs[i])));
         var a = el('div', 'lt-tools'), b = el('div', 'lt-tools');
         var minus = btn('lt-nudge-minus', '0.25 s earlier'), plus = btn('lt-nudge-plus', '0.25 s later');
         minus.onclick = function () { nudge(i, -0.25); }; plus.onclick = function () { nudge(i, 0.25); };

@@ -361,6 +361,11 @@
     inject();
     draft = blankDraft({ date: opts.date });
     render();
+    // Closing (×, the phone's Back, a tap outside) asks first once something is typed, or the Assistant filled it.
+    var d0 = draft, w = W._ootSaveWatch ? W._ootSaveWatch(doc.getElementById('reh-sheet'), {
+      snap: function () { return JSON.stringify(draft); },
+      alive: function () { return draft === d0 && !!doc.querySelector('#reh-sheet .gof-form'); } }) : null;
+    if (w) w.message = function () { return 'You haven\u2019t posted this gig offer yet.'; };
     if (opts.prefill && W.OOT_ASSIST) fillPrefill(opts.prefill);
   }
   function render() {
