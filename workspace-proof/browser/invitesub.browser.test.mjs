@@ -120,7 +120,9 @@ test('INVITE-SUB the bandleader picks Sub on Invite a musician; the sub joins as
   const bandId = new URL(rosaLink).searchParams.get('join').split('.')[0];
   const rosaToken = new URL(rosaLink).searchParams.get('join').split('.')[1];
   assert.equal((await readDoc(`bands/${bandId}/invites/${rosaToken}`)).role, 'guest');
-  await p.click('#oot-invite .inv-close');
+  // INV-SHEET-STALE: Pat keeps the sheet open, on the next person's name, while Rosa joins.
+  await p.click('#oot-invite .inv-another'); await p.waitForSelector('#oot-invite .inv-for');
+  await p.fill('#oot-invite .inv-for', 'Lee (drums)');
 
   // Rosa joins on her own phone, as a sub: her welcome says so, and her band bar says Guest.
   const rosa = await J.phone('INVSUB-rosa', [], null, GALAXY);
@@ -133,6 +135,11 @@ test('INVITE-SUB the bandleader picks Sub on Invite a musician; the sub joins as
   const uidRosa = await rp.evaluate(() => firebase.auth().currentUser.uid);   // read for the check below (page.evaluate)
   assert.equal((await readDoc(`bands/${bandId}/memberships/${uidRosa}`)).role, 'guest');
   assert.equal((await readDoc(`bands/${bandId}/members/${uidRosa}`)).role, 'guest');
+
+  // Pat's open sheet says so by itself, and what Pat was typing is still there.
+  await p.waitForSelector('#oot-invite .inv-row[data-status="accepted"]', { timeout: 20000 });
+  assert.equal(await p.inputValue('#oot-invite .inv-for'), 'Lee (drums)', 'the name being typed stays');
+  await p.click('#oot-invite .inv-close');
 
   // Pat: the invitation is Accepted, still marked Sub; the next link, with nothing changed, is a musician's.
   await J.openTab(p, 'band', '#band-roster-menu-btn');

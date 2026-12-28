@@ -6109,10 +6109,10 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   `#reh-sheet .fi2::placeholder` uses --sh-muted, near the value colour in dark). Outside the asked area: a proposal, with
   pictures, for the bandleader's yes. **Who gets stuck:** someone reading an empty Location as filled. **Proof:** the same
   check as AI7's placeholder assertion on the rehearsal form.
-- [ ] **GOF-CLOSE-DISCARDS-SILENTLY** × on a Gig offer form the Assistant just filled closes it without "Discard changes?",
+- [x] **GOF-CLOSE-DISCARDS-SILENTLY** (fixed Dec 28, proof GO2) × on a Gig offer form the Assistant just filled closes it without "Discard changes?",
   and the fill is gone (the Assistant's words were already used). **Who gets stuck:** someone who taps × by mistake has
   to dictate again. **Proof:** a browser test: × on a filled offer asks first; Keep editing keeps every field.
-- [ ] **ASSIST-BUSY-REASON** On the blackout walk, "I can't make it Saturday January 2, family thing" filled the date but the
+- [x] **ASSIST-BUSY-REASON** (fixed Dec 28 in the rules; proof assist-parse unit; not run against the real AI model) On the blackout walk, "I can't make it Saturday January 2, family thing" filled the date but the
   rules left the Note empty ("family thing" is the reason a bandmate sees on the Calendar); only the AI may read it.
   **Who gets stuck:** someone dictating why types it again. **Proof:** a tuning case (rules and real model) where a
   reason after a comma lands in the blackout's Note, nothing else in the tuning or blind sets moving.
@@ -7224,4 +7224,6 @@ theme and to show the import toast, the reminder banner and the suggestion notic
 - [x] **STAGE-COUNT-SENT** The count is for the version Stage mode plays; the button keeps its place while the sent setlist loads. Proof: LST3, LST4.
 - [x] **LYRICS-READS** Opening a 30-song setlist read 30 lyrics records each time the app was opened, and 30 more for its list. Now 30 the first time
   on a phone, then 0 (the phone's own copy). Stage mode still asks once per song while the app is open. Proof: LST5 counts them.
-- [ ] **SCROLL-TIMES-TWO-CLOCKS:** in Set lyrics to scroll, "Song starts" shows the recording's time and the lines show time since the song started, so a first line can read 0:04 under a start of 0:06. Whoever checks a line against the video is misled. Fix: show every row on the recording's clock. Proof: LST6 compares a row with the video's time.
+- [x] **SCROLL-TIMES-TWO-CLOCKS (fixed Dec 28, proof LYR1):** in Set lyrics to scroll, "Song starts" shows the recording's time and the lines show time since the song started, so a first line can read 0:04 under a start of 0:06. Whoever checks a line against the video is misled. Fix: show every row on the recording's clock. Proof: LST6 compares a row with the video's time.
+- [x] **INV-SHEET-STALE (fixed Dec 28, proof INVITE-SUB):** an open Invitations sheet kept saying Pending after the person joined. It now turns to Accepted by itself, and keeps the name being typed.
+- [x] **REH-CLOSE-ASKS (fixed Dec 28, proof RS1):** closing a new rehearsal proposal after typing in it threw the words away. It now asks first, like the gig offer; an untouched form just closes.

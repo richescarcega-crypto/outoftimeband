@@ -19,6 +19,12 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'Waiting for someone to join? The open Invitations screen now shows Accepted by itself.',
+      'Closing a gig offer or a rehearsal proposal before you post it now asks first, so you don\'t lose what you typed.',
+      'In Set lyrics to scroll, each line\'s time now matches the time on the recording.',
+      'Tell the Assistant why you can\'t make a date, and it puts the reason in the note.'
+    ] },
+    { date: '2026-12-28-3', notes: [
       'Set lyrics to scroll has much more room for the lyrics. Gold is now the line being sung, just like in Practice. Tap Next line, or the white line, as it starts.',
       'Made a mistake while setting a song to scroll? Start over is always there, Back one also rewinds the recording, and Cancel stops without saving.',
       'Practice starts the lyrics at the top of the screen, so you see more of the song.'

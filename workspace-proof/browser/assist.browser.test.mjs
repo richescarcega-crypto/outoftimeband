@@ -221,6 +221,7 @@ test('ASSIST-P0 each form opens filled and marked; Clear all restores it; nothin
   assert.equal(await p.locator('#reh-sheet .reh-date-row').count(), 1, 'the date the prefill added is gone again');
   assert.deepEqual(await p.evaluate(() => [document.querySelector('#reh-sheet .reh-field-title').value, document.querySelector('#reh-sheet .reh-field-location').value, document.querySelector('#reh-sheet .reh-startTime').value]), ['Run-through', '', '19:00']);
   await p.click('#reh-sheet .reh-sheet-box button[aria-label="Close"]');
+  await p.click('#app-confirm-ok'); await p.waitForSelector('#reh-sheet', { state: 'detached' });   // a name was typed: it asks, and they discard
   await untouched('rehearsal after Clear all');
   // The whole job: filled again, Post proposal sends it to the band; Mo is asked to vote, and votes.
   await open(p, 'rehearsal', { title: 'Set two run-through', dates: [{ date: F.sat, start: '7pm', end: '9:30pm' }, { date: F.sun, start: '2pm', end: '4pm' }] });

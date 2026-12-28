@@ -383,6 +383,11 @@ test('GO2 the assistant opens the Gig offer form filled in (nothing sent before 
   assert.equal(filled.button, 'Post to the band', 'it ends on Post to the band (SEND-TO-BAND-LABEL)');
   await shoot(p, 'assistant-offer-form');
   assert.equal(JSON.stringify(await bandDocs(B, 'gigOffers')), before, 'nothing sent before Post to the band');
+  // GOF-CLOSE: × by mistake asks first; Keep editing keeps every field.
+  await p.click('#reh-sheet [aria-label="Close"]'); await p.waitForSelector('#app-confirm', { state: 'visible' });
+  assert.match(await p.innerText('#app-confirm'), /Discard changes\?[\s\S]*You haven’t posted this gig offer yet\./);
+  await p.click('#app-confirm-cancel'); await p.waitForSelector('#app-confirm', { state: 'hidden' });
+  assert.equal(await p.inputValue('#reh-sheet .gof-f-venue'), 'Moose Hall'); assert.equal(await p.inputValue('#reh-sheet .gof-f-notes'), 'Their spring social');
   await p.click('#reh-sheet .gof-send');
   await toastSays(p, /Gig offer sent/);
   const oid = await waitFor(async () => Object.entries(await bandDocs(B, 'gigOffers')).find(([, o]) => o.venue === 'Moose Hall')?.[0], 'the second offer');

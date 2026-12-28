@@ -224,7 +224,14 @@ test('RS1 ALPHA: propose two dates, vote, change a vote to "can\'t", confirm onc
   // Propose: two dates through the form.
   await page.click('#proposals-list .r828-proposal-add-btn');
   await page.waitForSelector('#reh-sheet .reh-field-title');
+  // REH-CLOSE-ASKS: nothing typed, × just closes; something typed, it asks, and Keep editing keeps it.
+  await page.click('#reh-sheet [aria-label="Close"]'); await page.waitForSelector('#reh-sheet', { state: 'detached' });
+  await page.click('#proposals-list .r828-proposal-add-btn'); await page.waitForSelector('#reh-sheet .reh-field-title');
   await page.fill('#reh-sheet .reh-field-title', 'ALPHA Garage Session');
+  await page.click('#reh-sheet [aria-label="Close"]'); await page.waitForSelector('#app-confirm', { state: 'visible' });
+  assert.match(await page.innerText('#app-confirm'), /You haven’t posted this rehearsal proposal yet\./);
+  await page.click('#app-confirm-cancel'); await page.waitForSelector('#app-confirm', { state: 'hidden' });
+  assert.equal(await page.inputValue('#reh-sheet .reh-field-title'), 'ALPHA Garage Session');
   await page.fill('#reh-sheet .reh-field-location', 'ALPHA Loft');
   await page.fill('#reh-sheet .reh-date-row >> nth=0 >> .reh-date', dayKey(4));
   await page.click('#reh-sheet .reh-add-date');

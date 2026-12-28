@@ -165,6 +165,10 @@ test('rehearsal option sets, busy spans, songs, setlist constraints, pay, questi
   assert.equal(f('practice at Sam\'s place Tuesday at 7').location, 'Sam\'s place');
   assert.deepEqual(f('out of town jan 20-24'), { date: '2027-01-20', until: '2027-01-24' });
   assert.deepEqual(f('I\'m busy Tuesday Jan 12 from 6 to 9'), { date: '2027-01-12', from: '18:00', to: '21:00' });
+  // ASSIST-BUSY-REASON: the reason after a comma lands in the note; words that aren't a reason don't.
+  assert.deepEqual(f("I can't make it Saturday January 2, family thing"), { date: '2027-01-02', note: 'family thing' });
+  assert.equal(f("I can't make Jan 16 because of work").note, 'work');
+  assert.equal(f("I can't make Jan 16, sorry guys").note, undefined);
   assert.deepEqual(f('I\'m not available this weekend'), { date: '2026-12-26', until: '2026-12-27' });
   assert.deepEqual(f('add songs:\nSeptember - Earth, Wind & Fire\nValerie - Amy Winehouse').songs, [{ title: 'September', artist: 'Earth, Wind & Fire' }, { title: 'Valerie', artist: 'Amy Winehouse' }]);
   assert.deepEqual(f('make a 90 minute setlist, open with Superstition and close with Brown Eyed Girl, upbeat'), { minutes: 90, opener: 'Superstition', closer: 'Brown Eyed Girl', energy: 'high' });
