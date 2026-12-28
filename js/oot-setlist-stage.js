@@ -51,8 +51,8 @@
     if (!n) now = el('div', 'sl-stage-say', 'For gig night.');
     else {
       now = el('button', 'sl-stage-say sl-stage-need'); now.type = 'button';
-      now.appendChild(D.createTextNode('For gig night. ')); now.appendChild(el('b', '', n + (n === 1 ? ' song' : ' songs')));
-      now.appendChild(D.createTextNode(n === 1 ? ' still needs its lyrics set to scroll.' : ' still need their lyrics set to scroll.'));
+      now.appendChild(el('b', '', n + (n === 1 ? ' song' : ' songs')));
+      now.appendChild(D.createTextNode(' not set to scroll yet'));
       now.onclick = function () { list(left, ids); };
     }
     if (old && old.className === now.className && old.textContent === now.textContent) { old.onclick = now.onclick; return; }

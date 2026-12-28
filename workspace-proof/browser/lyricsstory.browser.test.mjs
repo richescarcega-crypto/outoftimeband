@@ -97,9 +97,13 @@ const fits = async (page) => {
   for (const w of [412, 360]) {
     await page.setViewportSize({ width: w, height: 915 }); await page.waitForTimeout(250);
     const m = await page.evaluate(() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom, b.height]; };
-      return { go: r('#sll .sl-stage-go'), say: r('#sll .sl-stage-say'), head: r('#sll .expanded-setlist-header'), ttl: r('#sll .setlist-expanded-kebab'), side: document.documentElement.scrollWidth <= innerWidth + 1 }; });
+      return { go: r('#sll .sl-stage-go'), say: r('#sll .sl-stage-say'), head: r('#sll .expanded-setlist-header'), ttl: r('#sll .setlist-expanded-kebab'), side: document.documentElement.scrollWidth <= innerWidth + 1,
+        tap: [0, 1, 2].map((i) => { const b = document.querySelector('#sll .sl-stage-go').getBoundingClientRect(), y = i === 0 ? b.top - 7 : i === 1 ? b.top + b.height / 2 : b.bottom + 7; const e = document.elementFromPoint(b.left + b.width / 2, y); return !!(e && e.closest('.sl-stage-go')); }) }; });
     assert.ok(m.side, 'no sideways scroll at ' + w);
-    assert.ok(m.go[4] >= 44 && m.go[0] >= m.head[0] && m.go[1] <= m.say[0] && m.say[1] <= m.head[1] + 1 && m.say[3] <= m.head[3] + 1, 'button and words side by side, inside the header at ' + w + ': ' + JSON.stringify(m));
+    assert.ok(m.go[4] <= 30, 'the button is small in the header at ' + w + ': ' + m.go[4]);   // the bandleader, Dec 28: "way too big"
+    assert.deepEqual(m.tap, [true, true, true], 'still 44 px to tap at ' + w);
+    assert.ok(m.say[4] <= 30, 'the words stay on one line at ' + w + ': ' + m.say[4]);
+    assert.ok(m.go[0] >= m.head[0] && m.go[1] <= m.say[0] && m.say[1] <= m.head[1] + 1 && m.say[3] <= m.head[3] + 1, 'button and words side by side, inside the header at ' + w + ': ' + JSON.stringify(m));
     assert.ok(m.go[2] >= m.ttl[3] - 1, 'under the title row at ' + w + ': ' + JSON.stringify(m));
   }
   await page.setViewportSize({ width: 412, height: 915 });
@@ -153,7 +157,7 @@ test('LST1 a new song, its lyrics, set to scroll, practiced, into a setlist; the
   await waitForToast(k, (t) => t.text.startsWith('Lyrics saved for Slow Tide Home')); await toSet();
 
   await openSet(k, SET);
-  await said(k, 'For gig night. 1 song still needs its lyrics set to scroll.');
+  await said(k, '1 song not set to scroll yet');
   await fits(k); await shots(k, 'setlist-1');
   await k.locator('#sll .setlist-expanded-kebab').click();
   await k.waitForSelector('#setlist-expanded-action-sheet');
@@ -164,7 +168,7 @@ test('LST1 a new song, its lyrics, set to scroll, practiced, into a setlist; the
   // A line added to a song that was done: its taps no longer match, so it counts again.
   await lyrics(k, 'Harbor Lights', '[Verse 1]\nThe harbor hums a quiet tune\nUnder a borrowed paper moon\nEvery rope is tied for night\nAnd the lighthouse keeps the light', '.sd-lyr-edit'); await closeSong(k);
   await openSet(k, SET);
-  await said(k, 'For gig night. 2 songs still need their lyrics set to scroll.');
+  await said(k, '2 songs not set to scroll yet');
   await k.click('#sll .sl-stage-need');
   await k.waitForSelector('#oot-scrollset .ss-song');
   assert.deepEqual(await k.$$eval('#oot-scrollset .ss-song b', (e) => e.map((x) => x.textContent)), ['Harbor Lights', 'Midnight Ferry']);
@@ -208,7 +212,7 @@ test('LST2 a guest\'s own phone: the button, no count, the lyrics scroll; with n
   // A song still to do, so a leader would see a count.
   await J.closeOverlays(k);
   await lyrics(k, 'Paper Lanterns', 'Paper lanterns down the line\nEvery one of them is mine'); await closeSong(k);
-  await openSet(k, SET); await said(k, 'For gig night. 1 song still needs its lyrics set to scroll.');
+  await openSet(k, SET); await said(k, '1 song not set to scroll yet');
 
   await openSet(r, SET);
   await r.waitForTimeout(1500);
@@ -232,5 +236,5 @@ test('LST2 a guest\'s own phone: the button, no count, the lyrics scroll; with n
   await k.click('#sll .sl-stage-go'); await k.waitForSelector(SM + ' .sl', { timeout: 15000 });
   assert.match(await k.innerText(SM), /The harbor hums a quiet tune/);
   await k.click(SM + ' .sm-x'); await kit.ctx.setOffline(false);
-  await said(k, 'For gig night. 1 song still needs its lyrics set to scroll.');
+  await said(k, '1 song not set to scroll yet');
 });
