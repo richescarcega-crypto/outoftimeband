@@ -1202,7 +1202,11 @@ describe('R10 rehearsal proposals, reminders and band activity', () => {
     await assertSucceeds(dbAs(A).doc(propPath(NEON, 'd-prop')).delete());
     await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(propPath(NEON, 'd-canceled')).delete());
     // Through the app's store: one transaction, the proposal (its votes are on it) and an activity line naming it.
-    assert.deepEqual(await storeAs(A).remove('d-store'), { already: false, voted: [B.memberId] });
+    const gone = await storeAs(A).remove('d-store');
+    assert.deepEqual({ already: gone.already, voted: gone.voted }, { already: false, voted: [B.memberId] });
+    // REH-DELETE-PUSH: the phone alert is sent from this line, so its id has to be the real one.
+    const line = await read(`bands/${NEON}/activityLog/${gone.activityId}`);
+    assert.equal(line.action, 'proposal.delete'); assert.equal(line.who, A.memberId);
     assert.deepEqual(await storeAs(A).remove('d-store'), { already: true, voted: [] }, 'a second tap finds it gone');
     for (const id of ids5) assert.equal(await read(propPath(NEON, id)), undefined, id);
     const log = (await ids(`bands/${NEON}/activityLog`)).map(([, v]) => v).filter((v) => v.action === 'proposal.delete' && v.target === 'd-store');
