@@ -16866,8 +16866,15 @@ function _ootOpenMediaEditor(slot, opts){
   ov.removeAttribute('data-touched');
   ov.onpointerdown = ov.onchange = ov.oninput = function(){ ov.setAttribute('data-touched', '1'); };
   var close = function(){ ov.remove(); _ootMedia = null; if(choices) choices.stop(); }, choices = null;
-  ov.querySelector('.med-close').onclick = close;
-  ov.onclick = function(e){ if(e.target === ov && !ov.hasAttribute('data-wait')) close(); };
+  // PHOTO-DISCARD (Dec 28): a picture picked, moved or resized and not saved asks first (js/oot-brand-sheet.js does the
+  // same); a saved one that was only opened just closes.
+  var askClose = function(){
+    var m = _ootMedia, sv = ov.querySelector('.med-save');
+    if(!(m && m.img && sv && !sv.disabled) || (m.opened && m.opened === [m.zoom, m.cx, m.cy, m.fit].join())) return close();
+    _ootDiscardPrompt('You changed this photo but haven\'t saved it.').then(function(ok){ if(ok && ov.isConnected) close(); });
+  };
+  ov.querySelector('.med-close').onclick = askClose;
+  ov.onclick = function(e){ if(e.target === ov && !ov.hasAttribute('data-wait')) askClose(); };
   if(ov.querySelector('.med-bandview')) ov.querySelector('.med-bandview').onclick = function(){ close(); window.OOT_BANDVIEW.open(function(){ _ootOpenMediaEditor('portrait'); }); };
   var err = ov.querySelector('.med-error'), fmt = ov.querySelector('.med-help-format'), lowres = ov.querySelector('.med-lowres');
   var showStage = function(){ ov.querySelector('.med-stage').style.display = 'block'; ov.querySelector('.med-new-only').style.display = _ootMedia.source && _ootMedia.source.kind === 'asset' ? 'none' : 'block'; _ootMediaSyncFit(); _ootMediaDrawPreview(); _ootMediaUpdateSave();
@@ -16884,7 +16891,7 @@ function _ootOpenMediaEditor(slot, opts){
     window.OOT_MEDIA.fileToImage(f).then(decoded).then(function(img){
       if(!_ootMedia) return;
       err.style.display = 'none'; fmt.style.display = 'none';
-      _ootMedia.img = img; _ootMedia.zoom = 1; _ootMedia.cx = 0.5; _ootMedia.cy = 0.5; _ootMedia.fit = false; _ootMedia.source = { kind: 'file' };
+      _ootMedia.img = img; _ootMedia.zoom = 1; _ootMedia.cx = 0.5; _ootMedia.cy = 0.5; _ootMedia.fit = false; _ootMedia.source = { kind: 'file' }; _ootMedia.opened = '';
       var adv = window.OOT_MEDIA.sizeAdvice ? window.OOT_MEDIA.sizeAdvice(_ootMedia.slot, img.naturalWidth, img.naturalHeight) : '';   // BAND-IMG-SIZE
       lowres.textContent = adv; lowres.style.display = adv ? 'block' : 'none';
       _ootMedia.target = 'logo'; _ootMedia.frames = { logo: null, icon: null };
@@ -16918,7 +16925,7 @@ function _ootOpenMediaEditor(slot, opts){
         c = Object.assign({}, c, { zoom: Math.max(1, Math.min(4, b0.w / c.w)), cx: c.x + c.w / 2, cy: c.y + c.h / 2 });
       }
       _ootMedia.img = r[1]; _ootMedia.source = { kind: 'asset', assetId: assetId, uploadedBy: a.uploadedBy != null ? String(a.uploadedBy) : null }; ov.setAttribute('data-asset', assetId);
-      _ootMedia.fit = !!(c && c.fit); _ootMedia.shape = c && c.shape === 'circle' ? 'circle' : 'original'; _ootMedia.zoom = c && c.zoom ? c.zoom : 1; _ootMedia.cx = c && c.cx != null ? c.cx : 0.5; _ootMedia.cy = c && c.cy != null ? c.cy : 0.5;
+      _ootMedia.fit = !!(c && c.fit); _ootMedia.shape = c && c.shape === 'circle' ? 'circle' : 'original'; _ootMedia.zoom = c && c.zoom ? c.zoom : 1; _ootMedia.cx = c && c.cx != null ? c.cx : 0.5; _ootMedia.cy = c && c.cy != null ? c.cy : 0.5; _ootMedia.opened = [_ootMedia.zoom, _ootMedia.cx, _ootMedia.cy, _ootMedia.fit].join();
       if(_ootMedia.slot === 'logo' && !(c && c.shape === 'circle') && !_ootMedia.place) _ootMediaAutoCircle();
       var z = ov.querySelector('.med-zoom'); if(z) z.value = _ootMedia.zoom;
       showStage();

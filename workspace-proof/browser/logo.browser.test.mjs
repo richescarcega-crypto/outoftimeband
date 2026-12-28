@@ -110,6 +110,8 @@ test('LG1 a round logo on a white square: cut the saved one round, fitted to the
   await mediaMenuItem(rich.page, '.med2-m-uncut');
   await rich.page.fill('#oot-media .med-zoom', '700');
   await rich.page.click('#oot-media .med-close');
+  await rich.page.click('#app-confirm-ok');   // PHOTO-DISCARD: it asks first; Discard changes keeps the saved logo
+  await rich.page.waitForSelector('#oot-media', { state: 'detached' });
   L = await storedLogo(rich.page, B);
   assert.deepEqual([L.mime, L.corner], [before.mime, before.corner], 'cancel keeps the saved framing');
 

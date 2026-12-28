@@ -53,7 +53,7 @@
     if (!file) return { ok: false, message: 'Choose an image first.' };
     if (/\.(heic|heif)$/.test(name) || /heic|heif/.test(type)) {
       return { ok: false, message: 'This photo is in HEIC format, which the app can\'t read yet.',
-        help: 'On iPhone, open the photo, tap Share → Save to Files, or set Settings → Camera → Formats → Most Compatible and take it again. Any JPEG, PNG or WebP works.' };
+        help: 'On iPhone, go to Settings → Camera → Formats, choose Most Compatible, then take the photo again. Any JPEG, PNG or WebP works.' };
     }
     if (ACCEPT.indexOf(type) < 0 && !/\.(jpe?g|png|webp)$/.test(name)) {
       return { ok: false, message: 'That file type isn\'t supported' + (type ? ' (' + type + ')' : '') + '.',

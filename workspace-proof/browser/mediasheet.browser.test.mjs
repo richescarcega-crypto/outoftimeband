@@ -296,6 +296,44 @@ test('MS5 REFRAME-LAG and PHOTO-SCROLL-TRAP: the sheet opens at once and stays p
   await P.setViewportSize(PHONE.viewport);
 });
 
+test('MS7 PHOTO-DISCARD: closing with an unsaved picture asks first; Keep editing keeps it, Discard changes leaves Home as it was; nothing changed just closes', async () => {
+  const P = leader.page, before = await doc(`bands/${B}/branding/current`);
+  const ask = async (msg) => {
+    await P.waitForSelector('#app-confirm', { state: 'visible', timeout: 5000 });
+    assert.equal(await P.innerText('#app-confirm-title'), 'Discard changes?');
+    assert.equal(await P.innerText('#app-confirm-message'), msg);
+  };
+  // Changed: Zoom moved, then the X.
+  await homeMenuImage(P, 'home'); await P.waitForSelector('#oot-media[data-ready]');
+  await P.locator('#oot-media .med-zoom').fill('900');
+  await P.click('#oot-media .med-close');
+  await ask("You changed this photo but haven't saved it.");
+  await P.screenshot({ path: path.join(process.env.TMPDIR || '/tmp', 'ms7-discard.png') });
+  await P.click('#app-confirm-cancel');
+  await P.waitForSelector('#app-confirm', { state: 'hidden' });
+  assert.equal(await P.inputValue('#oot-media .med-zoom'), '900', 'Keep editing: the change is still there');
+  assert.equal(await P.isDisabled('#oot-media .med-save'), false);
+  // The phone's Back asks the same way.
+  await P.goBack();
+  await ask("You changed this photo but haven't saved it.");
+  await P.click('#app-confirm-ok');
+  await P.waitForSelector('#oot-media', { state: 'detached' });
+  // A new logo picked, then a tap outside the sheet.
+  await homeMenuImage(P, 'logo'); await P.waitForSelector('#oot-media[data-ready]');
+  await pick(P, 'group-six-landscape.jpg');
+  await P.waitForSelector('#oot-media .med-save:not([disabled])');
+  await P.mouse.click(4, 4);
+  await ask("You changed this logo but haven't saved it.");
+  await P.click('#app-confirm-ok');
+  await P.waitForSelector('#oot-media', { state: 'detached' });
+  assert.deepEqual(await doc(`bands/${B}/branding/current`), before, 'nothing was saved');
+  // Nothing changed: it just closes.
+  await homeMenuImage(P, 'home'); await P.waitForSelector('#oot-media[data-ready]');
+  await P.click('#oot-media .med-close');
+  await P.waitForSelector('#oot-media', { state: 'detached' });
+  assert.equal(await P.isVisible('#app-confirm'), false);
+});
+
 test('MS6 a bandmate\'s phone shows the new logo and photo; the words under the logo and the band ID have their own homes', async () => {
   const P = leader.page;
   // Words under the logo: Home ⋮ → Words under the logo.

@@ -323,6 +323,8 @@ test('BF1 two bands brand their app and make flyers for gigs at the same venue; 
   await avery.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'alpha-band-photo.jpg'));
   await avery.page.waitForSelector('#oot-media .med-lowres', { state: 'hidden' });
   await avery.page.click('#oot-media .med-close');
+  await avery.page.click('#app-confirm-ok');   // PHOTO-DISCARD: the picked photo wasn't saved
+  await avery.page.waitForSelector('#oot-media', { state: 'detached' });
 
   await addBandPhotoFromHome(avery.page, 'alpha-band-photo.jpg', { zoom: 1.2, credit: 'Fictional photographer' });
   await shot(avery.page, 'bf1-alpha-home-photo');

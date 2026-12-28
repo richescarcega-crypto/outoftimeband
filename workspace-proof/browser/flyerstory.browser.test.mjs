@@ -369,7 +369,7 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   assert.equal(await page.innerText('#oot-media .med-where'), 'Saved with ' + BAND + '\'s images for flyers.');
   await page.setInputFiles('#oot-media .med-file', path.join(FIX, 'phone-photo.heic'));
   assert.equal(await page.innerText('#oot-media .med-error'), 'This photo is in HEIC format, which the app can\'t read yet.');
-  assert.match(await page.innerText('#oot-media .med-help-format'), /On iPhone, open the photo, tap Share → Save to Files, or set Settings → Camera → Formats → Most Compatible/);
+  assert.match(await page.innerText('#oot-media .med-help-format'), /On iPhone, go to Settings → Camera → Formats, choose Most Compatible, then take the photo again/);
   assert.equal(await page.isDisabled('#oot-media .med-save'), true);
   await shot(page, 'fs1-h-heic-guidance');
   await uploadIn(page, 'wide-wordmark.png');

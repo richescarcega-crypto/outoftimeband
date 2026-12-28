@@ -165,7 +165,7 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, cut out r
   await P.show(pat, p.locator('#oot-media .med-error'));
   await P.settle(pat);
   assert.equal(flat(await p.innerText('#oot-media .med-error')), 'This photo is in HEIC format, which the app can\'t read yet.');
-  assert.match(flat(await p.innerText('#oot-media .med-help-format')), /^On iPhone, open the photo, tap Share → Save to Files/);
+  assert.match(flat(await p.innerText('#oot-media .med-help-format')), /^On iPhone, go to Settings → Camera → Formats, choose Most Compatible/);
   R.say(pat, 'heichelp');
   await P.show(pat, p.locator('#oot-media .med-help-format'), 2500);
   await P.settle(pat);

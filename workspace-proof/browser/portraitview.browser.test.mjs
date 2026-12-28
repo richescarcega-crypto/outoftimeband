@@ -153,6 +153,20 @@ test('PV1 one tap on a portrait shows it large on Mates and in Chat; the picture
   assert.equal(await sp.inputValue('#oot-media .med-zoom'), '2', 'the saved zoom comes back');
   await sp.click('#oot-media .med-close');
   await sp.waitForSelector('#oot-media', { state: 'detached' });
+  assert.equal(await sp.isVisible('#app-confirm'), false, 'only opened, nothing changed: it just closes');
+  // PHOTO-DISCARD: resized and not saved: the X asks first.
+  await card(sp, 'Sam Okafor').locator('.band-member-photo-tap').click();
+  await sp.click('#oot-portrait-view .pv-reframe');
+  await sp.waitForSelector('#oot-media[data-slot="portrait"] .med-stage', { state: 'visible', timeout: 20000 });
+  await sp.locator('#oot-media .med-zoom').fill('3');
+  await sp.click('#oot-media .med-close');
+  await sp.waitForSelector('#app-confirm', { state: 'visible' });
+  assert.equal(await sp.innerText('#app-confirm-message'), "You changed this photo but haven't saved it.");
+  await sp.click('#app-confirm-cancel');
+  assert.equal(await sp.inputValue('#oot-media .med-zoom'), '3', 'Keep editing keeps the change');
+  await sp.click('#oot-media .med-close');
+  await sp.click('#app-confirm-ok');
+  await sp.waitForSelector('#oot-media', { state: 'detached' });
 
   // Someone else's photo and Ed's (from the original app, no account yet): large, nothing to change.
   for (const [who, key, why] of [['Pat Rivera', 'samViewsPat', /Pat Rivera sets their own profile photo/], ['Ed Brooks', 'samViewsEd', /Ed Brooks hasn't joined the app yet, so a bandleader sets this profile photo/]]) {
