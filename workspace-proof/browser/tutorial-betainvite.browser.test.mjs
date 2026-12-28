@@ -301,6 +301,7 @@ test('TUT-BETAINVITE an outside band joins the beta: Jordan starts it and sends 
   R.seg.end(g, jordan);
 
   // ── You: Home ⋮ → Admin → Beta dashboard → Northside Rhythm's people → Feedback. ──
+  await J.openTab(ap, 'home', '#home-menu-btn');   // the menu Add a beta band was opened from comes back: closed with its × (off camera)
   g = R.seg.start(admin, 'admin');
   await P.hold(admin, 1000);
   R.say(admin, 'a-menu2');
@@ -332,7 +333,9 @@ test('TUT-BETAINVITE an outside band joins the beta: Jordan starts it and sends 
   const report = ap.locator('#oot-beta-dash .bd-fb', { hasText: CAST.jordan.name }).first();
   await report.waitFor({ state: 'visible', timeout: 15000 });
   assert.match(flat(await report.innerText()), new RegExp(CAST.jordan.name + ' · ' + BAND + '.*“' + NOTE.replace(/[.?]/g, '\\$&') + '”'));
-  assert.match(flat(await report.innerText()), new RegExp('· ' + sentDay + ', '), 'the dashboard dates the report as Jordan\'s phone did');
+  // The database stamps the real time; the phones' clock is set to Dec 10 for the film (a named shortcut), so the real day counts too.
+  const realDay = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: await ap.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone) });
+  assert.match(flat(await report.innerText()), new RegExp('· (' + sentDay + '|' + realDay + '), '), 'the dashboard dates the report the day it was sent');
   R.say(admin, 'a-note');
   await P.show(admin, report);
   await P.settle(admin);
