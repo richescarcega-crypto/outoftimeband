@@ -129,13 +129,14 @@ async function glide(p, loc, { ring = null, ms = 300, margin = 64 } = {}) {
     }, [ringEl, ms, margin]);
   } finally { if (ringEl) await ringEl.dispose(); }
 }
-/** Is the kit's ring (#__spot) on `loc`'s box (it sits 7 px outside it)? → { ok, ring, box } */
+/** Is the kit's ring (#__spot) on `loc`'s box (outside it on every side, 1 to 9 px: the kit trims its 7 px where words sit close)? → { ok, ring, box } */
 const ringOnBox = (loc) => loc.evaluate((b) => {
   const a = document.getElementById('__spot');
   if (!a) return { ok: false, why: 'no ring' };
   const r = a.getBoundingClientRect(), g = b.getBoundingClientRect();
   const ix = Math.max(0, Math.min(r.right, g.right) - Math.max(r.left, g.left)), iy = Math.max(0, Math.min(r.bottom, g.bottom) - Math.max(r.top, g.top));
-  return { ok: ix * iy >= 0.95 * g.width * g.height && Math.abs(r.top + 7 - g.top) < 2, ring: [r.left, r.top, r.width, r.height].map(Math.round), box: [g.left, g.top, g.width, g.height].map(Math.round) };
+  const gaps = [g.top - r.top, r.bottom - g.bottom, g.left - r.left, r.right - g.right];
+  return { ok: ix * iy >= 0.95 * g.width * g.height && gaps.every((x) => x >= 1 && x <= 9), ring: [r.left, r.top, r.width, r.height].map(Math.round), box: [g.left, g.top, g.width, g.height].map(Math.round) };
 });
 
 test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Eli sat out, Sam 1.5 shares and why, Rosa a flat fee) and opens the payout', { timeout: 480000 }, async () => {

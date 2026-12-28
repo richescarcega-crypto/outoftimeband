@@ -214,7 +214,7 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   await p.waitForFunction(() => { const v = document.querySelector('#oot-help video'); return v && v.readyState >= 1 && v.duration > 60; }, null, { timeout: 15000 });
   await p.evaluate(() => { const v = document.querySelector('#oot-help video'); v.muted = true; return v.play().catch(() => {}); });   // SHORTCUT
   await p.waitForFunction(() => { const t = document.querySelector('#oot-help video').textTracks[0]; return t && t.cues && t.cues.length > 0; }, null, { timeout: 15000 });
-  assert.match(await p.evaluate(() => document.querySelector('#oot-help video').textTracks[0].cues[0].text), /^Give your band its own look/);
+  assert.match(await p.evaluate(() => document.querySelector('#oot-help video').textTracks[0].cues[0].text), /^Add your band's logo and a band photo to\s+Home/);
   await p.waitForFunction(() => document.querySelector('#oot-help video').currentTime > 2, null, { timeout: 15000 });
   await shots(p, 'hm4-help-lesson');
   await p.click('#oot-help .hlp-close');

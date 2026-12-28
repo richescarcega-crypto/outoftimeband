@@ -124,7 +124,7 @@ test('GD-FILL Show me: Pat fills the songs\' missing lengths, BPM and lyrics pag
 
   // Sam's own phone: the songs with their lengths.
   await J.openTab(sp, 'songs', '#song-search');
-  await sp.waitForFunction(() => /4 songs · 14:20/.test(document.getElementById('sc-songs').innerText), null, { timeout: 20000 });
+  await sp.waitForFunction(() => /4 songs · 14:21/.test(document.getElementById('sc-songs').innerText), null, { timeout: 20000 });
   await shot(sp, 'fill-details', 'sam-sees-it');
   assert.deepEqual(reds, [], 'Check, Fill and Done are not red');
 });

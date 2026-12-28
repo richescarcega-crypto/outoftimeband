@@ -62,6 +62,14 @@ function sameGrid(a, b, n, tol, label) {
   for (let y = 1; y < n - 1; y++) for (let x = 1; x < n - 1; x++) { const i = y * n + x; for (let k = 0; k < 3; k++) worst = Math.max(worst, Math.abs(a[i][k] - b[i][k])); }
   assert.ok(worst <= tol, `${label}: the preview and Home differ by up to ${worst} per channel (allowed ${tol})`);
 }
+/** Home, once it has settled, shows what the preview showed. A slow machine can still be laying Home out (or showing the
+ *  saved message) at the first look, so it looks again for up to 8 s; a picture that is really different still fails. */
+async function homeMatches(page, want, n, tol, label) {
+  for (const end = Date.now() + 8000; ;) {
+    const got = await grid(page, await homePhotoRect(page), n);
+    try { sameGrid(want, got, n, tol, label); return; } catch (e) { if (Date.now() > end) throw e; console.log('[MS4 looks again]', e.message); await page.waitForTimeout(500); }
+  }
+}
 const inset = (r, k) => ({ x: r.x + k, y: r.y + k, w: r.w - 2 * k, h: r.h - 2 * k });
 async function homePhotoRect(page) { await dismissNewHere(page); return rect(page, '#oot-home-photo'); }
 async function previewRect(page) { return inset(await rect(page, '#oot-media .med2-frame'), 2); }
@@ -237,7 +245,7 @@ test('MS4 Band photo opens whole; Zoom fills, then crops; Home shows what the pr
   assert.equal(media.crops.home.wz, 1);
   await P.waitForSelector('#oot-home-photo[data-fit="fill"] img.oot-home-photo-img');
   await P.waitForTimeout(500);
-  sameGrid(gPrev, await grid(P, await homePhotoRect(P)), 6, 40, 'filled');
+  await homeMatches(P, gPrev, 6, 40, 'filled');
   // Between the two: wider than the frame, not yet filling it. Home keeps the whole-photo look with the blur.
   await homeMenuImage(P, 'home'); await P.waitForSelector('#oot-media[data-ready]');
   assert.equal(await P.inputValue('#oot-media .med-zoom'), String(SHEET.zoomToSlider(1, lo, SHEET.PHOTO_MAX)), 'reopens at its saved framing');
@@ -248,7 +256,7 @@ test('MS4 Band photo opens whole; Zoom fills, then crops; Home shows what the pr
   await saved(P, 'Band photo saved');
   await P.waitForSelector('#oot-home-photo[data-fit="whole"] .oot-home-photo-backdrop');
   await P.waitForTimeout(500);
-  sameGrid(gMid, await grid(P, await homePhotoRect(P)), 6, 50, 'part-way');   // the soft blur differs a little between the canvas and Home's CSS
+  await homeMatches(P, gMid, 6, 50, 'part-way');   // the soft blur differs a little between the canvas and Home's CSS
   const midRec = (await doc(`bands/${B}/media/${br.homePhoto.assetId}`)).crops.home;
   assert.equal(midRec.fit, true); assert.equal(midRec.h, 1); assert.ok(midRec.w < 1 && midRec.w > 0.5, 'the sides are trimmed, the height whole: ' + midRec.w);
   // Whole photo: one tap back to the start.
@@ -260,7 +268,7 @@ test('MS4 Band photo opens whole; Zoom fills, then crops; Home shows what the pr
   await saved(P, 'Band photo saved');
   await P.waitForFunction(() => { const s = document.getElementById('oot-home-photo'); const i = s && s.querySelector('img'); return s && s.getAttribute('data-fit') === 'whole' && i && i.complete && i.naturalWidth === 1200; });
   await P.waitForTimeout(500);
-  sameGrid(gWhole, await grid(P, await homePhotoRect(P)), 6, 50, 'whole');
+  await homeMatches(P, gWhole, 6, 50, 'whole');
 });
 
 test('MS5 REFRAME-LAG and PHOTO-SCROLL-TRAP: the sheet opens at once and stays put; it fits the phone; on a short screen a swipe on the preview scrolls the sheet', async () => {
