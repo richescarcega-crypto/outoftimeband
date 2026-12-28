@@ -7188,3 +7188,15 @@ theme and to show the import toast, the reminder banner and the suggestion notic
   button: a new musician has words only. **Proof once filmed:** the three buttons show and play (they follow each lesson's file).
 - [ ] **FILL-DETAILS-REFILM** the Find missing details lesson shows the old song page's buttons. A bandleader following it looks for
   buttons that have moved. **Proof:** the lesson re-filmed; unit TS-LABELS passes.
+
+## Song page and setlist review fixes (Dec 28)
+- [x] **SONG-LINKS-STICK** An emptied or replaced link came back from the song's second saved copy. Save now changes both places, only for
+  the links that person changed. Proof: songpage SPG5a to SPG5e (two phones, reloads).
+- [x] **SONG-LOOKUP-LEFTOVER** Find a lyrics page stayed on the next song and could fill it. Proof: SPG4.
+- [x] **LYRICS-RETRY-TWICE** After Couldn't check for lyrics, the menu needed closing twice. Proof: SPG7. **FIND-ADD-SONG** Take me there no
+  longer opens an empty Song options over Add new song. Proof: SPG8.
+- [x] **LYRICS-TRUE-WORDS** Tapped live or to another recording: "Done for Stage mode only". An unsaved link: "Tap Save first". Who last edited the
+  lyrics is in Edit lyrics. Proof: SPG5e, SPG6, SPG9, LST3b.
+- [x] **STAGE-COUNT-SENT** The count is for the version Stage mode plays; the button keeps its place while the sent setlist loads. Proof: LST3, LST4.
+- [x] **LYRICS-READS** Opening a 30-song setlist read 30 lyrics records each time the app was opened, and 30 more for its list. Now 30 the first time
+  on a phone, then 0 (the phone's own copy). Stage mode still asks once per song while the app is open. Proof: LST5 counts them.

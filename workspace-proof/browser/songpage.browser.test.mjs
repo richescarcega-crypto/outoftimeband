@@ -8,8 +8,18 @@
 //        two boxes, and the new name shows after Save.
 //   SPG2 Sam, a musician, sees the same page and menu without Delete song….
 //   SPG3 Help's search says what each thing is; Take me there opens the song's ⋮ with the item ringed.
+//   SPG4 Find a lyrics page belongs to the song it was opened on: gone on the next song and on Add new song, and a late
+//        answer or save touches nothing.
+//   SPG5 the links: the same link saved in both places opens an empty second box; an emptied link stays gone after a
+//        reload and on Sam's phone; one nobody touched is never lost; the words under the box are true.
+//   SPG6 a pasted link that isn't saved yet: the ⋮ says to tap Save first. A blank name is shown, not only refused.
+//   SPG7 no signal: Couldn't check for lyrics, tapped, then × (or Back) closes the menu the first time.
+//   SPG8 Take me there, then Add new song: no empty Song options; the next saved song still shows it.
+//   SPG9 Edit lyrics says who last edited them, and when.
 // Shortcuts a customer can't take (named, per CLAUDE.md): emulator accounts and the test build (`?accounts=1`); positions
-// and sizes are measured with page.evaluate; screenshots (OOT_VER_SHOTS only) switch the theme with toggleDarkMode.
+// and sizes are measured with page.evaluate; SPG4 stands in for the online lyrics lookup (_ootLkSuggest) and calls its
+// late answer by hand; SPG5 reads the saved records as an administrator and writes one old-style song that way (a link
+// kept only in the Songs list, as songs from before had); SPG7 turns the phone's connection off; screenshots (OOT_VER_SHOTS only) switch the theme with toggleDarkMode.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -140,7 +150,7 @@ test('SPG1 the page reads name, facts, Add to, Notes, links; the ⋮ has the res
   assert.equal(await k.innerText('#si-rec-add b'), 'Add another recording');
   await saveBoth('', 'https://www.youtube.com/watch?v=hrbrLights1');
   assert.equal(await k.isVisible('#si-practice'), false, 'the same recording twice shows once');
-  assert.equal(await k.inputValue('#si-practice'), 'https://www.youtube.com/watch?v=hrbrLights1', 'and nothing was deleted');
+  assert.equal((await saved('Midnight Ferry')).det.practice, 'https://www.youtube.com/watch?v=hrbrLights1', 'and nothing was deleted');
   await saveBoth('', 'https://drive.google.com/file/d/ownTake/view');
   assert.ok(await k.isVisible('#si-practice') && await k.isVisible('#song-info-modal .sd-practice'));
   assert.equal(await k.innerText('#si-practice-hint'), 'Just for listening. Opens in Google Drive.');
@@ -227,3 +237,230 @@ test('SPG3 Help says what each thing means and takes you to it', async () => {
   await p.locator('#library-list .song-lib-card', { hasText: 'Midnight Ferry Home' }).first().click();
   await p.waitForSelector('.song-menu .sd-lyr-play.oot-find-spot', { timeout: 8000 });
 });
+
+// ── The fixes from the review of Dec 28 ──
+const SAVE = '#si-save-btn', YT1 = 'https://www.youtube.com/watch?v=hrbrLights1', YT2 = 'https://www.youtube.com/watch?v=paperLant22';
+const DRIVE = 'https://drive.google.com/file/d/ourTake/view';
+/** The song's two saved records (the Songs list row, and its details), read as an administrator. */
+async function saved(title, change) {
+  const bandId = await kit.page.evaluate(() => _ootBandIdNow());
+  let out = null;
+  await testEnv.withSecurityRulesDisabled(async (c) => {
+    const band = c.firestore().doc('bands/' + bandId);
+    const row = (await band.collection('library').get()).docs.find((d) => d.data().title === title);
+    const det = band.collection('songdetails').doc(row.id);
+    if (change) { await row.ref.set(change.row || {}, { merge: true }); await det.set(change.det || {}, { merge: true }); }
+    out = { row: (await row.ref.get()).data(), det: (await det.get()).data() || {} };
+  });
+  return out;
+}
+const links = (x, f) => [x.row[f] || '', x.det[f] || ''];
+const box3 = (page) => page.evaluate(() => ['si-yt', 'si-lyrics', 'si-practice'].map((id) => document.getElementById(id).value));
+const saveSong = async (page) => { await page.click(SAVE); await page.waitForSelector('#song-info-modal.on', { state: 'hidden' }); await page.waitForTimeout(600); };
+const dim = (page) => page.$eval(SAVE, (b) => b.disabled || b.getAttribute('aria-disabled') === 'true' || b.classList.contains('oot-save-dim') || parseFloat(getComputedStyle(b).opacity) < 0.9);
+async function reload(page) {
+  await page.reload(); await page.waitForSelector('#tb-songs', { state: 'visible', timeout: 20000 });
+  await page.waitForFunction(() => (window.library || []).length > 1 && Object.keys(window.songDetails || {}).length > 1, null, { timeout: 20000 });
+}
+/** Reloads, then waits until this phone holds the song's links as they are saved now (its own copy shows first). */
+async function reloadTo(page, title) {
+  await reload(page);
+  const x = await saved(title), want = JSON.stringify(['yt', 'lyrics', 'practice'].map((f) => links(x, f)));
+  await page.waitForFunction(([t, w]) => { const s = library.find((q) => q.title === t); if (!s) return false; const d = songDetails[String(s.id)] || {};
+    return JSON.stringify(['yt', 'lyrics', 'practice'].map((f) => [s[f] || '', d[f] || ''])) === w; }, [title, want], { timeout: 15000 });
+}
+const leaveSong = async (page) => { if (await page.locator('.song-menu').count()) { await page.click('.song-menu .songs-sheet-x'); await page.waitForTimeout(300); } await closeSong(page); await page.waitForSelector('#song-info-modal.on', { state: 'hidden' }); };
+
+test('SPG4 Find a lyrics page stays with its own song', { timeout: 120000 }, async () => {
+  const k = kit.page;
+  await addSong(k, 'Paper Lanterns', 'Coastline Radio', { 'si-yt': YT2 });
+  await k.evaluate(() => { window.__wasLk = window._ootLkSuggest; window._ootLkSuggest = () => new Promise((ok, no) => { window.__lkOk = () => ok({ fields: { lyrics: { state: 'found', value: 'https://lyrics.example.test/song-a', source: { name: 'MusicBrainz' } } } }); window.__lkNo = no; }); });
+  try {
+    await openSong(k, 'Midnight Ferry Home');
+    await k.click('#song-info-modal .sd-lyrics'); await k.waitForSelector('#si-lyrfind .lk-busy');
+    await k.evaluate(() => window.__lkOk()); await k.waitForSelector('#si-lyrfind .lyr-use');
+    // Its button, held from Song A (a tap that lands as the next song opens).
+    await k.evaluate(() => { window.__use = document.querySelector('#si-lyrfind .lyr-use'); });
+    await leaveSong(k);
+    await openSong(k, 'Paper Lanterns');
+    assert.equal(await k.locator('#si-lyrfind').count(), 0, 'Song A\'s lookup isn\'t on Song B');
+    await k.evaluate(() => window.__use.click()); await k.waitForTimeout(500);
+    assert.equal(await k.inputValue('#si-lyrics'), '', 'and its button can\'t fill Song B');
+    // An answer (or a failure) that comes after the next song opened.
+    for (const how of ['__lkOk', '__lkNo']) {
+      await k.click('#song-info-modal .sd-lyrics'); await k.waitForSelector('#si-lyrfind .lk-busy');
+      await leaveSong(k); await openSong(k, 'Midnight Ferry Home');
+      await k.evaluate((h) => window[h](), how); await k.waitForTimeout(300);
+      assert.equal(await k.locator('#si-lyrfind').count(), 0, how + ': the late answer shows nothing here');
+      await leaveSong(k); await openSong(k, 'Paper Lanterns');
+    }
+    await k.click('#song-info-modal .sd-lyrics'); await k.waitForSelector('#si-lyrfind .lk-busy');
+    await leaveSong(k);
+    await k.locator('#songs-menu-btn:visible, #song-search-filter-btn:visible').first().click();
+    await k.locator('.songs-sheet-btn', { hasText: 'Add new song' }).first().click();
+    await k.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
+    assert.equal(await k.locator('#si-lyrfind').count(), 0, 'nor on Add new song');
+    await leaveSong(k);
+  } finally { await k.evaluate(() => { window._ootLkSuggest = window.__wasLk; }); }
+});
+
+test('SPG5a the same link saved in both places: the second box opens empty, and nothing typed loses nothing', { timeout: 120000 }, async () => {
+  const k = kit.page;
+  await saved('Paper Lanterns', { row: { practice: YT2 }, det: { practice: 'https://youtu.be/paperLant22' } });   // how songs were saved before
+  await reloadTo(k, 'Paper Lanterns');
+  await openSong(k, 'Paper Lanterns');
+  assert.equal(await k.isVisible('#si-rec'), false, 'one recording, shown once');
+  await k.click('#si-rec-add');
+  assert.equal(await k.inputValue('#si-practice'), '', 'an empty box to paste into');
+  assert.ok(await dim(k), 'nothing changed yet, so Save stays dim');
+  await k.fill('#si-bpm', '96'); await saveSong(k);
+  assert.deepEqual(links(await saved('Paper Lanterns'), 'practice'), [YT2, 'https://youtu.be/paperLant22'], 'opened, left empty: what was saved stays');
+  await openSong(k, 'Paper Lanterns');
+  await k.click('#si-rec-add'); await k.locator('#si-practice').pressSequentially(DRIVE); await saveSong(k);
+  await openSong(k, 'Paper Lanterns');
+  assert.equal(await k.inputValue('#si-practice'), DRIVE, 'one clean link');
+  assert.equal(await k.innerText('#si-practice-hint'), 'Just for listening. Opens in Google Drive.');
+  await leaveSong(k);
+});
+
+test('SPG5b a new YouTube link replaces the old one; the old one doesn\'t come back as Another recording', { timeout: 120000 }, async () => {
+  const k = kit.page;
+  await saved('Paper Lanterns', { row: { practice: YT2, yt: YT2 }, det: { practice: YT2, yt: YT2 } });
+  await reloadTo(k, 'Paper Lanterns');
+  await openSong(k, 'Paper Lanterns'); await k.fill('#si-yt', YT1); await saveSong(k);
+  await reloadTo(k, 'Paper Lanterns'); await openSong(k, 'Paper Lanterns');
+  assert.equal(await k.isVisible('#si-rec'), false);
+  assert.deepEqual(await box3(k), [YT1, '', '']);
+  await leaveSong(k);
+});
+
+test('SPG5c an emptied link stays gone, after a reload and on a bandmate\'s phone', { timeout: 180000 }, async () => {
+  const k = kit.page, LY = 'https://lyrics.example.test/paper-lanterns';
+  await saved('Paper Lanterns', { row: { yt: YT2, lyrics: LY, practice: DRIVE }, det: { yt: YT2, lyrics: LY, practice: DRIVE } });
+  await reloadTo(k, 'Paper Lanterns');
+  await openSong(k, 'Paper Lanterns'); assert.deepEqual(await box3(k), [YT2, LY, DRIVE]);
+  for (const id of ['#si-yt', '#si-lyrics', '#si-practice']) await k.fill(id, '');
+  await saveSong(k);
+  await openSong(k, 'Paper Lanterns'); assert.deepEqual(await box3(k), ['', '', ''], 'at once');
+  await leaveSong(k); await reloadTo(k, 'Paper Lanterns');
+  await openSong(k, 'Paper Lanterns'); assert.deepEqual(await box3(k), ['', '', ''], 'after a reload'); await leaveSong(k);
+  await reloadTo(sam.page, 'Paper Lanterns'); await openSong(sam.page, 'Paper Lanterns');
+  assert.deepEqual(await box3(sam.page), ['', '', ''], 'on Sam\'s phone'); await leaveSong(sam.page);
+});
+
+test('SPG5d a link nobody touched is never lost', { timeout: 120000 }, async () => {
+  await reload(sam.page);
+  const k = kit.page, LY = 'https://lyrics.example.test/paper-lanterns';
+  await saved('Paper Lanterns', { row: { yt: YT2, lyrics: '', practice: '' }, det: { yt: '', lyrics: '', practice: '' } });   // kept only in the Songs list
+  await reloadTo(k, 'Paper Lanterns');
+  await openSong(k, 'Paper Lanterns'); assert.deepEqual(await box3(k), [YT2, '', '']);
+  // Sam adds the lyrics page while Kit has the song open.
+  await openSong(sam.page, 'Paper Lanterns'); await sam.page.fill('#si-lyrics', LY); await saveSong(sam.page);
+  await k.waitForFunction((u) => Object.values(songDetails).some((d) => d.lyrics === u), LY, { timeout: 10000 });
+  await k.fill('#si-bpm', '104'); await saveSong(k);
+  await reloadTo(k, 'Paper Lanterns'); await openSong(k, 'Paper Lanterns');
+  assert.deepEqual(await box3(k), [YT2, LY, ''], 'both are still there');
+  assert.equal(await k.inputValue('#si-bpm'), '104');
+  await leaveSong(k);
+});
+
+test('SPG5e the words under Another recording say when Practice uses it', { timeout: 120000 }, async () => {
+  const k = kit.page;
+  await saved('Paper Lanterns', { row: { yt: '', practice: '' }, det: { yt: '', practice: YT2 } });
+  await reloadTo(k, 'Paper Lanterns');
+  await openSong(k, 'Paper Lanterns');
+  assert.equal(await k.innerText('#si-practice-hint'), 'Practice this song plays this one, because the YouTube link is empty. Opens in YouTube.');
+  await k.locator('#si-rec').scrollIntoViewIfNeeded(); if (SHOTS) { await k.waitForTimeout(3500); await k.screenshot({ path: SHOTS + '/songpage-hint.png' }); }
+  await k.fill('#si-yt', YT1); await k.keyboard.press('Tab');
+  assert.equal(await k.innerText('#si-practice-hint'), 'Just for listening. Opens in YouTube.');
+  await saveSong(k);
+});
+
+test('SPG6 a link that isn\'t saved yet: the menu says to tap Save first', { timeout: 120000 }, async () => {
+  const k = kit.page;
+  await reload(k);
+  await addSong(k, 'Slow Tide Home', 'The Tidewater Kings');
+  await openSong(k, 'Slow Tide Home'); await songMenu(k, '.sd-lyr-add');
+  await k.fill('#oot-lyred .lyr-text', 'Slow tide carry me home\nSlow tide carry me on'); await k.click('#oot-lyred .lyr-save');
+  await waitForToast(k, (t) => t.text === 'Lyrics saved for Slow Tide Home');
+  await k.fill('#si-yt', YT1);
+  await songMenu(k);
+  await k.waitForSelector('.song-menu .sd-lyr-edit');
+  assert.match(await k.innerText('.song-menu'), /Practice this song\s+You added a link\. Tap Save first/);
+  if (SHOTS) await k.screenshot({ path: SHOTS + '/songpage-savefirst.png' });
+  await k.click('.song-menu .songs-sheet-x'); await saveSong(k);
+  await openSong(k, 'Slow Tide Home');
+  assert.equal(await songMenuText(k, '.sd-lyr-play'), 'Practice this song Lyrics scroll with the recording');
+  await leaveSong(k);
+});
+
+test('SPG6b a blank name: Save shows its box, not only a refusal', { timeout: 120000 }, async () => {
+  const k = kit.page;
+  await reload(k); await openSong(k, 'Slow Tide Home');
+  await songMenu(k, '.sd-names'); await k.fill('#si-title-edit', '');
+  await k.locator('#si-links').scrollIntoViewIfNeeded(); await k.locator('#si-notes').focus();
+  await k.click(SAVE);
+  await waitForToast(k, (t) => t.text === 'Song title is required.');
+  await k.waitForFunction(() => document.activeElement && document.activeElement.id === 'si-title-edit');
+  await k.waitForTimeout(200);
+  const at = await box(k, '#si-title-edit'), top = await box(k, '#song-info-scroll-body');
+  assert.ok(at.y >= top.y - 1 && at.bottom <= 915, 'on screen: ' + JSON.stringify([at, top]));
+  // Hidden altogether (SHORTCUT: put away by hand; the app shows it for a saved song only after Edit name or artist).
+  await k.evaluate(() => { document.getElementById('si-names').hidden = true; }); await k.click(SAVE);
+  await k.waitForSelector('#si-title-edit', { state: 'visible', timeout: 3000 });
+  await k.fill('#si-title-edit', 'Slow Tide Home'); await k.fill('#si-artist-edit', 'Tidewater Kings'); await saveSong(k);
+});
+
+test('SPG7 Couldn\'t check for lyrics, tapped: × and Back each close the menu the first time', { timeout: 180000 }, async () => {
+  const k = kit.page;
+  await reload(k);
+  for (const [title, way] of [['No Signal Blues', 'x'], ['No Signal Waltz', 'back']]) {
+    await addSong(k, title, 'June Avenue');
+    await kit.ctx.setOffline(true);
+    try {
+      await openSong(k, title); await songMenu(k);
+      await k.waitForSelector('.song-menu .sd-lyr-again', { timeout: 20000 });
+      await k.click('.song-menu .sd-lyr-again');
+      await k.waitForSelector('.song-menu'); await k.waitForTimeout(way === 'x' ? 400 : 2000);
+      if (way === 'x') await k.click('.song-menu .songs-sheet-x'); else await k.goBack();
+      await k.waitForTimeout(1200);
+      assert.equal(await k.locator('.song-menu').count(), 0, way + ' closes it, once');
+      assert.ok(await k.isVisible('#song-info-modal.on'), 'on the song');
+      await closeSong(k);
+    } finally { await kit.ctx.setOffline(false); }
+    await k.waitForTimeout(500);
+  }
+});
+
+test('SPG8 Take me there, then Add new song: no empty Song options over the form', { timeout: 120000 }, async () => {
+  const p = sam.page;
+  await reload(p);
+  await J.openTab(p, 'home', '#home-menu-btn'); await openHomeMenu(p);
+  await p.locator('.songs-sheet-btn', { hasText: /^\W*Help/ }).first().click();
+  await p.fill('#hlp-find-input', 'play along'); await p.waitForSelector('#oot-help .hlp-ff');
+  await p.locator('#oot-help .hlp-ff-go').first().click(); await p.waitForSelector('#sc-songs.on');
+  await p.locator('#songs-menu-btn:visible, #song-search-filter-btn:visible').first().click();
+  await p.locator('.songs-sheet-btn', { hasText: 'Add new song' }).first().click();
+  await p.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
+  await p.waitForTimeout(1200);
+  assert.equal(await p.locator('.oot-action-backdrop').count(), 0, 'nothing over the form');
+  await closeSong(p); await p.waitForSelector('#song-info-modal.on', { state: 'hidden' });
+  if (await p.locator('.oot-action-backdrop').count()) await p.click('.oot-action-backdrop .songs-sheet-x');
+  await p.locator('#library-list .song-lib-card', { hasText: 'Midnight Ferry Home' }).first().click();
+  await p.waitForSelector('.song-menu .sd-lyr-play.oot-find-spot', { timeout: 8000 });
+  await p.click('.song-menu .songs-sheet-x'); await closeSong(p);
+});
+
+test('SPG9 Edit lyrics says who last edited them, and when', { timeout: 120000 }, async () => {
+  const p = sam.page, day = await p.evaluate(() => new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+  await reload(p);
+  await openSong(p, 'Midnight Ferry Home'); await songMenu(p, '.sd-lyr-edit');
+  await p.waitForSelector('#oot-lyred .lyr-by', { state: 'visible', timeout: 5000 });
+  assert.equal(await p.innerText('#oot-lyred .lyr-by'), 'Last edited by Kit Lane · ' + day);
+  if (SHOTS) { await p.waitForTimeout(3500); await p.screenshot({ path: SHOTS + '/songpage-editedby.png' }); }
+  await p.click('#oot-lyred .lyr-close'); await p.waitForSelector('#oot-lyred', { state: 'detached' });
+  await p.waitForTimeout(400); if (await p.locator('.song-menu').count()) await p.click('.song-menu .songs-sheet-x');
+  await openSongAdd(p);
+  assert.equal(await p.isVisible('#oot-lyred .lyr-by'), false, 'nobody has edited it: no line');
+});
+async function openSongAdd(p) { await closeSong(p); await openSong(p, 'Harbor Lights'); await songMenu(p, '.sd-lyr-add'); await p.waitForSelector('#oot-lyred .lyr-text'); }

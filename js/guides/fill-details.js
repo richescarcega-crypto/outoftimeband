@@ -24,7 +24,7 @@
       { target: ['#oot-still .sm-chip', '#oot-still .sm-ok'], text: 'What the lookup couldn’t find is listed here, song by song. Tap a detail to add it yourself.', optional: true,
         alt: { target: '#oot-still .sm-ok', text: 'Every song has its details now. Tap Done.' },
         done: function () { return vis(SONG) || (!vis('#oot-still') && !vis('#oot-bulk')); } },
-      { target: '#si-save-btn', text: 'Type the detail in. For BPM, you can use Tap tempo. Then tap Save.', say: 'Type the detail in. For the tempo, you can use Tap tempo. Then tap Save.', optional: true,
+      { target: '#si-save-btn', text: 'Type the detail in. For BPM, you can tap the Tap button on the beat. Then tap Save.', say: 'Type the detail in. For the tempo, you can tap the Tap button on the beat. Then tap Save.', optional: true,
         done: function () { return !vis(SONG); } },
       { target: ['#oot-still .sm-ok', '#oot-still .sm-chip'], text: 'Tap Done.', optional: true,
         alt: { target: '#oot-still .sm-chip', text: 'Other songs still have a detail to add. Tap one, or tap the X to close this screen.' },

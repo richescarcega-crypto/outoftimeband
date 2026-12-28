@@ -1,11 +1,11 @@
 // The whole lyrics story, as a band does it (the bandleader, Dec 27; request 487: "the tap along timing should have been
 // something that you set up for each song so that when you pull it into a set list to use in stage mode it scrolls").
 //   LST1 Kit adds a new song, pastes its lyrics, sets them to scroll, practices it, adds it to a setlist from the song page.
-//        The setlist shows Stage mode under its title with "For gig night." and how many songs still need their lyrics set
+//        The setlist shows Stage mode under its title with how many songs still need their lyrics set
 //        to scroll; songs with no lyrics, and an instrumental, aren't counted; the count lists them, each goes to its own
 //        setup, and the count goes down. A line added to a song that was done counts it again. An empty setlist has no button.
 //   LST2 Rosa, a guest on her own phone: the same button, no count; Stage mode opens on the lyrics Kit set, and they scroll.
-//        With no signal: "For gig night." only, and the button still opens Stage mode. How lyrics work in her words.
+//        With no signal: no words beside the button, and it still opens Stage mode. How lyrics work in her words.
 // Shortcuts a customer can't take (named, per CLAUDE.md): emulator accounts and the test build (`?accounts=1`); a stand-in
 // YouTube player whose clock the test sets (window.__ytT), as in stagelyrics; no signal is Playwright's setOffline; sizes
 // are measured with page.evaluate; screenshots (OOT_VER_SHOTS only) switch the theme with toggleDarkMode.
@@ -93,17 +93,26 @@ async function openSet(page, name) {
   await page.waitForSelector('#sll .setlist-expanded-kebab');
 }
 const said = (page, text) => page.waitForFunction((t) => (document.querySelector('#sll .sl-stage-say') || {}).textContent === t, text, { timeout: 15000 });
+/** None left, no signal, or someone who can't edit songs: the button alone. No words, and nothing empty left beside it. */
+const quiet = async (page) => {
+  const now = () => { const h = document.querySelector('#sll .expanded-setlist-header'), r = h && h.querySelector('.sl-stage'); return r ? [Array.from(r.children).map((c) => c.className), r.textContent.trim(), /gig night/i.test(h.textContent)] : null; };
+  const want = JSON.stringify([['sl-stage-go'], 'Stage mode', false]);
+  await page.waitForFunction(([f, w]) => JSON.stringify((0, eval)('(' + f + ')')()) === w, [now.toString(), want], { timeout: 15000 });
+  await page.waitForTimeout(900);
+  assert.equal(JSON.stringify(await page.evaluate(now)), want, 'still only the button a moment later');
+};
 const fits = async (page) => {
   for (const w of [412, 360]) {
     await page.setViewportSize({ width: w, height: 915 }); await page.waitForTimeout(250);
     const m = await page.evaluate(() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom, b.height]; };
-      return { go: r('#sll .sl-stage-go'), say: r('#sll .sl-stage-say'), head: r('#sll .expanded-setlist-header'), ttl: r('#sll .setlist-expanded-kebab'), side: document.documentElement.scrollWidth <= innerWidth + 1,
+      return { go: r('#sll .sl-stage-go'), say: document.querySelector('#sll .sl-stage-say') ? r('#sll .sl-stage-say') : null, head: r('#sll .expanded-setlist-header'), ttl: r('#sll .setlist-expanded-kebab'), side: document.documentElement.scrollWidth <= innerWidth + 1,
         tap: [0, 1, 2].map((i) => { const b = document.querySelector('#sll .sl-stage-go').getBoundingClientRect(), y = i === 0 ? b.top - 7 : i === 1 ? b.top + b.height / 2 : b.bottom + 7; const e = document.elementFromPoint(b.left + b.width / 2, y); return !!(e && e.closest('.sl-stage-go')); }) }; });
     assert.ok(m.side, 'no sideways scroll at ' + w);
     assert.ok(m.go[4] <= 30, 'the button is small in the header at ' + w + ': ' + m.go[4]);   // the bandleader, Dec 28: "way too big"
     assert.deepEqual(m.tap, [true, true, true], 'still 44 px to tap at ' + w);
-    assert.ok(m.say[4] <= 30, 'the words stay on one line at ' + w + ': ' + m.say[4]);
-    assert.ok(m.go[0] >= m.head[0] && m.go[1] <= m.say[0] && m.say[1] <= m.head[1] + 1 && m.say[3] <= m.head[3] + 1, 'button and words side by side, inside the header at ' + w + ': ' + JSON.stringify(m));
+    assert.ok(m.go[0] >= m.head[0] && m.go[1] <= m.head[1] + 1 && m.go[3] <= m.head[3] + 1, 'the button inside the header at ' + w + ': ' + JSON.stringify(m));
+    if (m.say) assert.ok(m.say[4] <= 30, 'the words stay on one line at ' + w + ': ' + m.say[4]);
+    if (m.say) assert.ok(m.go[1] <= m.say[0] && m.say[1] <= m.head[1] + 1 && m.say[3] <= m.head[3] + 1, 'button and words side by side, inside the header at ' + w + ': ' + JSON.stringify(m));
     assert.ok(m.go[2] >= m.ttl[3] - 1, 'under the title row at ' + w + ': ' + JSON.stringify(m));
   }
   await page.setViewportSize({ width: 412, height: 915 });
@@ -147,7 +156,7 @@ test('LST1 a new song, its lyrics, set to scroll, practiced, into a setlist; the
     if (await k.isVisible('#song-info-modal.on')) await closeSong(k);
   };
   await toSet();
-  await openSet(k, SET); await said(k, 'For gig night.');
+  await openSet(k, SET); await quiet(k);
   await addSong(k, 'Midnight Ferry', 'June Avenue', YT);
   await lyrics(k, 'Midnight Ferry', 'The ferry leaves at midnight\nWith nobody on the deck'); await toSet();
   await addSong(k, 'Paper Lanterns', 'Coastline Radio'); await openSong(k, 'Paper Lanterns'); await toSet();   // no lyrics
@@ -183,7 +192,7 @@ test('LST1 a new song, its lyrics, set to scroll, practiced, into a setlist; the
   await shots(k, 'list-done');
   await k.click('#oot-scrollset .ss-close');
   await k.waitForSelector('#oot-scrollset', { state: 'detached' });
-  await said(k, 'For gig night.');
+  await quiet(k);
   assert.ok(await k.isVisible('#sll .setlist-expanded-kebab'), 'still on the open setlist');
   await fits(k); await shots(k, 'setlist-0');
   await k.click('#sll .sl-stage-go'); await k.waitForSelector(SM + ' .sl');
@@ -216,7 +225,7 @@ test('LST2 a guest\'s own phone: the button, no count, the lyrics scroll; with n
 
   await openSet(r, SET);
   await r.waitForTimeout(1500);
-  assert.equal(await r.innerText('#sll .sl-stage-say'), 'For gig night.');
+  await quiet(r);
   assert.equal(await r.locator('#sll .sl-stage-need').count(), 0);
   await fits(r); await shots(r, 'guest-setlist');
   await openSong(r, 'Harbor Lights');
@@ -232,9 +241,121 @@ test('LST2 a guest\'s own phone: the button, no count, the lyrics scroll; with n
   await r.click(SM + ' .sm-x'); await r.waitForSelector(SM, { state: 'detached' });
 
   await kit.ctx.setOffline(true);
-  await said(k, 'For gig night.');
+  await quiet(k);
   await k.click('#sll .sl-stage-go'); await k.waitForSelector(SM + ' .sl', { timeout: 15000 });
   assert.match(await k.innerText(SM), /The harbor hums a quiet tune/);
   await k.click(SM + ' .sm-x'); await kit.ctx.setOffline(false);
   await said(k, '1 song not set to scroll yet');
+});
+
+// ── The fixes from the review of Dec 28 ──
+// Shortcuts (named, per CLAUDE.md): LST4 puts the phone back to "the sent setlist hasn't arrived" with page.evaluate (a slow
+// signal, held still); LST5 writes 30 songs, their lyrics and a setlist as an administrator, and counts the lyrics reads by
+// wrapping the database's own get().
+const again = async (page) => { await page.reload(); await page.waitForSelector('#tb-sets', { state: 'visible', timeout: 20000 }); await page.waitForFunction(() => (window.sets || []).length > 0 && (window.library || []).length > 0, null, { timeout: 20000 }); await page.waitForTimeout(500); };
+test('LST4 while the sent setlist is on its way: the button in its place, dimmed, the header says Loading…, and no jump', { timeout: 120000 }, async () => {
+  const r = rosa.page; await again(r);
+  await openSet(r, SET); await r.waitForSelector('#sll .sl-stage-go');
+  const at = () => r.evaluate(() => { const h = document.querySelector('#sll .expanded-setlist-header').getBoundingClientRect(), g = document.querySelector('#sll .sl-stage-go').getBoundingClientRect(); return [h.top, h.height, g.left, g.top, g.width, g.height].map(Math.round); });
+  for (const w of [412, 360]) {
+    await r.setViewportSize({ width: w, height: 915 });
+    await r.evaluate(() => { window.__pubs = Object.assign({}, _ootPubs); Object.keys(_ootPubs).forEach((k) => delete _ootPubs[k]); _ootPubsLive.state = 'loading'; rSets(); });
+    await r.waitForSelector('#sll .sl-stage-go', { timeout: 3000 });
+    assert.match(await r.innerText('#sll .expanded-setlist-header'), /Loading…/, 'the header says it is on its way');
+    assert.equal(await r.isDisabled('#sll .sl-stage-go'), true);
+    const before = await at();
+    if (SHOTS && w === 412) await r.screenshot({ path: SHOTS + '/lyrstory-waiting.png' });
+    await r.evaluate(() => { Object.assign(_ootPubs, window.__pubs); _ootPubsLive.state = 'ready'; rSets(); });
+    await quiet(r);
+    assert.equal(await r.isDisabled('#sll .sl-stage-go'), false);
+    assert.deepEqual(await at(), before, 'nothing moved at ' + w);
+  }
+  await r.setViewportSize({ width: 412, height: 915 });
+});
+
+test('LST3 the count is for the version Stage mode plays', { timeout: 240000 }, async () => {
+  const k = kit.page;
+  await J.closeOverlays(k);
+  if (await k.isVisible('#song-info-modal.on')) await closeSong(k);
+  // Kit adds a song to the working draft after the setlist went out. Its lyrics aren't set, but Stage mode won't play it yet.
+  await addSong(k, 'Copper Kettle Reel', 'June Avenue', YT);
+  await lyrics(k, 'Copper Kettle Reel', 'Copper kettle on the fire\nSing it low and sing it higher');
+  await k.click('#si-adds .sd-add-setlist'); await k.waitForSelector('#oot-song-pick .sp-add');
+  await k.locator('#oot-song-pick button.sp-row', { hasText: SET }).first().click(); await k.click('#oot-song-pick .sp-add');
+  await k.waitForSelector('#oot-song-pick', { state: 'detached' });
+  if (await k.isVisible('#song-info-modal.on')) await closeSong(k);
+  await openSet(k, SET); await k.waitForTimeout(1500);
+  assert.equal(await k.innerText('#sll .sl-stage-say'), '1 song not set to scroll yet', 'Paper Lanterns only');
+  await k.click('#sll .sl-stage-need');
+  assert.deepEqual(await k.$$eval('#oot-scrollset .ss-song b', (e) => e.map((x) => x.textContent)), ['Paper Lanterns']);
+  await k.click('#oot-scrollset .ss-close');
+  await k.click('#sll .sl-stage-go'); await k.waitForSelector(SM + ' .sl');
+  assert.doesNotMatch(await k.innerText(SM), /Copper kettle/i); await k.click(SM + ' .sm-x'); await k.waitForSelector(SM, { state: 'detached' });
+});
+
+test('LST3b a timing tapped live says only what is true', { timeout: 120000 }, async () => {
+  const k = kit.page; await again(k);
+  // Tapped along live at rehearsal: Stage mode scrolls by it; Practice, with the recording, can't.
+  await openSong(k, 'Copper Kettle Reel'); await songMenu(k, '.sd-lyr-time');
+  await k.waitForSelector('#oot-lyrtime .lt-src-live'); await k.click('#oot-lyrtime .lt-src-live');
+  if (await k.isVisible('#oot-lyrtime .lt-ask-skip')) await k.click('#oot-lyrtime .lt-ask-skip');
+  for (let i = 0; i < 3; i++) { await k.click('#oot-lyrtime .lt-next'); await k.waitForTimeout(300); }
+  await k.click('#oot-lyrtime .lt-save');
+  await waitForToast(k, (t) => t.text === 'Lyrics set to scroll for Copper Kettle Reel, for Stage mode at the gig');
+  await k.waitForSelector('#oot-lyrtime', { state: 'detached' }); await k.waitForTimeout(400);
+  if (await k.locator('.song-menu').count()) { await k.click('.song-menu .songs-sheet-x'); await k.waitForTimeout(300); }
+  assert.equal(await songMenuText(k, '.sd-lyr-time'), 'Set lyrics to scroll Done for Stage mode only. Tap to redo it');
+  await songMenu(k, '.sd-lyr-how');
+  assert.deepEqual(await k.$$eval('#oot-lyrhow .lh-done', (e) => e.map((x) => x.textContent.trim())), ['Done for this song', 'Done for Stage mode, not for Practice']);
+  await shots(k, 'how-live');
+  await k.click('#oot-lyrhow .lh-back'); await k.waitForTimeout(400); if (await k.locator('.song-menu').count()) await k.click('.song-menu .songs-sheet-x');
+  await closeSong(k);
+});
+
+test('LST5 a 30-song setlist: lyrics are read from the phone first', { timeout: 240000 }, async () => {
+  const k = kit.page, BIG = 'Thirty at the Pier';
+  const bandId = await k.evaluate(() => _ootBandIdNow());
+  await testEnv.withSecurityRulesDisabled(async (c) => {
+    const band = c.firestore().doc('bands/' + bandId), one = (await band.collection('setlists').get()).docs[0].data(), songs = [];
+    for (let i = 1; i <= 30; i++) {
+      const id = String(990000 + i), title = 'Pier Song ' + i;
+      await band.collection('library').doc(id).set({ id: 990000 + i, title, artist: 'The Tidewater Kings' });
+      if (i <= 20) await band.collection('lyrics').doc(id).set({ songId: id, text: 'One line', parts: [{ label: 'Verse 1', lines: ['One line'] }], timing: null, updatedBy: '1', updatedAt: new Date() });
+      songs.push({ t: title, libId: 990000 + i });
+    }
+    const { linkedGigId, ...rest } = one;
+    await band.collection('setlists').doc('880001').set(Object.assign(rest, { id: 880001, name: BIG, songs }));
+  });
+  const count = () => { const P = firebase.firestore.DocumentReference.prototype, was = P.get; window.__reads = []; P.get = function (o) { if (/\/lyrics\//.test(this.path) && !(o && o.source === 'cache')) window.__reads.push(this.id); return was.apply(this, arguments); }; };
+  const reads = async () => { const n = await k.evaluate(() => { const r = window.__reads.length; window.__reads = []; return r; }); return n; };
+  // Closed and opened again: the phone's copy needs a few seconds to be free (js/oot-offline.js), as when a person comes back later.
+  const fresh = async () => { await k.goto('about:blank'); await k.waitForTimeout(6000); await k.goto(server.origin + '/?accounts=1'); await k.waitForSelector('#tb-sets', { state: 'visible', timeout: 20000 }); await k.waitForFunction(() => window.firebase && (window.library || []).length > 30 && (window.sets || []).some((s) => s.name === 'Thirty at the Pier'), null, { timeout: 20000 }); await k.evaluate(count); };
+  const left = '20 songs not set to scroll yet';
+  await fresh();
+  await openSet(k, BIG); await said(k, left);
+  const first = await reads();
+  await J.openTab(k, 'songs', '#library-list'); await J.openTab(k, 'sets', '#sll .expanded-setlist-header'); await said(k, left); await k.waitForTimeout(500);
+  const second = await reads();
+  await k.click('#sll .sl-stage-need'); await k.waitForSelector('#oot-scrollset .ss-song'); await k.waitForTimeout(1500);
+  const list = await reads();
+  await k.click('#oot-scrollset .ss-close'); await k.click('#sll .sl-stage-need'); await k.waitForSelector('#oot-scrollset .ss-song'); await k.waitForTimeout(1000); await k.click('#oot-scrollset .ss-close');
+  const list2 = await reads();
+  await fresh(); await openSet(k, BIG); await said(k, left); await k.waitForTimeout(1000);
+  const next = await reads();
+  console.log('LYRICS READS, 30 songs (20 with lyrics): first open ' + first + ', opened again ' + second + ', the list ' + list + ', the list again ' + list2 + ', the app reopened ' + next);
+  assert.equal(first, 30, 'this phone has none yet: one each');
+  assert.equal(second, 0); assert.equal(list, 0, 'just asked: not asked again'); assert.equal(list2, 0);
+  assert.equal(next, 0, 'the app reopened: the phone\'s own copy answers');
+  // A bandmate sets one meanwhile: opening the list asks once this session, and shows it.
+  await testEnv.withSecurityRulesDisabled(async (c) => { await c.firestore().doc('bands/' + bandId + '/lyrics/990001').set({ timing: { t: [0], start: 1, src: 'live', yt: '', bpm: 0, by: '1', at: 1 } }, { merge: true }); });
+  await k.click('#sll .sl-stage-need'); await said(k, '19 songs not set to scroll yet');
+  assert.equal(await reads(), 20, 'the 20 listed, once');
+  await k.click('#oot-scrollset .ss-close');
+  // Stage mode itself asks for what it plays, once while the app is open.
+  await k.click('#sll .sl-stage-go'); await k.waitForSelector(SM + ' .sl'); const stage = await reads();
+  await k.click(SM + ' .sm-x'); await k.waitForSelector(SM, { state: 'detached' });
+  await k.click('#sll .sl-stage-go'); await k.waitForSelector(SM + ' .sl'); const stage2 = await reads();
+  console.log('LYRICS READS, Stage mode: ' + stage + ', opened again ' + stage2);
+  assert.equal(stage, 10, 'the 10 not asked yet'); assert.equal(stage2, 0);
+  await k.click(SM + ' .sm-x');
 });

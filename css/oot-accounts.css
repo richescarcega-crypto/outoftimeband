@@ -1086,6 +1086,7 @@ body.light #sll .sl-time[data-untimed]:not([data-untimed="0"]){color:#7a5a00;}
 body.light #sll .sl-sent{color:#45597d;}
 body.light #sll .sl-sent[data-sent="unsent"]{color:#7a5a00;}
 #sll .sl-loading{font-size:12px;color:#8aa8d6;font-style:italic;}
+#sll .slc .sl-loading{font-size:inherit;}   /* as tall as the songs and time that replace it: nothing moves */
 body.light #sll .sl-loading{color:#45597d;}
 /* Setlists: the compact needs-setlist row (nearest gig first; the rest on request). */
 #sll .oot-needsl{margin:0 0 10px;padding:4px 10px;border-radius:12px;border:1px solid rgba(245,197,24,.4);background:rgba(245,197,24,.06);}

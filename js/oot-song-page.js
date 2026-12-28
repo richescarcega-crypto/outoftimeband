@@ -23,6 +23,7 @@
     play:        ['Practice this song', 'Lyrics scroll with the recording'],
     playNoWords: ['Practice this song', 'Needs the lyrics first'],
     playNoLink:  ['Practice this song', 'Add a YouTube link first. Tap to add it'],
+    playUnsaved: ['Practice this song', 'You added a link. Tap Save first'],
     playNoLinkView: ['Practice this song', 'This song has no YouTube link yet'],
     edit:        ['Edit lyrics', 'Change the words the band sees'],
     see:         ['See the lyrics', 'The words the band has on stage'],
@@ -31,6 +32,7 @@
     importFile:  ['Import a chord file', 'ChordPro, from Songbook and others'],
     time:        ['Set lyrics to scroll', 'Tap along once, ready for the gig'],
     timeDone:    ['Set lyrics to scroll', 'Done. Tap to redo it'],
+    timeStage:   ['Set lyrics to scroll', 'Done for Stage mode only. Tap to redo it'],
     timeAgain:   ['Set lyrics to scroll', 'The lyrics changed. Tap along again'],
     timeNoWords: ['Set lyrics to scroll', 'Needs the lyrics first'],
     checking:    ['Checking for lyrics…', 'This can take a moment on a weak signal'],
@@ -44,6 +46,7 @@
     // The two buttons above Notes: [on the button, read aloud].
     setlist: ['+ Setlist', 'Add to setlist'], rehearsal: ['+ Rehearsal', 'Add to rehearsal'],
     recAdd: ['Add another recording', 'Like your own, in Google Drive or Dropbox'],
+    recUsed: 'Practice this song plays this one, because the YouTube link is empty.',
     recHint: ['Just for listening.', 'Your own recording? Put it in Google Drive or Dropbox, share it as "Anyone with the link", and paste the link here.'],
     // The link buttons on the page (read aloud, and shown on a long press).
     ytOpen: ['Play on YouTube', ''], ytSearch: ['Look for it on YouTube', ''],
@@ -94,25 +97,32 @@
     if (lyr.id !== String(s.id)) look(s);
     var L = W.OOT_LYRICS; if (!L || lyr.state === 'none') return [];
     var edit = false; try { edit = W._ootCan ? W._ootCan('library.create') : true; } catch (e) {}
-    var c = ' sd-lyr-item', again = function () { var o = song(); if (o) { look(o); menu($('si-more')); } };
+    var c = ' sd-lyr-item', again = function () { var o = song(); if (o) { look(o); redraw(); } };
     if (lyr.state === 'checking') return edit
       ? [row('checking', 'mic', 'sd-lyr-wait' + c), row('playNoWords', 'play', c, null, { sub: ' ' }), row('timeNoWords', 'clock', c, null, { sub: ' ' })]
       : [row('checking', 'mic', 'sd-lyr-wait' + c), row('playNoWords', 'play', c, null, { sub: ' ' })];
     if (lyr.state === 'failed') return edit
-      ? [row('failed', 'mic', 'sd-lyr-again' + c, again), row('playNoWords', 'play', c), row('timeNoWords', 'clock', c)]
-      : [row('failed', 'mic', 'sd-lyr-again' + c, again), row('playNoWords', 'play', c)];
+      ? [row('failed', 'mic', 'sd-lyr-again' + c, again, { stay: true }), row('playNoWords', 'play', c), row('timeNoWords', 'clock', c)]
+      : [row('failed', 'mic', 'sd-lyr-again' + c, again, { stay: true }), row('playNoWords', 'play', c)];
     var doc = lyr.doc;
     if (!doc) return edit
       ? [row('add', 'mic', 'sd-lyr-add' + c, function () { L.openEditor(s); }), W.OOT_CHORDPRO ? row('importFile', 'file', 'sd-lyr-imp' + c, function () { L.openImport(s); }) : null, row('playNoWords', 'play', c)]
       : [row('seeNone', 'mic', c), row('playNoWords', 'play', c)];
     var play = !L.openPlayAlong ? null
+      : linkWaits(s) ? row('playUnsaved', 'play', 'sd-lyr-save' + c)
       : L.hasRecording(s) ? row('play', 'play', 'sd-lyr-play' + c, function () { L.openPlayAlong(s); })
       : canChange() ? row('playNoLink', 'play', 'sd-lyr-nolink' + c, function () { toField('si-yt'); })
       : row('playNoLinkView', 'play', c);
     if (!edit) return [play, row('see', 'mic', 'sd-lyr-edit' + c, function () { L.openEditor(s); })];
-    var time = row(L.timingFor(doc) ? 'timeDone' : doc.timing ? 'timeAgain' : 'time', 'clock', 'sd-lyr-time' + c, function () { L.openTiming(s); });
+    var time = row(L.timingFor(doc) ? (forPractice(s, doc) ? 'timeDone' : 'timeStage') : doc.timing ? 'timeAgain' : 'time', 'clock', 'sd-lyr-time' + c, function () { L.openTiming(s); });
     return [row('edit', 'mic', 'sd-lyr-edit' + c, function () { L.openEditor(s); }), time, play];
   }
+
+  function ytOf(u) { try { return W._ootYtIdOf(u) || ''; } catch (e) { return ''; } }
+  /** A YouTube link in the boxes that isn't saved yet, and isn't the one Practice plays now. */
+  function linkWaits(s) { var id = ytOf(val('si-yt')) || ytOf(val('si-practice')); return !!id && canChange() && id !== W.OOT_LYRICS._ytIdFor(s); }
+  /** Were the lyrics tapped along to the recording Practice plays? (Tapped live, or to another recording: Stage mode only.) */
+  function forPractice(s, doc) { return !!W.OOT_LYRICS.tappedTo(doc, W.OOT_LYRICS._ytIdFor(s)); }
 
   // ── How lyrics work ("I don't even understand the difference between stage mode and play along and fix timing") ──────────
   // The four things in the order a band does them. Whoever only reads the lyrics gets the first two said their way.
@@ -142,7 +152,7 @@
       var r = el('div', 'lh-step'), dot = el('div', 'lh-dot', x.n || ''), t = el('div', 'lh-text'), l = lesson(x.lesson);
       if (x.icon) dot.innerHTML = ICON[x.icon];
       t.appendChild(el('b', '', x.name)); t.appendChild(el('p', '', (!edit && x.view) || x.edit));
-      if (x.done && done[x.done]) { var d = el('p', 'lh-done'); d.innerHTML = ICON.tick; d.appendChild(D.createTextNode('Done for this song')); t.appendChild(d); }
+      if (x.done && done[x.done]) { var d = el('p', 'lh-done'); d.innerHTML = ICON.tick; d.appendChild(D.createTextNode(x.done === 'timing' && !forPractice(s, doc) ? 'Done for Stage mode, not for Practice' : 'Done for this song')); t.appendChild(d); }
       if (l) {
         var w = el('button', 'lh-watch onb-secondary'); w.type = 'button'; w.setAttribute('data-l', x.lesson); w.innerHTML = '<span aria-hidden="true">▶</span> ';
         w.appendChild(D.createTextNode('Watch the lesson' + (l.len ? ' · ' + l.len : ''))); w.setAttribute('aria-label', 'Watch the lesson: ' + x.name);
@@ -223,7 +233,7 @@
    * The second link (songdetails.practice) shows only when there is one: "I could get confused about that I think that's
    * supposed to be our version ... but how does that differ from the YouTube version cuz that's what I do with the YouTube
    * link". Songs saved before hold the same link in both boxes: that is one recording, so it shows once, under YouTube
-   * link, and nothing is deleted: change the YouTube link of such a song and the old one stays, as Another recording.
+   * link, its second box stays empty, and what is saved stays until the YouTube link is changed (_ootSiLinksOut, js/oot-app.js).
    */
   var recOpen = false;
   function sameLink(a, b) { if (!a || !b) return false; var x = '', y = ''; try { x = W._ootYtIdOf(a); y = W._ootYtIdOf(b); } catch (e) {} return x ? x === y : a === b; }
@@ -235,7 +245,8 @@
     f.hidden = !(recOpen || (val('si-practice') && !sameLink(val('si-yt'), val('si-practice'))));
     add.hidden = !f.hidden || !canChange();
     var at = place(val('si-practice'));
-    $('si-practice-hint').textContent = val('si-practice') ? WORDS.recHint[0] + (at ? ' Opens in ' + at + '.' : '') : WORDS.recHint[1];
+    var used = !ytOf(val('si-yt')) && ytOf(val('si-practice'));
+    $('si-practice-hint').textContent = val('si-practice') ? (used ? WORDS.recUsed : WORDS.recHint[0]) + (at ? ' Opens in ' + at + '.' : '') : WORDS.recHint[1];
     add.querySelector('b').textContent = WORDS.recAdd[0]; add.querySelector('small').textContent = WORDS.recAdd[1];
   }
   /** Each link's button, from what its box holds now: open it, or (lyrics) look for one. */
@@ -261,12 +272,12 @@
       if (val('si-lyrics')) open(val('si-lyrics')); else W._ootSiFindLyrics(s, details(s), W._ootSongInfoReturn(s));
     };
     $('si-rec-add').onclick = function () { recOpen = true; links(); toField('si-practice'); };
-    ['si-yt', 'si-lyrics', 'si-practice'].forEach(function (id) { $(id).addEventListener('input', function () { links(true); }); $(id).addEventListener('change', recording); });
+    ['si-yt', 'si-lyrics', 'si-practice'].forEach(function (id) { $(id).addEventListener('input', function () { links(true); }); $(id).addEventListener('change', function () { recording(); }); });
   }
   /** Add new song, or a saved song: called before the page shows. */
   function mode(add) { names(add || !band(), true); wire(); recOpen = false; links(); adds(add ? null : song()); }
   function opened(s) { recOpen = false; links(); adds(s); look(s); }
   function lyricsChanged(id) { var s = song(); if (s && String(s.id) === String(id)) look(s); }
 
-  W.OOT_SONG_PAGE = { WORDS: WORDS, menu: menu, mode: mode, opened: opened, links: links, names: names, filled: filled, howLyricsWork: howLyricsWork, lyricsChanged: lyricsChanged };
+  W.OOT_SONG_PAGE = { WORDS: WORDS, menu: menu, mode: mode, opened: opened, links: links, names: names, filled: filled, sameLink: sameLink, howLyricsWork: howLyricsWork, lyricsChanged: lyricsChanged };
 })();

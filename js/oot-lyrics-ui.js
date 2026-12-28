@@ -17,6 +17,7 @@
   var L = root.OOT_LYRICS;
   var cache = {};       // bandId/songId -> doc | null
   var loading = {};
+  var asked = {};      // the server has answered for this song since the app was opened
 
   function bandId() { try { return root._ootSetlistStore().bandId || ''; } catch (e) { return ''; } }
   function inBand() { try { return !!(root._ootIsBandMode && root._ootIsBandMode() && bandId() && root.OOT_BAND_ACCESS); } catch (e) { return false; } }
@@ -27,6 +28,7 @@
   function toast(t, tone) { try { root.toast(t, { tone: tone || 'info' }); } catch (e) {} }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function btn(cls, text, aria) { var b = el('button', cls, text); b.type = 'button'; if (aria) b.setAttribute('aria-label', aria); return b; }
+  function memberName(id) { var m = (root.members || []).find(function (x) { return String(x.id) === String(id); }); return m ? (m.name || '') : ''; }
   function whenText(ts) {
     var ms = ts && typeof ts.toMillis === 'function' ? ts.toMillis() : (ts && ts.seconds ? ts.seconds * 1000 : Number(ts) || 0);
     if (!ms) return '';
@@ -43,13 +45,29 @@
     loading[k] = ref(songId).get().then(function (s) {
       var d = s.exists ? s.data() : null;
       if (d && !(d.parts || []).length) d = null;
-      cache[k] = d; delete loading[k]; return d;
+      cache[k] = d; asked[k] = 1; delete loading[k]; return d;
     }, function (err) { delete loading[k]; throw err; });
     return loading[k];
   }
   /** SONG-LYRICS-LAG: this phone's own copy (Firestore's), or undefined when it has none. Never waits for the server. */
   function copy(songId) {
     return ref(songId).get({ source: 'cache' }).then(function (s) { var d = s.exists ? s.data() : null; return d && !(d.parts || []).length ? null : d; }, function () { return undefined; });
+  }
+  /**
+   * What these songs have, for the count on an open setlist: this phone's own copy first; the server only for a song the
+   * phone has no copy of (each read counts against the band's daily limit). ask: ask the server about them, once each
+   * while the app is open. An older copy never goes into `cache`: Stage mode still asks for what it plays.
+   */
+  var here = {};
+  function known(ids, ask) {
+    var server = function (id) { return get(id, true); };
+    return Promise.all((ids || []).map(function (id) {
+      var k = key(id), c = cached(id);
+      if (ask && !asked[k]) return server(id);
+      if (c !== undefined) return c;
+      if (here[k]) return here[k];
+      return here[k] = copy(id).then(function (d) { return d !== undefined ? d : server(id); }).catch(function (e) { delete here[k]; throw e; });
+    }));
   }
   /** Lyrics for many songs at once (Stage mode, the gig save). Waits at most `ms`; what isn't back by then is left out. */
   function many(ids, ms) {
@@ -162,6 +180,7 @@
     head.insertAdjacentHTML('beforeend', root._ootCloseBtn ? root._ootCloseBtn('lyr-close', 'Close lyrics') : '<button type="button" class="lyr-close" aria-label="Close lyrics">✕</button>');
     cardEl.appendChild(head);
     cardEl.appendChild(el('div', 'onb-muted lyr-song', song.title + (song.artist ? ' · ' + song.artist : '')));
+    var by = el('div', 'onb-muted lyr-by'); by.hidden = true; cardEl.appendChild(by);   // who last edited them, and when
     var ta = null, tools = null, x2 = el('div', 'lyr-x2'); x2.hidden = true;
     if (edit) {
       cardEl.appendChild(el('div', 'onb-muted lyr-rights', 'Paste lyrics you have the right to use. They stay private to your band.'));
@@ -263,6 +282,8 @@
     function fill(d) {
       doc = d; parts = d ? d.parts.slice() : [];
       if (ta) { ta.value = d ? (d.text || L.toText(d.parts)) : ''; baseline = ta.value; }
+      var who = d ? memberName(d.updatedBy) : '', when = d ? whenText(d.updatedAt) : '';
+      by.textContent = who || when ? 'Last edited' + (who ? ' by ' + who : '') + (when ? ' · ' + when : '') : ''; by.hidden = !by.textContent;
       draw();
     }
     fill(doc);
@@ -901,7 +922,7 @@
           // A corrected BPM is the song's BPM (Stage mode's click and the setlist use it too).
           if (bpmChanged) { try { var d2 = Object.assign({}, (root.songDetails || {})[String(song.id)] || {}, { bpm: st.bpm }); root._ootSongDetailsWrite(song.id, d2); root.songDetails[String(song.id)] = d2; var lib = (root.library || []).find(function (q) { return String(q.id) === String(song.id); }); if (lib) { lib.bpm = st.bpm; if (root._saveLibrarySong) root._saveLibrarySong(lib); } var bf = document.getElementById('si-bpm'); if (bf && root.editingSongId === song.id) bf.value = String(st.bpm); } catch (e) {} }
           close();
-          toast('Lyrics set to scroll for ' + song.title + (bpmChanged ? ' (BPM ' + st.bpm + ')' : '') + ', for practice and for Stage mode at the gig', 'success');
+          toast('Lyrics set to scroll for ' + song.title + (bpmChanged ? ' (BPM ' + st.bpm + ')' : '') + (st.src === 'yt' ? ', for practice and for Stage mode at the gig' : ', for Stage mode at the gig'), 'success');
           refreshCards(song.id);
         }, function () { saveB.disabled = false; saveB.textContent = 'Save'; setMsg('Not saved. Check the connection and try again.'); });
       };
@@ -936,7 +957,7 @@
     }, function () { toast('The lyrics couldn\'t load. Check the connection and try again.', 'error'); return null; });
   }
 
-  Object.assign(L, { get: get, cached: cached, many: many, save: save, removeFor: removeFor, look: look, hasRecording: function (s) { return !!ytIdFor(s); }, openEditor: openEditor, openTiming: openTiming, previewStage: previewStage,
+  Object.assign(L, { get: get, cached: cached, known: known, many: many, save: save, removeFor: removeFor, look: look, hasRecording: function (s) { return !!ytIdFor(s); }, openEditor: openEditor, openTiming: openTiming, previewStage: previewStage,
     openImport: openImport, importMany: importMany,
     _liveClock: liveClock, _ytApi: ytApi, _ytIdFor: ytIdFor });
 })(typeof self !== 'undefined' ? self : this);

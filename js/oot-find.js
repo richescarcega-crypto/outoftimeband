@@ -623,10 +623,10 @@
     var until = Date.now() + 60000;
     songWatch = new MutationObserver(function () {
       if (Date.now() > until) { songWatch.disconnect(); songWatch = null; return; }
-      if (!m.classList.contains('on')) return;
+      if (!m.classList.contains('on') || W.editingSongId == null) return;   // Add new song has no lyrics or menu yet: wait for a saved song
       songWatch.disconnect(); songWatch = null;
       setTimeout(function () {
-        if (!m.classList.contains('on')) return;
+        if (!m.classList.contains('on') || W.editingSongId == null) return;
         if (sg.menu && !document.querySelector('.song-menu')) { var k = document.getElementById('si-more'); if (k) k.click(); }
         spot(sg.sel);
       }, 250);

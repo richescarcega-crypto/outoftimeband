@@ -15,6 +15,8 @@
   'use strict';
   var L = root.OOT_LYRICS || (typeof require === 'function' ? require('./oot-lyrics.js') : null);
 
+  /** Was this timing tapped along to this recording? (Not live at rehearsal, nor to another recording.) */
+  function tapped(tm, yt) { return !!(tm && tm.src === 'yt' && typeof tm.start === 'number' && (!tm.yt || !yt || tm.yt === yt)); }
   /**
    * When each stage line starts, in the recording's seconds. { t: [...], synced } — synced when the timing was tapped
    * to this recording (its first downbeat is saved, so every line is that plus its offset); otherwise an even spread
@@ -24,7 +26,7 @@
     var n = L.lines(doc && doc.parts).length;
     if (!n) return null;
     var tm = L.timingFor(doc);
-    if (tm && tm.src === 'yt' && typeof tm.start === 'number' && (!tm.yt || !yt || tm.yt === yt)) {
+    if (tapped(tm, yt)) {
       return { t: tm.t.map(function (x) { return Math.round((tm.start + x) * 1000) / 1000; }), synced: true };
     }
     dur = Number(dur) || 0;
@@ -224,5 +226,5 @@
 
   var api = { times: times, lineAt: lineAt, open: open };
   if (typeof module === 'object' && module.exports) module.exports = api;
-  else { root.OOT_LYRICS_PLAY = api; if (root.OOT_LYRICS) root.OOT_LYRICS.openPlayAlong = open; }
+  else { root.OOT_LYRICS_PLAY = api; if (root.OOT_LYRICS) { root.OOT_LYRICS.openPlayAlong = open; root.OOT_LYRICS.tappedTo = function (doc, yt) { return tapped(L.timingFor(doc), yt); }; } }
 })(typeof self !== 'undefined' ? self : this);

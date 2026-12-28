@@ -47,8 +47,12 @@
     if (!none.length) return Promise.resolve([]);
     if (setlistId && opened(setlistId)) return Promise.resolve(none);
     var L = root.OOT_LYRICS;
-    if (!L || !L.many) return Promise.resolve([]);
-    return L.many(none, 3000).then(function (m) { return none.filter(function (id) { return m && m[id]; }); }, function () { return []; });
+    if (!L || !L.known) return Promise.resolve([]);
+    // The phone's own copy first (OOT_LYRICS.known): this line shows every time a setlist opens. A song that doesn't
+    // answer in 3 s is left out.
+    var has = {};
+    var all = Promise.all(none.map(function (id) { return L.known([id]).then(function (d) { if (d[0]) has[id] = 1; }, function () {}); }));
+    return Promise.race([all, new Promise(function (r) { setTimeout(r, 3000); })]).then(function () { return none.filter(function (id) { return has[id]; }); });
   }
 
   // ── "Don't remind me for this setlist" ──

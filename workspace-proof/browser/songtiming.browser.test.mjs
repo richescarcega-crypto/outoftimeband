@@ -283,8 +283,8 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   const songBody = songModal.locator('#song-info-scroll-body');
   const closeDetails = songModal.getByRole('button', { name: 'Close song details' });
   await paperRow.click();
-  await songModal.locator('#si-notes').scrollIntoViewIfNeeded();
-  assert.ok(await songBody.evaluate((el) => el.scrollTop > 0), 'the lower notes field scrolled the details');
+  await songModal.locator('#si-rec-add').scrollIntoViewIfNeeded();   // the last thing on the page (the notes can fit without scrolling)
+  assert.ok(await songBody.evaluate((el) => el.scrollTop > 0), 'the links at the bottom scrolled the details');
   await closeDetails.click();
   for (const row of [paperRow, ferryRow]) {
     await row.click();

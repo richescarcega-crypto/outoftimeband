@@ -1847,3 +1847,6 @@ it in other places too: sentence structure and word choice.
 - **493 (MATES-MENU-ORDER)** Mates ⋮: "we want the most important most used stuff up front stuff that's not used as frequently goes down at
   the bottom"; then "I'll just go with the order of your team picked". Leaders: People, You, Band settings, then Lessons and Send feedback.
   Bandmates: the same order without headings. Shorter second lines; an eye for Who sees the band's money. Live Dec 28 (version 1009).
+- **494 (STAGE-LINE-WORDS, Dec 28)** The open setlist: "you don't need to say for gig night just get rid of those words and start it with
+  the number of songs left to set the scroll". The line reads "1 song not set to scroll yet"; none left, no signal or a
+  bandmate who can't edit songs: the button alone. Checked in lyricsstory (LST1, LST2). Not published yet.

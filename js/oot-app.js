@@ -5346,7 +5346,8 @@ function _ootPopRow(it){
     (it.value ? '<span class="songs-sheet-btn-val">' + _ootE(it.value) + '</span>' : '');   // a setting's state on the right (On / Off, ✓)
   if(it.danger) _ootDangerRow(b, /^cancel/i.test(label) ? 'cancel' : 'delete');   // red (--oot-danger); Delete/Remove with its divider (js/oot-close.js)
   if(it.off) b.disabled = true;   // shown, not tappable: its line says what it needs
-  b.onclick = function(x){ x.stopPropagation(); _ootCloseAllPopMenus(); it.fn(); };
+  if(it.stay) b.setAttribute('data-stay', '1');   // it does its work in the menu (Tap to try again)
+  b.onclick = function(x){ x.stopPropagation(); if(!it.stay) _ootCloseAllPopMenus(); it.fn(); };
   return b;
 }
 /**
@@ -27851,7 +27852,7 @@ function rSets() {
       expMenuBtn.style.cssText = 'width:30px;height:30px;border-radius:50%;border:1px solid rgba(245,197,24,.36);background:rgba(8,18,37,.58);color:#f5c518;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;touch-action:manipulation;flex-shrink:0;';
       expMenuBtn.onclick = function(e){ toggleExpandedSetlistMenu(e, s.id); };
       div.appendChild(expMenuBtn);
-      if(_ootIsBandMode() && _view.state !== 'loading' && window.OOT_SETLIST_STAGE){ try { OOT_SETLIST_STAGE.row(div, s, _shown); } catch(e){} }   // Stage mode, for gig night
+      if(_ootIsBandMode() && window.OOT_SETLIST_STAGE){ try { OOT_SETLIST_STAGE.row(div, s, _view.state === 'loading' ? null : _shown); } catch(e){} }   // Stage mode, for gig night
     }
     div.onmouseover = function(){ this.style.transform = 'translateX(2px)'; this.style.boxShadow = '0 0 18px '+stripe+'22'; };
     div.onmouseout = function(){ this.style.transform = ''; this.style.boxShadow = ''; };
@@ -33237,7 +33238,7 @@ function _ootSiTsVal(){
 function _ootSiMetaReset(det){
   try { _ootSiTsSet(det && det.ts); } catch(e){}
   _ootSiMeta = { ytLen: String((det && det.ytLen) || ''), sources: Object.assign({}, (det && det.sources) || {}) };
-  _ootSiOne = null; var w = document.getElementById('si-lkone'); if(w) w.remove();
+  _ootSiOne = null; ['si-lkone', 'si-lyrfind'].forEach(function(id){ var w = document.getElementById(id); if(w) w.remove(); });   // another song's lookups
   // A value typed by the musician is theirs: it no longer carries where a lookup found it.
   [['si-title-edit', 'title'], ['si-artist-edit', 'artist'], ['si-dur', 'dur'], ['si-bpm', 'bpm'], ['si-lyrics', 'lyrics'], ['si-yt', 'yt']].forEach(function(p){
     var el = document.getElementById(p[0]); if(!el || el._ootSrc) return; el._ootSrc = 1;
@@ -34399,9 +34400,28 @@ function saveSongInfo(){
   }
   _ootSaveSongInfoNow();
 }
+/**
+ * A song's three links as they are to be saved. A link can be in two places: the song's details and its Songs list row
+ * (the details' one shows, or the row's when the details have none). changed: the ones this person changed, for both
+ * places, so an emptied link stays gone. all: for the details; one nobody touched here is kept as it is saved now.
+ * practice.dup: the YouTube link saved a second time as Another recording, which shows once (js/oot-song-page.js).
+ */
+var _ootSiLinksWas = null;
+function _ootSiLinkNow(id){ var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
+function _ootSiLinksOut(det, s){
+  var was = _ootSiLinksWas || {}, all = {}, changed = {};
+  [['yt', 'si-yt'], ['lyrics', 'si-lyrics'], ['practice', 'si-practice']].forEach(function(p){
+    var now = _ootSiLinkNow(p[1]);
+    if(now !== String(was[p[0]] || '')) all[p[0]] = changed[p[0]] = now;
+    else all[p[0]] = det[p[0]] || s[p[0]] || '';
+  });
+  // The same recording twice: a new (or emptied) YouTube link is for both, so the old one doesn't come back below it.
+  if(was.dup && changed.yt !== undefined && changed.practice === undefined) all.practice = changed.practice = '';
+  return { all: all, changed: changed };
+}
 function _ootSaveSongInfoNow(){
   var newTitle = _ootTitleCaseText(document.getElementById('si-title-edit').value.trim());
-  if(!newTitle){ toast('Song title is required.', {tone:'error'}); return; }
+  if(!newTitle){ toast('Song title is required.', {tone:'error'}); try { OOT_SONG_PAGE.names(true); } catch(e){} return; }   // its box may be put away, or scrolled off
 
   // ADD mode - create new song
   if(!editingSongId){
@@ -34472,9 +34492,11 @@ function _ootSaveSongInfoNow(){
   };
   Object.assign(det, _ootSiMetaOut());
   // What lookups couldn't find stays remembered while the title, artist and recording are unchanged (STILL-MISSING).
+  var s = library.find(function(x){return x.id===editingSongId;});
+  var lk = _ootSiLinksOut(songDetails[String(editingSongId)] || {}, s || {});
+  Object.assign(det, lk.all);
   try { var keepLk = OOT_SONG_FIXES.keepLookup(songDetails[String(editingSongId)], { title: newTitle, artist: newArtist, yt: det.yt || det.practice }); if(keepLk) det.lookup = keepLk; } catch(e){}
   // Also update library item
-  var s = library.find(function(x){return x.id===editingSongId;});
   if(s){
     if(newTitle) s.title = newTitle;
     if(newArtist !== undefined) s.artist = newArtist;
@@ -34484,6 +34506,7 @@ function _ootSaveSongInfoNow(){
     s.dur = det.dur;
     s.keys = det.keys;
     s.notes = newBandNotes;
+    Object.assign(s, lk.changed);   // a link kept here too (songs from before, and every song added with one) follows the box
     _saveLibrarySong(s);  // r38: persist edits to library row
   }
   // Update modal title display
@@ -34772,7 +34795,10 @@ function showSongInfo(id) {
   document.getElementById('si-dur').value = dur||'';
   document.getElementById('si-yt').value = det.yt||s.yt||'';
   document.getElementById('si-lyrics').value = det.lyrics||s.lyrics||'';
-  document.getElementById('si-practice').value = det.practice||s.practice||'';
+  // The YouTube link saved again as Another recording: one recording, so its box stays empty (and what is saved stays saved).
+  var _dup = false; try { _dup = _ootIsBandMode() && OOT_SONG_PAGE.sameLink(det.yt||s.yt||'', det.practice||s.practice||''); } catch(e){}
+  document.getElementById('si-practice').value = _dup ? '' : det.practice||s.practice||'';
+  _ootSiLinksWas = { yt: _ootSiLinkNow('si-yt'), lyrics: _ootSiLinkNow('si-lyrics'), practice: _ootSiLinkNow('si-practice'), dup: _dup };
   // Hydrate notes drafts and reset toggle to Band view
   _siNotesDraft.band = det.notes || s.notes || '';
   _siNotesDraft.mine = personalNotes[String(id)] || '';
