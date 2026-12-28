@@ -5756,18 +5756,22 @@ function _ootCalDownloadedText(items, cancel){
   var what = items.length === 1 ? 'this ' + (items[0].ev.type === 'gig' ? 'gig' : items[0].ev.type === 'rehearsal' ? 'rehearsal' : 'event') : 'these ' + items.length + ' events';
   return cancel ? 'Calendar file downloaded. Open it to mark ' + what + ' canceled; if it\'s still in your calendar app afterwards, delete it there.' : 'Calendar file downloaded. Open it to add ' + what + '.';
 }
+/** What this phone has downloaded, so Home can say when one of them changes (forget: a cancellation file). */
+function _ootCalRemember(items, forget){
+  var map = _ootCalCopies();
+  items.forEach(function(it){
+    if(forget) { delete map[String(it.ev.id)]; return; }
+    map[String(it.ev.id)] = { fp: window.OOT_ICS.fingerprint(it.ev, it.extra), label: _ootCalLabel(it), title: it.ev.title, type: it.ev.type, date: it.ev.date, at: Date.now(), item: it };
+  });
+  _ootCalSave(map);
+}
 /** Add to my calendar: download one calendar file (one tap, one file) and remember what was downloaded on this phone. */
 function _ootAddToCalendar(list, opts){
   opts = opts || {};
   if(!window.OOT_ICS){ toast('Calendar export isn\'t available.', {tone:'error'}); return; }
   var f = _ootCalFile(list);
   var items = f.items, text = f.text;
-  var map = _ootCalCopies();
-  items.forEach(function(it){
-    if(opts.forget) { delete map[String(it.ev.id)]; return; }
-    map[String(it.ev.id)] = { fp: window.OOT_ICS.fingerprint(it.ev, it.extra), label: _ootCalLabel(it), title: it.ev.title, type: it.ev.type, date: it.ev.date, at: Date.now(), item: it };
-  });
-  _ootCalSave(map);
+  _ootCalRemember(items, opts.forget);
   if(!_ootDownloadFile(f.filename, text, 'text/calendar', { quiet: true })) return;   // a second tap within a moment: still one file
   toast(_ootCalDownloadedText(items, opts.forget), {tone:'success', duration:6000});
   try { _ootRenderCalStale(); } catch(e){}
@@ -12844,7 +12848,7 @@ function _ootOpenInviteSheet(tries, first){
           : '<label class="onb-label">Who is it for? (optional)<input class="onb-input inv-for" maxlength="60" placeholder="e.g. The new drummer"></label>' +
             // INVITE-SUB (Rich, request 75): a sub joins as a Guest. Musician is picked unless the leader picks Sub.
             '<div class="fly-seg inv-roleseg" role="group" aria-label="Joins as"><button type="button" class="inv-role" data-v="member" aria-pressed="' + (role === 'member') + '">Musician</button><button type="button" class="inv-role" data-v="guest" aria-pressed="' + (role === 'guest') + '">Sub</button></div>' +
-            '<div class="onb-muted inv-subnote"' + (role === 'guest' ? '' : ' hidden') + '>Subs join as Guests: they see gigs, setlists and chat, not proposals or pay.</div>' +
+            '<div class="onb-muted inv-subnote"' + (role === 'guest' ? '' : ' hidden') + '>Subs join as Guests: they see gigs, setlists, chat and their own pay, not proposals or the band’s pay.</div>' +
             '<button type="button" class="onb-primary inv-create">Create invitation link</button>') +
         (fu.standIns.length ? '<div class="onb-brand inv-nj-head" style="margin-top:14px">Not joined yet</div>' + fu.standIns.map(function(x){
           return '<div class="inv-row inv-nj" data-r968="' + x.r968Id + '"><span><b class="inv-st inv-st-pending">Not joined yet</b> · ' + _ootOnbEsc(x.name) + '<span class="inv-sent">Moved from the original app · no invitation waiting</span></span>' +
@@ -14820,7 +14824,7 @@ function _ootOpenRolesSheet(){
       return '<div class="inv-row roles-row" data-member="' + _ootE(m.id) + '"><span>' + _ootE(m.name) + '</span><span class="fly-seg" style="margin:0;flex:0 0 auto">' +
         ['admin', 'member', 'guest'].map(function(r){ return '<button type="button" class="roles-set" data-role="' + r + '" aria-pressed="' + (m.role === r) + '">' + ({ admin: 'Admin', member: 'Musician', guest: 'Guest' })[r] + '</button>'; }).join('') + '</span></div>';
     }).join('') : '<div class="onb-muted">Invite bandmates first (Mates ⋮ → Invitations).</div>') +
-    _ootOnbHelp('What can each role do?', '<b>Admins</b> run the band with the owner: change gigs, send gig changes and follow-ups, setlists, band images and flyers. <b>Musicians</b> play, vote and chat (and change setlists if Mates ⋮ → Who can change setlists says Everyone). <b>Guests</b> (subs) can see the schedule but not proposals or pay.') + '</div>';
+    _ootOnbHelp('What can each role do?', '<b>Admins</b> run the band with the owner: change gigs, send gig changes and follow-ups, setlists, band images and flyers. <b>Musicians</b> play, vote and chat (and change setlists if Mates ⋮ → Who can change setlists says Everyone). <b>Guests</b> (subs) see gigs, setlists, chat and their own pay, not proposals or the band’s pay.') + '</div>';
   ov.querySelector('.roles-close').onclick = function(){ ov.remove(); };
   // OWNER-HANDOVER: only the person who runs the band sees this; it opens the handover sheet.
   if(_ootMyBandRole() === 'owner'){
@@ -16862,8 +16866,15 @@ function _ootOpenMediaEditor(slot, opts){
   ov.removeAttribute('data-touched');
   ov.onpointerdown = ov.onchange = ov.oninput = function(){ ov.setAttribute('data-touched', '1'); };
   var close = function(){ ov.remove(); _ootMedia = null; if(choices) choices.stop(); }, choices = null;
-  ov.querySelector('.med-close').onclick = close;
-  ov.onclick = function(e){ if(e.target === ov && !ov.hasAttribute('data-wait')) close(); };
+  // PHOTO-DISCARD (Dec 28): a picture picked, moved or resized and not saved asks first (js/oot-brand-sheet.js does the
+  // same); a saved one that was only opened just closes.
+  var askClose = function(){
+    var m = _ootMedia, sv = ov.querySelector('.med-save');
+    if(!(m && m.img && sv && !sv.disabled) || (m.opened && m.opened === [m.zoom, m.cx, m.cy, m.fit].join())) return close();
+    _ootDiscardPrompt('You changed this photo but haven\'t saved it.').then(function(ok){ if(ok && ov.isConnected) close(); });
+  };
+  ov.querySelector('.med-close').onclick = askClose;
+  ov.onclick = function(e){ if(e.target === ov && !ov.hasAttribute('data-wait')) askClose(); };
   if(ov.querySelector('.med-bandview')) ov.querySelector('.med-bandview').onclick = function(){ close(); window.OOT_BANDVIEW.open(function(){ _ootOpenMediaEditor('portrait'); }); };
   var err = ov.querySelector('.med-error'), fmt = ov.querySelector('.med-help-format'), lowres = ov.querySelector('.med-lowres');
   var showStage = function(){ ov.querySelector('.med-stage').style.display = 'block'; ov.querySelector('.med-new-only').style.display = _ootMedia.source && _ootMedia.source.kind === 'asset' ? 'none' : 'block'; _ootMediaSyncFit(); _ootMediaDrawPreview(); _ootMediaUpdateSave();
@@ -16880,7 +16891,7 @@ function _ootOpenMediaEditor(slot, opts){
     window.OOT_MEDIA.fileToImage(f).then(decoded).then(function(img){
       if(!_ootMedia) return;
       err.style.display = 'none'; fmt.style.display = 'none';
-      _ootMedia.img = img; _ootMedia.zoom = 1; _ootMedia.cx = 0.5; _ootMedia.cy = 0.5; _ootMedia.fit = false; _ootMedia.source = { kind: 'file' };
+      _ootMedia.img = img; _ootMedia.zoom = 1; _ootMedia.cx = 0.5; _ootMedia.cy = 0.5; _ootMedia.fit = false; _ootMedia.source = { kind: 'file' }; _ootMedia.opened = '';
       var adv = window.OOT_MEDIA.sizeAdvice ? window.OOT_MEDIA.sizeAdvice(_ootMedia.slot, img.naturalWidth, img.naturalHeight) : '';   // BAND-IMG-SIZE
       lowres.textContent = adv; lowres.style.display = adv ? 'block' : 'none';
       _ootMedia.target = 'logo'; _ootMedia.frames = { logo: null, icon: null };
@@ -16914,7 +16925,7 @@ function _ootOpenMediaEditor(slot, opts){
         c = Object.assign({}, c, { zoom: Math.max(1, Math.min(4, b0.w / c.w)), cx: c.x + c.w / 2, cy: c.y + c.h / 2 });
       }
       _ootMedia.img = r[1]; _ootMedia.source = { kind: 'asset', assetId: assetId, uploadedBy: a.uploadedBy != null ? String(a.uploadedBy) : null }; ov.setAttribute('data-asset', assetId);
-      _ootMedia.fit = !!(c && c.fit); _ootMedia.shape = c && c.shape === 'circle' ? 'circle' : 'original'; _ootMedia.zoom = c && c.zoom ? c.zoom : 1; _ootMedia.cx = c && c.cx != null ? c.cx : 0.5; _ootMedia.cy = c && c.cy != null ? c.cy : 0.5;
+      _ootMedia.fit = !!(c && c.fit); _ootMedia.shape = c && c.shape === 'circle' ? 'circle' : 'original'; _ootMedia.zoom = c && c.zoom ? c.zoom : 1; _ootMedia.cx = c && c.cx != null ? c.cx : 0.5; _ootMedia.cy = c && c.cy != null ? c.cy : 0.5; _ootMedia.opened = [_ootMedia.zoom, _ootMedia.cx, _ootMedia.cy, _ootMedia.fit].join();
       if(_ootMedia.slot === 'logo' && !(c && c.shape === 'circle') && !_ootMedia.place) _ootMediaAutoCircle();
       var z = ov.querySelector('.med-zoom'); if(z) z.value = _ootMedia.zoom;
       showStage();
@@ -23082,7 +23093,7 @@ function _ootOpenSchedShare(only){
       var f = icsFile();
       _shareDispatch(f.filename, f.text, 'text/calendar', { onDone: function(){ ov.remove(); } });
     };
-    q('.ss-icsdl').onclick = function(){ var f = icsFile(); if(_ootDownloadFile(f.filename, f.text, 'text/calendar', { toast: _ootCalDownloadedText(f.items) })) ov.remove(); };
+    q('.ss-icsdl').onclick = function(){ var f = icsFile(); if(_ootDownloadFile(f.filename, f.text, 'text/calendar', { toast: _ootCalDownloadedText(f.items) })) { _ootCalRemember(f.items); try { _ootRenderCalStale(); } catch(e){} ov.remove(); } };   // CAL-FULL-REMEMBER (Dec 28): as with one gig
   };
   draw();
 }

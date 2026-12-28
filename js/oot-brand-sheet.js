@@ -246,12 +246,18 @@
       if (choices) choices.stop();
       if (ro) ro.disconnect(); window.removeEventListener('resize', layout);
     };
-    q('.med-close').onclick = close;
-    ov.onclick = function (e) { if (e.target === ov) close(); };
+    // PHOTO-DISCARD (Dec 28): the X, the phone's Back (which taps it) and a tap outside ask first when something the
+    // leader changed isn't saved. A cut-out the sheet made by itself on opening is not their change.
+    var askClose = function () {
+      if (!(m.edited && m.img && m.dirty) || m.busy || typeof window._ootDiscardPrompt !== 'function') return close();
+      window._ootDiscardPrompt('You changed this ' + m.kind + ' but haven\'t saved it.').then(function (ok) { if (ok && alive) close(); });
+    };
+    q('.med-close').onclick = askClose;
+    ov.onclick = function (e) { if (e.target === ov) askClose(); };
 
     var showErr = function (msg, help) { lowres.hidden = true; err.textContent = msg; err.hidden = false; fmt.textContent = help || ''; fmt.hidden = !help; layout(); };
     var clearErr = function () { err.hidden = true; fmt.hidden = true; };
-    var setDirty = function () { m.dirty = true; updateSave(); };
+    var setDirty = function () { m.dirty = true; m.edited = true; updateSave(); };
     var updateSave = function () { save.disabled = !(m.img && m.dirty) || m.busy; };
 
     // ── Sizing: the whole sheet fits the screen; the preview takes what is left, in Home's shape ──
@@ -458,7 +464,7 @@
         } else {
           m.z = photoMinZoom(m.A, img.naturalWidth, img.naturalHeight); m.cx = 0.5; m.cy = 0.5;   // PHOTO-ZOOM-FROM-WHOLE: a new photo opens whole
         }
-        m.dirty = true;
+        m.dirty = true; m.edited = true;
         ready();
         if (after) after();
       }, function (e) { if (seq === loadSeq) ov.removeAttribute('data-loading'); showErr(e.message, e.help); });
@@ -484,7 +490,8 @@
           m.z = photoZoomFromRecord(c, m.A, img.naturalWidth, img.naturalHeight);
           m.cx = c && c.cx != null ? c.cx : 0.5; m.cy = c && c.cy != null ? c.cy : 0.5;
         }
-        m.dirty = !(cur && assetId === cur.assetId) || !!(isLogo && m.logoChanged);   // a logo saved before the Home framing: its cut-out is ready to save
+        m.edited = !(cur && assetId === cur.assetId);
+        m.dirty = m.edited || !!(isLogo && m.logoChanged);   // a logo saved before the Home framing: its cut-out is ready to save
         ready();
       }, function () { if (alive && seq === loadSeq) showErr('That image couldn\'t be loaded. Check your connection and try again.'); });
     }

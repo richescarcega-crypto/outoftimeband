@@ -18,6 +18,11 @@
   'use strict';
 
   var RELEASES = [
+    { date: '2026-12-28-2', notes: [
+      'Downloaded the full band schedule to your phone\'s calendar? Home now tells you when one of those dates changes.',
+      'Changing the band logo, band photo or your profile photo? Closing without saving now asks first, so you don\'t lose the change by accident.',
+      'Inviting a sub: the note now says what a sub sees. That\'s gigs, setlists, chat and their own pay, not proposals or the band\'s pay.'
+    ] },
     { date: '2026-12-28', notes: [
       'The app opens faster: your band\'s Home, logo and photo show straight away, and the newest details fill in behind them.',
       'What\'s new now starts with your version number. It goes up with every update, and it tells you if a newer one is ready.',
