@@ -254,7 +254,7 @@ test('TMP4 Set lyrics to scroll asks for the tempo first; Skip keeps seconds; Us
   assert.equal(await k.locator('#oot-lyrtime .lt-ask').count(), 0);
   assert.equal(await k.inputValue('#oot-lyrtime .lt-bpm'), '88');
   await k.click('#oot-lyrtime .lt-x');
-  await k.click('#app-confirm-ok');   // Discard your taps? (it sits above the full-screen timing view)
+  await k.click('#app-confirm-ok');   // Stop without saving? (it sits above the full-screen timing view)
   await k.waitForSelector('#oot-lyrtime', { state: 'detached' });
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 });

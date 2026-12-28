@@ -165,7 +165,8 @@ test('GIG1 setup from nothing: two songs at 120 BPM, Harbor Lights timed to its 
       await songMenu(k, '.sd-lyr-time');
       await k.waitForSelector('#oot-lyrtime .yt-stub');
       if (!BEFORE) assert.equal(await k.innerText('#oot-lyrtime .lt-cin'), 'Device', 'the count-in is each player\'s Stage setting');
-      for (const at of TAPS) { await k.evaluate((x) => { window.__ytT = x; }, at); await k.click('#oot-lyrtime .lt-next'); }
+      if (!BEFORE) await k.click('#oot-lyrtime .lt-next');   // ▶ Play the song
+      for (const at of TAPS) { await k.waitForTimeout(180); await k.evaluate((x) => { window.__ytT = x; }, at); await k.click('#oot-lyrtime .lt-next'); }
       await k.click('#oot-lyrtime .lt-save');
       await waitForToast(k, (x) => /^Lyrics set to scroll for Harbor Lights/.test(x.text));
     }

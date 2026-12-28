@@ -12,7 +12,7 @@
  *    request 497). Stage mode follows the same lines, so it moves there too.
  *  - Always dark, like Stage mode and Set lyrics to scroll. Phone: the player small at the top, the words big below.
  *    A tablet held sideways: the player and the buttons on the left, the words on the right.
- *  Pure (unit-tested): times(doc, ytId, durationSec), lineAt(times, t) and shift(timing, seconds).
+ *  Pure (unit-tested): times(doc, ytId, durationSec), lineAt(times, t) and shift(timing, seconds) and oneLineUp(timing).
  */
 (function (root) {
   'use strict';
@@ -52,6 +52,20 @@
     if (Array.isArray(tm.b) && tm.bpm > 0) out.b = tm.b.map(function (x) { return r(x + d * tm.bpm / 60); });
     return out;
   }
+  /**
+   * Every line tapped as the one after it started (the old tapping screen's gold line meant "next", Practice's means "now")?
+   * Each line takes the time of the line before it. The first line's own start was never tapped: one usual line earlier,
+   * never before the song's first beat.
+   */
+  function oneLineUp(tm) {
+    var r = function (x) { return Math.round(x * 100) / 100; }, t = tm.t, gaps = [];
+    for (var i = 1; i < t.length; i++) if (t[i] > t[i - 1]) gaps.push(t[i] - t[i - 1]);
+    gaps.sort(function (a, b) { return a - b; });
+    var first = r(Math.max(Math.min(0, t[0]), t[0] - (gaps.length ? gaps[Math.floor((gaps.length - 1) / 2)] : 0)));
+    var out = Object.assign({}, tm, { t: [first].concat(t.slice(0, -1)) });
+    if (Array.isArray(tm.b) && tm.bpm > 0) out.b = out.t.map(function (x) { return r(x * tm.bpm / 60); });
+    return out;
+  }
   function durSec(s) { var m = String(s || '').match(/^(\d{1,3}):(\d{2})$/); return m ? Number(m[1]) * 60 + Number(m[2]) : 0; }
 
   // ── The screen ──────────────────────────────────────────────────────────────────────────────────────────
@@ -82,7 +96,7 @@
       '#oot-playalong .pa-ask-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}',
       '#oot-playalong .pa-ask-row button{flex:1 1 180px;min-height:56px;padding:0 14px;font-size:16px;font-weight:700}',
       '#oot-playalong .pa-ask-row .pa-settime{border-color:#ffd84a!important;color:#ffd84a!important;-webkit-text-fill-color:#ffd84a!important}',
-      '#oot-playalong .pa-list{flex:1;min-height:0;overflow-y:auto;margin:8px 0 0;padding:20vh max(5vw,14px) 30vh;scroll-behavior:smooth}',
+      '#oot-playalong .pa-list{flex:1;min-height:0;overflow-y:auto;position:relative;margin:8px 0 0;padding:0 max(5vw,14px) 45vh;scroll-behavior:smooth}',
       '#oot-playalong .pa-part{font-family:"Russo One",sans-serif;font-size:clamp(11px,2.6vw,15px);letter-spacing:1.5px;color:#8fb4ff;padding:14px 0 2px;text-transform:uppercase}',
       '#oot-playalong .pa-line{font-size:clamp(22px,6.2vw,46px);line-height:1.25;font-weight:600;color:#8d9cb8;padding:6px 0 6px 12px;border-left:6px solid transparent;overflow-wrap:anywhere;cursor:pointer;transition:color .15s}',
       '#oot-playalong .pa-line.inst{font-style:italic;font-weight:400}',
@@ -101,9 +115,11 @@
       '#oot-playalong .pa-move-say{font-size:14px;line-height:1.4;color:#c9d8f5;text-align:center}',
       '#oot-playalong .pa-move-row{display:flex;gap:8px;margin-top:8px}',
       '#oot-playalong .pa-move-row button{flex:1;min-height:52px;font-size:16px;font-weight:700}',
+      '#oot-playalong .pa-line{width:100%;min-height:48px;margin-top:8px;font-size:15px}',
+      '#oot-playalong .pa-line[hidden]{display:none}',
       '#oot-playalong .pa-move-save{border-color:#ffd84a!important;color:#ffd84a!important;-webkit-text-fill-color:#ffd84a!important}',
       '#oot-playalong .pa-move-row button:disabled{opacity:.45}',
-      '@media (min-width:900px) and (orientation:landscape){#oot-playalong .pa-main{flex-direction:row}#oot-playalong .pa-side{flex:0 0 42%;justify-content:flex-start}#oot-playalong .pa-player{max-height:none;width:auto;align-self:stretch}#oot-playalong .pa-list{padding-top:12vh}}'
+      '@media (min-width:900px) and (orientation:landscape){#oot-playalong .pa-main{flex-direction:row}#oot-playalong .pa-side{flex:0 0 42%;justify-content:flex-start}#oot-playalong .pa-player{max-height:none;width:auto;align-self:stretch}#oot-playalong .pa-list{padding-top:8px}}'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -117,7 +133,7 @@
       if (!doc) { toast('Add the lyrics first'); return null; }
       var det = (root.songDetails || {})[String(song.id)] || {};
       var ls = L.lines(doc.parts), n = ls.length;
-      var st = { clock: null, player: null, ts: times(doc, yt, 0), off: 0, saving: false, even: false, cur: -2, timer: null };
+      var st = { clock: null, player: null, ts: times(doc, yt, 0), off: 0, line: false, saving: false, even: false, cur: -2, timer: null };
 
       var ov = el('div'); ov.id = 'oot-playalong'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Practice this song');
       var top = el('div', 'pa-top');
@@ -134,6 +150,7 @@
       var earlier = btn('pa-earlier', '‹ Earlier', 'Move the words a quarter second earlier'), keep = btn('pa-move-save', 'Save'), later = btn('pa-later', 'Later ›', 'Move the words a quarter second later');
       offB.hidden = !(st.ts && st.ts.synced && canEdit()); move.hidden = true; moveSay.setAttribute('aria-live', 'polite');
       moveRow.appendChild(earlier); moveRow.appendChild(keep); moveRow.appendChild(later); move.appendChild(moveSay); move.appendChild(moveRow);
+      var lineB = btn('pa-line', 'One line late? Fix it'); move.appendChild(lineB); lineB.hidden = !(doc.timing && doc.timing.t.length > 1);
       side.appendChild(offB); side.appendChild(move);
       var nav = el('div', 'pa-nav');
       var restart = btn('pa-restart', '↺ Start over'), play = btn('pa-play', '▶ Play');
@@ -160,19 +177,22 @@
       }
       function drawMove() {
         var a = Math.abs(st.off);
-        moveSay.textContent = !a ? 'Words behind the singer? Tap Earlier. Ahead? Tap Later.'
+        lineB.textContent = st.line ? 'Undo: one line up' : 'One line late? Fix it'; lineB.disabled = st.saving;
+        moveSay.textContent = st.line ? 'Every line moved up by one' + (a ? ', and ' + String(a) + ' s ' + (st.off < 0 ? 'earlier' : 'later') : '') + '. Check the first line, then Save.' : !a ? 'Words behind the singer? Tap Earlier. Ahead? Tap Later.'
           : 'Every line ' + String(a) + ' second' + (a === 1 ? '' : 's') + (st.off < 0 ? ' earlier' : ' later');
-        keep.disabled = !a || st.saving; keep.textContent = st.saving ? 'Saving…' : 'Save';
+        keep.disabled = !(a || st.line) || st.saving; keep.textContent = st.saving ? 'Saving…' : 'Save';
         earlier.disabled = st.saving || st.ts.t[0] <= 0; later.disabled = st.saving;
       }
+      function moved(tm) { return shift(st.line ? oneLineUp(tm) : tm, st.off); }
       function moveBy(d) {
         st.off = Math.round((st.off + d) * 100) / 100;
-        st.ts = times(Object.assign({}, doc, { timing: shift(doc.timing, st.off) }), yt, 0);
+        st.ts = times(Object.assign({}, doc, { timing: moved(doc.timing) }), yt, 0);
         drawMove(); paint(true);
       }
       offB.onclick = function () { offB.hidden = true; move.hidden = false; drawMove(); };
       earlier.onclick = function () { moveBy(-0.25); };
       later.onclick = function () { moveBy(0.25); };
+      lineB.onclick = function () { st.line = !st.line; moveBy(0); };
       keep.onclick = function () {
         st.saving = true; drawMove();
         // Read again first: a bandmate may have changed the words or tapped the song again meanwhile.
@@ -180,8 +200,8 @@
           var tm = L.timingFor(now);
           if (!tm || tm.at !== doc.timing.at || JSON.stringify(now.parts) !== JSON.stringify(doc.parts)) { st.saving = false; drawMove(); toast('A bandmate just changed these lyrics. Close Practice and open it again.', 'error'); return; }
           var by = root.ME != null ? String(root.ME) : '';
-          return L.save(song.id, now.parts, Object.assign(shift(tm, st.off), { by: by, at: Date.now() }), { countBars: now.countBars, countBy: now.countBy, countSec: now.countSec, settleBars: now.settleBars }).then(function (d) {
-            doc = d; st.off = 0; st.saving = false; st.ts = times(doc, yt, 0);
+          return L.save(song.id, now.parts, Object.assign(moved(tm), { by: by, at: Date.now() }), { countBars: now.countBars, countBy: now.countBy, countSec: now.countSec, settleBars: now.settleBars }).then(function (d) {
+            doc = d; st.off = 0; st.line = false; st.saving = false; st.ts = times(doc, yt, 0);
             move.hidden = true; offB.hidden = false; paint(true);
             toast('Saved. The words moved for the whole band, in Practice and Stage mode.', 'success');
           });
@@ -221,7 +241,8 @@
         rows.forEach(function (r, k) { r.classList.toggle('cur', k === i); r.classList.toggle('done', k < i); r.classList.toggle('soon', k === i + 1 || (i < 0 && k === 0)); });
         ov.setAttribute('data-line', String(i));
         var target = rows[Math.max(0, i)];
-        if (target) { try { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { target.scrollIntoView(); } }
+        // The words start right at the top; then the line being sung stays a quarter of the way down, with what's coming under it.
+        if (target) list.scrollTop = i < 1 ? 0 : Math.max(0, target.offsetTop - list.clientHeight / 4);
       }
       function jump(i) {
         if (!st.clock || !st.ts) return;
@@ -271,7 +292,7 @@
         ov.remove();
       }
       function tryClose() {
-        if (!st.off || st.saving || !root._ootDiscardPrompt) return close();
+        if (!(st.off || st.line) || st.saving || !root._ootDiscardPrompt) return close();
         // The question sits above this full-screen view (the app's confirm is under it otherwise).
         var ac = document.getElementById('app-confirm'), z = ac ? ac.style.zIndex : '';
         if (ac && ac.style.display === 'flex') return;
@@ -286,7 +307,7 @@
     }, function () { toast('The lyrics couldn\'t load. Check the connection and try again.', 'error'); return null; });
   }
 
-  var api = { times: times, lineAt: lineAt, shift: shift, open: open };
+  var api = { times: times, lineAt: lineAt, shift: shift, oneLineUp: oneLineUp, open: open };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.OOT_LYRICS_PLAY = api; if (root.OOT_LYRICS) { root.OOT_LYRICS.openPlayAlong = open; root.OOT_LYRICS.tappedTo = function (doc, yt) { return tapped(L.timingFor(doc), yt); }; } }
 })(typeof self !== 'undefined' ? self : this);

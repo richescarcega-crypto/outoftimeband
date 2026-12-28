@@ -245,10 +245,12 @@ test('LYR1 setup from nothing: paste and split lyrics, tap-along timing from the
   assert.equal(await k.innerText('#oot-lyrtime .lt-ts'), '4/4');
   assert.equal(await k.innerText('#oot-lyrtime .lt-settle'), 'Device', 'get-ready time: each player\'s own setting');
   assert.equal(await k.locator('#oot-lyrtime .lt-ask').count(), 0, 'it has a BPM: no tempo question');
-  assert.equal(await k.innerText('#oot-lyrtime .lt-next'), '♩ Song starts');
+  assert.equal(await k.innerText('#oot-lyrtime .lt-next'), '▶ Play the song');
   await shot(k, 'phone-4-timing-start', ['dark']);
   const TAPS = [10, 14, 16, 18, 20, 22, 24, 26, 28, 34, 36];   // the recording's time: beat 1, then the 10 lines
+  await k.click('#oot-lyrtime .lt-next'); assert.equal(await k.innerText('#oot-lyrtime .lt-next'), '♩ Song starts');
   for (let i = 0; i < TAPS.length; i++) {
+    await k.waitForTimeout(180);
     await k.evaluate((t) => { window.__ytT = t; }, TAPS[i]);
     if (i < 4) await k.click('#oot-lyrtime .lt-next'); else await k.keyboard.press(i % 2 ? 'Space' : 'ArrowRight');   // the button, then the pedal
     if (i === 5) await shot(k, 'phone-5-timing-tapping', ['dark']);
@@ -259,15 +261,16 @@ test('LYR1 setup from nothing: paste and split lyrics, tap-along timing from the
   await k.locator('#oot-lyrtime .lt-row', { hasText: 'Guitar solo' }).click();
   await k.click('#oot-lyrtime .lt-nudge-plus');
   assert.equal((await times())[8], '0:18.25+36.5 beats');
-  await k.click('#oot-lyrtime .lt-nudge-minus');
+  await k.click('#oot-lyrtime .lt-nudge-minus'); await k.click('#oot-lyrtime .lt-fix-done');
   await k.locator('#oot-lyrtime .lt-row[data-i="start"]').click();
   await k.click('#oot-lyrtime .lt-nudge-plus');
   assert.equal((await times())[1], '0:03.75+7.5 beats');
   await k.click('#oot-lyrtime .lt-nudge-minus');
   await k.locator('#oot-lyrtime .lt-row', { hasText: 'Guitar solo' }).click();
-  await k.click('#oot-lyrtime .lt-retap');
+  await k.click('#oot-lyrtime .lt-retap'); await k.click('#app-confirm-ok');   // it clears the lines after it too
+  await k.waitForFunction(() => window.__ytT === 25);
   assert.ok(Math.abs((await k.evaluate(() => window.__ytT)) - 25) < 0.01, 'plays from just before the line');
-  for (const t of [28, 34, 36]) { await k.evaluate((x) => { window.__ytT = x; }, t); await k.keyboard.press('ArrowRight'); }
+  for (const t of [28, 34, 36]) { await k.evaluate((x) => { window.__ytT = x; }, t); await k.keyboard.press('ArrowRight'); await k.waitForTimeout(180); }
   assert.deepEqual((await times()).slice(8), ['0:18.00+36 beats', '0:24.00+48 beats', '0:26.00+52 beats']);
   // Check it: the lines light up with the recording.
   await k.click('#oot-lyrtime .lt-check');

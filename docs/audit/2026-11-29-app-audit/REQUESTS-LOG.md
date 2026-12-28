@@ -1858,9 +1858,13 @@ it in other places too: sentence structure and word choice.
   "Invitations" with "Invite a musician, check or cancel" under it. The screen is titled Invitations, "Invite a musician" heads the
   form, "Sent invitations" heads the list. The yellow button on a new band's Mates page still says Invite a musician. Help paths,
   Find, the empty states and the quick start guide say Invitations. Lessons that show the row are re-filmed. Not published yet.
+- **500 (ALREADY-SET, Dec 28)** Set lyrics to scroll on a finished song now says "✓ Already set to scroll", and doesn't ask its tempo again. Proof: LST6.
+- **499 (PRACTICE-TOP, Dec 28)** Practice opened with half the lyrics area empty: "they need to start higher right". The words start under the
+  buttons, and the gold line stays a quarter of the way down. Proof: lyricsstory LST6.
 - **498 (TAP-SCREEN, Dec 28)** Set lyrics to scroll: "the window to see the lyrics is too small", tapping the lyrics opened the fix tools
   instead of marking the line, no visible restart, no clear way to stop, and no lesson covers it. Three designers each covered all four
-  points; pictures to the bandleader first. Also to fix with it: a tap while paused records a time; a pedal press can record during a question.
+  points; the bandleader chose A ("For the set scroll I like A"), with gold meaning "being sung now" as in Practice: the old screen's gold
+  meant "tap when this starts", so two songs were saved one line late. Practice has "One line late? Fix it". Proof: LST6, unit ONE-LINE-LATE. Also to fix with it: a tap while paused records a time; a pedal press can record during a question.
 - **497 (SCROLL-SHIFT, Dec 28)** In Practice the words ran about a line behind the singer: "add that feature that will allow me to move the
   song forward or back". Practice → Words off? Move them → Earlier or Later (0.25 s each, every line together) → Save, for the whole band and
   Stage mode too. Whoever edits songs. Proof: lyricsstory LST1, unit SCROLL-SHIFT.

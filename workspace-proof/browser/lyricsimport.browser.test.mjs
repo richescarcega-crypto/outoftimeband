@@ -371,7 +371,8 @@ test('LYI2 Practice this song: no timing offers Set lyrics to scroll or even scr
   await d.waitForSelector(PA + ' .pa-ask:not([hidden])');
   await d.click(PA + ' .pa-settime');
   await d.waitForSelector('#oot-lyrtime .yt-stub');
-  for (const tt of [10, 14, 18, 22, 26]) { await d.evaluate((x) => { window.__ytT = x; }, tt); await d.click('#oot-lyrtime .lt-next'); }
+  await d.click('#oot-lyrtime .lt-next');   // ▶ Play the song
+  for (const tt of [10, 14, 18, 22, 26]) { await d.waitForTimeout(180); await d.evaluate((x) => { window.__ytT = x; }, tt); await d.click('#oot-lyrtime .lt-next'); }
   await d.click('#oot-lyrtime .lt-save');
   await waitForToast(d, (x) => /^Lyrics set to scroll for Harbor Lights/.test(x.text));
 

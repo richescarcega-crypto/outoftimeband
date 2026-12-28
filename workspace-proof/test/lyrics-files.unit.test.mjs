@@ -137,3 +137,10 @@ test('SCROLL-SHIFT every line moves together, in seconds and in beats; the first
   assert.equal(P.shift({ t: [0, 4], n: 2, start: 3, bpm: 0 }, 0.25).b, undefined);
   assert.deepEqual(tm.t, [1, 5, 9], 'the saved one is not touched');
 });
+test('ONE-LINE-LATE every line takes the time of the one before it; the first is one usual line earlier, never before beat 1', () => {
+  // Sung at 4, 8, 12, 16; tapped as the line after each one started (and once at the end).
+  const u = P.oneLineUp({ t: [8, 12, 16, 20], b: [16, 24, 32, 40], bpm: 120, n: 4, start: 2, src: 'yt', yt: 'v' });
+  assert.deepEqual([u.t, u.b, u.n, u.start], [[4, 8, 12, 16], [8, 16, 24, 32], 4, 2]);
+  assert.deepEqual(P.oneLineUp({ t: [3, 12, 21], n: 3, start: 2, bpm: 0 }).t, [0, 3, 12]);
+  assert.deepEqual(P.oneLineUp({ t: [5], n: 1, start: 2, bpm: 0 }).t, [5]);
+});

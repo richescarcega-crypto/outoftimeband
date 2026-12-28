@@ -7,7 +7,7 @@
  *  - openEditor(song): paste or type; parts and labels are found as you type and shown in a preview; "x2" offered
  *    written out; an instrumental line added at the cursor; Preview in Stage mode; Save.
  *  - openTiming(song): play the song's saved YouTube recording in the app's own player (or tap along live at
- *    rehearsal) and tap Next line, the pedal or Space as each line starts. Re-tap from a line, nudge ±0.25 s, check it
+ *    rehearsal) and tap Next line, the white line, the pedal or Space as each line starts. Pause to fix a line, check it
  *    by playing it back with the lines lighting up, Save.
  * Who edits: whoever can edit songs (OOT_BAND_ACCESS 'library.create', the same rule). Subs read them.
  * SAFE-TEXT: every word a bandmate typed goes in through textContent or an input's value, never as HTML.
@@ -574,22 +574,29 @@
       '#oot-lyrtime{position:fixed;inset:0;z-index:100000;background:#000;color:#fff;display:flex;flex-direction:column;font-family:"Exo 2",system-ui,sans-serif;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}',
       '#oot-lyrtime button{font-family:inherit;cursor:pointer;background:#0b1424!important;color:#e8f0ff!important;-webkit-text-fill-color:#e8f0ff!important;border:1px solid #2b3f66!important;border-radius:12px!important;box-shadow:none!important}',
       ':root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9) #oot-lyrtime button.lt-x{background:rgba(255,255,255,.14)!important;border:none!important;color:#fff!important}',
-      '#oot-lyrtime .lt-top{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #1d2a44}',
-      '#oot-lyrtime .lt-top button{min-width:56px;min-height:56px;font-size:20px}',
-      '#oot-lyrtime .lt-title{flex:1;min-width:0;font-size:16px;color:#c9d8f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      '#oot-lyrtime .lt-title b{color:#ffd84a}',
-      '#oot-lyrtime .lt-src{display:flex;gap:6px;padding:8px max(4vw,12px) 0}',
+      // TAP-SCREEN (request 498, design A): the lyrics get all the room; the setup folds away once the song plays.
+      '#oot-lyrtime .lt-colL,#oot-lyrtime .lt-colR{display:contents}',
+      '#oot-lyrtime .lt-top{display:flex;align-items:center;gap:10px;padding:4px 8px;border-bottom:1px solid #1d2a44;flex:none}',
+      '#oot-lyrtime .lt-top button{min-height:46px;padding:0 14px;font-size:15px;font-weight:700;white-space:nowrap}',
+      '#oot-lyrtime .lt-title{flex:1;min-width:0;font-size:15px;line-height:1.25;color:#c9d8f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '#oot-lyrtime .lt-title b{color:#ffd84a;display:block}',
+      '#oot-lyrtime [hidden]{display:none!important}',
+      '#oot-lyrtime button:disabled{opacity:.45}',
+      '#oot-lyrtime .lt-src{order:1;flex:none;display:flex;gap:6px;padding:8px max(4vw,12px) 0}',
       '#oot-lyrtime .lt-src button{flex:1;min-height:56px;font-size:15px}',
       '#oot-lyrtime .lt-src button[aria-pressed="true"]{border-color:#ffd84a!important;color:#ffd84a!important;-webkit-text-fill-color:#ffd84a!important}',
-      '#oot-lyrtime .lt-player{margin:8px max(4vw,12px) 0;aspect-ratio:16/9;max-height:28vh;background:#0b1424;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#9fb3d9;font-size:15px;text-align:center}',
+      '#oot-lyrtime .lt-player{order:2;flex:none;margin:8px max(4vw,12px) 0;height:200px;background:#0b1424;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#9fb3d9;font-size:15px;text-align:center}',
       '#oot-lyrtime .lt-player iframe,#oot-lyrtime .lt-player > div{width:100%;height:100%}',
+      '#oot-lyrtime.live .lt-player{height:72px}',
+      '#oot-lyrtime .lt-sum{order:3;flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px max(4vw,12px) 0;font-size:15px;color:#c9d8f5}',
+      '#oot-lyrtime .lt-sum button{min-height:44px;padding:0 14px;font-size:15px}',
       '#oot-lyrtime .lt-clock{font:700 clamp(28px,8vw,56px) "Russo One",sans-serif;color:#8fb4ff}',
-      '#oot-lyrtime .lt-set{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;padding:8px max(4vw,12px) 0;font-size:clamp(15px,3.6vw,20px);color:#c9d8f5;flex-wrap:wrap}',
+      '#oot-lyrtime .lt-set{order:5;flex:1;min-height:0;overflow-y:auto;align-content:flex-start;display:flex;align-items:center;justify-content:space-between;gap:8px 16px;padding:8px max(4vw,12px) 0;font-size:clamp(15px,3.6vw,20px);color:#c9d8f5;flex-wrap:wrap}',
       '#oot-lyrtime .lt-grp{display:flex;align-items:center;gap:6px;white-space:nowrap}',
       '#oot-lyrtime .lt-set input{width:3.6em;min-height:48px;font-size:18px;text-align:center;background:#0b1424;color:#fff;border:1px solid #2b3f66;border-radius:10px}',
       '#oot-lyrtime .lt-set button{min-width:56px;min-height:56px;font-size:22px}',
       '#oot-lyrtime .lt-grp[hidden],#oot-lyrtime .lt-set button[hidden]{display:none}',
-      '#oot-lyrtime .lt-ask{margin:10px max(4vw,12px) 0;padding:12px;border:1px solid #ffd84a;border-radius:12px;background:#1a1606;color:#f3ead0}',
+      '#oot-lyrtime .lt-ask{order:5;margin:10px max(4vw,12px) 0;padding:12px;border:1px solid #ffd84a;border-radius:12px;background:#1a1606;color:#f3ead0}',
       '#oot-lyrtime .lt-ask-h{display:block;font-size:17px;color:#ffd84a}',
       '#oot-lyrtime .lt-ask-say,#oot-lyrtime .lt-ask-note{font-size:14px;margin-top:4px;color:#e8dcb8}',
       '#oot-lyrtime .lt-ask-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}',
@@ -602,31 +609,48 @@
       '#oot-lyrtime .lt-cin{min-width:4.2em;text-align:center;font-weight:700;color:#fff}',
       '#oot-lyrtime .lt-row .lt-t small{display:block;font-size:.8em;opacity:.85}',
       '#oot-lyrtime .lt-row.start .lt-l{color:#8fb4ff;font-weight:700}',
-      '#oot-lyrtime .lt-help{padding:8px max(4vw,12px) 0;font-size:clamp(14px,3.6vw,20px);color:#c9d8f5;line-height:1.35}',
-      '#oot-lyrtime .lt-list{flex:1;min-height:0;overflow-y:auto;margin:8px 0 0;padding:0 max(4vw,12px)}',
+      '#oot-lyrtime .lt-help{order:4;flex:none;padding:8px max(4vw,12px) 4px;font-size:clamp(15px,3.9vw,20px);color:#e4ecfb;line-height:1.35;text-align:center;min-height:2.1em}',
+      '#oot-lyrtime .lt-already{order:4;flex:none;padding:8px max(4vw,12px) 0;font-size:18px;font-weight:700;color:#7fe3bd;text-align:center}',
+      '#oot-lyrtime .lt-list{order:5;flex:1;min-height:0;overflow-y:auto;position:relative;margin:2px 0 0;padding:0 max(4vw,12px)}',
       '#oot-lyrtime .lt-row{display:flex;gap:10px;align-items:baseline;padding:8px 6px;border-bottom:1px solid #121c30;cursor:pointer}',
       '#oot-lyrtime .lt-row .lt-t{flex:0 0 5.2em;font-variant-numeric:tabular-nums;color:#7f93b8;font-size:clamp(13px,3.4vw,18px)}',
       '#oot-lyrtime .lt-row .lt-l{flex:1;min-width:0;font-size:clamp(17px,4.6vw,30px);line-height:1.25;color:#c9d8f5;overflow-wrap:anywhere}',
       '#oot-lyrtime .lt-row.inst .lt-l{font-style:italic;color:#9fb3d9}',
       '#oot-lyrtime .lt-row.done .lt-t{color:#7fe3bd}',
-      '#oot-lyrtime .lt-row.next{background:rgba(255,216,74,.10);box-shadow:inset 6px 0 0 #ffd84a}',
-      '#oot-lyrtime .lt-row.next .lt-l{color:#ffd84a;font-weight:700}',
+      // Gold is always the line being sung (as in Practice); the white box is the one to tap next.
+      '#oot-lyrtime .lt-row.lit{box-shadow:inset 6px 0 0 #ffd84a;background:rgba(255,216,74,.10);padding-left:16px}',
       '#oot-lyrtime .lt-row.lit .lt-l{color:#ffd84a;font-weight:700}',
-      '#oot-lyrtime .lt-row.lit{box-shadow:inset 6px 0 0 #ffd84a}',
+      '#oot-lyrtime .lt-row.next{border:2px solid #fff;border-radius:12px;padding:10px 12px;margin:6px 0}',
+      '#oot-lyrtime .lt-row.next .lt-l{color:#fff;font-weight:700}',
+      '#oot-lyrtime .lt-row.next .lt-l::after{content:"Tap when this starts";display:block;font-size:14px;font-weight:600;font-style:normal;color:#c9d8f5;margin-top:2px}',
+      '#oot-lyrtime.tapping .lt-row .lt-t,#oot-lyrtime.before .lt-row .lt-t{display:none}',
+      '#oot-lyrtime.tapping .lt-row:not(.next){padding-top:6px;padding-bottom:6px}',
+      '#oot-lyrtime.tapping .lt-part{padding-top:7px}',
+      '#oot-lyrtime.tapping .lt-row.done:not(.lit) .lt-l{color:#8494b4}',
+      '#oot-lyrtime.before .lt-row.start,#oot-lyrtime.tapping .lt-row.start{display:none}',
       '#oot-lyrtime .lt-row.sel{outline:1px solid #4a9eff;outline-offset:-1px}',
       '#oot-lyrtime .lt-part{font-family:"Russo One",sans-serif;font-size:12px;letter-spacing:1.5px;color:#8fb4ff;padding:10px 6px 2px;text-transform:uppercase}',
-      '#oot-lyrtime .lt-tools{display:flex;gap:6px;padding:0 6px 8px 5.9em;flex-wrap:wrap}',
-      '#oot-lyrtime .lt-tools button{min-height:56px;padding:0 14px;font-size:15px}',
-      '#oot-lyrtime .lt-nav{display:flex;gap:8px;padding:8px max(4vw,12px) 6px}',
-      '#oot-lyrtime .lt-nav button{min-height:clamp(64px,10vmin,96px);font-size:clamp(18px,4.4vw,30px);font-weight:700}',
-      '#oot-lyrtime .lt-back{flex:1}',
-      '#oot-lyrtime .lt-next{flex:2.4;background:#13254a!important;border-color:#ffd84a!important;color:#ffd84a!important;-webkit-text-fill-color:#ffd84a!important}',
-      '#oot-lyrtime .lt-play{flex:1.2}',
-      '#oot-lyrtime .lt-foot{display:flex;gap:8px;padding:0 max(4vw,12px) 10px}',
-      '#oot-lyrtime .lt-foot button{flex:1;min-height:56px;font-size:16px;font-weight:700}',
+      '#oot-lyrtime .lt-nav{order:7;flex:none;display:flex;gap:8px;padding:8px max(4vw,12px) 0}',
+      '#oot-lyrtime .lt-nav button{flex:1;min-height:56px;font-size:clamp(14px,3.9vw,17px);font-weight:700;padding:0 2px;white-space:nowrap}',
+      '#oot-lyrtime .lt-big,#oot-lyrtime .lt-foot{order:8;flex:none;display:flex;gap:8px;padding:8px max(4vw,12px) 12px}',
+      '#oot-lyrtime .lt-big button{flex:1;min-height:88px;font-size:clamp(22px,6vw,32px);font-weight:700;background:#13254a!important;border-color:#ffd84a!important;color:#ffd84a!important;-webkit-text-fill-color:#ffd84a!important}',
+      '#oot-lyrtime .lt-foot button{flex:1;min-height:72px;font-size:18px;font-weight:700}',
+      '#oot-lyrtime .lt-fix{order:8;flex:none;padding:8px max(4vw,12px) 12px;border-top:1px solid #1d2a44}',
+      '#oot-lyrtime .lt-fix-say{font-size:16px;color:#e4ecfb;text-align:center;overflow-wrap:anywhere}',
+      '#oot-lyrtime .lt-tools{display:flex;gap:8px;margin-top:8px}',
+      '#oot-lyrtime .lt-tools button{flex:1;min-height:56px;padding:0 8px;font-size:16px;font-weight:700}',
+      '@media (orientation:landscape) and (min-width:640px){',
+      '#oot-lyrtime{display:grid;grid-template-columns:minmax(324px,40%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}',
+      '#oot-lyrtime .lt-top{grid-column:1/3}',
+      '#oot-lyrtime .lt-colL,#oot-lyrtime .lt-colR{display:flex;flex-direction:column;min-height:0;min-width:0;overflow-y:auto}',
+      '#oot-lyrtime .lt-big button{min-height:72px;font-size:24px}',
+      '#oot-lyrtime .lt-row .lt-l{font-size:clamp(18px,5vmin,30px)}',
+      '#oot-lyrtime .lt-help{font-size:16px}',
+      '#oot-lyrtime .lt-nav button{font-size:15px}',
+      '}',
+      '@media (orientation:landscape) and (min-height:600px){#oot-lyrtime:not(.live) .lt-player{height:min(36vh,22vw);min-height:200px}}',
       '#oot-lyrtime .lt-save{background:#ffd84a!important;color:#0b1a36!important;-webkit-text-fill-color:#0b1a36!important;border-color:#ffd84a!important}',
-      '#oot-lyrtime .lt-save:disabled{opacity:.45}',
-      '#oot-lyrtime .lt-msg{padding:0 max(4vw,12px) 6px;font-size:14px;color:#ffe08a;min-height:1.2em}'
+      '#oot-lyrtime .lt-src button,#oot-lyrtime .lt-top button{flex-shrink:0}'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -648,6 +672,7 @@
       kind: 'yt',
       now: function () { try { return Number(player.getCurrentTime()) || 0; } catch (e) { return 0; } },
       playing: function () { try { return player.getPlayerState() === 1; } catch (e) { return false; } },
+      loading: function () { try { return player.getPlayerState() === 3; } catch (e) { return false; } },
       play: function () { try { player.playVideo(); } catch (e) {} },
       pause: function () { try { player.pauseVideo(); } catch (e) {} },
       seek: function (s) { try { player.seekTo(Math.max(0, s), true); } catch (e) {} },
@@ -668,7 +693,7 @@
       var startAbs = saved && typeof saved.start === 'number' ? saved.start : null;
       var abs = saved && startAbs != null ? saved.t.map(function (x) { return startAbs + x; }) : new Array(n).fill(null);
       if (startAbs == null) abs = new Array(n).fill(null);
-      var st = { src: saved ? saved.src : (yt ? 'yt' : 'live'), next: startAbs != null && saved ? n : -1, sel: null, checking: false, clock: null, timer: null, changed: false,
+      var st = { src: saved ? saved.src : (yt ? 'yt' : 'live'), next: startAbs != null && saved ? n : -1, sel: null, checking: false, clock: null, timer: null, changed: false, setCh: false, setOpen: false, asking: false, note: '', guard: 0, last: 0,
         bpm: Number(saved && saved.bpm) || songBpm, countBars: Number(doc.countBars) === 2 ? 2 : 1, countBy: doc.countBy === 'each' ? 'each' : 'pulse',
         countSec: doc.countSec != null ? Number(doc.countSec) : 3,
         settleBars: doc.settleBars != null ? Number(doc.settleBars) : null };   // get-ready bars for this song (null: each device's own setting)
@@ -678,13 +703,16 @@
 
       var ov = el('div'); ov.id = 'oot-lyrtime'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Set lyrics to scroll');
       var top = el('div', 'lt-top');
-      var x = btn('lt-x', '✕', 'Close Set lyrics to scroll');
-      var tt = el('div', 'lt-title'); tt.appendChild(el('b', '', 'Set lyrics to scroll')); tt.appendChild(document.createTextNode(' · ' + song.title));
+      var x = btn('lt-x lt-close', '✕ Cancel', 'Cancel Set lyrics to scroll');
+      var tt = el('div', 'lt-title'); tt.appendChild(el('b', '', 'Set lyrics to scroll')); tt.appendChild(document.createTextNode(song.title));
       top.appendChild(x); top.appendChild(tt); ov.appendChild(top);
+      // Two groups: one column on a phone, side by side in landscape.
+      var colL = el('div', 'lt-colL'), colR = el('div', 'lt-colR'); ov.appendChild(colL); ov.appendChild(colR);
       var srcRow = el('div', 'lt-src');
       var srcYt = btn('lt-src-yt', '▶ The recording'), srcLive = btn('lt-src-live', '♪ Live at rehearsal');
-      srcRow.appendChild(srcYt); srcRow.appendChild(srcLive); ov.appendChild(srcRow);
-      var player = el('div', 'lt-player'); ov.appendChild(player);
+      srcRow.appendChild(srcYt); srcRow.appendChild(srcLive); colL.appendChild(srcRow);
+      var player = el('div', 'lt-player'); colL.appendChild(player);
+      var sum = el('div', 'lt-sum'), sumSay = el('span', 'lt-sum-say'), sumB = btn('lt-sum-change', 'Change'); sum.appendChild(sumSay); sum.appendChild(sumB); colL.appendChild(sum);
       // The song's BPM (the map is kept in beats, so the lyrics follow the click) and its count-in.
       var setRow = el('div', 'lt-set');
       var bpmL = el('label', 'lt-bpm-l'), bpmWord = el('span', 'lt-bpm-w', 'BPM ');
@@ -705,10 +733,10 @@
       var g4 = el('div', 'lt-grp'), cBy = btn('lt-countby', '');
       g4.appendChild(el('span', 'lt-cin-l', 'Count')); g4.appendChild(cBy);
       setRow.appendChild(g1); setRow.appendChild(g2); setRow.appendChild(g4); setRow.appendChild(g3);
-      ov.appendChild(setRow);
+      colR.appendChild(setRow);
       // No BPM yet: ask for it first (type it, or Tap tempo along with the song). Skip keeps the timing in seconds.
       var ask = null;
-      if (!st.bpm) {
+      if (!st.bpm && !saved) {   // a song already set to scroll isn't asked again: Change has it
         ask = el('div', 'lt-ask'); ask.setAttribute('role', 'group'); ask.setAttribute('aria-label', 'The song\'s tempo');
         ask.appendChild(el('b', 'lt-ask-h', 'First, the song\'s tempo'));
         ask.appendChild(el('div', 'lt-ask-say', 'The click and the count-in run on the BPM. Type it, or tap along with the song.'));
@@ -720,30 +748,49 @@
         arow.appendChild(aIn); arow.appendChild(aTap); arow.appendChild(aUse); arow.appendChild(aSkip);
         ask.appendChild(arow);
         ask.appendChild(el('div', 'lt-ask-note', 'Skip: the lyrics still scroll, with no click or count-in.'));
-        ov.appendChild(ask);
+        colR.appendChild(ask);
         aUse.onclick = function () {
           var v = Math.round(Number(aIn.value)) || 0;
           if (v < 30 || v > 300) { aIn.focus(); return; }
-          st.bpm = v; bpmIn.value = String(v); st.changed = true; ask.remove(); ask = null; draw();
+          st.bpm = v; bpmIn.value = String(v); st.setCh = true; ask.remove(); ask = null; draw();
         };
         aSkip.onclick = function () { ask.remove(); ask = null; draw(); };
       }
-      var help = el('div', 'lt-help'); ov.appendChild(help);
-      var list = el('div', 'lt-list'); ov.appendChild(list);
-      var msg = el('div', 'lt-msg'); msg.setAttribute('aria-live', 'polite'); ov.appendChild(msg);
+      var okB = el('div', 'lt-already', '✓ Already set to scroll'); okB.hidden = true; colL.appendChild(okB);
+      var help = el('div', 'lt-help'); help.setAttribute('aria-live', 'polite'); colL.appendChild(help);
+      var list = el('div', 'lt-list'); colR.appendChild(list);
       var nav = el('div', 'lt-nav');
-      var back = btn('lt-back', '‹ Back one'), play = btn('lt-play', '▶ Play'), next = btn('lt-next', 'Song starts');
-      nav.appendChild(back); nav.appendChild(play); nav.appendChild(next); ov.appendChild(nav);
+      var back = btn('lt-back', '‹ Back one'), play = btn('lt-play', '❚❚ Pause'), over = btn('lt-over', '↺ Start over');
+      nav.appendChild(back); nav.appendChild(play); nav.appendChild(over); colL.appendChild(nav);
+      var bigRow = el('div', 'lt-big'), next = btn('lt-next', ''); bigRow.appendChild(next); colR.appendChild(bigRow);
       var foot = el('div', 'lt-foot');
       var check = btn('lt-check', '▶ Check it'), saveB = btn('lt-save', 'Save');
-      foot.appendChild(check); foot.appendChild(saveB); ov.appendChild(foot);
+      foot.appendChild(check); foot.appendChild(saveB); colR.appendChild(foot);
+      var fix = el('div', 'lt-fix'); colR.appendChild(fix);
       document.body.appendChild(ov);
 
-      function setMsg(t) { msg.textContent = t || ''; }
-      function stopCheck() { st.checking = false; check.textContent = '▶ Check it'; }
+      /** What the screen is for right now: one job at a time. */
+      function phase() {
+        if (st.sel != null) return 'fix';
+        if (st.checking) return 'check';
+        if (startAbs != null && st.next >= n) return 'done';
+        return startAbs == null && !(running() && st.src === 'yt') ? 'before' : 'tap';
+      }
+      function running() { var c = st.clock; return !!c && (c.playing() || !!(c.loading && c.loading())); }
+      function setMsg(t) { st.note = t || ''; }
+      function stopCheck() { st.checking = false; }
+      /** Play, and say where to tap when the phone won't let the app start the video itself. */
+      function playNow() {
+        var c = st.clock; if (!c) return;
+        c.play();
+        if (c.kind === 'yt') setTimeout(function () { if (document.body.contains(ov) && st.clock === c && !running() && !st.asking && !st.held) { setMsg('Tap play on the video.'); draw(); } }, 2500);
+        st.held = false;
+      }
+      function hold() { if (st.clock) { st.held = true; st.clock.pause(); } }
       function tick() {
         var c = st.clock; if (!c) return;
-        play.textContent = c.playing() ? '❚❚ Pause' : '▶ Play';
+        var on = running();
+        if (on !== st.wasOn) { st.wasOn = on; if (on && /^Tap play/.test(st.note)) setMsg(''); draw(); }
         if (c.kind === 'live') { var ck = player.querySelector('.lt-clock'); if (ck) ck.textContent = L.fmtTime(c.now()); }
         if (st.checking) paintLit(c.now());
       }
@@ -752,8 +799,10 @@
         for (var i = 0; i < n; i++) if (abs[i] != null && abs[i] <= t + 1e-6) lit = String(i);
         list.querySelectorAll('.lt-row').forEach(function (r) { r.classList.toggle('lit', r.getAttribute('data-i') === lit); });
         var row = list.querySelector('.lt-row.lit');
-        if (row && row.getAttribute('data-shown') !== '1') { list.querySelectorAll('[data-shown]').forEach(function (r) { r.removeAttribute('data-shown'); }); row.setAttribute('data-shown', '1'); try { row.scrollIntoView({ block: 'center' }); } catch (e) {} }
+        if (row && row.getAttribute('data-shown') !== '1') { list.querySelectorAll('[data-shown]').forEach(function (r) { r.removeAttribute('data-shown'); }); row.setAttribute('data-shown', '1'); place(row); }
       }
+      /** The line sits a third of the way down, at once: the thumb never chases it. */
+      function place(row) { list.scrollTop = Math.max(0, row.offsetTop - list.clientHeight / 3); }
       function rel(i) { return abs[i] == null || startAbs == null ? null : abs[i] - startAbs; }
       /** The line's time from the song's start, and (with a BPM) in beats under it. */
       function timeCell(i) {
@@ -763,28 +812,36 @@
         if (st.bpm > 0) c.appendChild(el('small', '', '+' + (Math.round(r * st.bpm / 60 * 10) / 10) + ' beats'));
         return c;
       }
-      function row(i, text, label) {
-        var key = i < 0 ? 'start' : String(i);
+      function row(i, text) {
+        var key = i < 0 ? 'start' : String(i), ph = phase(), tapping = ph === 'tap' || ph === 'before';
         var done = i < 0 ? startAbs != null : abs[i] != null;
-        var r = el('div', 'lt-row' + (i >= 0 && ls[i].inst ? ' inst' : '') + (i < 0 ? ' start' : '') + (done ? ' done' : '') + (i === st.next && !st.checking ? ' next' : '') + (st.sel === i ? ' sel' : ''));
+        var isNext = i >= 0 && tapping && i === Math.max(0, st.next), now = i >= 0 && ph === 'tap' && startAbs != null && i === st.next - 1;
+        var r = el('div', 'lt-row' + (i >= 0 && ls[i].inst ? ' inst' : '') + (i < 0 ? ' start' : '') + (done ? ' done' : '') + (isNext && st.next >= 0 ? ' next' : '') + (now ? ' lit' : '') + (st.sel === i ? ' sel' : ''));
         r.setAttribute('data-i', key);
         r.appendChild(i < 0 ? el('span', 'lt-t', startAbs != null ? L.fmtTime(startAbs) : '—') : timeCell(i));
         r.appendChild(el('span', 'lt-l', text));
-        r.onclick = function () { st.sel = st.sel === i ? null : i; draw(); };
-        list.appendChild(r);
-        if (st.sel === i) {
-          var tools = el('div', 'lt-tools');
-          var re = btn('lt-retap', 'Re-tap from here');
-          re.onclick = function (e) { e.stopPropagation(); retapFrom(i); };
-          tools.appendChild(re);
-          if (done) {
-            var minus = btn('lt-nudge-minus', '−0.25 s', 'Earlier by a quarter second'), plus = btn('lt-nudge-plus', '+0.25 s', 'Later by a quarter second');
-            minus.onclick = function (e) { e.stopPropagation(); nudge(i, -0.25); };
-            plus.onclick = function (e) { e.stopPropagation(); nudge(i, 0.25); };
-            tools.appendChild(minus); tools.appendChild(plus);
+        r.onclick = function () {
+          if (st.sel == null && !st.checking && phase() === 'tap' && running()) {   // the song is playing: the white line is a button
+            if (i === st.next) return tap();
+            setMsg(st.next < 0 ? 'Tap Song starts first, on beat 1.' : 'Tap the white line. To fix another, pause first.'); draw(); return;
           }
-          list.appendChild(tools);
-        }
+          if (!done) return;   // nothing to fix yet
+          hold(); stopCheck(); setMsg(''); st.sel = i; draw();
+        };
+        list.appendChild(r);
+      }
+      /** Fixing one line, at the bottom, so the lyrics don't jump. */
+      function drawFix() {
+        fix.textContent = '';
+        var i = st.sel; if (i == null) return;
+        fix.appendChild(el('div', 'lt-fix-say', i < 0 ? 'Song starts at ' + L.fmtTime(startAbs) : '“' + ls[i].text.slice(0, 40) + '” starts at ' + L.fmtTime(rel(i))));
+        var a = el('div', 'lt-tools'), b = el('div', 'lt-tools');
+        var minus = btn('lt-nudge-minus', '0.25 s earlier'), plus = btn('lt-nudge-plus', '0.25 s later');
+        minus.onclick = function () { nudge(i, -0.25); }; plus.onclick = function () { nudge(i, 0.25); };
+        a.appendChild(minus); a.appendChild(plus); fix.appendChild(a);
+        if (i >= 0) { var re = btn('lt-retap', 'Tap again from here'); re.onclick = function () { askRetap(i); }; b.appendChild(re); }   // the start: Start over does that
+        var ok = btn('lt-fix-done', 'Done'); ok.onclick = function () { st.sel = null; draw(); }; b.appendChild(ok);
+        fix.appendChild(b);
       }
       function draw() {
         srcYt.setAttribute('aria-pressed', String(st.src === 'yt')); srcLive.setAttribute('aria-pressed', String(st.src === 'live'));
@@ -801,11 +858,28 @@
         g3.hidden = !(st.bpm > 0);
         sVal.textContent = st.settleBars == null ? 'Device' : st.settleBars === 0 ? 'None' : st.settleBars + ' bar' + (st.settleBars === 1 ? '' : 's');
         sReset.hidden = st.settleBars == null;
-        help.textContent = st.checking ? 'Watch the lines light up with the song. Tap a line to fix it.'
-          : st.next >= n ? 'Every line has a time. Check it, nudge a line, or Save.'
-          : st.next < 0 ? (st.src === 'yt' ? 'Play the song. Tap Song starts on its first downbeat (beat 1), then Next line as each line starts. The pedal or Space works too.' : 'Tap Song starts when the band hits beat 1, then Next line as each line starts.')
-          : 'Tap Next line as each line starts.';
-        next.textContent = st.next < 0 ? '♩ Song starts' : 'Next line ›';
+        var ph = phase(), on = running(), fresh = !!saved && !st.changed && !st.setCh;   // opened, nothing touched: what's saved is what's here
+        okB.hidden = !(fresh && ph === 'done') || !!ask; x.textContent = fresh ? '✕ Close' : '✕ Cancel'; x.setAttribute('aria-label', (fresh ? 'Close' : 'Cancel') + ' Set lyrics to scroll');
+        ov.classList.toggle('before', ph === 'before'); ov.classList.toggle('tapping', ph === 'tap'); ov.classList.toggle('live', st.src === 'live');
+        help.textContent = st.note || (ask ? '' : ph === 'fix' ? 'Move this line, or tap again from here.'
+          : ph === 'check' ? 'Watch the gold line. Wrong time? Tap that line.'
+          : ph === 'done' && fresh ? 'Check it, tap a line to fix it, or start over.'
+          : ph === 'done' ? 'Every line has a time. Check it, then save.'
+          : ph === 'before' ? (st.src === 'yt' ? 'Play the song. Then tap Song starts on beat 1.' : 'Tap Song starts when the band hits beat 1.')
+          : !on ? 'Paused. Tap a line to fix it.'
+          : st.next < 0 ? 'Tap Song starts on beat 1.'
+          : st.next === 0 ? 'Tap as the first line starts.' : 'Tap as the next line starts.');
+        next.textContent = ph === 'before' ? (st.src === 'yt' ? '▶ Play the song' : '♩ Song starts') : !on ? '▶ Play' : st.next < 0 ? '♩ Song starts' : st.next === 0 ? 'First line ›' : 'Next line ›';
+        var setup = (ph === 'before' || ph === 'done') && !ask;
+        srcRow.hidden = ph !== 'before'; sum.hidden = !setup; if (!setup) st.setOpen = false;
+        sumSay.textContent = (st.bpm > 0 ? st.bpm + ' BPM' : 'No BPM') + ' · ' + ts;
+        sumB.textContent = st.setOpen ? 'Done' : 'Change'; sumB.setAttribute('aria-label', st.setOpen ? 'Done with BPM and count-in' : 'Change BPM and count-in');
+        setRow.hidden = !st.setOpen; list.hidden = st.setOpen || !!ask;
+        nav.hidden = !(ph === 'tap' || ph === 'done'); bigRow.hidden = !(ph === 'tap' || ph === 'before') || !!ask || st.setOpen;
+        foot.hidden = !(ph === 'done' || ph === 'check') || st.setOpen; saveB.hidden = ph === 'check' || fresh; check.textContent = ph === 'check' ? '■ Stop checking' : '▶ Check it';
+        fix.hidden = ph !== 'fix'; drawFix();
+        play.textContent = ph === 'done' && !on ? '▶ Play' : '❚❚ Pause'; play.disabled = ph === 'tap' && !on;   // paused: the big button is Play
+        over.disabled = startAbs == null;
         list.textContent = '';
         row(-1, '♩ Song starts (beat 1)');
         var lastPart = -1;
@@ -813,20 +887,30 @@
           if (l.part !== lastPart) { lastPart = l.part; list.appendChild(el('div', 'lt-part', l.label)); }
           row(i, l.text);
         });
-        var cur = list.querySelector('.lt-row.next') || list.querySelector('.lt-row.sel');
-        if (cur) { try { cur.scrollIntoView({ block: 'center' }); } catch (e) {} }
-        var missing = startAbs == null || abs.some(function (v) { return v == null; });
-        saveB.disabled = missing || !st.changed;
-        next.disabled = st.next >= n || !st.clock;
-        back.disabled = st.next < 0;
-        check.disabled = startAbs == null;
+        // Keep the line being sung in view with the next one under it.
+        var cur = list.querySelector('.lt-row.sel') || list.querySelector('.lt-row.lit') || list.querySelector('.lt-row.next');
+        if (cur) place(cur);
+        var missing = startAbs == null || abs.some(function (v) { return v == null; }), wait = Date.now() < st.guard;
+        saveB.disabled = missing || !(st.changed || st.setCh) || wait;
+        next.disabled = !st.clock;
+        back.disabled = startAbs == null;
+        check.disabled = startAbs == null || wait;
       }
-      function tap() {
-        if (st.next >= n || !st.clock) return;
-        if (st.checking) stopCheck();
-        var c = st.clock;
+      /** The time the finger went down, not when it lifted. */
+      ov.addEventListener('pointerdown', function () { if (st.clock) st.down = { t: st.clock.now(), at: Date.now() }; }, true);
+      function tap(e) {
+        var c = st.clock, d = st.down; st.down = null;
+        if (!c || st.asking || st.sel != null || st.next >= n) return;
+        if (st.checking) { stopCheck(); draw(); }
+        // Paused, a tap only plays: it never marks a line.
+        if (!c.playing() && !(c.kind === 'live' && startAbs == null)) {
+          if (c.loading && c.loading()) { setMsg('Wait for the song.'); draw(); return; }
+          setMsg(''); playNow(); st.wasOn = running(); draw(); return;
+        }
+        if (Date.now() - st.last < 160) return;   // a bounce
+        st.last = Date.now();
         if (!c.playing()) c.play();
-        var t = c.now();
+        var t = d && Date.now() - d.at < 700 && c.kind === 'yt' ? d.t : c.now();
         if (st.next < 0) {
           startAbs = t;
           st.next = abs.indexOf(null); if (st.next < 0) st.next = n;
@@ -835,31 +919,53 @@
           if (prev != null && t < prev) t = prev;
           abs[st.next] = t;
           var nx = abs.indexOf(null, st.next + 1); st.next = nx < 0 ? n : nx;
+          // One tap too many must not press Check it or Save, which take Next line's place.
+          if (st.next >= n) { st.guard = Date.now() + 700; setTimeout(function () { if (document.body.contains(ov)) draw(); }, 720); }
         }
-        st.sel = null; st.changed = true;
+        st.wasOn = true; st.changed = true;
         setMsg(''); draw();
       }
+      /** A question over this screen: the recording waits, the pedal does nothing. Live, the band doesn't stop, so nor does the clock. */
+      function askOver(o) {
+        var c = st.clock, was = running(), ac = document.getElementById('app-confirm'), z = ac ? ac.style.zIndex : '';
+        if (st.asking) return Promise.resolve(false);
+        st.asking = true; if (c && c.kind === 'yt') hold();
+        if (ac) ac.style.zIndex = '100001';   // the app's question sits above this full-screen view
+        return Promise.resolve(root.appConfirm ? root.appConfirm(o) : true).then(function (ok) {
+          st.asking = false; if (ac) ac.style.zIndex = z;
+          if (!ok && was && c && c.kind === 'yt') { playNow(); st.wasOn = running(); draw(); }
+          return ok;
+        });
+      }
+      function startOver() {
+        askOver({ title: 'Start over?', message: 'This clears your taps and goes back to the start of the song.', okLabel: 'Start over', cancelLabel: 'Keep going' }).then(function (ok) {
+          if (!ok) return;
+          startAbs = null; for (var k = 0; k < n; k++) abs[k] = null;
+          st.next = -1; st.sel = null; st.changed = false; stopCheck(); setMsg('');
+          if (st.clock) { hold(); st.clock.seek(0); }
+          draw();
+        });
+      }
+      function askRetap(i) {
+        if (!abs.slice(i + 1).some(function (v) { return v != null; })) return retapFrom(i);
+        askOver({ title: 'Tap again from this line?', message: 'This clears the times from this line to the end.', okLabel: 'Tap again', cancelLabel: 'Keep them' }).then(function (ok) { if (ok) retapFrom(i); });
+      }
       function backOne() {
-        if (st.next < 0) return;
+        if (startAbs == null) return;
         var last = -1; for (var i = Math.min(st.next, n) - 1; i >= 0; i--) if (abs[i] != null) { last = i; break; }
+        var at = last >= 0 ? abs[last] : startAbs;
         if (last >= 0) { abs[last] = null; st.next = last; } else { startAbs = null; st.next = -1; }
-        st.changed = true; draw();
+        // The recording goes back too, so that line can be heard again. Live, the band plays on.
+        if (st.clock && st.clock.kind === 'yt') st.clock.seek(Math.max(0, at - 3));
+        st.changed = true; setMsg(''); draw();
       }
       function retapFrom(i) {
-        stopCheck(); st.sel = null;
-        var c = st.clock;
-        var anchor = i < 0 ? startAbs : (i > 0 ? abs[i - 1] : startAbs);
-        if (i >= 0) for (var k = i; k < n; k++) abs[k] = null;
-        st.next = i;
-        if (c && c.kind === 'yt') {
-          var from = i < 0 ? (startAbs != null ? startAbs - 3 : 0) : (anchor != null ? anchor - 1 : 0);
-          c.seek(Math.max(0, from)); c.play();
-          setMsg(i < 0 ? 'Playing from just before the start. Tap Song starts on beat 1.' : 'Playing from just before “' + ls[i].text.slice(0, 40) + '”. Tap Next line as it starts.');
-        } else if (c) {
-          // Live: the band plays it again; the clock goes back to the line before, so the times after it follow on.
-          if (i < 0) { c.pause(); c.seek(0); setMsg('Start again: tap Song starts on beat 1.'); }
-          else { if (anchor != null) c.seek(anchor); c.play(); setMsg('Tap Next line as the band reaches “' + ls[i].text.slice(0, 40) + '”.'); }
-        }
+        stopCheck(); st.sel = null; st.down = null;
+        var c = st.clock, anchor = i > 0 ? abs[i - 1] : startAbs;
+        for (var k = i; k < n; k++) abs[k] = null;
+        st.next = i; setMsg('');
+        // The recording starts again a moment before; live, the clock follows on from the line before.
+        if (c) { c.seek(Math.max(0, c.kind === 'yt' ? anchor - 1 : anchor)); if (c.kind === 'yt') playNow(); else c.play(); st.wasOn = running(); }
         st.changed = true; draw();
       }
       function nudge(i, d) {
@@ -874,7 +980,7 @@
       }
       function useSource(src) {
         if (st.clock && st.clock.destroy) st.clock.destroy();
-        st.src = src; st.clock = null; stopCheck();
+        st.src = src; st.clock = null; st.wasOn = false; stopCheck();
         player.textContent = '';
         if (src === 'live') {
           st.clock = liveClock();
@@ -898,23 +1004,25 @@
       srcLive.onclick = function () { if (st.src !== 'live') useSource('live'); };
       next.onclick = tap;
       back.onclick = backOne;
-      play.onclick = function () { var c = st.clock; if (!c) return; if (c.playing()) c.pause(); else c.play(); tick(); };
-      bpmIn.oninput = function () { var v = Math.round(Number(bpmIn.value)) || 0; st.bpm = v >= 30 && v <= 300 ? v : 0; st.changed = true; draw(); };
-      cMinus.onclick = function () { if (st.bpm > 0) st.countBars = 1; else st.countSec = Math.max(0, st.countSec - 1); st.changed = true; draw(); };
-      cPlus.onclick = function () { if (st.bpm > 0) st.countBars = 2; else st.countSec = Math.min(15, st.countSec + 1); st.changed = true; draw(); };
-      cBy.onclick = function () { st.countBy = st.countBy === 'each' ? 'pulse' : 'each'; st.changed = true; draw(); };
+      over.onclick = startOver;
+      sumB.onclick = function () { st.setOpen = !st.setOpen; draw(); };
+      play.onclick = function () { if (!st.clock) return; if (running()) hold(); else playNow(); setMsg(''); st.wasOn = running(); draw(); next.focus({ preventScroll: true }); };   // Space goes back to marking lines, not to Pause
+      bpmIn.oninput = function () { var v = Math.round(Number(bpmIn.value)) || 0; st.bpm = v >= 30 && v <= 300 ? v : 0; st.setCh = true; draw(); };
+      cMinus.onclick = function () { if (st.bpm > 0) st.countBars = 1; else st.countSec = Math.max(0, st.countSec - 1); st.setCh = true; draw(); };
+      cPlus.onclick = function () { if (st.bpm > 0) st.countBars = 2; else st.countSec = Math.min(15, st.countSec + 1); st.setCh = true; draw(); };
+      cBy.onclick = function () { st.countBy = st.countBy === 'each' ? 'pulse' : 'each'; st.setCh = true; draw(); };
       function settleBase() { if (st.settleBars != null) return st.settleBars; var m = mtr(), C = CLK; return C && st.bpm > 0 ? C.settleFor(60000 / (st.bpm * m.sub), m.clicks).bars : 1; }
-      sMinus.onclick = function () { st.settleBars = Math.max(0, settleBase() - 1); st.changed = true; draw(); };
-      sPlus.onclick = function () { st.settleBars = Math.min(4, settleBase() + 1); st.changed = true; draw(); };
-      sReset.onclick = function () { st.settleBars = null; st.changed = true; draw(); };
+      sMinus.onclick = function () { st.settleBars = Math.max(0, settleBase() - 1); st.setCh = true; draw(); };
+      sPlus.onclick = function () { st.settleBars = Math.min(4, settleBase() + 1); st.setCh = true; draw(); };
+      sReset.onclick = function () { st.settleBars = null; st.setCh = true; draw(); };
       check.onclick = function () {
         var c = st.clock; if (!c || startAbs == null) return;
-        if (st.checking) { stopCheck(); c.pause(); draw(); return; }
-        st.checking = true; check.textContent = '■ Stop checking'; st.sel = null;
-        c.seek(Math.max(0, startAbs - 2)); c.play(); draw(); paintLit(c.now());
+        if (st.checking) { stopCheck(); hold(); st.wasOn = false; draw(); return; }
+        st.checking = true; st.sel = null; setMsg('');
+        c.seek(Math.max(0, startAbs - 2)); playNow(); st.wasOn = running(); draw(); paintLit(c.now());
       };
       saveB.onclick = function () {
-        if (startAbs == null || abs.some(function (v) { return v == null; })) { setMsg('Tap Song starts and every line first.'); return; }
+        if (startAbs == null || abs.some(function (v) { return v == null; })) { setMsg('Tap Song starts and every line first.'); draw(); return; }
         var timing = Object.assign(L.mapFromTaps(startAbs, abs, st.bpm), { src: st.src, yt: st.src === 'yt' ? yt : '', by: me(), at: Date.now() });
         saveB.disabled = true; saveB.textContent = 'Saving…';
         var bpmChanged = st.bpm > 0 && st.bpm !== songBpm;
@@ -924,13 +1032,14 @@
           close();
           toast('Lyrics set to scroll for ' + song.title + (bpmChanged ? ' (BPM ' + st.bpm + ')' : '') + (st.src === 'yt' ? ', for practice and for Stage mode at the gig' : ', for Stage mode at the gig'), 'success');
           refreshCards(song.id);
-        }, function () { saveB.disabled = false; saveB.textContent = 'Save'; setMsg('Not saved. Check the connection and try again.'); });
+        }, function () { saveB.textContent = 'Save'; setMsg('Not saved. Check the connection and try again.'); draw(); });
       };
       function onKey(e) {
         if (!document.body.contains(ov)) return;
-        var k = e.key;
+        var k = e.key; st.down = null;
         if (e.target && e.target.tagName === 'INPUT') return;
-        if (ask && k !== 'Escape') return;   // answering the tempo question first
+        if (st.asking) return;   // a question is up: the pedal must not mark a line behind it
+        if ((ask || st.sel != null || st.setOpen) && k !== 'Escape') return;   // answering the tempo question first
         if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ' || k === 'Enter') {
           if (e.target && e.target.tagName === 'BUTTON' && (k === ' ' || k === 'Enter')) return;   // a focused button (Next line too) clicks itself
           e.preventDefault(); e.stopPropagation(); if (!e.repeat) tap();
@@ -943,11 +1052,9 @@
         ov.remove();
       }
       function tryClose() {
-        if (!st.changed) return close();
-        // The question sits above this full-screen view (the app's confirm is under it otherwise).
-        var ac = document.getElementById('app-confirm'), z = ac ? ac.style.zIndex : '';
-        if (ac) ac.style.zIndex = '100001';
-        Promise.resolve(root.appConfirm ? root.appConfirm({ title: 'Discard your taps?', message: 'The times you tapped aren\'t saved.', okLabel: 'Discard', cancelLabel: 'Keep going' }) : true).then(function (ok) { if (ac) ac.style.zIndex = z; if (ok) close(); });
+        if (st.asking) return;
+        if (!st.changed && !st.setCh) return close();
+        askOver({ title: 'Stop without saving?', message: (st.changed ? 'Your new taps will be lost.' : 'Your changes will be lost.') + (saved ? ' The timing you saved before stays.' : ''), okLabel: 'Stop, don’t save', cancelLabel: 'Keep going' }).then(function (ok) { if (ok) close(); });
       }
       x.onclick = tryClose;
       document.addEventListener('keydown', onKey, true);
