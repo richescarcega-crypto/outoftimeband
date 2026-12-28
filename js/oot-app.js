@@ -5756,18 +5756,22 @@ function _ootCalDownloadedText(items, cancel){
   var what = items.length === 1 ? 'this ' + (items[0].ev.type === 'gig' ? 'gig' : items[0].ev.type === 'rehearsal' ? 'rehearsal' : 'event') : 'these ' + items.length + ' events';
   return cancel ? 'Calendar file downloaded. Open it to mark ' + what + ' canceled; if it\'s still in your calendar app afterwards, delete it there.' : 'Calendar file downloaded. Open it to add ' + what + '.';
 }
+/** What this phone has downloaded, so Home can say when one of them changes (forget: a cancellation file). */
+function _ootCalRemember(items, forget){
+  var map = _ootCalCopies();
+  items.forEach(function(it){
+    if(forget) { delete map[String(it.ev.id)]; return; }
+    map[String(it.ev.id)] = { fp: window.OOT_ICS.fingerprint(it.ev, it.extra), label: _ootCalLabel(it), title: it.ev.title, type: it.ev.type, date: it.ev.date, at: Date.now(), item: it };
+  });
+  _ootCalSave(map);
+}
 /** Add to my calendar: download one calendar file (one tap, one file) and remember what was downloaded on this phone. */
 function _ootAddToCalendar(list, opts){
   opts = opts || {};
   if(!window.OOT_ICS){ toast('Calendar export isn\'t available.', {tone:'error'}); return; }
   var f = _ootCalFile(list);
   var items = f.items, text = f.text;
-  var map = _ootCalCopies();
-  items.forEach(function(it){
-    if(opts.forget) { delete map[String(it.ev.id)]; return; }
-    map[String(it.ev.id)] = { fp: window.OOT_ICS.fingerprint(it.ev, it.extra), label: _ootCalLabel(it), title: it.ev.title, type: it.ev.type, date: it.ev.date, at: Date.now(), item: it };
-  });
-  _ootCalSave(map);
+  _ootCalRemember(items, opts.forget);
   if(!_ootDownloadFile(f.filename, text, 'text/calendar', { quiet: true })) return;   // a second tap within a moment: still one file
   toast(_ootCalDownloadedText(items, opts.forget), {tone:'success', duration:6000});
   try { _ootRenderCalStale(); } catch(e){}
@@ -23082,7 +23086,7 @@ function _ootOpenSchedShare(only){
       var f = icsFile();
       _shareDispatch(f.filename, f.text, 'text/calendar', { onDone: function(){ ov.remove(); } });
     };
-    q('.ss-icsdl').onclick = function(){ var f = icsFile(); if(_ootDownloadFile(f.filename, f.text, 'text/calendar', { toast: _ootCalDownloadedText(f.items) })) ov.remove(); };
+    q('.ss-icsdl').onclick = function(){ var f = icsFile(); if(_ootDownloadFile(f.filename, f.text, 'text/calendar', { toast: _ootCalDownloadedText(f.items) })) { _ootCalRemember(f.items); try { _ootRenderCalStale(); } catch(e){} ov.remove(); } };   // CAL-FULL-REMEMBER (Dec 28): as with one gig
   };
   draw();
 }

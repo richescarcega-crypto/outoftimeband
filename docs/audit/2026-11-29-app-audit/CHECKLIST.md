@@ -6846,6 +6846,10 @@ real worker code in stub mode on localhost, and type the words instead of saying
   ("Tap any field to edit."), so it doesn't show the doubled banner.
 - [x] **AZ-LANDS (Dec 28)** In Contacts, a letter tapped while the list was still gliding could leave that letter's first contact
   under the search box (39 px off). The app now puts it right. **Proof:** contacts CT6 (fails without the fix).
+- [x] **CAL-FULL-REMEMBER (Dec 28)** Downloading one gig's calendar file was remembered, so Home said when it changed; the full
+  band schedule (Share band schedule → Download calendar file) was not, so a bandmate kept an old date with no word. Now both are.
+  **Proof:** phonecal PC-FULL (fails without the fix). Still open: Chrome asks "Download file again?" for the second full
+  schedule, because its file name never changes; and whether a calendar app updates or doubles an event added twice.
 - [x] **SWITCH-BAND-LATE (Dec 28)** On a slow signal, right after starting or joining a second band, Home ⋮ had no row for
   switching until the band list came back (Bands at the top still worked). **Proof:** firstsession (FS1) holds the list up 6 s;
   fails without the fix.

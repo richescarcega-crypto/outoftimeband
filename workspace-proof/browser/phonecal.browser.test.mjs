@@ -321,3 +321,50 @@ async function pc2(sender) {
   await shot(dana.page, 'pc2-dana-phone-alerts');
   for (const s of [rich, dana]) await s.ctx.close();
 }
+
+test('PC-FULL Dana downloads the full band schedule; Rich then moves the gig, and Dana\'s Home says which date changed, with the updated file; the rehearsal that did not change is not listed', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('PCF-rich', [], null, CTX), dana = await J.phone('PCF-dana', [], null, CTX);
+  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
+  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
+  const page = rich.page, dp = dana.page;
+  const sat = new Date(); sat.setHours(12, 0, 0, 0); sat.setDate(sat.getDate() + 3); while (sat.getDay() !== 6) sat.setDate(sat.getDate() + 1);
+  const sun = new Date(sat); sun.setDate(sat.getDate() + 1);
+  const tue = new Date(sat); tue.setDate(sat.getDate() + 3);
+  await J.addGig(page, { months: monthsFrom(sat), day: sat.getDate(), name: 'Harbor Night', venue: 'Harbor Lights Supper Club', city: 'Port Fiction', loadin: '5:30 PM', settime: '7:30 PM' });
+  await J.addRehearsal(page, { months: monthsFrom(tue), day: tue.getDate(), title: 'Run-through', loc: 'Garage', start: '7:00 PM', end: '9:00 PM' });
+
+  await dp.reload(); await J.homeShows(dp, 'Fictional Fridays');
+  await J.openTab(dp, 'cal', '#sc-cal .dc');
+  await shareSchedule(dp);
+  await dp.waitForSelector('#oot-schedshare .ss-icsdl');
+  await dp.click('#oot-schedshare .ss-scope button[data-v="full"]');   // from Month it starts on the month shown
+  const f = await download(dp, () => dp.click('#oot-schedshare .ss-icsdl'));
+  assert.deepEqual(ICS.parse(f.text).map((e) => e.SUMMARY).sort(), ['Harbor Night', 'Run-through']);
+  await J.openTab(dp, 'home', '#home-menu-btn');
+  assert.equal(await dp.locator('#oot-cal-stale').count(), 0, 'nothing has changed yet');
+
+  await openDay(page, sat);
+  await editFromCard(page, page.locator('#cal-drawer .cal-event-detail-card', { has: page.locator('.cal-event-title', { hasText: 'Harbor Night' }) }));
+  await page.waitForSelector('#gig-detail-modal.on #gd-date');
+  await page.fill('#gd-date', ymd(sun));
+  await page.click('#r366-gig-save');
+  await page.waitForSelector('#oot-edit-review .er-save');
+  await page.click('#oot-edit-review .er-save');
+  await waitForToast(page, (t) => t.text.startsWith('Saved'));
+
+  await dp.reload(); await J.homeShows(dp, 'Fictional Fridays');
+  // The change itself and her calendar file: two notices fold into one NEEDS YOU row (HOME-CROWDED).
+  await dp.waitForSelector('#oot-home-needs', { timeout: 15000 });
+  await shot(dp, 'pcfull-dana-home');
+  await dp.click('#oot-home-needs');
+  const row = dp.locator('#oot-needs-sheet .nd-item', { hasText: 'Your calendar file' });
+  assert.match((await row.innerText()).replace(/\s+/g, ' '), /Your calendar file Harbor Night: .* → /i);
+  await row.click();
+  await dp.waitForSelector('#oot-calfix .cf-item');
+  assert.equal(await dp.locator('#oot-calfix .cf-item').count(), 1, 'only the gig that moved');
+  await shot(dp, 'pcfull-dana-calfix');
+  const up = await download(dp, () => dp.locator('#oot-calfix .cf-item', { hasText: 'Harbor Night' }).locator('.cf-update').click());
+  assert.equal(ICS.parse(up.text)[0].DTSTART.slice(0, 8), compact(sun));
+  for (const s of [rich, dana]) await s.ctx.close();
+});
