@@ -29,9 +29,9 @@
   {
    "id": "addpic",
    "who": "pat",
-   "text": "To pick a picture, tap Add picture.",
+   "text": "To pick a photo, tap Add photo.",
    "taps": [
-    "Add picture"
+    "Add photo"
    ]
   },
   {
@@ -55,9 +55,9 @@
   {
    "id": "addpic2",
    "who": "pat",
-   "text": "To try again, tap Add picture.",
+   "text": "To try again, tap Add photo.",
    "taps": [
-    "Add picture"
+    "Add photo"
    ]
   },
   {
@@ -76,9 +76,9 @@
   {
    "id": "circle",
    "who": "pat",
-   "text": "To get the square back, tap Change picture.",
+   "text": "To get the square back, tap Change photo.",
    "taps": [
-    "Change picture"
+    "Change photo"
    ]
   },
   {
@@ -125,9 +125,9 @@
   {
    "id": "addpic3",
    "who": "pat",
-   "text": "To pick the photo, tap Add picture.",
+   "text": "To pick the photo, tap Add photo.",
    "taps": [
-    "Add picture"
+    "Add photo"
    ]
   },
   {
@@ -177,7 +177,7 @@
   {
    "id": "changephoto",
    "who": "pat",
-   "text": "Your logo opens ready to move and zoom. Change picture picks a new one."
+   "text": "Your logo opens ready to move and zoom. Change photo picks a new one."
   },
   {
    "id": "closelogo",

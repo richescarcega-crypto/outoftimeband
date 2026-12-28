@@ -299,6 +299,18 @@ test('IF2 a musician from the original app who hasn\'t joined: Home reminds; Mat
   await J.waitOnb(zk.page, 'none');
   await J.homeShows(zk.page, BAND);
 
+  // LEADER-CLAIM-CUE: Home tells Quinn, who hasn't opened Mates since; it opens Mates at Zeke's card. Zeke's own Home doesn't.
+  await waitHome(p, /Zeke Marlow joined\s*Confirm it’s them, so they get their history/);
+  await J.openTab(p, 'home', '#oot-home-notices');
+  for (const t of ['dark', 'light']) { await theme(p, t); await shot(p, `if2-home-claim-${t}`); }
+  await theme(p, 'dark');
+  await J.openTab(p, 'home', '#oot-home-notices');   // Display mode's menu closed
+  await p.click('#oot-band-bar .bb-bell');
+  await p.waitForSelector('#oot-notice-sheet .ns-claim');
+  assert.match(flat(await p.innerText('#oot-notice-sheet .ns-claim')), /Mates Zeke Marlow joined Confirm it’s them, so they get their history Open Mates/);
+  await p.click('#oot-notice-sheet .ns-claim');
+  await p.waitForFunction(() => { const c = document.querySelector('#ml .mbr-claim[data-n="6"]'); if (!c) return false; const r = c.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, null, { timeout: 15000 });
+  assert.doesNotMatch(await homeLine(zk.page), /joined Confirm/, 'only the bandleader is asked');
   // Quinn confirms on Mates; the reminder is gone; Zeke is one person, with his old message.
   await J.openTab(p, 'band', '#band-roster-menu-btn');
   await p.waitForSelector('#ml .mbr-claim[data-n="6"] .mbr-claim-yes', { timeout: 20000 });

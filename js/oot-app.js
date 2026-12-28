@@ -13517,6 +13517,7 @@ function _ootR968Note(states, claims){
   var b = _ootBandIdNow(), next = JSON.stringify(states || {}), nextC = JSON.stringify(claims || {});
   if(_ootR968Seen.band === b && JSON.stringify(_ootR968Seen.byN) === next && JSON.stringify(_ootR968Seen.claims || {}) === nextC){ _ootR968Seen.at = Date.now(); return; }
   _ootR968Seen = { band: b, at: Date.now(), byN: JSON.parse(next), claims: JSON.parse(nextC) };
+  try { _ootRenderNoticeBadges(); } catch(e){}   // LEADER-CLAIM-CUE: Home says who is waiting for a leader's Yes
   if(typeof rBand === 'function' && document.getElementById('ml')) rBand();
   try { if(typeof rChatThreads === 'function' && document.getElementById('chat-threads')) rChatThreads(); } catch(e){}
 }

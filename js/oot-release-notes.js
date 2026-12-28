@@ -20,9 +20,8 @@
   var RELEASES = [
     { date: 'unreleased', notes: [
       'Import a song\'s lyrics from almost any file: PDF, Word, plain text, or an Excel or CSV spreadsheet. Open the song, tap ⋮, then Import a lyrics file.',
-      'Songs ⋮ → Import lyrics files takes spreadsheets too: one song per row.'
-    ] },
-    { date: '2026-12-28-5', notes: [
+      'Songs ⋮ → Import lyrics files takes spreadsheets too: one song per row.',
+      'A returning musician says it\'s them? Home now asks the bandleader to confirm, so they get their history.',
       'The short message after you save now sits above the tabs, so it never covers them.',
       'Start here ticks off each step once you\'ve really done it, like adding your photo or sending your first invitation.',
       'While the band is voting on a rehearsal, Home shows how many people have answered.',

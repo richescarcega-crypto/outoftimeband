@@ -57,9 +57,9 @@
   {
    "id": "logoadd",
    "who": "dana",
-   "text": "To pick a picture, tap Add picture.",
+   "text": "To pick a photo, tap Add photo.",
    "taps": [
-    "Add picture"
+    "Add photo"
    ]
   },
   {
@@ -78,9 +78,9 @@
   {
    "id": "logoorig",
    "who": "dana",
-   "text": "To get the square back, tap Change picture.",
+   "text": "To get the square back, tap Change photo.",
    "taps": [
-    "Change picture"
+    "Change photo"
    ]
   },
   {
@@ -112,9 +112,9 @@
   {
    "id": "photoadd",
    "who": "dana",
-   "text": "Tap Add picture again.",
+   "text": "Tap Add photo again.",
    "taps": [
-    "Add picture"
+    "Add photo"
    ]
   },
   {

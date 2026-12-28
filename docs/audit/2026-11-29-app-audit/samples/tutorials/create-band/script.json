@@ -63,9 +63,9 @@
   {
    "id": "choose",
    "who": "pat",
-   "text": "Tap Add picture.",
+   "text": "Tap Add photo.",
    "taps": [
-    "Add picture"
+    "Add photo"
    ]
   },
   {
@@ -115,9 +115,9 @@
   {
    "id": "choose2",
    "who": "pat",
-   "text": "Again, tap Add picture.",
+   "text": "Again, tap Add photo.",
    "taps": [
-    "Add picture"
+    "Add photo"
    ]
   },
   {

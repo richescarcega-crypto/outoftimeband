@@ -206,12 +206,28 @@
   function isQuiet(key) { return !!S.quiet[key]; }
 
   // ── Needs my attention (leaders) ──
+  /** LEADER-CLAIM-CUE: a musician from the original app joined and said it's them; their history waits for a leader's Yes on
+   *  Mates (js/oot-app.js _ootMatesLinkStrip). [{ n, name }] */
+  function waiting() {
+    call('_ootR968Refresh');   // follows the claims live (once per band)
+    return roster().filter(function (m) { return m && m.sample && m.r968Id != null && call('_ootClaimWaitingFor', m); }).map(function (m) { return { n: m.r968Id, name: String(m.name || '') }; });
+  }
+  function openClaim(n) {
+    var ns = document.getElementById('oot-notice-sheet'); if (ns) ns.remove();
+    var sc = document.getElementById('sc-band'), tb = document.getElementById('tb-band'); if (tb && !(sc && sc.classList.contains('on'))) tb.click();
+    var tries = 0, find = function () {
+      var c = document.querySelector('#ml .mbr-claim[data-n="' + n + '"]');
+      if (c) { try { c.scrollIntoView({ block: 'center' }); c.classList.add('oot-find-spot'); setTimeout(function () { c.classList.remove('oot-find-spot'); }, 2600); } catch (e) {} } else if (tries++ < 20) setTimeout(find, 150);
+    };
+    setTimeout(find, 50);
+  }
   function attentionItems() {
     if (!leader()) return [];
-    var list = items(); if (!list.length) return [];
     var band = ''; try { band = call('_ootBandName') || ''; } catch (e) {}
+    var claims = waiting().map(function (w) { return { id: 'claim' + w.n, claim: w.n, bandName: band, title: w.name + ' joined', gigTitle: 'Confirm it\u2019s them, so they get their history', gigDate: '', at: 0, open: function () { openClaim(w.n); } }; });
+    var list = items(); if (!list.length) return claims;
     var s = summary(list);
-    return [{ id: 'invfu', bandName: band, title: s.title, gigTitle: s.names, gigDate: '', at: 0, count: list.length, inviteFollowup: true, open: openList }];
+    return claims.concat([{ id: 'invfu', bandName: band, title: s.title, gigTitle: s.names, gigDate: '', at: 0, count: list.length, inviteFollowup: true, open: openList }]);
   }
   function openList() {
     var ns = document.getElementById('oot-notice-sheet'); if (ns) ns.remove();
@@ -219,11 +235,17 @@
   }
   function attentionHtml() {
     return attentionItems().map(function (n) {
+      if (n.claim != null) return '<div class="ns-item ns-claim" data-claim="' + esc(n.claim) + '"><div class="ns-band">' + esc(n.bandName) + ' · Mates</div><b>' + esc(n.title) + '</b><div class="onb-muted" style="margin:2px 0">' + esc(n.gigTitle) + '</div>' +
+        '<button type="button" class="onb-secondary" style="margin-top:6px">Open Mates</button></div>';
       return '<div class="ns-item ns-invfu" data-invfu="1"><div class="ns-band">' + esc(n.bandName) + ' · Invitations</div><b>' + esc(n.title) + '</b><div class="onb-muted" style="margin:2px 0">' + esc(n.gigTitle) + '</div>' +
         '<button type="button" class="onb-secondary ns-invfu-open" style="margin-top:6px">See invitations</button></div>';
     }).join('');
   }
   function wireAttention(ov) {
+    ov.querySelectorAll('.ns-claim').forEach(function (row) {
+      row.style.cursor = 'pointer';
+      row.onclick = function (e) { e.stopPropagation(); openClaim(row.getAttribute('data-claim')); };
+    });
     ov.querySelectorAll('.ns-invfu').forEach(function (row) {
       row.style.cursor = 'pointer';
       row.onclick = function (e) { e.stopPropagation(); openList(); };
