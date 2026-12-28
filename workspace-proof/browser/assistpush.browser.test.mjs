@@ -127,6 +127,19 @@ test('AP1 a rehearsal proposed through the Assistant alerts each bandmate who ow
     const nudges = await waitAlerts(sender, /please answer/, 2);
     assert.deepEqual(nudges.map((a) => a.to[0]).sort(), others);
     for (const a of nudges) assert.equal(a.title, 'Fictional Fridays: please answer · Rehearsal');
+
+    // REH-DELETE-PUSH: Rich deletes the vote: the same two phones hear it, his doesn't.
+    if (!(await p.locator('#reh-sheet .reh-delete').isVisible().catch(() => false))) {
+      if (await p.locator('#reh-sheet [aria-label="Close"]').isVisible().catch(() => false)) await p.click('#reh-sheet [aria-label="Close"]');
+      await p.locator('#proposals-list .reh-open-status').first().click();
+    }
+    await p.click('#reh-sheet .reh-delete');
+    await p.click('#app-confirm-ok');
+    await waitForToast(p, (t) => t.text.startsWith('Proposal deleted'));
+    const [gone] = await waitAlerts(sender, /deleted a rehearsal vote$/, 1);
+    assert.equal(gone.title, 'Fictional Fridays: Rich deleted a rehearsal vote');
+    assert.deepEqual(gone.to.slice().sort(), others, 'Sam and Eli, never Rich');
+    assert.match(gone.message, /^Rehearsal\nThere.s nothing to answer now\.$/);
     for (const s of [rich, sam, eli]) await s.ctx.close();
   } finally {
     await sender.close();

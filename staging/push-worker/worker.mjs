@@ -53,7 +53,7 @@ const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 // Which My notifications category each kind belongs to. 'schedule' is never silenced by quiet hours or On stage
 // (as in the app); a musician can still choose "Just keep a record" for it.
 export const CATEGORY = { 'gig-change': 'schedule', 'rehearsal-confirmed': 'schedule', 'event-added': 'schedule', 'setlist-published': 'setlist',
-  'reminder': 'direct', 'proposal-posted': 'direct', 'offer-posted': 'direct', 'suggestion-posted': 'direct', 'pay-marked': 'direct', 'dm-posted': 'direct', 'announcement-posted': 'direct',
+  'reminder': 'direct', 'proposal-posted': 'direct', 'proposal-deleted': 'direct', 'offer-posted': 'direct', 'suggestion-posted': 'direct', 'pay-marked': 'direct', 'dm-posted': 'direct', 'announcement-posted': 'direct',
   'chat-posted': 'chatter', 'feedback-posted': 'team' };
 // NOTIF-RULES (ALERTS-PLAN.md): only a change or cancellation of a gig or rehearsal gets through quiet hours and On stage.
 // A new gig or a confirmed rehearsal is schedule news, but it waits like everything else.
@@ -202,6 +202,10 @@ export function appBase(env) {
 const appUrl = (base, q) => base + (q ? '?' + q : '');
 /** The alert's icon: the app's 192 px icon next to its page (https only; none without a known address). */
 export const alertIcon = (base) => (/^https:\/\/[^/]+\//.test(base) ? base + 'icon-192.png' : undefined);
+/** ASSIST-GIG-NAME-DUP: the venue isn't repeated when it is the gig's name (ignoring case and a leading "The"), as in the app's banner. */
+const nameKey = (x) => String(x == null ? '' : x).toLowerCase().replace(/^\s*the\s+/, '').replace(/\s+/g, ' ').trim();
+const sameName = (a, b) => !!nameKey(a) && nameKey(a) === nameKey(b);
+
 const noteLine = (ctx, r) => (r.note ? '“' + String(r.note).slice(0, 200) + '” — ' + (ctx.names[String(r.createdBy)] || 'a bandmate') + '\n' : '');
 
 /**
@@ -290,6 +294,21 @@ async function eventsFor(ctx, body, me, role) {
       title: ctx.bandName + ': rehearsal confirmed', message: (p.title || 'Rehearsal') + (o ? ' · ' + REH.optionLabel(o) : '') + (p.location ? ' · ' + p.location : '') + '\nIt\'s on the Calendar.',
       url: appUrl(ctx.appBase, 'open=event&band=' + ctx.bandId + '&event=' + encodeURIComponent(p.confirmedEventId || '')), data: { ootCategory: 'rehearsal', proposalId: id } }];
   }
+  if (kind === 'proposal-deleted') {
+    // REH-DELETE-PUSH: the proposal is gone, so the band's own activity line (written in the same transaction, only ever
+    // as its author) says who deleted which; it counts only while that proposal really is gone.
+    if (!lead && role !== 'member') return { status: 403, error: 'not-a-bandmate' };
+    if (!SAFE_ID.test(id)) return { status: 400, error: 'request' };
+    const a = await readDoc(ctx, B + 'activityLog/' + id);
+    if (!a) return { status: 404, error: 'no-such-activity' };
+    const target = String(a.target || '');
+    if (a.action !== 'proposal.delete' || String(a.who) !== me || !recent(a.ts) || !SAFE_ID.test(target)) return { status: 403, error: 'not-yours-or-old' };
+    if (await readDoc(ctx, B + 'proposals/' + target)) return { status: 403, error: 'not-deleted' };
+    return [{ key: 'deleted:' + target, recipients: ctx.roster.filter((m) => m.role !== 'guest').map((m) => m.id),
+      title: ctx.bandName + ': ' + (ctx.names[me] || 'A bandmate').split(' ')[0] + ' deleted a rehearsal vote',
+      message: String(a.summary || '').replace(/^deleted\s+/, '').slice(0, 120) + '\nThere\'s nothing to answer now.',
+      url: appUrl(ctx.appBase, 'open=home&band=' + ctx.bandId), data: { ootCategory: 'proposal', proposalId: target } }];
+  }
   if (kind === 'offer-posted') {
     // GIG-OFFER-PUSH: the offer a bandmate just sent (GIG-OFFER-ANY-MEMBER, Dec 25: an owner, admin or musician; never a
     // guest), to each bandmate it asks (not the sender, not anyone who answered, never a guest). The words come from
@@ -366,7 +385,7 @@ async function eventsFor(ctx, body, me, role) {
     const when = [e.date ? REH.prettyDate(e.date) : '', e.start || e.startTime || ''].filter(Boolean).join(' · ');
     return [{ key: 'added:' + id, recipients: ctx.roster.filter((m) => m.role !== 'guest').map((m) => m.id),
       title: ctx.bandName + ': new ' + (gig ? 'gig' : 'rehearsal') + ' · ' + String(e.title || (gig ? 'Gig' : 'Rehearsal')).slice(0, 60),
-      message: when + (e.note ? (when ? ' · ' : '') + String(e.note).slice(0, 80) : '') + '\nTap to see it on the Calendar.',
+      message: when + (e.note && !sameName(e.note, e.title) ? (when ? ' · ' : '') + String(e.note).slice(0, 80) : '') + '\nTap to see it on the Calendar.',
       url: appUrl(ctx.appBase, 'open=event&band=' + ctx.bandId + '&event=' + encodeURIComponent(id)), data: { ootCategory: 'event', eventId: id } }];
   }
   if (kind === 'announcement-posted') {

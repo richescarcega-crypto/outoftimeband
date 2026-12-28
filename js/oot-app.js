@@ -23277,7 +23277,10 @@ function _ootRehDelete(id, btn){
     if(!ok) return;
     if(btn) btn.disabled = true;
     _ootRehDeleting[String(id)] = true;
-    st.remove(id).then(function(){
+    var wasLive = _ootRehLive(p), band = _ootBandIdNow();
+    st.remove(id).then(function(res){
+      // REH-DELETE-PUSH: phones with the app closed hear it too, as the banner tells the open ones (a live vote only).
+      if(wasLive && res && res.activityId) _ootPushEvent('proposal-deleted', 'id', res.activityId, null, band);
       var ov = document.getElementById('reh-sheet');
       if(ov && ov.getAttribute('data-proposal-id') === String(id)) _ootRehCloseSheet();
       toast('Proposal deleted · it\u2019s gone for the whole band', {tone:'success'});

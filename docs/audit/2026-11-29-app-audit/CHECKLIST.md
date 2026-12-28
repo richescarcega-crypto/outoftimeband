@@ -6341,7 +6341,7 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   emulator's admin access. Pictures (not committed): `rehearsal-card-pictures/delete/` (compare.jpg = 1 · Before /
   2 · After, dark; before and after in dark and light; scrolled, the question, the bandmate's banner, the member's
   view). Nothing is live until the next publish.
-- [ ] **REH-DELETE-PUSH** (found building REH-DELETE) Bandmates whose app is closed get no phone alert when a proposal is
+- [x] **REH-DELETE-PUSH** (built Dec 28: app + staging/push-worker kind proposal-deleted; proof push-worker REH-DELETE-PUSH, browser assistpush AP1 with a stand-in for OneSignal. NOT live: needs an app publish and a live alert relay deploy, each with the bandleader's yes; not seen on a real phone) (found building REH-DELETE) Bandmates whose app is closed get no phone alert when a proposal is
   deleted (the banner shows only while the app is open; the vote just disappears from their Home). **Who gets stuck:** a
   bandmate who voted, then wonders where the vote went. **Proof of a fix:** Sam's phone, app closed, shows an alert
   "Pat deleted 'Winter Set Run-through'" after Pat deletes it (a push through the existing outbox).
@@ -6838,7 +6838,7 @@ real worker code in stub mode on localhost, and type the words instead of saying
   last line becomes "Next: Ask the Assistant." (one re-voiced line, TS1) and this lesson keeps "That's the last
   lesson…". **Who gets stuck:** a bandleader who wants to learn the Assistant finds only the overview's section.
   **Proof:** HELP-U3 lists it last; TS1 passes; the row plays the video.
-- [x] **ASSIST-GIG-NAME-DUP** (fixed Dec 27: the in-app banner and the band notice leave the venue out when it is the gig's name, ignoring case and a leading "The" (`_ootSameName` in js/oot-app.js). Proof: browser/assist ASSIST-P0 books "Lantern Room" at "the Lantern Room" and Mo's banner reads the name once; it fails on the old code. **Still open:** the closed-app phone alert (staging/push-worker event-added) still adds the venue after the date; fixing it needs a worker deploy, which goes with the next worker release.) (found filming the Assistant lesson) The Assistant fills New gig's Gig name with the venue
+- [x] **ASSIST-GIG-NAME-DUP** (fixed Dec 27: the in-app banner and the band notice leave the venue out when it is the gig's name, ignoring case and a leading "The" (`_ootSameName` in js/oot-app.js). Proof: browser/assist ASSIST-P0 books "Lantern Room" at "the Lantern Room" and Mo's banner reads the name once; it fails on the old code. **Still open:** the closed-app phone alert (staging/push-worker event-added) still adds the venue after the date; fixed in the worker Dec 28 (PW14b), live with the next relay deploy.) (found filming the Assistant lesson) The Assistant fills New gig's Gig name with the venue
   ("Lantern Room"), so every bandmate's "New gig" banner reads "Lantern Room — Lantern Room · Fri, Jan 15". **Who gets
   stuck:** bandmates reading a doubled name on every Assistant-booked gig. **Fix (proposal):** the banner leaves the
   venue out when it matches the gig's name (or the Assistant leaves Gig name empty for the leader to name). **Proof:**

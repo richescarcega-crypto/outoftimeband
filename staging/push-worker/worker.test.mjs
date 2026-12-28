@@ -341,6 +341,31 @@ test('PW14 a new gig on the Calendar: a leader only, recent, to the band (not gu
   assert.equal(URGENT['event-added'], undefined);
 });
 
+test('PW14b a gig named after its venue says the name once', async () => {
+  _test.resetKeys();
+  const w = world({ events: { g9: { id: 'g9', type: 'gig', title: 'Lantern Room', date: '2026-12-20', note: 'The Lantern Room', createdBy: 'ed', __created: NOW - MIN } } });
+  assert.equal((await send(w, 'u-ed', { kind: 'event-added', id: 'g9' })).status, 200);
+  const n = w.calls.onesignal[0].body;
+  assert.match(n.headings.en, /Lantern Room$/);
+  assert.doesNotMatch(n.contents.en, /Lantern Room/);
+});
+
+test('REH-DELETE-PUSH a deleted rehearsal vote: whoever deleted it, once it is really gone, to the band (not guests)', async () => {
+  _test.resetKeys();
+  const line = { who: 'dana', action: 'proposal.delete', target: 'pGone', summary: 'deleted Winter Set Run-through', ts: NOW - MIN };
+  const w = world({ activityLog: { a1: line, old: { ...line, ts: NOW - 60 * MIN }, other: { ...line, action: 'proposal.vote' }, still: { ...line, target: 'pHere' } }, proposals: { pHere: { status: 'open', proposedBy: 'dana' } } });
+  const r = await send(w, 'u-dana', { kind: 'proposal-deleted', id: 'a1' });
+  assert.equal(r.status, 200, JSON.stringify(r.out));
+  assert.deepEqual(r.out.sent.slice().sort(), ['ed', 'r968-4']);
+  const n = w.calls.onesignal[0].body;
+  assert.match(n.headings.en, /^Fictional Fridays: Dana deleted a rehearsal vote$/);
+  assert.equal(n.contents.en, 'Winter Set Run-through\nThere\'s nothing to answer now.');
+  assert.ok(!n.include_aliases.external_id.includes('u-gus'), 'not a guest');
+  assert.equal((await send(w, 'u-ed', { kind: 'proposal-deleted', id: 'a1' })).status, 403, 'only who deleted it');
+  for (const id of ['old', 'other', 'still']) assert.equal((await send(w, 'u-dana', { kind: 'proposal-deleted', id })).status, 403, id);
+  assert.equal(URGENT['proposal-deleted'], undefined);
+});
+
 test('PW15 a gig change still breaks quiet hours; a confirmed rehearsal now waits (NOTIF-RULES)', async () => {
   const tag = tagFor(quietTag(480), BAND);
   assert.equal(allowedNow(tag, 'schedule', NOW, true), true, 'a change or cancellation');
