@@ -1858,6 +1858,9 @@ it in other places too: sentence structure and word choice.
   "Invitations" with "Invite a musician, check or cancel" under it. The screen is titled Invitations, "Invite a musician" heads the
   form, "Sent invitations" heads the list. The yellow button on a new band's Mates page still says Invite a musician. Help paths,
   Find, the empty states and the quick start guide say Invitations. Lessons that show the row are re-filmed. Not published yet.
+- **498 (TAP-SCREEN, Dec 28)** Set lyrics to scroll: "the window to see the lyrics is too small", tapping the lyrics opened the fix tools
+  instead of marking the line, no visible restart, no clear way to stop, and no lesson covers it. Three designers each covered all four
+  points; pictures to the bandleader first. Also to fix with it: a tap while paused records a time; a pedal press can record during a question.
 - **497 (SCROLL-SHIFT, Dec 28)** In Practice the words ran about a line behind the singer: "add that feature that will allow me to move the
   song forward or back". Practice → Words off? Move them → Earlier or Later (0.25 s each, every line together) → Save, for the whole band and
   Stage mode too. Whoever edits songs. Proof: lyricsstory LST1, unit SCROLL-SHIFT.

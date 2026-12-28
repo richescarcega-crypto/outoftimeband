@@ -132,7 +132,7 @@
     { n: '2', name: 'Set lyrics to scroll', edit: 'Play the song and tap when each line starts. After that, the lyrics scroll by themselves in every setlist.',
       view: 'Whoever edits the songs taps along once. After that, the lyrics scroll by themselves in every setlist.', done: 'timing', lesson: 'lyrics-timing' },
     { head: 'To learn it' },
-    { icon: 'home', name: 'Practice this song', edit: 'Hear the recording while the lyrics scroll.', lesson: 'play-along' },
+    { icon: 'home', name: 'Practice this song', edit: 'Hear the recording while the lyrics scroll. Words off? You can move them all earlier or later.', view: 'Hear the recording while the lyrics scroll.', lesson: 'play-along' },
     { head: 'On gig night' },
     { icon: 'mic', name: 'Stage mode', edit: 'Open your setlist and tap Stage. The lyrics scroll, song after song, while the band plays.', lesson: 'stage-mode' }
   ];
