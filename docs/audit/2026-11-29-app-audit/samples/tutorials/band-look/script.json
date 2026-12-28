@@ -11,17 +11,17 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Give your band its own look with a logo and a band photo."
+   "text": "Add your band's logo and a band photo to Home."
   },
   {
    "id": "newhome",
    "who": "pat",
-   "text": "A new band starts with buttons on Home to add both."
+   "text": "On a new band's Home, there's a button for each."
   },
   {
    "id": "addlogo",
    "who": "pat",
-   "text": "To add your logo, tap Add your logo.",
+   "text": "Let's start with the logo. Tap Add your logo.",
    "taps": [
     "Add your logo"
    ]
@@ -29,7 +29,7 @@
   {
    "id": "addpic",
    "who": "pat",
-   "text": "To pick a photo, tap Add photo.",
+   "text": "To pick it, tap Add photo.",
    "taps": [
     "Add photo"
    ]
@@ -37,64 +37,30 @@
   {
    "id": "choose",
    "who": "pat",
-   "text": "To pick one from your phone, tap Choose from phone.",
+   "text": "The steps under Choose from phone help you find it. Read them first.",
    "taps": [
     "Choose from phone"
    ]
   },
   {
-   "id": "heic",
+   "id": "picked",
    "who": "pat",
-   "text": "Say you picked an iPhone photo in a format the app can't read yet."
-  },
-  {
-   "id": "heichelp",
-   "who": "pat",
-   "text": "The app shows two ways to save it in a format that works."
-  },
-  {
-   "id": "addpic2",
-   "who": "pat",
-   "text": "To try again, tap Add photo.",
-   "taps": [
-    "Add photo"
-   ]
-  },
-  {
-   "id": "choose2",
-   "who": "pat",
-   "text": "To pick your logo this time, tap Choose from phone.",
-   "taps": [
-    "Choose from phone"
-   ]
-  },
-  {
-   "id": "shape",
-   "who": "pat",
-   "text": "Your round logo came on a background, so the app trimmed it to a circle."
-  },
-  {
-   "id": "circle",
-   "who": "pat",
-   "text": "To get the square back, tap Change photo.",
-   "taps": [
-    "Change photo"
-   ]
-  },
-  {
-   "id": "uncut",
-   "who": "pat",
-   "text": "Undo round cut-out is here. This logo stays round."
-  },
-  {
-   "id": "preview",
-   "who": "pat",
-   "text": "The preview is your logo on Home. Blurry here means blurry everywhere."
+   "text": "To find your logo, tap Choose from phone."
   },
   {
    "id": "size",
    "who": "pat",
-   "text": "Your logo starts big, like a poster. To show more, slide Zoom down."
+   "text": "If your logo looks cut off, slide Zoom toward Smaller."
+  },
+  {
+   "id": "preview",
+   "who": "pat",
+   "text": "This is how it'll look on Home."
+  },
+  {
+   "id": "blurry",
+   "who": "pat",
+   "text": "If the logo itself is blurry, use a sharper copy of it."
   },
   {
    "id": "save",
@@ -125,7 +91,7 @@
   {
    "id": "addpic3",
    "who": "pat",
-   "text": "To pick the photo, tap Add photo.",
+   "text": "Tap Add photo.",
    "taps": [
     "Add photo"
    ]
@@ -133,20 +99,25 @@
   {
    "id": "choose3",
    "who": "pat",
-   "text": "A sharp, well-lit photo of the band works best. Tap Choose from phone.",
+   "text": "The steps to find your photo are under Choose from phone.",
    "taps": [
     "Choose from phone"
    ]
   },
   {
+   "id": "picked3",
+   "who": "pat",
+   "text": "To find your photo, tap Choose from phone."
+  },
+  {
    "id": "whole",
    "who": "pat",
-   "text": "It opens showing the whole band. To fill the frame instead, slide Zoom up."
+   "text": "Here's your whole photo. A sharp, well-lit one works best."
   },
   {
    "id": "photosave",
    "who": "pat",
-   "text": "To keep the whole photo, tap Save.",
+   "text": "To use this photo, tap Save.",
    "taps": [
     "Save"
    ]
@@ -159,17 +130,22 @@
   {
    "id": "photohome",
    "who": "pat",
-   "text": "Its Add button is gone too, and the whole band is in the picture."
+   "text": "That Add button is gone too, and your photo is in its place."
+  },
+  {
+   "id": "changewho",
+   "who": "pat",
+   "text": "Only owners and admins can add or change the logo and photo."
   },
   {
    "id": "changedots",
    "who": "pat",
-   "text": "To change them later, at the top left of Home, tap the three dots."
+   "text": "To change them later, tap the three dots at the top left."
   },
   {
    "id": "changelogo",
    "who": "pat",
-   "text": "Change band photo works the same way. To resize your logo, tap Change logo.",
+   "text": "For your logo, tap Change logo.",
    "taps": [
     "Change logo"
    ]
@@ -177,21 +153,41 @@
   {
    "id": "changephoto",
    "who": "pat",
-   "text": "Your logo opens ready to move and zoom. Change photo picks a new one."
+   "text": "Slide Zoom to resize it, or tap Change photo and pick another. Then tap Save."
   },
   {
    "id": "closelogo",
    "who": "pat",
-   "text": "Tap the X to close this screen."
+   "text": "To keep it as it is, tap the X to close this screen."
   },
   {
-   "id": "sam",
-   "who": "sam",
-   "text": "Everyone in the band sees both. Here they are on your bandmate Sam's phone."
+   "id": "menuphoto",
+   "who": "pat",
+   "text": "That brings the menu back. For the band photo, tap Change band photo."
+  },
+  {
+   "id": "photosheet",
+   "who": "pat",
+   "text": "To use a different photo, tap Change photo and pick one. Then tap Save."
+  },
+  {
+   "id": "closephoto",
+   "who": "pat",
+   "text": "To keep this photo, tap the X to close this screen."
+  },
+  {
+   "id": "menuclose",
+   "who": "pat",
+   "text": "Then tap the X to close the menu."
+  },
+  {
+   "id": "everyone",
+   "who": "pat",
+   "text": "Now everyone in the band sees your logo and photo on Home."
   },
   {
    "id": "next",
-   "who": "sam",
+   "who": "pat",
    "text": "Next: Invite your musicians."
   }
  ]

@@ -57,9 +57,9 @@
   {
    "id": "logoadd",
    "who": "dana",
-   "text": "To pick a photo, tap Add photo.",
+   "text": "To pick a picture, tap Add picture.",
    "taps": [
-    "Add photo"
+    "Add picture"
    ]
   },
   {
@@ -74,19 +74,6 @@
    "id": "logocircle",
    "who": "dana",
    "text": "The app spots a round badge like this one and trims it to a circle."
-  },
-  {
-   "id": "logoorig",
-   "who": "dana",
-   "text": "To get the square back, tap Change photo.",
-   "taps": [
-    "Change photo"
-   ]
-  },
-  {
-   "id": "logouncut",
-   "who": "dana",
-   "text": "Undo round cut-out is here. The trio's badge stays round."
   },
   {
    "id": "logosave",
@@ -112,9 +99,9 @@
   {
    "id": "photoadd",
    "who": "dana",
-   "text": "Tap Add photo again.",
+   "text": "Tap Add picture again.",
    "taps": [
-    "Add photo"
+    "Add picture"
    ]
   },
   {
@@ -161,11 +148,6 @@
    "taps": [
     "Change band photo"
    ]
-  },
-  {
-   "id": "lookvideo",
-   "who": "dana",
-   "text": "For framing and size tips, watch Add your band's logo and photo."
   },
   {
    "id": "menuclose",
@@ -276,7 +258,7 @@
   {
    "id": "mayasteps",
    "who": "maya",
-   "text": "Maya creates an account and joins. Invite your musicians shows each step."
+   "text": "Maya is new, so Maya creates an account here, then joins."
   },
   {
    "id": "closeback",
@@ -347,7 +329,7 @@
   {
    "id": "next",
    "who": "dana",
-   "text": "That's it for this lesson. You'll find them all in Help & tutorials."
+   "text": "Now you can run both bands from one phone."
   }
  ]
 }

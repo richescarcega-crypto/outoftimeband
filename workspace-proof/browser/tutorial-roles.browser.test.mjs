@@ -24,7 +24,7 @@ import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, CAST } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
-import { band, homeHasArt, keepCut, menuTour, held, toastTap, toastLine } from './tutorial-recut.mjs';
+import { band, homeHasArt, keepCut, held, toastTap, toastLine } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -33,7 +33,8 @@ const J = journeys(() => server);
 const L = lesson('roles', { v2: true });
 const WRONG = 'Lee Park, keys';   // Rich (request 104): the two Lees made concrete, Lee Park (keys) and Lee Chen (a friend)
 const BLUR = `document.addEventListener('DOMContentLoaded', function () { var s = document.createElement('style'); s.textContent = '#oot-invite .inv-link{filter:blur(7px)}'; document.head.appendChild(s); });`;
-const MATES_MENU = ['Invite a musician', 'Share contacts', 'My profile photo', 'How to pay me', 'Roles', 'Who can change setlists', 'Band photo', 'Band logo'];
+// MATES-MENU-ORDER (request 493): People, You, Band settings, then the Help and feedback rows every menu ends with.
+const MATES_MENU = ['Invitations', 'Roles', 'Share contacts', 'How to pay me', 'My profile photo', 'Who can change setlists', 'Who sees the band\u2019s money', 'Band logo', 'Band photo', 'Band name', 'Lessons for this tab', 'Send feedback'];
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -85,8 +86,8 @@ test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and c
   const chg = p.locator('.cal-ev-menu .mbr-role-item');
   await chg.waitFor({ state: 'visible' });
   assert.equal(flat(await chg.innerText()), '★ Change role… Now: Musician');
-  R.say(pat, 'options');   // Ed's ⋮ menu: each option ringed top to bottom
-  assert.equal((await menuTour(R, pat, p.locator('.cal-ev-menu'))).length, 3);   // the three options (not the × close)
+  // Hard Rule 1 (request 477): the menu is left on screen, never listed or ringed; the next line taps Change role.
+  await R.settle();
   R.say(pat, 'role2');
   await P.quick(pat, chg);
   await p.waitForSelector('#oot-roles .roles-row');
@@ -154,13 +155,12 @@ test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and c
   for (const b of await sheet.locator('.songs-sheet-btn').all()) if (await b.isVisible()) items.push(b);
   const labels = [];
   for (const b of items) labels.push(flat(await b.locator('.songs-sheet-btn-label').innerText()));
-  assert.deepEqual(labels, MATES_MENU, 'the Mates ⋮ options, top to bottom, as the two lines name them');
-  R.say(pat, 'options2');   // each option ringed as it's named: three on this line, four on the next (request 103)
-  await R.showEach(pat, items.slice(0, 3), 1000);
-  R.say(pat, 'options3');
-  await R.showEach(pat, items.slice(3), 1000);
+  assert.deepEqual(labels, MATES_MENU, 'the Mates ⋮ options, top to bottom (request 493)');
+  assert.deepEqual(await sheet.locator('.rm-group').allInnerTexts(), ['People', 'You', 'Band settings']);
+  // Hard Rule 1 (request 477): the menu stays on screen a moment, unlisted and unringed; the next line taps Invite a musician.
+  await R.settle();
   R.say(pat, 'leeinvite');
-  await P.tap(pat, inv, 'Invite a musician', inv.locator('.songs-sheet-btn-label'));
+  await P.tap(pat, inv, 'Invitations', inv.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-invite .inv-create');
   R.say(pat, 'leefor');
   await p.locator('#oot-invite .inv-for').click();

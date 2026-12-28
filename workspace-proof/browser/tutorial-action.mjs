@@ -7,7 +7,14 @@ export const HOLD_MS = 1800, AFTER_MS = 2000;
 export async function performLessonTap(page, target, finishLine, settle = null, onRing = null) {
 
   await target.scrollIntoViewIfNeeded();
-  const pointAtTarget = () => target.evaluate(el => window.__spot(el.getBoundingClientRect()));
+  // RING-INSET (Dec 28, phone-calendar's key beside the logo): a footage-only data-tut-ring-inset="N" on the target rings
+  // N px inside its box (a rotated icon's box is wider than the icon itself).
+  // RING-PAD (sub-gig review, Dec 28: a title's ring reached past its words to the card's edge): data-tut-ring-pad="t,r,b,l"
+  // grows (or, negative, shrinks) each side of the ring's box.
+  const pointAtTarget = () => target.evaluate(el => { const r = el.getBoundingClientRect(), n = +(el.getAttribute('data-tut-ring-inset') || 0);
+    const pd = (el.getAttribute('data-tut-ring-pad') || '0,0,0,0').split(',').map(Number);
+    const x = r.x + n - pd[3], y = r.y + n - pd[0], w = r.width - 2 * n + pd[1] + pd[3], h = r.height - 2 * n + pd[0] + pd[2];
+    window.__spot({ x, y, width: w, height: h, left: x, top: y, right: x + w, bottom: y + h }); });
   await pointAtTarget();
   const ringAt = Date.now();
   // RING-THEN-SPEAK: the recorder starts the line's voice from the moment the ring is up (recorder: say/commit).

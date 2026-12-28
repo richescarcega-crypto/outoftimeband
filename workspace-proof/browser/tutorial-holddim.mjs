@@ -108,7 +108,9 @@ export async function holdDim(p, sheetSel, ovSel) {
     const check = () => {
       if (!on) return;
       if (document.getElementById('__spot')) { if (dimAt != null) { dimOff(); log.released = true; stop(); } else seen = true; }
-      else if (seen) dimOn();
+      // TAKE-QA B (book-gig review, Dec 27: the dim stayed on 0.5 s while a row was tapped): the dim lifts as the tap
+      // lands, as on every other tap. No plain dim is drawn; only the new sheet's arrival is still tracked (sheetUp).
+      else if (seen && dimAt == null) dimAt = performance.now();
     };
     const mo = new MutationObserver(check); mo.observe(document.body, { childList: true });
     const stop = () => { on = false; mo.disconnect(); cancelAnimationFrame(raf); clearTimeout(safety); window.__holdStop = null; };
@@ -129,6 +131,13 @@ export async function holdDim(p, sheetSel, ovSel) {
         still = k === last && !moving && r.width > 0 ? still + 1 : 0; last = k;
         if (still >= 3 && performance.now() - dimAt > 300) log.sheetUp = true;
       }
+      // TAKE-QA B (timing review, Dec 27): the new screen arrived dark with nothing lit for 1–3 s, until the next line's
+      // ring. The plain dim now fades off (0.2 s) as soon as the sheet has stopped moving.
+      if (log.sheetUp && !log.released) {
+        const d = document.getElementById('__holddim');
+        if (d) { d.style.transition = 'opacity .2s ease-out'; d.style.opacity = '0'; setTimeout(() => d.remove(), 220); }
+        log.released = true; log.lifted = true; stop(); return;
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -145,13 +154,13 @@ export async function holdDimPrep(p, item) {
  *  here on `ringSel`, as the kit's R.spot does on film): no frame without a dim, and the plain dim gone once it's up. */
 export async function holdDimProof(p, ringSel, label, tag) {
   await p.waitForFunction(() => window.__holdLog && window.__holdLog.sheetUp, null, { timeout: 15000 });
-  const held = await p.evaluate(() => !!document.getElementById('__holddim') && !document.getElementById('__spot'));
+  await p.waitForTimeout(300);
+  const lifted = await p.evaluate(() => !document.getElementById('__holddim') && !document.getElementById('__spot'));
   await p.locator(ringSel).first().evaluate((t) => window.__spot(t.getBoundingClientRect()));
   const log = await p.evaluate(() => ({ ...window.__holdLog, plainDimLeft: !!document.getElementById('__holddim') }));
-  console.log(`[${tag} hold dim ${label}]`, JSON.stringify({ ...log, held }));
-  assert.equal(log.gaps, 0, `FRAME-REVIEW: no bright frame between the menu and ${label}: ` + JSON.stringify(log));
-  assert.ok(held, `TAKE-21: the sheet waits under the plain dim, with no ring, until its line (${label})`);
-  assert.ok(log.dimmed > 0 && log.released && !log.plainDimLeft, `the dim was held and handed to the next ring (${label}): ` + JSON.stringify(log));
+  console.log(`[${tag} hold dim ${label}]`, JSON.stringify({ ...log, lifted }));
+  assert.ok(lifted, `TAKE-QA B: once the sheet has stopped, nothing is dimmed or ringed until its line (${label})`);
+  assert.ok(log.dimmed === 0 && log.sheetUp && log.lifted && !log.plainDimLeft, `TAKE-QA B: the dim lifted as the tap landed, with no plain dim over the opening (${label}): ` + JSON.stringify(log));
   await p.evaluate(() => window.__spot(null));
 }
 

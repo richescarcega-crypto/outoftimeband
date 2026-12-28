@@ -185,7 +185,7 @@
       ] },
       { id: 'band', title: 'Your band & members', lessons: [
         { id: 'quick-start', title: 'Set up your band: songs, a gig, invites', aud: LEADER },
-        { id: 'band-look', title: 'Add your band\'s logo and photo', aud: LEADER, file: 'tutorials/band-look', len: '2:37', rev: '879a38a6', burned: false },
+        { id: 'band-look', title: 'Add your band\'s logo and photo', aud: LEADER, file: 'tutorials/band-look', len: '2:22', rev: 'f5878a37', burned: false },
         { id: 'band-pictures', title: 'Pick the Home photo from your band photos', aud: LEADER },
         // Dec 13: the first bandleader lesson. Includes the bandmate's side: the invite page, an account, Join band.
         { id: 'invite', title: 'Invite your musicians', aud: LEADER, file: 'tutorials/invite', len: '2:49', rev: '5bee95f2', burned: false },
@@ -209,7 +209,7 @@
         // TUT-OFFER (Dec 25): GIG-OFFER is live. Send the offer, read the answers, book it (or delete it).
         { id: 'gig-offer', title: 'Send a gig offer, then book it', aud: ALL, file: 'tutorials/gig-offer', len: '1:49', rev: '33735d29', burned: false },
         { id: 'answer-offer', title: 'Answer a gig offer', aud: ALL },
-        { id: 'book-gig', title: 'Book a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:10', rev: 'e9728325', burned: false },
+        { id: 'book-gig', title: 'Book a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:11', rev: 'a4407b6c', burned: false },
         // Request 307 (tutorial proposal, approved Dec 17): the change-and-cancel video, filmed Dec 14.
         { id: 'change-gig', title: 'Change or cancel a gig', aud: LEADER, file: 'tutorials/change-gig', len: '2:17', rev: '6f09ce7a', burned: false },
         { id: 'sub-gig', title: 'Bring in a sub for a gig', aud: LEADER, file: 'tutorials/sub-gig', len: '2:23', rev: '31c09f44', burned: false },

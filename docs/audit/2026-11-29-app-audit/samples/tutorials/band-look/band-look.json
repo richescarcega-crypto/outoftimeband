@@ -1,26 +1,84 @@
 {
- "seconds": 157.7,
+ "seconds": 141.8,
  "voices": [
   "af_bella"
  ],
- "len": "2:37",
- "rev": "879a38a6",
+ "len": "2:22",
+ "rev": "f5878a37",
  "logo": "786adb65",
  "photo": "ae908326",
- "cues": 30,
+ "cues": 31,
  "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 146.5,
+   "len": 24.9,
    "zooms": 0
   },
   {
-   "who": "sam",
-   "off": 146.5,
-   "len": 11.2,
+   "who": "pat",
+   "off": 24.9,
+   "len": 16.5,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 41.4,
+   "len": 26.4,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 67.8,
+   "len": 6.9,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 74.8,
+   "len": 20.1,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 94.8,
+   "len": 4.2,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 99,
+   "len": 16.7,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 115.7,
+   "len": 20.7,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 136.4,
+   "len": 5.5,
    "zooms": 0
   }
+ ],
+ "labels": [
+  "+ Add your logo",
+  "+ Create another band",
+  "+ Social links",
+  "Add photo",
+  "Bands",
+  "Change photo",
+  "Mates",
+  "Open all",
+  "Owner",
+  "Save",
+  "Zoom",
+  "▶ 1:16",
+  "⚡ Recent photos",
+  "📷 Take a photo"
  ]
 }

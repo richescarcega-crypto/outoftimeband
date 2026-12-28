@@ -187,7 +187,7 @@ test('LB1 the written history has the shapes the app itself writes', { timeout: 
   await J.openTab(p, 'band', '#band-roster-menu-btn');
   await p.click('#contacts-pill');
   await p.click('#contacts-add-btn button');
-  await p.fill('#ct-name', 'Tess Nguyen'); await p.fill('#ct-org', 'The Anchor Taproom'); await p.fill('#ct-ph', '555-0123'); await p.fill('#ct-em', 'tess@anchortaproom.com'); await p.fill('#ct-role', 'Talent buyer');
+  await p.fill('#ct-name', 'Tess Nguyen'); await p.fill('#ct-org', 'The Anchor Taproom'); await p.fill('#ct-ph', '555-0123'); await p.fill('#ct-em', 'tess@example.com'); await p.fill('#ct-role', 'Talent buyer');
   await p.click('#contact-save-btn');
   await waitForToast(p, (t) => /added to band contacts/.test(t.text));
   // Sam: Calendar → Dec 18 → Personal → shared as busy with the band.
@@ -417,7 +417,8 @@ test('LB3 every date and claim in the story matches the fixture', () => {
   for (const [ph, who] of Object.entries(byPhone)) if (who.size > 1) problems.push(`${ph} belongs to ${[...who].join(' and ')}`);
   assert.ok(phones.length >= 6);
   const blob = JSON.stringify([LB.CAST, LB.BANDS, LB.GIGS, LB.REHEARSALS, LB.CONTACTS, LB.CHAT, LB.DMS, LB.ANNOUNCEMENTS, LB.TITLE_LISTS, LB.JO_OTHER_BANDS, LB.BUSY]);
-  const banned = blob.match(new RegExp(TESTY.source.replace('|\\btest\\b', '').replace('|\\bundefined\\b', ''), 'gi'));
+  // Emails are on example.com by design (request 480, F7: "first name @example.com"); example.test stays banned.
+  const banned = blob.match(new RegExp(TESTY.source.replace('|\\btest\\b', '').replace('|\\bundefined\\b', '').replace('|example\\.com', ''), 'gi'));
   if (banned) problems.push('banned text in the data: ' + [...new Set(banned)].join(', '));
   if (/Lantern Bay/.test(JSON.stringify(LB.JO_OTHER_BANDS))) problems.push('Lantern Bay is a song, not a band');
   assert.equal(LB.INSTRUMENTS['Rosa Diaz'], 'Drums', 'Rosa is the drums sub');

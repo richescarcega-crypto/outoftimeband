@@ -25,7 +25,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, CTX2 } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, CTX2, trimNextTap } from './tutorial-kit.mjs';
 import { lessonBand, BUSY, D } from './lesson-band.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { keepCut } from './tutorial-recut.mjs';
@@ -86,7 +86,7 @@ test('TUT-BUSY See when a bandmate is busy: the silver mark, the day\'s busy lin
   await artShows(p);   // rule 7: the filmed Home has its logo and photo
   if (RECORD) await p.waitForTimeout(8500);   // the toasts have gone
 
-  const g = R.seg.start(pat, 'pat');
+  const hold = { g: R.seg.start(pat, 'pat') };
   await P.hold(pat, 1200);
   R.say(pat, 'hook');   // the opening line: no ring
   await P.settle(pat);
@@ -119,6 +119,15 @@ test('TUT-BUSY See when a bandmate is busy: the silver mark, the day\'s busy lin
   const gigBtn = p.locator('#evm button', { hasText: 'Show, performance' }).first();
   assert.match(flat(await gigBtn.innerText()), /^gig show, performance, paid event$/i, 'the option reads Gig');
   R.say(pat, 'gig');
+  // Timing review (request 480, 34.45 s): Gig was ringed only at the line's end, so the tap came ~1 s after the words.
+  // The line now names Gig offer first (ringed from the line's start), then Gig is ringed from "but owners" on, well
+  // over a second before the tap, which lands as the words end.
+  const offerBtn = p.locator('#evm button', { hasText: 'A venue offered this date' }).first();
+  assert.ok(await offerBtn.isVisible(), 'Gig offer is on the sheet, as the line says');
+  if (RECORD) { await R.spot(pat, offerBtn); await RR.untilWord(pat, 'gig', ', but owners'); }
+  // Timing review polish (35.83 s): the near-black frames between the sheet and the warning are cut.
+  const dlg0 = p.locator('#app-confirm-card');
+  trimNextTap(R, pat, hold, async () => { await dlg0.waitFor({ state: 'visible', timeout: 10000 }); await p.waitForFunction(() => { const c = document.getElementById('app-confirm-card'); return c && c.getAnimations({ subtree: true }).every((a) => a.playState !== 'running'); }, null, { timeout: 5000 }).catch(() => {}); });
   await P.tap(pat, gigBtn, 'Gig', gigBtn.locator('xpath=.//*[normalize-space(text())="Gig"]').first());
   const dlg = p.locator('#app-confirm-card');
   await dlg.waitFor({ state: 'visible', timeout: 10000 });
@@ -157,7 +166,7 @@ test('TUT-BUSY See when a bandmate is busy: the silver mark, the day\'s busy lin
   await RR.along(pat, 'chip', [[busyRow.locator('.oot-busy-chip'), 'silver Busy chip']]);
   await P.settle(pat);
   await R.closing(pat, 'next');
-  R.seg.end(g, pat);
+  R.seg.end(hold.g, pat);
   R.allQuotedChecked();
   console.log('[TUT-BUSY taps]', JSON.stringify(P.taps()));
   // What it left behind: nothing booked on the 18th.

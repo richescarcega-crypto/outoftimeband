@@ -29,7 +29,7 @@ the lesson automatically; the rest are checked by hand in every review, every ti
 5. **Say it = show it.** What a line names is on screen, ringed, with the screen's own words; no toast or popup
    covers it; values agree with the screen.
 6. **Current app only.** The app is GigLine; screens match the current build.
-7. **People:** fictional, they/them, nobody named Rich. **Voice:** Kokoro af_bella.
+7. **People:** fictional, they/them (except Rosa, the sub: she/her, rule 20), nobody named Rich. **Voice:** Kokoro af_bella.
 8. **Red** means delete, danger or needs-you, nothing else.
 9. **Review before sending:** every lesson's frames checked line by line by an independent reviewer, fixed, and
    checked again (request 315). **The review gate (request 480, Dec 27):** each pass is recorded against the exact video
@@ -45,8 +45,16 @@ the lesson automatically; the rest are checked by hand in every review, every ti
    (on the file's audio), (F) a tap lands more than 0.15 s from its line's last word, (G) a line that rings anything
    has no ring up 0.5 s after it starts (the book-gig review, Dec 27), or (S) any frame of the old screen shows after a
    save's tap: each narrated save is cut from the tap to its updated screen (`saveCut`) or says why it needs no cut
-   (tutorial-qa.mjs, unit TK-QA). A box is ringed 0.5 s before its first key, and typed at least 45 ms a key. These
-   checks help the reviewers; they don't replace them.
+   (tutorial-qa.mjs, unit TK-QA). **Added Dec 28:** (H) a ring that leaves out a word or small picture of what it rings;
+   (T) a ring that runs onto a visible tab bar (a note floating over the tabs isn't ringed); (S) also, any tap the app
+   answers with its note within 4 s is a save, whatever its label, and fails unless it is cut to its result (`saveCut`)
+   or excused with a stated reason (`R.noSaveCut`, printed as SAVE-EXCUSED); (R) a line that starts within 2 s of the
+   app's note showing tells a result, and fails with nothing ringed: ring the note, or, when the note is over the tab
+   bar, the change itself (Eli's row reading Admin, Lee's row reading Canceled), or state why not
+   (`R.noResultRing`, printed as RESULT-RING-EXCUSED); (N, from the sub-gig review) a ring, or the box it rings, may
+   not overlap the app's note while it shows, unless the ring goes round the note itself: wait for the note to go; (W, a
+   warning) a ring up under 0.7 s in the film is too quick to follow. A box is ringed 0.5 s before its first key, and typed at least
+   45 ms a key. These checks help the reviewers; they don't replace them.
 10. **Sending:** one video at a time, under 20 MB, shown inline.
 11. **Closing screens in the overview (request 322, Dec 19).** The overview has no "Tap the X…" lines: an X, Back or a
     second tap on the same pill closes the screen with no line of its own (`R.closeTap`, which shows the tap but isn't
@@ -81,8 +89,15 @@ the lesson automatically; the rest are checked by hand in every review, every ti
    it is filmed. *Checked:* unit test TS-NOMETA (every Show me card as the member sees it, and every lesson line).
    **Approved exceptions (Rich, Dec 27: "Keep"):** a line may send the viewer to another lesson when that lesson
    answers the question the line raises. Kept as they are: the overview's "See the Getting paid lessons to record a
-   payment and clear what's owed." and sub-gig's "Rosa doesn't see Pay. To add Rosa's fee, watch Split the gig pay."
+   payment and clear what's owed." and sub-gig's "To add her fee, watch Split the gig pay." (reworded Dec 28 by the bandleader, rule 20)
+   and stage-mode's line saying where to find the lesson again in Stage mode's three dots (Rich, Dec 28: "at least
+   tell them where to find it").
    These are not filler; a new pointer of this kind needs the same yes.
+
+20. **Say it the way a person would.** Don't repeat a name in one sentence to avoid a pronoun ('Rosa will see Rosa's
+   own pay'). Rosa is she/her (the bandleader, Dec 28). Keep her pronouns the same all through a film. Don't choose
+   pronouns for the other characters: reword without a pronoun where possible. *Checked:* unit test TS-NAME2 (a name
+   said twice in one line fails; lines filmed before Dec 28 are listed there until they're reworded and re-filmed).
 
 Distilled from his notes on Videos 1–12 (REQUESTS-LOG items 18–60). The rules in TUT-RECUT.md still apply. This page is
 the *judgment* behind them: read it before writing a script, and review every cut against it before it's sent.
@@ -132,7 +147,7 @@ Watch the cut as a musician who has never seen the app. At every second you must
   - **Button rows**: name every button in a row, in on-screen order, ringing each as it is named ("Copy link copies it…", "Text it opens…", "Share opens…").
   - **Versions**: "revision 1", "revision 2". Never "the one Pat sent".
   - **Song time**: "song length" for one song; "playing time" for a set.
-  - **People**: by name, never he/she, with no role asides.
+  - **People**: by name, with no role asides; no he/she except Rosa, who is she/her, and never a name repeated in one sentence to avoid a pronoun (HARD RULE 20).
 
 ## 2. Show it, ring it, hold it
 

@@ -129,10 +129,17 @@ export async function toastTap(R, P, s, sel, label, id, re, labelSel) {
 }
 /** The same for a toast that comes without a tap of its own (or after one already made): its line starts the moment
  *  it's visible. */
-export async function toastLine(R, P, s, id, re) {
+/** `result` (Dec 28, check R): what changed on screen, ringed instead when the note is over the tab bar and so isn't. */
+export async function toastLine(R, P, s, id, re, result = null, opts = {}) {
   const t = s.page.locator('#app-toast').filter({ hasText: re });
   await t.waitFor({ state: 'visible', timeout: 10000 });
   R.say(s, id);
+  // Timing review (Dec 28): a ring round a note floating over the tab bar crossed the bar's words ("Home", "Pay"). The
+  // note is bright green and its line names it, so it isn't ringed there (TAKE-QA T). The note isn't moved: the app
+  // shows it there.
+  await s.page.waitForTimeout(250);   // its slide up (translateY) is over
+  const overTabs = await t.evaluate((el) => { const tb = document.getElementById('tabs'); if (!tb || !tb.getClientRects().length) return false; return el.getBoundingClientRect().bottom > tb.getBoundingClientRect().top + 1; });
+  if (overTabs) console.log(`# NOTE-OVER-TABS ${id}: not ringed${result ? '; the change is ringed instead' : ''}`);
   if (!process.env.OOT_RECORD_TUTORIAL) return;
   // Flyer re-film review (Dec 26): "Flyer saved" was ringed while it still slid into place, so the ring sat on empty
   // space under it. The ring waits (at most 0.8 s, the line already playing) until the note stops moving.
@@ -141,7 +148,23 @@ export async function toastLine(R, P, s, id, re) {
     if (b && prev && Math.abs(b.x - prev.x) < 1 && Math.abs(b.y - prev.y) < 1 && Math.abs(b.height - prev.height) < 1) break;
     prev = b; await s.page.waitForTimeout(100);
   }
-  await R.spot(s, t);
+  // OOT_TUTORIAL_RING_NOTES=1 rings it anyway: the trial that proves check T fails on the old way (Dec 28).
+  // band-look review (Dec 28, sixth): the saved note itself is ringed while its line is said. Over the tab bar the ring
+  // goes just inside the note's edge (opts.inside), so it crosses none of the bar's words (check T looks along its edge).
+  // The note slides away on its own clock: a ring round it goes the frame the note starts to move or fade (take of
+  // Dec 28: left behind over the tab bar for 0.2 s, checks A and T; band-look review: round empty space for 0.4 s after
+  // "Band photo saved" slid away, check O). Every ringed note gets this, over the tabs or not.
+  const dropWithNote = () => t.evaluate((el) => { const r0 = el.getBoundingClientRect().top, mine = window.__ringT;
+    (function f() { if (window.__ringT !== mine) return;   // another ring has gone up since: not this note's
+      const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+      if (!el.isConnected || cs.display === 'none' || +cs.opacity < 0.99 || Math.abs(r.top - r0) > 0.5) { if (window.__spot) window.__spot(null); return; }
+      requestAnimationFrame(f); })(); });
+  if (overTabs && opts.inside) {
+    await t.evaluate((el) => el.setAttribute('data-tut-ring-pad', '-6,-6,-6,-6')); await R.spot(s, t); await dropWithNote();
+  }
+  else if (!overTabs || process.env.OOT_TUTORIAL_RING_NOTES === '1') { await R.spot(s, t); await dropWithNote(); }
+  else if (typeof result === 'function') await result();   // a ring of its own (e.g. a union box)
+  else if (result) await R.spot(s, result);
   // Propose-rehearsal film (Dec 23): timed from the clip's length, its quiet tail counted as speech and the check failed
   // on a note that was still up when the words ended. The words' measured end is what counts.
   await R.untilWords();

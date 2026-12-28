@@ -214,6 +214,9 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   R.say(pat, 'patvenmo2');
   await R.showEach(pat, [p.locator('#oot-pay-mark .pm-never')], 1500);
   await R.settle();
+  // Request 480 (S9, 1:12): the UP NEXT card (a fixed band a third of the way down, as in every lesson) came in over this
+  // note 0.6 s after its line. The note now stays in view, unringed, for a beat before the closing line.
+  if (RECORD) await p.waitForTimeout(1000);
   await R.closing(pat, 'next');
   R.seg.end(g2, pat);
   R.allQuotedChecked();

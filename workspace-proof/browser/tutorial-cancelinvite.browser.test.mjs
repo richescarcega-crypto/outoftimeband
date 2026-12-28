@@ -1,6 +1,6 @@
 // Browser story TUT-CANCELINV (request 141, Dec 13: one of three lessons split from roles; new story in request 172):
 // "Cancel a pending invitation", in template 2, paced by tutorial-paced.mjs, on Pat's phone and Lee Park's. It starts from
-// the lesson band (lesson-band.mjs): Harbor Street Band with its history, and Pat invited Lee Park (keys); now Lee can't join.
+// the lesson band (lesson-band.mjs): Harbor Street Band with its history, and Pat invited Lee Park (trumpet); now Lee can't join.
 // Pat: Home (what it's for) → Mates → Mates ⋮ → Invite a musician → Lee Park's row (the story, told with Lee's name on
 // screen: Dec 24 wording pass) → its Pending → Cancel invitation
 // → the dialog → Cancel invitation (the toast). Lee Park's phone: the link now says "This invitation was canceled".
@@ -31,21 +31,21 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
-import { lessonBand } from './lesson-band.mjs';
+import { lessonBand, OUTSIDERS } from './lesson-band.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, CAST, FOOTAGE2, toastsGone } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, CAST, FOOTAGE2, toastsGone, returnedMenu, saveCut } from './tutorial-kit.mjs';
 import { glide, glideStep, inView, frameWatch, frameStop, holdDim, holdDimPrep, holdDimProof, xStill } from './tutorial-holddim.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
-import { homeHasArt, keepCut, toastTap } from './tutorial-recut.mjs';
+import { homeHasArt, keepCut } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('cancel-invite', { v2: true });
-const WRONG = 'Lee Park, keys';   // request 172: the new keyboard player who can't join after all
-const LEE = { name: 'Lee Park', email: 'lee@leeparkkeys.com', badge: "INVITED · Lee Park's phone", bg: '0x8a94a6', ink: '0xffffff' };
+const WRONG = 'Lee Park, trumpet';   // request 172: the new player who can't join after all (truth review polish: Jo already plays keys)
+const LEE = { ...OUTSIDERS.lee, badge: "INVITED · Lee Park's phone", bg: '0x8a94a6', ink: '0xffffff' };
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -124,16 +124,16 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
     };
     requestAnimationFrame(f);
   });
-  await P.tap(pat, inv, 'Invite a musician', inv.locator('.songs-sheet-btn-label'));
+  await P.tap(pat, inv, 'Invitations', inv.locator('.songs-sheet-btn-label'));
   await p.waitForFunction(() => window.__menuGap.done, null, { timeout: 15000 });
   const gap = await p.evaluate(() => window.__menuGap);
   console.log('[TUT-CANCELINV menu → sheet frames]', JSON.stringify(gap));
   assert.deepEqual(gap.bare, [], 'MENU-SHEET-GAP: every frame from the tap until the Invite sheet is in shows the menu or the sheet: ' + JSON.stringify(gap));
-  if (!RECORD) await holdDimProof(p, PENDING, 'Invite a musician', 'TUT-CANCELINV');
+  if (!RECORD) await holdDimProof(p, PENDING, 'Invitations', 'TUT-CANCELINV');
   assert.equal(await p.locator(PENDING).count(), 1, 'one pending invitation: Lee Park\'s');
   const lee = p.locator(PENDING, { hasText: WRONG });
   await lee.waitFor({ timeout: 15000 });
-  assert.match(flat(await lee.innerText()), /^Pending · for Lee Park, keys/);
+  assert.match(flat(await lee.innerText()), /^Pending · for Lee Park, trumpet/);
   // Dec 24 wording pass (say it = show it): the story is told over Lee Park's row, so the name is on screen as it's
   // said. The sheet glides to the row first if it must (no one-frame jump), under the held dim. The ring stays up from
   // the row to its Pending to Cancel invitation, so the dim doesn't pulse between the lines (take-21 pattern).
@@ -145,22 +145,39 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   for (const [n, l] of [['Lee Park\'s row', lee], ['Pending', badge], ['Cancel invitation', revoke]]) assert.ok(await inView(l), n + ' is in view before its ring');
   R.say(pat, 'lee');
   if (RECORD) { await R.spot(pat, lee); await Promise.all([R.until(1, 0), p.waitForTimeout(1500)]); await p.waitForTimeout(300); }
+  // Take-QA (Dec 28, A and H at 34.8 s): Pending is plain bold text with the row's words 3 px either side, so a ring
+  // round the word alone crosses it or its neighbours. The row stays ringed; Pending is its first word.
   R.say(pat, 'pending');
-  if (RECORD) await R.spot(pat, badge);
   await P.settle(pat);
   R.say(pat, 'cancel');
   await frameWatch(revoke);
   await P.tap(pat, revoke, 'Cancel invitation');
   await frameStop(p, 'TUT-CANCELINV', 'Cancel invitation');
   await p.waitForSelector('#app-confirm', { state: 'visible' });
-  assert.match(flat(await p.innerText('#app-confirm')), /Cancel this invitation\? Nobody will be able to join with the link for “Lee Park, keys”\./);
+  assert.match(flat(await p.innerText('#app-confirm')), /Cancel this invitation\? Nobody will be able to join with the link for “Lee Park, trumpet”\./);
   assert.equal(flat(await p.innerText('#app-confirm-ok')), 'Cancel invitation', 'the dialog button the line names');
   R.say(pat, 'confirm');
   // Take-2 frame review (44.80 s: the ring blinked off for 5 frames between the card and its button): the ring stays on
   // the card and goes straight across to Cancel invitation as its tap rings it, with the dim held (held() unspotted).
   if (RECORD) { await R.spot(pat, p.locator('#app-confirm-card')); await p.waitForTimeout(1800); }
-  await toastTap(R, P, pat, '#app-confirm-ok', 'Cancel invitation', 'canceled', /^Invitation canceled$/);
-  await p.locator('#oot-invite .inv-row[data-status="pending"]', { hasText: WRONG }).waitFor({ state: 'detached', timeout: 15000 });
+  // Review (Dec 28, rule 9 and S): the list still read Pending for 0.7 s after the tap while "Invitation canceled" was
+  // said. The film cuts from the tap to Lee's row reading Canceled, and that row is ringed as the result is said (the
+  // note is over the tab bar, so it isn't ringed: check T).
+  const leeDone = p.locator('#oot-invite .inv-row[data-status="canceled"]', { hasText: WRONG });
+  { const hk = { g };
+    saveCut(R, pat, hk, (who) => {
+      const cc = document.getElementById('app-confirm'); if (cc && cc.getClientRects().length && getComputedStyle(cc).visibility !== 'hidden' && +getComputedStyle(cc).opacity > 0.01) return false;
+      const rows = [...document.querySelectorAll('#oot-invite .inv-row')].filter((r) => r.textContent.includes(who));
+      return rows.some((r) => r.getAttribute('data-status') === 'canceled') && !rows.some((r) => r.getAttribute('data-status') === 'pending');
+    }, WRONG);
+    await P.tap(pat, '#app-confirm-ok', 'Cancel invitation');
+    g = hk.g; }
+  // Film (Dec 28): once the cut waits for Lee's row, the app's note has gone before the line ends (TOAST-HELD), so the
+  // line is told over what stays: the row now reading Canceled, ringed (check R). The note itself is checked, not ringed.
+  await p.locator('#app-toast').filter({ hasText: /^Invitation canceled$/ }).waitFor({ state: 'attached', timeout: 10000 });
+  R.say(pat, 'canceled');
+  await R.show(pat, leeDone);
+  assert.match(flat(await leeDone.innerText()), /^Canceled · for Lee Park, trumpet/);
   R.seg.end(g, pat);
 
   // ── Lee Park's phone: the link no longer works. ──
@@ -205,6 +222,12 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   // Take-21 pattern: the sheet is at its top before the X is ringed, and doesn't move while it's ringed and tapped.
   await xStill(p, x, () => P.quick(pat, x), { record: RECORD, tag: 'TUT-CANCELINV' });
   await p.waitForSelector('#oot-invite', { state: 'detached' });
+  // Request 480 (S5): Mates' menu comes back when the screen closes; it is closed on its own line, so the lesson never
+  // ends on an open menu.
+  { const rm = await returnedMenu(p);
+    R.say(pat, 'menuclose');
+    await P.quick(pat, rm.x);
+    await rm.gone(); }
   await R.until(1, 0.3);   // silence gate (Dec 14 take: 4.4 s before Next)
   R.say(pat, 'next');
   await R.untilWords(2.5);   // take-2 review: 3.66 s of silence on the Up Next card; ~2.5 s after the words (as contacts)

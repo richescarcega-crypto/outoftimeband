@@ -65,7 +65,7 @@ export async function bothWays(R, s, day, nextLabel, canDo) {
  *  to bottom (the Flyer and Setlist buttons, then each field's label, then the notes cards), each ringed quickly as it's
  *  named. `names` is what the lines name, asserted against the screen; `groups` splits it across lines: [[lineId, n], ...].
  *  Then the lesson says its action ("To change the gig, tap the three dots."). */
-export async function gigDetails(R, s, names, groups, ms = 650, along = null) {
+export async function gigDetails(R, s, names, groups, ms = 650, along = null, keep = false) {
   const det = s.page.locator('#gig-detail-modal.on');
   const parts = [];
   for (const [sel, name] of [['#r366-gig-flyer', 'Flyer'], ['#r366-gig-setlist', 'Setlist']]) {
@@ -92,12 +92,13 @@ export async function gigDetails(R, s, names, groups, ms = 650, along = null) {
       // Parts named by one word ("times") are ringed together.
       const pairs = [];
       parts.slice(at, at + k).forEach(([, l], j) => { const p = pairs[pairs.length - 1]; if (p && p[1] === words[j]) p[0] = [].concat(p[0], l); else pairs.push([l, words[j]]); });
-      await along(s, id, pairs);
+      // keep (sub-gig review, Dec 28: a 0.4 s blink before the next ring): the last ring and the dim stay up for the next.
+      await along(s, id, pairs, 400, keep && at + k >= parts.length);
     }
     else await R.showEach(s, parts.slice(at, at + k).map(([, l]) => l), ms);
     at += k;
   }
-  await R.settle();
+  if (keep) await R.until(1, 0); else await R.settle();
 }
 
 /** A ⋮ menu (Rich, Dec 13): every option ringed, top to bottom, about a second each, under one line that names them. */
@@ -128,9 +129,13 @@ export async function typeInLine(R, L, s, sel, text, share = 1) {
   const cue = R.cues[R.cues.length - 1];
   const now = () => (Date.now() - s.t0) / 1000;
   const end = cue.t + L.dur(cue.id);
+  // Book-gig review (Dec 27): the name was typed in 0.3 s, the moment its ring went up. The box is ringed 0.5 s before
+  // the first key, and keys come at least 45 ms apart (about 60 ms on film), so typing reads as typing.
+  const ringAge = await s.page.evaluate(() => (window.__ringT == null ? null : performance.now() - window.__ringT)).catch(() => null);
+  if (ringAge != null && ringAge < 500) await s.page.waitForTimeout(500 - ringAge);
   const budget = (end - 0.4 - now()) * share;
   // A key takes about 25 ms more than its delay on a loaded machine (chat, Dec 13: 18 ms a key still ran 0.35 s late).
-  const delay = Math.max(12, Math.min(70, Math.floor(budget * 1000 / Math.max(1, text.length)) - 25));
+  const delay = Math.max(45, Math.min(70, Math.floor(budget * 1000 / Math.max(1, text.length)) - 25));
   await R.type(s, loc, text, delay);   // kit 5aadbed: R.type's per-key delay
   const margin = end - now();
   console.log(`[TYPE-IN-LINE] ${cue.id}: "${text.slice(0, 30)}" at ${delay} ms a key, done ${margin.toFixed(2)} s before the line ends`);

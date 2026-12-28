@@ -1595,6 +1595,24 @@ Then: "whatever makes this app premium… use what you and your team feel is bes
 - [x] **BUSY-MARK-6 (found on the way):** the calendar key didn't list the silver Busy badge. Built Dec 28: a "Bandmate busy" row after Personal (CKS1 checks it upright and sideways). Waiting on the bandleader's yes before it is published.
   Whoever meets the badge first can't look it up. Adding it changes the overview lesson's key shot, so it waits for the
   lesson-band move; proof: the key lists "Bandmate busy" with the same badge, dark and light.
+- [ ] **ICS-FULL-MARK (phone-calendar review, Dec 28):** Download calendar file from Share band schedule
+  (js/oot-app.js:23075, `.ss-icsdl`) never saves the record that lets Home say "changed since your calendar file", while
+  a single gig's download does. *Who gets stuck:* a musician who downloaded the full schedule is never told a gig in it
+  changed, so their phone's calendar keeps the old time. *Proof of a fix:* download the full schedule, change a gig on
+  another phone, and Home shows the changed-since note on the first phone.
+- [ ] **INV-SHEET-STALE (sub-gig take, Dec 28):** Mates ⋮ → Invitations reads the list once when it opens
+  (js/oot-app.js `_ootOpenInviteSheet` → `render`, `listInvitesWithJoins`). Left open while the musician or sub joins, it
+  still says "Pending · … not accepted yet" until it's closed and opened again. *Who gets stuck:* a bandleader waiting on
+  the sheet for someone to join, who thinks the link didn't work. *Fix:* refresh the list when a member joins (the band's
+  member list already updates live), or on focus. *Proof:* a browser test with the sheet open while a second phone
+  joins; the row turns to Accepted without reopening.
+- [ ] **TUT-SOFT-FRAMES (reviews of cancel-invite, band-look, sub-gig, Dec 28):** 1–2 soft frames about every 5 s in
+  every lesson film. Cause: Playwright's own screen recorder (playwright-core videoRecorder: VP8, `-b:v 1M -deadline
+  realtime`, 412×850 at 25 fps) puts a keyframe every 128 frames (5.12 s), and at 1 Mb/s each keyframe comes out soft;
+  the film is also that 412-px picture scaled up 2×. Our own x264 pass (crf 22, keyframes every 8.3 s) is not the cause.
+  Fix: record each phone from its own screencast frames (CDP Page.startScreencast, full resolution) in the kit instead of
+  Playwright's video, about a day's kit work; it also removes the 2× upscale. Held (coordinator, Dec 28: not now).
+  *Proof:* a film's frame-by-frame sharpness (e.g. ffmpeg blurdetect) shows no dip every 5 s.
 - [ ] **BUSY-MARK-7 (found on the way):** the white count bubble on gig and rehearsal markers (2+ events on a day) is cut
   off at its top by the marker row (`.pips` hides overflow). The busy badge puts its count beside it instead; the
   others need the same or room above the row. Proof: a day with two gigs shows a whole "2", dark and light.
@@ -1842,6 +1860,26 @@ Test **IX1–IX3** (`interaction.browser.test.mjs`). Touch taps at Galaxy width 
 - **Still to check on the Galaxy (CAL-ICS-P1):**
   - opening the downloaded file in **Google Calendar**, and the event's date, time and location there
   - the new menu and round-trip behavior on the real phone
+- **Galaxy result, Dec 28 (live app, CAL-ICS-P1, for the phone-calendar lesson):** in Calendar ⋮ → Share band schedule,
+  tapping **Download calendar file** goes straight to Android's "Open with" sheet over the app, listing the phone's
+  calendar apps with "Just once | Always". No trip to Downloads is needed, so the lesson's "Open the file from
+  Downloads" is wrong as the main step on Android.
+  - **End to end, with Google Calendar (Dec 28):** pick Google Calendar → Just once. Google Calendar opens a page
+    titled "ICS file" listing every gig and rehearsal in the file, with ADD ALL at the top right. ADD ALL → a
+    "Calendar" box asks which calendar (seen when the phone has more than one). The events then show on the right
+    dates, with the right times and venue.
+  - The second time, Chrome asks "Download file again?" → Download again → "File downloaded" with Open (the copy
+    is saved in Downloads as "…-schedule (1).ics"); Open leads to the same Open with sheet.
+  - **Not tested:** Samsung Calendar, Outlook, iPhone, and adding a second copy after a gig changes (the file keeps
+    one id per event and a rising sequence number, js/oot-ics.js:143-145, but whether a phone updates the first copy
+    is unproven). Until those are tried, no lesson line says a new download updates the dates, and nothing about
+    iPhone beyond "open the downloaded file".
+  - Downloading the same file a second time brings up Chrome's own "Download file again?" (Cancel | Download again),
+    because the file name never changes. That gets in the way of the lesson's "If a gig changes, download it again."
+    *Proposed fix (not made; app code):* put the download date in the file name of the Full band schedule download
+    (js/oot-app.js:23067, Share band schedule's `icsFile()`: today it's always `<band>-schedule.ics`), so a later copy doesn't trigger it and people can tell copies
+    apart. *Proof:* two downloads on different days have different names, and the second shows no "Download file
+    again?" on the Galaxy.
 - Everything else above is automated (IX1–IX3, RF1, SH1, PC1).
 
 ### Galaxy retest: what changed (about 5 minutes)
@@ -7259,6 +7297,7 @@ theme and to show the import toast, the reminder banner and the suggestion notic
   and alerts on. *Who gets stuck:* nobody; the step stays unticked if this is wrong. **Proof:** a real Android phone and an iPhone.
 - [x] **WORD-PHOTO** The app says photo, never picture, on its buttons and notes (unit WORD-PHOTO). Search still finds "picture".
 - [x] **LESSON-GAP** (found Dec 28) 22 lesson stories were never part of the full run, so a lesson could name a button the app no longer has and nothing failed (stage-setlist said "Save as pictures" after the button became "Save as images"). *Fix:* all are in the suite, and the check that lists what stays out no longer lets lessons through. *Proof:* SUITE-GAP.
-- [ ] **NOTE-OVER-TABS-LESSONS** Films in Help that still show the app's short message covering the tabs (the app now shows it above them): add-song, announcement, band-look, build-setlist, change-role, chat, contacts, gig-offer, invite, overview, pay-me, pay, phone-calendar, profile-photo, propose-rehearsal, publish-setlist, remove-member, republish-setlist, second-band, share-rehearsal, sub-gig. **Who notices:** anyone comparing the film with their phone; nothing they are told to tap has moved. **Fix:** each is re-filmed as its lesson comes up. **Proof:** the kit's check that no message overlaps the tabs.
-- [ ] **WORD-PHOTO-LESSONS** Lessons that still say picture: band-look, create-band, second-band, stage-setlist, notifications, profile-photo. The scripts of band-look, create-band and second-band already say "Add photo", and stage-setlist's "Save as images", to match the app; **their films still say picture until re-filmed.**
+- [ ] **NOTE-OVER-TABS-LESSONS** Films in Help that still show the app's short message covering the tabs (the app now shows it above them): add-song, announcement, build-setlist, change-role, chat, contacts, gig-offer, invite, overview, pay-me, pay, phone-calendar, profile-photo, propose-rehearsal, publish-setlist, remove-member, republish-setlist, second-band, share-rehearsal, sub-gig. **Who notices:** anyone comparing the film with their phone; nothing they are told to tap has moved. **Fix:** each is re-filmed as its lesson comes up. **Proof:** the kit's check that no message overlaps the tabs.
+- [ ] **LESSONS-WAITING-REVIEW** New cuts of assistant, bandmate-busy, change-gig, contacts, gig-offer, invite, phone-calendar, profile-photo, publish-setlist, remove-member and republish-setlist are filmed but have no record of two fresh reviews, so the app keeps the earlier films (five of which have a pause a little over 3.5 s). **Fix:** two fresh reviews each, then ship. **Proof:** the reviewed rev in Help.
+- [ ] **WORD-PHOTO-LESSONS** Lessons that still say picture: create-band, second-band, stage-setlist, notifications, profile-photo. The scripts of band-look, create-band and second-band already say "Add photo", and stage-setlist's "Save as images", to match the app; **their films still say picture until re-filmed.**
   *Who gets stuck:* a viewer told to tap "Add picture" when the button says Add photo. **Proof:** each re-filmed; no script says picture.

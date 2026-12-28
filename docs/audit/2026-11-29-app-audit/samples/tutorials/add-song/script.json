@@ -84,7 +84,7 @@
   {
    "id": "miss",
    "who": "pat",
-   "text": "If a detail isn't found, its box stays empty, like this key."
+   "text": "The app doesn't look up a song's key, so its box stays empty."
   },
   {
    "id": "typein",
@@ -94,7 +94,7 @@
   {
    "id": "tempo",
    "who": "pat",
-   "text": "The beats per minute box is empty too, so use Tap tempo."
+   "text": "The beats per minute box is empty too, so use the Tap button."
   },
   {
    "id": "tapping",

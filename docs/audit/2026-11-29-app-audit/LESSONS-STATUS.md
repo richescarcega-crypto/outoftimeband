@@ -353,3 +353,21 @@ with fictional bands. Each take passed the kit's checks, TS-QUIET and its lesson
 | Read reminders and choose your alerts (`notifications`) | 2:19 | c936318d | The blue rehearsal vote card |
 | Find a rehearsal date everyone can make (`propose-rehearsal`) | 2:47 | de9af917 | Calendar ⋮ → Rehearsal proposals; tap the card (REH-CARD-TAP); the pinned delete can |
 | Ask the Assistant (`assistant`, new; not in Help until the bandleader says yes: ASSIST-LESSON-HELP-ROW) | 1:39 | b4b3c4df | Pat types a booked gig; Best match New gig; Open the form; names it Winter Ball; Add gig; Sam's Calendar |
+
+## Mates ⋮ menu order (request 493, Dec 27): which lessons show the old menu
+
+The Mates ⋮ menu now puts what's used most first. Owners and admins see three headed groups: People, You and Band
+settings. Bandmates see the same order as a plain list, and the second lines are shorter. The question for each lesson
+that opens Mates: does its film show this menu on camera, or does its script say the old wording? Checked against the
+recorders and scripts on Dec 27. None of these are re-filmed yet.
+
+**They show the old menu on camera (re-film after the menu change is live):**
+- `cancel-invite`: Pat opens ⋮ ("To see them, at the top right, tap the three dots"), taps Invite a musician, and later sees "The menu is back".
+- `change-role`: Eli, now an admin, opens Mates ⋮ and taps Invite a musician; "The menu is back" shows it again.
+- `roles`: Lee opens Mates ⋮. The script names the items in the old order: options2 "Invite a musician, Share contacts, and My profile photo", options3 "Also How to pay me, Roles, Band photo, and Band logo". Rewrite both lines to the new groups before re-filming.
+- `sub-gig`: Pat opens Mates ⋮ ("To invite a sub, tap the three dots at the top") and taps Invite a musician.
+
+**They don't show the menu (no change needed for this):**
+- `profile-photo`: rings the ⋮ button only ("use My profile photo in these three dots"). The menu isn't opened, and the line is still true.
+- `chat`, `contacts`, `overview`, `pay`, `pay-me`, `settle-up`: they open the Mates tab only, to wait for it to load. Pay-me and settle-up use Pay ⋮ → How to pay me, which isn't this menu.
+- `second-band`: uses the Invite a musician button on the Mates page and Home's ⋮, not the Mates ⋮ menu.

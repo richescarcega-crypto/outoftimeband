@@ -286,8 +286,6 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   // ── OVERVIEW-ASSISTANT (the bandleader, Dec 26: "you need to add the Assistant and it needs to be a highlight"): a venue's
   // offer said in Pat's own words, the Gig offer form filled from them, posted; Sam answers on Home. The words are typed
   // (a phone's speech recognition can't be filmed here). ──
-  R.say(pat, 'as1');
-  await R.settle();
   R.say(pat, 'as2');
   const asItem = await homeMenuItem(p, 'Assistant');
   if (RECORD) R.afterNextTap(async () => { await asItem.waitFor({ state: 'visible' }); await clearTapRing(p); await p.waitForTimeout(300); });
@@ -302,6 +300,10 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   const asBar = p.locator('#oot-assist .as-find'), asMic = p.locator('#oot-assist .as-mic');
   assert.equal(await asBar.getAttribute('placeholder'), 'What do you want to do?');
   assert.equal(flat(await p.innerText('#oot-assist .as-mic-hint')), 'Tap the mic and say it, or type it.');
+  // Request 480 (S10): what the Assistant is, said over its own sheet, ringed (it was said over a plain Home).
+  R.say(pat, 'as1');
+  await R.show(pat, p.locator('#oot-assist .as-card'));
+  await R.settle();
   R.say(pat, 'as5');   // the screen's own words: the mic, then the bar, each ringed as it's named
   await RR.along(pat, 'as5', [[asMic, 'mic'], [asBar, 'type it']]);
   // Take-2 frame review: a ring set on the bar before typing stayed where the bar was when the sheet shrank (the Try
@@ -378,6 +380,11 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   assert.ok(!/\$|600/.test(flat(await offerCard.innerText())), 'Sam never sees the fee');
   await sp.waitForFunction(() => { const s = document.getElementById('oot-home-photo'); const i = s && s.querySelector('.oot-home-photo-img'); return !!s && s.getAttribute('data-state') !== 'loading' && (!i || (i.complete && i.naturalWidth > 0)); }, null, { timeout: 15000 });
   await toastsOff(sp);
+  // Request 480 (S10, 1:49): the app's "Pat proposed a rehearsal" banner dropped over Sam's Home mid-line. It is let come
+  // and closed with its X, off camera, so Sam's Home is clear when it is shown (the vote card is the line's subject).
+  await sp.locator('#app-banner').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
+  if (await sp.locator('#app-banner').isVisible()) await sp.click('#app-banner-close');
+  await sp.waitForFunction(() => { const b = document.getElementById('app-banner'); return !b || getComputedStyle(b).display === 'none' || !b.offsetParent; }, null, { timeout: 10000 });
   if (RECORD) await sp.waitForTimeout(800);
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1050);   // take-3 TS-QUIET wanted it short (the Home is already up); take 4: 0.75 s came too soon after the segment marker (VIDEO-DRIFT)
@@ -453,8 +460,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await ovShot(p, 'cal-personal');
   await R.show(pat, dateCell(p, PDAY));
   await R.settle();
-  R.say(pat, 'personal');
-  await R.settle();
+  // Request 480 (S1): no pointer to another lesson here.
   R.say(pat, 'samlook');
   await R.settle();
   R.seg.end(g, pat);
@@ -603,10 +609,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   R.say(pat, 'songs3');
   await R.show(pat, p.locator('#songs-menu-btn'));
   await R.settle();
-  // Request 322: the two ways in, said, not shown (the Add a song and Import lessons show them).
-  R.say(pat, 'songs4');
-  await R.show(pat, p.locator('#songs-menu-btn'));
-  await R.settle();
+  // Request 480 (S7): "Add songs in bulk… or one at a time" named what the closed ⋮ didn't show; cut.
   // Request 298: the rehearsal moment. Dec 24 (review rule 4): no YouTube claims; the song itself opens its details,
   // then a pointer to the song lessons.
   const sally = p.locator('#library-list .song-lib-card', { hasText: SALLY }).first();
@@ -626,12 +629,8 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await P.tap(pat, sallyTitle, SALLY);
   await p.waitForSelector('#song-info-modal.on');
   await ovShot(p, 'song-details');
-  if (RECORD) await p.waitForTimeout(700);   // OV-QUIET: the song's details are seen before the line
-  R.say(pat, 'songs8');
-  await R.settle();
-  // Request 275: the line lingers two seconds, so the thought is clearly done before setlists start (OV-QUIET: the
-  // settle's 0.8 s counts toward them).
-  if (RECORD) await p.waitForTimeout(700);   // with the settle and the close's ring, about 2.5 s before anything moves
+  // Request 480 (S1): no pointer to the song lessons; the details are seen for a beat, then closed.
+  if (RECORD) await p.waitForTimeout(1200);
   // Request 322: the song closes without a line of its own.
   if (RECORD) R.afterNextTap(async () => { await p.waitForFunction(() => !document.querySelector('#song-info-modal.on'), null, { timeout: 8000 }); await clearTapRing(p); await p.waitForTimeout(400); });
   await R.closeTap(pat, p.locator('#song-info-modal button[aria-label="Close song details"]'));
@@ -683,8 +682,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   const slItem = (t) => p.locator('button.songs-sheet-btn:visible', { hasText: t }).first();
   await R.showEach(pat, [slItem('Add song to setlist'), slItem('Remove song from setlist'), slItem('Rename setlist'), slItem('Reorder songs'), slItem('Share setlist')], 950);
   await R.settle();
-  R.say(pat, 'sets8');
-  await R.settle();
+  // Request 480 (S1): no pointer to the setlist lessons.
   if (RECORD) R.afterNextTap(async () => { await p.waitForFunction(() => ![...document.querySelectorAll('button.songs-sheet-btn')].some((b) => b.offsetParent), null, { timeout: 8000 }); await clearTapRing(p); await p.waitForTimeout(300); });
   await R.closeTap(pat, p.locator('.songs-sheet-x:visible').first());
   await p.waitForFunction(() => ![...document.querySelectorAll('button.songs-sheet-btn')].some((b) => b.offsetParent), null, { timeout: 8000 });
@@ -713,7 +711,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await R.settle();
   // Request 294: the message lingers on screen. OV-QUIET (design review): ringed while it lingers, so the eye is on it.
   if (RECORD) { await R.spot(pat, p.locator('#cmsgs').getByText(EARLY).last()); await p.waitForTimeout(900); await R.unspot(pat); }   // take 56: 3.6 s with a 1.5 s ring
-  R.say(pat, 'chatmore');   // request 322: the chat lessons, said over the open chat
+  // Request 480 (S1): no pointer to the chat lessons.
   // OV-QUIET take 55 (5.1 s): Back is ringed as the line ends, not after a settle.
   // Request 322: the chat closes (Back) and the tour returns to Home, with no line of its own.
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#chat-threads .chat-band-row', { state: 'visible' }); await clearTapRing(p); await p.waitForTimeout(300); });

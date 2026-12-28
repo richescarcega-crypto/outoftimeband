@@ -30,11 +30,6 @@
       "text": "Let's make Ed an admin. Tap the three dots next to Ed's name."
     },
     {
-      "id": "options",
-      "who": "pat",
-      "text": "You can edit Ed's name and instrument, change Ed's role, or remove Ed."
-    },
-    {
       "id": "role2",
       "who": "pat",
       "text": "To give Ed a new role, tap Change role."
@@ -121,21 +116,11 @@
       "text": "Tap the three dots at the top right."
     },
     {
-      "id": "options2",
-      "who": "pat",
-      "text": "Menu options include Invite a musician, Share contacts, and My profile photo."
-    },
-    {
-      "id": "options3",
-      "who": "pat",
-      "text": "Also How to pay me, Roles, Band photo, and Band logo."
-    },
-    {
       "id": "leeinvite",
       "who": "pat",
-      "text": "In this case, tap Invite a musician.",
+      "text": "To invite Lee, tap Invitations.",
       "taps": [
-        "Invite a musician"
+        "Invitations"
       ]
     },
     {
@@ -208,7 +193,7 @@
     {
       "id": "newlink",
       "who": "pat",
-      "text": "To invite Lee Park, make a new invitation, as in Invite your musicians."
+      "text": "To invite Lee Park, make a new invitation the same way."
     },
     {
       "id": "wrongx",

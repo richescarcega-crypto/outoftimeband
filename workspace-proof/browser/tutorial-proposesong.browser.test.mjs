@@ -155,11 +155,11 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await fakeYouTube(sam.ctx, YT); await musicBrainz(sam.ctx); await tempoHelper(sam.ctx); await albumArt(sam.ctx);
   const sp = sam.page;
   void init;
-  const { bands } = await lessonBand(J, testEnv, { pat, sam });
+  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { added: ['saltshuffle'] });   // request 480 (T1): song 45 from Add a song
   const B = bands.harbor;
   // TRUTH: the band's 44 songs are there, and Neon Tide isn't one of them yet; nothing is suggested.
   const lib0 = Object.values(await listDocs(testEnv, `bands/${B}/library`));
-  assert.equal(lib0.length, HARBOR_SONGS.length);
+  assert.equal(lib0.length, HARBOR_SONGS.length + 1);
   assert.ok(!lib0.some((x) => x.title === 'Neon Tide'), 'Neon Tide is new to the band');
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);

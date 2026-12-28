@@ -1,7 +1,8 @@
 // Unit tests TUT-RECUT (the bandleader, Dec 12: "there's duplication… at the end of every video it should lead to the
 // next video"). Reads every recorded lesson's narration script (docs/.../samples/tutorials/<file>/script.json) in the
 // order Help plays them and checks:
-//   TS1 each video ends by naming the lesson Help plays next ("Next: <title>."), and the last one says it's the last;
+//   TS1 each video ends by naming the lesson Help plays next ("Next: <title>."), and the last ones (second-band, and the
+//       Assistant where it's offered) end on what the viewer can now do (request 480);
 //       the overview stands alone and ends by pointing to Help & tutorials;
 //   TS2 no two videos teach the same run of taps (three or more tapped labels in a row, in the same order).
 // Until the recut lands, OOT_TUT_RECUT_STRICT is unset and both report what's wrong as a todo instead of failing;
@@ -9,6 +10,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -24,6 +26,8 @@ const scriptOf = (l) => {
   const f = path.join(SAMPLES, l.file.replace(/^tutorials\//, ''), 'script.json');
   return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null;
 };
+/** A last line that talks about lessons instead of the result: "Next: …", "That's the last lesson", "Help & tutorials". */
+const endsOnLessons = (said) => !said || /^Next:/.test(said) || /\blessons?\b|Help & tutorials/i.test(said);
 const lastLine = (s) => (s && s.lines.length ? s.lines[s.lines.length - 1].text.trim() : '');
 
 test('TS0 every recorded lesson has its narration script', () => {
@@ -48,11 +52,16 @@ test('TS1 each video ends by saying which lesson comes next in Help', () => {
     const texts = s.lines.map((x) => x.text).join(' ');
     const hlp = texts.indexOf('Help & tutorials'), fb = texts.lastIndexOf('Send feedback');
     if (l.id === 'overview') { if (/^Next:/.test(said) || hlp < 0 || fb < hlp) bad.push(`overview: ends "${said}" — should show Help & tutorials, then Send feedback, with no Next`); return; }
-    // The last lesson says it's the end of its topic and where every lesson is (Help & tutorials), with no Next.
-    if (!nx) { if (/^Next:/.test(said) || !/Help & tutorials/.test(said)) bad.push(`${l.id}: ends "${said}" — the last lesson should point to Help & tutorials`); return; }
+    // The last lesson ends on what the viewer can now do (Rich, Dec 27, request 480: "Fix the endings as proposed"):
+    // no Next, and no talk about lessons or Help & tutorials (rule 15).
+    if (!nx) { if (endsOnLessons(said)) bad.push(`${l.id}: ends "${said}" — the last lesson should end on what the viewer can now do`); return; }
     const want = 'Next: ' + nx.title + (/[?!.]$/.test(nx.title) ? '' : '.');
     if (said !== want) bad.push(`${l.id}: ends "${said}" — should end "${want}"`);
   });
+  // The Assistant lesson is listed only where the Assistant is offered (its `when`), and then it's the last one in Help:
+  // it ends the same way.
+  const asst = H.byId(H.TUTORIALS, 'assistant'), as = asst && scriptOf(asst);
+  if (as && endsOnLessons(lastLine(as))) bad.push(`assistant: ends "${lastLine(as)}" — the last lesson should end on what the viewer can now do`);
   assert.deepEqual(bad, []);
 });
 
@@ -185,6 +194,50 @@ test('TS-QUIET no lesson is quiet for more than 3.5 s', () => {
   assert.deepEqual(bad, []);
 });
 
+// TS-QUIET-AUDIO (request 480, Dec 27: TS-QUIET read the caption times and passed 4.1 s of real silence in gig-offer):
+// the same 3.5 s limit, measured in each video's own sound (ffmpeg silencedetect at -40 dB, the level the kit's silence
+// check uses), the closing hold included. Needs ffmpeg (CI installs it); without it the test fails rather than pass
+// unmeasured.
+// Videos measured over the limit and already queued for a re-film in request 480, each at the exact rev measured.
+// The list only shrinks: a lesson leaves it when its new take passes; nothing is added without a re-film queued.
+const AUDIO_PENDING = { 'overview': '5edb8405', 'gig-offer': '33735d29', 'sub-gig': '31c09f44', 'build-setlist': 'eaf0c78d', 'stage-setlist': '8c6a076f', 'second-band': 'fad5d126',
+  // Measured Dec 28 on the films in the app; each has a new cut waiting for its two fresh reviews.
+  'invite': '5bee95f2', 'remove-member': 'c9c7a878', 'publish-setlist': '75aa0f74', 'republish-setlist': 'c9465ebc', 'assistant': '00846328' };
+test('TS-QUIET-AUDIO no lesson\'s sound is silent for more than 3.5 s', () => {
+  const ff = spawnSync('ffmpeg', ['-version']);
+  assert.equal(ff.status, 0, 'ffmpeg is needed to measure the videos\' sound');
+  const bad = [], pending = [];
+  for (const l of lessons.concat([H.byId(H.TUTORIALS, 'assistant')]).filter((x, i, a) => x && x.file && a.findIndex((y) => y && y.id === x.id) === i)) {
+    const f = path.join(ROOT, l.file + '.mp4'); if (!fs.existsSync(f)) continue;
+    const r = spawnSync('ffmpeg', ['-v', 'info', '-i', f, '-af', 'silencedetect=noise=-40dB:d=3.5', '-vn', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 64 << 20 });
+    const quiet = [...(r.stderr || '').matchAll(/silence_end: ([\d.]+) \| silence_duration: ([\d.]+)/g)].map((m) => `${Number(m[2]).toFixed(1)} s ending at ${Number(m[1]).toFixed(1)}`);
+    if (!quiet.length) continue;
+    const line = `${l.id}: ${quiet.join(', ')}`;
+    // A known failure waiting for its re-film counts only at the exact rev it was found in (a new take is measured).
+    if (AUDIO_PENDING[l.id] === l.rev) pending.push(line); else bad.push(line);
+  }
+  if (pending.length) console.log('# TS-QUIET-AUDIO pending re-film (request 480):', pending.join(' | '));
+  assert.deepEqual(bad, [], 'silence over 3.5 s in the videos\' own sound');
+});
+
+// TS-LABELS (request 480, LABEL-DRIFT): a video stamps the app's fixed words it showed (tutorials/<id>.json `labels`,
+// read on screen at every line while filming). When the app renames one ("Switch" became "Bands"), the stamped word is
+// no longer in the app and the lesson fails here until it is re-filmed. Videos filmed before the stamp existed are
+// listed, not failed: they are covered from their next take.
+test('TS-LABELS every app label a video shows is still the app\'s', async () => {
+  const { isAppLabel } = await import('../browser/tutorial-labels.mjs');
+  const bad = [], unstamped = [];
+  for (const l of lessons.concat([H.byId(H.TUTORIALS, 'assistant')]).filter((x, i, a) => x && x.file && a.findIndex((y) => y && y.id === x.id) === i)) {
+    const j = path.join(ROOT, l.file + '.json'); if (!fs.existsSync(j)) continue;
+    const s = JSON.parse(fs.readFileSync(j, 'utf8'));
+    if (!Array.isArray(s.labels)) { unstamped.push(l.id); continue; }
+    const gone = s.labels.filter((t) => !isAppLabel(t));
+    if (gone.length) bad.push(`${l.id}: ${gone.map((t) => JSON.stringify(t)).join(', ')} no longer in the app: re-film`);
+  }
+  if (unstamped.length) console.log('# TS-LABELS not covered yet (filmed before the label stamp):', unstamped.join(' '));
+  assert.deepEqual(bad, []);
+});
+
 // TS-NOMETA (HARD RULE 15: no talk about the walkthrough or the app's lessons; every line teaches a step or a result. the bandleader, Dec 27, on the Show me opening card "It moves on by itself. Tap Pause any
 // time.": "some of the worst use of the English language I've ever seen… just play the thing"): no Show me card and no
 // lesson line talks about the walkthrough itself (that it moves on, that you can pause it). Every opening card is
@@ -207,4 +260,78 @@ test('TS-NOMETA no Show me card or lesson line talks about the walkthrough itsel
   // The retired menu line stays only in the lessons still to be re-filmed (MENU_LINE_PENDING, request 477).
   const pending = (k) => MENU_LINE_PENDING.has(k.split(':')[0]);
   assert.deepEqual(said.filter(([k, t]) => META.test(t) && !(pending(k) && /explore the other options/i.test(t))).map(([k, t]) => k + ' — ' + t), []);
+});
+
+// TS-NAME2 (HARD RULE 20, the bandleader, Dec 28): "Say it the way a person would. Don't repeat a name in one sentence to
+// avoid a pronoun ('Rosa will see Rosa's own pay')." A cast name said twice in one line fails. Lines filmed before
+// Dec 28 are listed here by lesson:line until each is reworded (without a pronoun where possible) and re-filmed; a
+// listed line that's reworded drops off. Kept on purpose: roles:oops names two different people (Lee Chen, Lee Park).
+const CAST = ['Pat', 'Sam', 'Eli', 'Jo', 'Dana', 'Rosa', 'Lee', 'Maya', 'Ed', 'Marco', 'Tess'];
+const NAME2_KEEP = new Set(['roles:oops']);
+const NAME2_PENDING = new Map([
+  ["sub-gig:open", "On Rosa's phone, Rosa has opened the link and made an account."],
+  ["sub-gig:pay", "Rosa doesn't see Pay. To add Rosa's fee, watch Split the gig pay."],
+  ["assistant:sam", "On Sam's phone, Sam taps Calendar at the bottom."],
+  ["cancel-invite:lee", "Say you invited Lee Park, but Lee isn't joining after all."],
+  ["change-gig:notice", "On Sam's phone, a banner shows up on Home. Sam taps it."],
+  ["change-role:role", "Eli has no label by the name, so Eli is a Musician."],
+  ["change-role:dots", "Let's make Eli an admin. Tap the three dots next to Eli's name."],
+  ["change-role:edmates", "As an admin, Eli can now invite people. To check, Eli taps Mates."],
+  ["chat:dmname", "To message Pat alone, Sam taps Pat Rivera."],
+  ["chat:replyopen", "Sam's chat has a red 1: a new message from Sam."],
+  ["chat:replyopen2", "To read Sam's message, tap Sam Okafor."],
+  ["contacts:sam", "On Sam's phone, Sam taps Mates."],
+  ["create-band:list", "Underneath, Dana's invitation shows Pending until Dana joins."],
+  ["flyer:sam1", "Now on Sam's phone. To see the flyer, Sam taps Chat."],
+  ["gig-offer:in", "Sam's free that night, so Sam taps In."],
+  ["invite:create", "Sam is new to the app, so Sam taps Create an account and join."],
+  ["join-band:open", "Pat texted Ed an invitation link. On Ed's phone, Ed taps it."],
+  ["join-band:invite", "Ed is new, so Ed taps Create an account and join."],
+  ["notifications:lead", "On Pat's phone, the card shows when Pat decides: Wednesday, December 16."],
+  ["overview:sam3", "Sam's free that night, so Sam taps In."],
+  ["overview:sam7", "Sam can make it, so Sam taps Yes."],
+  ["overview:mates3", "Tap Sam Okafor to open Sam's profile."],
+  ["pay-me:pat", "On Pat's phone, in Pay, Pat taps 4 bandmates to pay."],
+  ["pay-me:patsam", "To pay Sam, Pat taps Sam Okafor."],
+  ["pay:ed", "Eli didn't play this gig, so clear Eli's check mark."],
+  ["pay:plus", "Sam brought the PA and gear, so Sam gets more. Tap plus."],
+  ["propose-rehearsal:vote", "Everyone is asked to vote. On Sam's phone, Sam taps Choose dates."],
+  ["propose-rehearsal:cant2", "Sam isn't free Monday, so Sam taps Can't."],
+  ["propose-song:see", "On Pat's phone, a banner on Home asks for a vote. Pat taps the banner."],
+  ["publish-setlist:sam", "On Sam's phone, a banner shows up on Home. Sam taps the banner."],
+  ["remove-member:jophone", "On Jo's phone, to see Jo's bands, Jo taps Bands."],
+  ["remove-member:jostay", "Removing Jo from Harbor Street Band leaves Jo's other two bands as they are."],
+  ["remove-member:removedots", "To remove Jo, find Jo's name and tap the three dots."],
+  ["remove-member:keep", "What Jo already sent stays. The band still sees Jo's messages in Band Chat."],
+  ["republish-setlist:untick", "Dana already knows, so clear Dana's check mark. Now it says 3 of 4."],
+  ["republish-setlist:sam", "On Sam's phone, a banner shows up on Home. Sam taps the banner."],
+  ["roles:dots", "Let's make Ed an admin. Tap the three dots next to Ed's name."],
+  ["roles:removedots", "To remove Jo, tap the three dots next to Jo's name."],
+  ["second-band:mayalink", "Maya is new to the app. Make and text Maya's link the same way."],
+  ["second-band:jophone", "On Pat's phone, Pat opens the link."],
+  ["second-band:maya", "On Maya's phone, Maya opens the link and sees the invitation."],
+  ["second-band:mayasteps", "Maya is new, so Maya creates an account here, then joins."],
+  ["second-band:padmin3", "For Pat, pick Admin, so Pat can help run the trio."],
+  ["settle-up:name", "To settle up with your bandmate Sam, tap Sam's name."],
+  ["share-setlist:gotit", "On your bandmate Sam's phone, Sam taps Home."],
+  ["share-setlist:gotit4", "Sam taps Got it, so you know Sam has it."],
+  ["share-setlist:rev2", "On Sam's phone, Sam taps Home."],
+  ["start-your-band:bands", "Here's Pat's phone. Pat's already in one band, and wants to start another. Up at the top, tap Bands."],
+  ["start-your-band:account", "Sam's new to the app, so Sam taps Create an account and join."],
+]);
+test('TS-NAME2 no lesson line says the same name twice (HARD RULE 20)', () => {
+  const bad = [];
+  for (const dir of fs.readdirSync(SAMPLES)) {
+    const f = path.join(SAMPLES, dir, 'script.json');
+    if (!fs.existsSync(f)) continue;
+    for (const l of JSON.parse(fs.readFileSync(f, 'utf8')).lines || []) {
+      const key = `${dir}:${l.id}`;
+      if (NAME2_KEEP.has(key)) continue;
+      const twice = CAST.filter((n) => (String(l.text).match(new RegExp(`\\b${n}\\b`, 'g')) || []).length >= 2);
+      if (!twice.length) continue;
+      if (NAME2_PENDING.get(key) === l.text) continue;   // filmed before the rule, listed until re-filmed
+      bad.push(`${key} says ${twice.join(', ')} twice: "${l.text}"`);
+    }
+  }
+  assert.deepEqual(bad, [], 'HARD RULE 20: say it the way a person would; reword without repeating the name');
 });

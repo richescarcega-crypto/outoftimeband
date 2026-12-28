@@ -56,14 +56,9 @@
    "menu": true
   },
   {
-   "id": "pick",
-   "who": "pat",
-   "text": "To reach your photos, the tip says: tap Files, then the top-left menu, then Gallery."
-  },
-  {
    "id": "pick2",
    "who": "pat",
-   "text": "To open your phone's files, tap Choose a photo.",
+   "text": "To pick one from your phone, tap Choose a photo.",
    "taps": [
     "Choose a photo"
    ]
@@ -71,7 +66,7 @@
   {
    "id": "fit",
    "who": "pat",
-   "text": "This tip shows the way to Gallery, and how to leave without picking a photo."
+   "text": "The tip says: tap Files, then the menu at the top left, then Gallery."
   },
   {
    "id": "picked",
@@ -112,7 +107,7 @@
   {
    "id": "sizes",
    "who": "pat",
-   "text": "Pick a size: Social post, Full-screen story or Print poster."
+   "text": "It's set to Full-screen story."
   },
   {
    "id": "zoom",

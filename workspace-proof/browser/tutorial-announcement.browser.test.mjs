@@ -87,6 +87,12 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   await sp.waitForSelector('#oot-ann .ann-sheet');
   assert.equal(await sp.locator('#oot-ann .ann-composer, #oot-ann .ann-down').count(), 0, 'a musician can\'t post or take down');
   await sp.click('#oot-ann .ann-close');
+  // Request 480 (S4/T2): closing Announcements puts Home's menu back (CLOSE-BACK-ALL); it is closed too, off camera, so
+  // Sam's phone shows Home with the banner, not the open menu.
+  const samMenu = sp.locator('#home-menu-popup[data-oot-returned]');
+  await samMenu.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  if (await samMenu.isVisible()) await sp.click('#home-menu-popup .songs-sheet-x');
+  await sp.locator('#home-menu-popup').waitFor({ state: 'detached', timeout: 10000 });
   await J.openTab(p, 'home', '#home-menu-btn');
   if (RECORD) await p.waitForTimeout(6500);   // the "saved" toasts have gone
 
@@ -182,6 +188,7 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
 
   // ── Sam sees it. ──
   await banner(sp).waitFor({ timeout: 15000 });
+  assert.equal(await sp.locator('#home-menu-popup').count(), 0, 'S4: no menu over Sam\'s Home');
   assert.match(flat(await banner(sp).innerText()), new RegExp('^📣 Pat Rivera · Dec 10 · Until Sat, Dec 19 ' + MSG.replace(/[.!]/g, '\\$&')));
   if (RECORD) await sp.waitForTimeout(800);
   g = R.seg.start(sam, 'sam');

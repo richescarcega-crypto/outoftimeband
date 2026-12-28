@@ -23,9 +23,9 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { lessonBand, CAST } from './lesson-band.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, returnedMenu, saveCut } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
-import { homeHasArt, keepCut, toastTap } from './tutorial-recut.mjs';
+import { homeHasArt, keepCut } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -66,6 +66,10 @@ test('TUT-CHANGEROLE Pat makes Eli an admin (What can each role do? opened); Eli
   for (const n of ['Pat Rivera', 'Jo Marsh', 'Dana Reyes']) await mate(e, n).locator('.band-member-photo-tap img').waitFor({ state: 'visible', timeout: 20000 });
   await J.openTab(e, 'home', '#home-menu-btn');
   await homeHasArt(e);
+  // Rev9a T7 (request 480): Pat's first Mates on camera (0:14) drew initials, then the photos popped in. Pat's Mates
+  // photos are loaded once off camera too, as Ed's are.
+  await J.openTab(p, 'band', '#band-roster-menu-btn');
+  for (const n of ['Sam Okafor', ELI, 'Jo Marsh', 'Dana Reyes']) await mate(p, n).locator('.band-member-photo-tap img').waitFor({ state: 'visible', timeout: 20000 });
   await J.openTab(p, 'home', '#home-menu-btn');
   await homeHasArt(p);
   if (RECORD) await p.waitForTimeout(6500);   // the setup toasts have gone
@@ -113,7 +117,18 @@ test('TUT-CHANGEROLE Pat makes Eli an admin (What can each role do? opened); Eli
   await P.show(pat, body);
   await P.settle(pat);
   R.say(pat, 'role3');
-  await toastTap(R, P, pat, edRoles.locator('.roles-set[data-role="admin"]'), 'Admin', 'roleset', /^Role updated$/);
+  // Review (Dec 28, rule 9 and S): the Roles sheet with Eli still Musician stayed 1.2 s after the tap. The film cuts
+  // from the tap to Mates with Eli's Admin label, and Eli's row is ringed as the result is said (the note is over the
+  // tab bar, so it isn't ringed: check T).
+  { const hk = { g };
+    saveCut(R, pat, hk, (who) => !document.getElementById('oot-roles') && [...document.querySelectorAll('#ml [data-mid]')].some((r) => r.textContent.includes(who) && !!r.querySelector('.mbr-role[data-role="admin"]')), ELI);
+    await P.tap(pat, edRoles.locator('.roles-set[data-role="admin"]'), 'Admin');
+    g = hk.g; }
+  // As in cancel-invite: told over Eli's row with its new Admin label, ringed (check R); the note is checked, not ringed.
+  await p.locator('#app-toast').filter({ hasText: /^Role updated$/ }).waitFor({ state: 'attached', timeout: 10000 });
+  R.say(pat, 'roleset');
+  await R.show(pat, mate(p, ELI));
+  assert.equal(flat(await mate(p, ELI).locator('.mbr-role').innerText()), 'Admin');
   // Picking a role closes the Roles sheet by itself (back on Mates), so there's no X to tap.
   await p.locator('#oot-roles').waitFor({ state: 'detached', timeout: 10000 });
   R.seg.end(g, pat);
@@ -141,7 +156,7 @@ test('TUT-CHANGEROLE Pat makes Eli an admin (What can each role do? opened); Eli
   await R.until(1, 0);
   await P.hold(ed, 600);
   R.say(ed, 'edinvite');
-  await P.tap(ed, edInv, 'Invite a musician', edInv.locator('.songs-sheet-btn-label'));
+  await P.tap(ed, edInv, 'Invitations', edInv.locator('.songs-sheet-btn-label'));
   await e.waitForSelector('#oot-invite .inv-create');
   R.say(ed, 'edsheet');
   await P.show(ed, e.locator('#oot-invite .inv-create'));
@@ -149,6 +164,12 @@ test('TUT-CHANGEROLE Pat makes Eli an admin (What can each role do? opened); Eli
   R.say(ed, 'edclose');
   await P.quick(ed, e.locator('#oot-invite .inv-close'));
   await e.waitForSelector('#oot-invite', { state: 'detached', timeout: 10000 }).catch(() => {});
+  // Request 480 (S5): Mates' menu comes back when the screen closes; it is closed on its own line, so the lesson never
+  // ends on an open menu.
+  { const rm = await returnedMenu(e);
+    R.say(ed, 'menuclose');
+    await P.quick(ed, rm.x);
+    await rm.gone(); }
   await R.closing(ed, 'next');   // take-40 review (Dec 24): a 1.5 s hold on top of closing's own made a 3.6 s silent end
   await P.hold(ed, 300);
   R.seg.end(g, ed);

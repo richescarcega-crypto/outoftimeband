@@ -24,12 +24,12 @@
     {
       "id": "day",
       "who": "pat",
-      "text": "The venue offered Saturday, December 26. Tap that day."
+      "text": "The venue offered Saturday, December 12. Tap that day."
     },
     {
       "id": "offer",
       "who": "pat",
-      "text": "Anyone in the band can send a gig offer. Tap Gig offer.",
+      "text": "Any musician in the band can send a gig offer. Tap Gig offer.",
       "taps": [
         "Gig offer"
       ]
@@ -108,7 +108,7 @@
     {
       "id": "who",
       "who": "pat",
-      "text": "Sam is in. Three bandmates still have to answer."
+      "text": "Sam, Eli and Dana are in. Jo still has to answer."
     },
     {
       "id": "pair",
@@ -118,15 +118,20 @@
     {
       "id": "book",
       "who": "pat",
-      "text": "When enough are in, tap Book it.",
+      "text": "With most of the band in, tap Book it.",
       "taps": [
         "Book it"
       ]
     },
     {
+      "id": "note",
+      "who": "pat",
+      "text": "A note says: check the details, then tap Add gig."
+    },
+    {
       "id": "form",
       "who": "pat",
-      "text": "The new gig form opens, filled in from the offer."
+      "text": "The new gig form is filled in from the offer."
     },
     {
       "id": "add",
@@ -140,6 +145,19 @@
       "id": "booked",
       "who": "pat",
       "text": "A green note says it’s booked, and the band has the new gig."
+    },
+    {
+      "id": "oncal",
+      "who": "pat",
+      "text": "To see it, tap Calendar at the bottom.",
+      "taps": [
+        "Calendar"
+      ]
+    },
+    {
+      "id": "ticket",
+      "who": "pat",
+      "text": "December 12 now has a gold ticket: the gig is booked."
     },
     {
       "id": "next",

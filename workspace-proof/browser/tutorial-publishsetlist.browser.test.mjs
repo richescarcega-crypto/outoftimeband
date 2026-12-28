@@ -14,7 +14,8 @@
 //     emulator (lesson-band.mjs joinOrder): the test clock gives each joining phone its own 'now';
 //     the invitation links are handed between phones by the test; Eli, Jo, Dana and Maya join on phones that are closed
 //     straight after; the logos and photos are handed to the pickers with setInputFiles;
-//   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
+//   - the phones' clock is set by an init script, in the plain run too: to a minute before the revision's time in the
+//     shared history (lesson-band.mjs PUBS; request 480, F1), and the band's history is cut there;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut;
 //   - footage only (page code; a person would swipe): the ⋮ menu and Sam's song list are glided by easing their scroll
@@ -31,7 +32,7 @@ import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK, FOOTAGE2 } fr
 import { artShows, paced } from './tutorial-paced.mjs';
 import { toastTap, keepCut } from './tutorial-recut.mjs';
 import { glide, glideStep, inView, holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
-import { lessonBand, SETLISTS, setRows, setTitles, BANDS, CAST } from './lesson-band.mjs';
+import { lessonBand, SETLISTS, setRows, setTitles, BANDS, CAST, PUBS, PIER } from './lesson-band.mjs';
 
 const SET = SETLISTS.find((x) => x.rid === 'set-pier').name;   // Pier Street Set
 const SONGS = setTitles('set-pier', 1);                        // unsent: revision 1's order, 12 songs
@@ -97,15 +98,15 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
     await R.until(1, 0);
   };
   const init = L.INIT;   // every phone, filmed or not: the kit's clock and the New here? banner dismissed (kit 8a1f457)
-  const pat = await J.phone('TUTPUB-pat', [], L.INIT, L.VCTX);
+  const pat = await J.phone('TUTPUB-pat', [], L.INIT + '\n' + clockScript(PUBS.rev1), L.VCTX);   // request 480 (F1): filmed at revision 1's time
   pat.t0 = Date.now();
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
-  const sam = await J.phone('TUTPUB-sam', [], L.INIT, L.VCTX);
+  const sam = await J.phone('TUTPUB-sam', [], L.INIT + '\n' + clockScript(PUBS.rev1), L.VCTX);   // request 480 (F1): filmed at revision 1's time
   sam.t0 = Date.now();
   const sp = sam.page;
   void init;
-  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { without: ['set-pier:pub'] });   // Pier Street Set not yet sent
+  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { without: ['set-pier:pub'], at: PUBS.rev1, gigs: { pier: { loadin: PIER.bookedLoadin } } });   // Pier Street Set not yet sent
   const B = bands.harbor;
   // Language review (request 410): the "open" line taps the setlist, so it starts closed, as Setlists opens
   // (SHORTCUT: closed off camera, before the video starts, as in the republish lesson).
@@ -149,6 +150,9 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   await R.until(1, 0); R.say(pat, 'publish'); R.commit();   // TS-QUIET (request 477): with the menu line gone, the voice starts now and the menu is scrolled through while the tap line is said
   await glideMenuThrough(p, pub, RECORD);   // take-4 review: glided, as stage-setlist (not the shared wheel steps)
   assert.ok(L.LINE.publish.text.startsWith('Only owners and admins can publish.'), 'the publish line says who can publish');
+  // Request 480 (audio check): 4.2 s without words after this tap (the 2 s hold, then the sheet); the next line now
+  // starts 0.4 s after the sheet's summary is up.
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-pub .pub-summary'); await p.waitForTimeout(400); });
   await P.tap(pat, pub, 'Publish for the gig', pub.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-pub .pub-summary');
   assert.match(flat(await p.innerText('#oot-pub .pub-summary')), new RegExp(`First published version: ${SONGS.length} songs`));
@@ -235,6 +239,10 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   assert.ok(await lastSong.evaluate((el) => el.isConnected && el.getBoundingClientRect().height > 0) && await inView(lastSong), 'TRUTH: the 12th song is on screen while the songs line is said');
   assert.equal(flat(await lastSong.locator('.setlist-expanded-title').innerText()), SONGS[SONGS.length - 1]);
   assert.ok(await brk.evaluate((el) => el.isConnected && el.getBoundingClientRect().height > 0) && await inView(brk), 'TRUTH: the Set 2 break is on screen with the last songs');
+  // Request 480 (S10): the Set 2 break gets its own ring as "the Set 2 break" is said.
+  { const i = L.LINE.songs.text.indexOf(' the Set 2'), t = L.wordEnd ? L.wordEnd('songs', i) : null;
+    await R.until((t != null ? t : L.dur('songs') * i / L.LINE.songs.text.length) / L.dur('songs'), 0); }
+  if (RECORD) await R.spot(sam, brk);
   await R.until(1, 0); if (RECORD) await sp.waitForTimeout(400); await R.unspot(sam);
   await R.closing(sam, 'next');   // take-4 review: nothing named, nothing ringed (and no jump back to the list's top)
   R.seg.end(g, sam);

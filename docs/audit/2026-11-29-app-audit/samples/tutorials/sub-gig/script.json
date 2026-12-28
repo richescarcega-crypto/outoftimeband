@@ -11,7 +11,7 @@
     {
       "id": "hook",
       "who": "pat",
-      "text": "Invite a sub for a gig. They see what they need, nothing more."
+      "text": "Bring in a sub for a gig without sharing confidential band information."
     },
     {
       "id": "mates",
@@ -21,12 +21,12 @@
     {
       "id": "dots",
       "who": "pat",
-      "text": "To invite a sub, tap the three dots at the top."
+      "text": "To invite a sub, tap the three dots at the top right."
     },
     {
       "id": "invite",
       "who": "pat",
-      "text": "Subs are invited here too. Tap Invitations."
+      "text": "From the menu, tap Invitations."
     },
     {
       "id": "for",
@@ -36,12 +36,17 @@
     {
       "id": "role",
       "who": "pat",
-      "text": "Choose Musician or Sub. Rosa plays just this gig, so tap Sub."
+      "text": "Choose Sub, because Rosa plays just this gig."
     },
     {
       "id": "note",
       "who": "pat",
-      "text": "Subs join as Guests. They see gigs, setlists and chat, not proposals or pay."
+      "text": "Subs see all the band's gigs, setlists and chat, and only their own pay."
+    },
+    {
+      "id": "chat",
+      "who": "pat",
+      "text": "A sub can read the whole band chat, so keep private matters out of it."
     },
     {
       "id": "create",
@@ -51,27 +56,42 @@
     {
       "id": "ways",
       "who": "pat",
-      "text": "Copy link copies it, Text it starts a text, and Share offers more ways."
+      "text": "There are three ways to send the link."
+    },
+    {
+      "id": "copy",
+      "who": "pat",
+      "text": "Copy link lets you paste it anywhere."
+    },
+    {
+      "id": "text",
+      "who": "pat",
+      "text": "Text it opens a text message with the link in it."
+    },
+    {
+      "id": "share",
+      "who": "pat",
+      "text": "Share offers more ways to send the invitation."
     },
     {
       "id": "send",
       "who": "pat",
-      "text": "The link works once, for one person, so send it only to Rosa."
+      "text": "Send it only to Rosa. It works once, and only until the date shown here."
     },
     {
       "id": "wrong",
       "who": "pat",
-      "text": "If it goes to the wrong person, Cancel invitation stops the link."
+      "text": "If you send it to the wrong person, tap Cancel invitation, then confirm."
+    },
+    {
+      "id": "stops",
+      "who": "pat",
+      "text": "A canceled link stops working, and no one can use it to join."
     },
     {
       "id": "open",
       "who": "rosa",
-      "text": "On Rosa's phone, Rosa has opened the link and made an account."
-    },
-    {
-      "id": "open2",
-      "who": "rosa",
-      "text": "The lesson Invite your musicians shows those steps."
+      "text": "On Rosa's phone, she has opened the link and made an account."
     },
     {
       "id": "join",
@@ -81,12 +101,17 @@
     {
       "id": "joined",
       "who": "rosa",
-      "text": "A green note says: You joined Harbor Street Band as a sub (Guest)."
+      "text": "Rosa has joined Harbor Street Band. The app calls a sub a Guest."
     },
     {
-      "id": "sees",
+      "id": "pay",
       "who": "rosa",
-      "text": "Rosa gets every tab except Pay."
+      "text": "Once you add her pay, Rosa sees her own, but no one else's."
+    },
+    {
+      "id": "unlike",
+      "who": "rosa",
+      "text": "Unlike regular band members, Rosa can't see band contacts or vote on rehearsals."
     },
     {
       "id": "cal",
@@ -94,14 +119,14 @@
       "text": "The band's gigs are kept in Calendar. At the bottom, Rosa taps Calendar."
     },
     {
+      "id": "short",
+      "who": "rosa",
+      "text": "Rosa can open a gig from its date, or the Next gig shortcut up top."
+    },
+    {
       "id": "date",
       "who": "rosa",
       "text": "Rosa taps the gig's date, Saturday, December 19."
-    },
-    {
-      "id": "short",
-      "who": "rosa",
-      "text": "Rosa's next gig also has a shortcut, here at the top."
     },
     {
       "id": "gig",
@@ -111,7 +136,7 @@
     {
       "id": "details",
       "who": "rosa",
-      "text": "Rosa sees what a sub needs: the setlist, date, venue, address, times and notes."
+      "text": "At the top is View setlist, then the date, venue, address, times and notes."
     },
     {
       "id": "dots2",
@@ -129,22 +154,37 @@
     },
     {
       "id": "showview2",
-      "text": "Times, place, directions, notes and the setlist, all on one screen.",
+      "text": "The gig's times are at the top, and the setlist is under them.",
       "who": "rosa"
+    },
+    {
+      "id": "showview3",
+      "who": "rosa",
+      "text": "Below the setlist are the place, directions and notes, all on one page."
     },
     {
       "id": "never2",
       "who": "rosa",
-      "text": "Rosa can read all of this, but only owners and admins change a gig."
+      "text": "Rosa can read all of this, but she can't change it."
     },
     {
-      "id": "pay",
-      "who": "rosa",
-      "text": "Rosa doesn't see Pay. To add Rosa's fee, watch Split the gig pay."
+      "id": "stays",
+      "who": "pat",
+      "text": "Back on Pat's phone, Rosa is in Mates, ready for the gig."
+    },
+    {
+      "id": "payfee",
+      "who": "pat",
+      "text": "To add her fee, watch Split the gig pay."
+    },
+    {
+      "id": "stays2",
+      "who": "pat",
+      "text": "Rosa keeps her access until you remove her in Mates. Pay her first."
     },
     {
       "id": "next",
-      "who": "rosa",
+      "who": "pat",
       "text": "Next: Make and share a gig flyer."
     }
   ]

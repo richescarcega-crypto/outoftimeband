@@ -11,7 +11,7 @@
   {
    "id": "hook",
    "who": "sam",
-   "text": "Your band's gigs and rehearsals are all on GigLine's Calendar."
+   "text": "See the band's dates in GigLine's Calendar, then put them in your phone's calendar app."
   },
   {
    "id": "cal",
@@ -24,7 +24,7 @@
   {
    "id": "key",
    "who": "sam",
-   "text": "To see what each icon means, tap the key."
+   "text": "To see what each icon means, tap the small gold key."
   },
   {
    "id": "kgig",
@@ -42,9 +42,14 @@
    "text": "Personal events are yours alone; bandmates never see their details."
   },
   {
+   "id": "kbusy",
+   "who": "sam",
+   "text": "The silver mark means a bandmate is busy that day."
+  },
+  {
    "id": "khol",
    "who": "sam",
-   "text": "Holidays and bandmates' birthdays also show on the band's calendar."
+   "text": "US holidays and bandmates' birthdays also show on the band's calendar."
   },
   {
    "id": "keyclose",
@@ -54,12 +59,12 @@
   {
    "id": "ways",
    "who": "sam",
-   "text": "Find a gig from its date, or from the Next gig shortcut up top."
+   "text": "To open a gig, tap its date, or the Next gig shortcut up top."
   },
   {
    "id": "date",
    "who": "sam",
-   "text": "To find the gig, tap its date, Saturday, December 19."
+   "text": "Let's use the date. Tap Saturday, December 19."
   },
   {
    "id": "name",
@@ -79,22 +84,22 @@
   {
    "id": "dayclose",
    "who": "sam",
-   "text": "Tap the X to close that day."
+   "text": "Tap the X to go back to the month."
   },
   {
    "id": "persb",
    "who": "sam",
-   "text": "You see the band's bookings and your personal plans together."
+   "text": "The Calendar shows the band's dates and your personal plans together."
   },
   {
    "id": "persc",
    "who": "sam",
-   "text": "Your plans stay private. You choose whether the band sees you're busy."
+   "text": "You choose whether the band sees you're busy."
   },
   {
    "id": "pers",
    "who": "sam",
-   "text": "For your cousin's birthday dinner, tap Friday, December 18."
+   "text": "Your cousin's birthday dinner is Friday, December 18. Tap that date."
   },
   {
    "id": "pers2",
@@ -109,7 +114,12 @@
   {
    "id": "psaved",
    "who": "sam",
-   "text": "New personal events start that way. Bandmates see only when you're busy, never what."
+   "text": "New personal events start that way. To change it, uncheck the band, then tap Save."
+  },
+  {
+   "id": "psaved2",
+   "who": "sam",
+   "text": "Bandmates see when you're busy, but never what you're doing."
   },
   {
    "id": "psclose",
@@ -119,7 +129,7 @@
   {
    "id": "pdayclose",
    "who": "sam",
-   "text": "Tap the X to close that day."
+   "text": "Tap the X to go back to the month."
   },
   {
    "id": "native",
@@ -135,24 +145,70 @@
    ]
   },
   {
-   "id": "sendto",
+   "id": "full",
    "who": "sam",
-   "text": "Send it to Harbor Street Band chat, a bandmate, or by text message or email."
+   "text": "To get every upcoming gig and rehearsal, tap Full band schedule.",
+   "taps": [
+    "Full band schedule"
+   ]
   },
   {
-   "id": "files",
+   "id": "fullnone",
    "who": "sam",
-   "text": "Share calendar file and Download calendar file are for your phone's calendar app."
+   "text": "Your personal events aren't included."
   },
   {
    "id": "onetime",
    "who": "sam",
-   "text": "A calendar file is a one-time copy. Future changes won't update automatically."
+   "text": "This file is a one-time copy. For any changes, check GigLine's Calendar."
   },
   {
-   "id": "nclose",
+   "id": "dl",
    "who": "sam",
-   "text": "Tap the X to close this screen."
+   "text": "To save the dates on your phone, tap Download calendar file.",
+   "taps": [
+    "Download calendar file"
+   ]
+  },
+  {
+   "id": "dlnote",
+   "who": "sam",
+   "text": "The green note says the file is downloaded. Next, open it."
+  },
+  {
+   "id": "andr1",
+   "who": "sam",
+   "text": "On an Android phone, you may see Open with."
+  },
+  {
+   "id": "andr2",
+   "who": "sam",
+   "text": "Pick Google Calendar, then tap Just once."
+  },
+  {
+   "id": "andr2b",
+   "who": "sam",
+   "text": "If you see File downloaded instead, tap Open."
+  },
+  {
+   "id": "andr3",
+   "who": "sam",
+   "text": "Google Calendar lists every gig and rehearsal. Tap Add all."
+  },
+  {
+   "id": "andr4",
+   "who": "sam",
+   "text": "If the app asks which of your phone's calendars to use, pick one."
+  },
+  {
+   "id": "andr5",
+   "who": "sam",
+   "text": "Now the band's dates are in your phone's calendar app."
+  },
+  {
+   "id": "andr6",
+   "who": "sam",
+   "text": "On an iPhone, open the downloaded file to add the dates."
   },
   {
    "id": "next",

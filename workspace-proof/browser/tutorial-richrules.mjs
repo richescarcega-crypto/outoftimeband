@@ -13,6 +13,8 @@ import { RECORD, calendarUnqualified } from './tutorial-kit.mjs';
 /** The bandleader's wording rules, checked on the script before anything is filmed (Dec 13): a notice on Home is
  *  "a banner shows up on Home", never "Home says / shows / has" or the sheet's own title; a phone switch has no role
  *  aside (the whose-phone banner shows the role). */
+const LAST_RING = new WeakMap();   // RR.along: when each phone's last ring went up
+const MIN_GAP = new WeakMap();   // RR.minRing: a longer least time a ring stays up on a phone (ms), for one passage
 export function checkWording(lines) {
   const bad = [];
   for (const l of lines) {
@@ -91,17 +93,32 @@ export function richRules(R, L) {
    *  order said; each word must be in the line. The voice starts with the first ring (the kit's RING-THEN-SPEAK); each
    *  later ring goes up at its word's place in the line (by characters, a quarter second early), and the last stays
    *  until the line ends. */
-  const along = async (s, id, pairs, tail = 400) => {
+  // keep: the ring stays up for the next line, which rings the same thing (timing review, Dec 28: the dim and ring
+  // dropped out for a few frames between two lines about the same day).
+  const along = async (s, id, pairs, tail = 400, keep = false) => {
     // A pair's locator may be a list: one word that names several things ("times": load-in, sound check, set time)
     // rings them together, one ring around all of them.
-    for (const [l] of pairs) for (const x of [].concat(l)) await x.waitFor({ state: 'visible', timeout: 15000 });
+    // A pair's locator may also be a function that draws its own ring (band-look review, Dec 28: the Home logo's whole
+    // panel, stopped above the cards under it, rather than a square on the logo's rim).
+    for (const [l] of pairs) if (typeof l !== 'function') for (const x of [].concat(l)) await x.waitFor({ state: 'visible', timeout: 15000 });
     const ring = async (l) => {
-      if (!Array.isArray(l)) return R.spot(s, l);
-      await l[0].scrollIntoViewIfNeeded();
-      const bs = await Promise.all(l.map((x) => x.boundingBox()));
-      const x0 = Math.min(...bs.map((b) => b.x)), y0 = Math.min(...bs.map((b) => b.y));
-      const box = { x: x0, y: y0, width: Math.max(...bs.map((b) => b.x + b.width)) - x0, height: Math.max(...bs.map((b) => b.y + b.height)) - y0 };
-      await s.page.evaluate((b) => window.__spot(b), box); R.commit(true);
+      // TAKE-QA W (Dec 28): every ring is up 0.7 s at least; a word that follows sooner ("times and notes") waits for it.
+      // The last ring's time is kept per phone across calls (sub-gig take, Dec 28: gigDetails' groups, one call each, put
+      // the date block's ring up 0.65 s): a ring that follows within 0.85 s waits.
+      const lastRing = LAST_RING.get(s.page) || 0;
+      const gap = MIN_GAP.get(s.page) || 850;
+      if (RECORD && lastRing && Date.now() - lastRing < gap) await s.page.waitForTimeout(gap - (Date.now() - lastRing));
+      // Timed from when the ring is drawn (the next take: a union ring's measuring took 0.2 s after the mark, 0.69 s up).
+      if (typeof l === 'function') await l();
+      else if (!Array.isArray(l)) await R.spot(s, l);
+      else {
+        await l[0].scrollIntoViewIfNeeded();
+        const bs = await Promise.all(l.map((x) => x.boundingBox()));
+        const x0 = Math.min(...bs.map((b) => b.x)), y0 = Math.min(...bs.map((b) => b.y));
+        const box = { x: x0, y: y0, width: Math.max(...bs.map((b) => b.x + b.width)) - x0, height: Math.max(...bs.map((b) => b.y + b.height)) - y0 };
+        await s.page.evaluate((b) => window.__spot(b), box); R.commit(true);
+      }
+      LAST_RING.set(s.page, Date.now());
     };
     const text = L.LINE[id].text;
     let from = 0;
@@ -122,11 +139,14 @@ export function richRules(R, L) {
       // A pair's optional third item runs just before its word (e.g. a glide to a part below the fold, chat take-41
       // review: the kit's ring jumped the sheet 272 px in a frame), so the ring still starts as the word starts.
       for (let k = 0; k < pairs.length; k++) {
-        const ws = Math.max(0, L.wordStart(id, at[k]) - 0.05);
+        // TAKE-QA G (book-gig review, Dec 27): the first thing is ringed as the line starts, not at its word, so no line
+        // about something on screen runs unringed (a line's opening words lead into what it rings).
+        const ws = k === 0 ? 0 : Math.max(0, L.wordStart(id, at[k]) - 0.05);
         if (pairs[k][2]) { await R.until(Math.max(0, ws - (pairs[k][3] || 0.8)) / d); await pairs[k][2](); }
-        await R.until(ws / d); await ring(pairs[k][0]);
+        await R.until(ws / d);
+        await ring(pairs[k][0]);
       }
-      await R.until(1, 0); await s.page.waitForTimeout(tail); await R.unspot(s);
+      await R.until(1, 0); if (keep) return; await s.page.waitForTimeout(tail); await R.unspot(s);
       return;
     }
     for (let k = 0; k < pairs.length; k++) {
@@ -138,7 +158,7 @@ export function richRules(R, L) {
       await ring(pairs[k][0]);
       if (!k) t0 = Date.now();
     }
-    await R.until(1, 0); await s.page.waitForTimeout(tail); await R.unspot(s);
+    await R.until(1, 0); if (keep) return; await s.page.waitForTimeout(tail); await R.unspot(s);
   };
   /** Waits until the words before `before` in line `id` have been said (measured word times, else by characters). */
   const untilWord = async (s, id, before) => {
@@ -146,5 +166,8 @@ export function richRules(R, L) {
     const t = L.wordEnd ? L.wordEnd(id, i) : null;
     await R.until((t != null ? t : L.dur(id) * i / text.length) / L.dur(id), 0);
   };
-  return { done, type, fill, menu, note, along, untilWord };
+  /** sub-gig timing review (Dec 28, 1:53.5): "times" then "notes" left the times ring up under a second; hold each
+   *  ring at least `ms` until minRing(s, 0) again. */
+  const minRing = (s, ms) => { if (ms) MIN_GAP.set(s.page, ms); else MIN_GAP.delete(s.page); };
+  return { done, type, fill, menu, note, along, untilWord, minRing };
 }

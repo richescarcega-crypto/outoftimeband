@@ -4,11 +4,12 @@
 // "Next: Invite your musicians."
 // Pat (MEDIA-SHEET-SIMPLE, Dec 26; re-filmed Dec 27, a3fa0f9: CHECKLIST LESSON-REFILM-MEDIA-SHEETS): both Add buttons named and
 // ringed → + Add your logo → Add photo → Choose from phone → an iPhone HEIC photo is turned away with the app's own
-// how-to → Add photo → Choose from phone → the PNG logo, cut out round by the app (Undo round cut-out is under Change
-// picture) → the preview is the Home logo → slide Zoom down → Save; the Add button is gone and the logo is in its place.
+// how-to → Add photo → Choose from phone → the PNG logo, cut out round by the app (request 480: its Undo isn't rung
+// without a tap) → the preview is the Home logo → slide Zoom down → Save; the Add button is gone and the logo is in its place.
 // Add a band photo → Add photo → Choose from phone → it opens whole (slide Zoom up to fill) → Save; its Add button is
-// gone too. Home ⋮ (the menu line over the open menu, request 317) → Change band photo ringed (it works the same way) →
-// Change logo → its current logo, ready to move and zoom, with Change photo → the X. Sam: their Home shows it.
+// gone too. Home ⋮ (the menu line over the open menu, request 317) → Change logo (request 480: only the item tapped) →
+// its current logo, ready to move and zoom, with Change photo → the X → the menu's X
+// (request 480: a clean Home; no Sam ending, since Invite your musicians comes next with Pat alone).
 //
 // It also proves what the app accepts and says: a HEIC file gets "This photo is in HEIC format, which the app can't read
 // yet." with how to convert it; the logo is saved cut round at the size dragged; the photo is saved whole; the sheet fits
@@ -42,12 +43,13 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, FOOTAGE2 } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, FOOTAGE2, saveCut, trimNextTap, imagesReady, toastsGone } from './tutorial-kit.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { inView, holdDim, holdDimPrep, holdDimProof, xStill, stillFor } from './tutorial-holddim.mjs';
 import { paced, HARBOR_ART, FIX } from './tutorial-paced.mjs';
 import { keepCut, held, toastTap, toastLine } from './tutorial-recut.mjs';
 import { gesture } from './tutorial-action.mjs';
+const HOME_PHOTO = HARBOR_ART.photo.replace(/\.jpg$/, '-home.jpg');   // BARS (Dec 28): cut to Home's photo shape
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -103,13 +105,16 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, cut out r
 
   // ── The logo, added from the new band's Home. ──
   let g = R.seg.start(pat, 'pat');
+  let savedZoom = null;   // the logo's Zoom as saved (the Change logo cut waits for it)
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');   // TUTORIAL-STYLE 7: open with what the lesson is for
   await P.settle(pat);
   R.say(pat, 'newhome');   // both Add buttons named and ringed
-  await R.showEach(pat, [addLogo, addPhoto]);
+  // Review Dec 28 (sixth, 0:10.3): 4 bright frames between the two rings; the ring goes straight across.
+  await RR.along(pat, 'newhome', [[addLogo, 'button'], [addPhoto, 'each']], 400, true);
   // Take-2 frame review: 3.44 s of quiet before "To add your logo" (trimmed ~0.25 s).
-  await R.until(1, 0); if (RECORD) await p.waitForTimeout(1750);
+  // Review Dec 28 (0:09): 3.1 s of quiet before "To add your logo"; the pause is shortened.
+  await R.until(1, 0); if (RECORD) await p.waitForTimeout(400);   // review Dec 28 (0:10.7): under the 0.6 s bridge, so no bright gap
   R.say(pat, 'addlogo');
   await P.tap(pat, addLogo, 'Add your logo');
   await p.waitForSelector('#oot-media[data-slot="logo"]');
@@ -122,18 +127,37 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, cut out r
   // Take-2 frame review (CHECKLIST HOME-IMAGE-SAVE-LAG): after each Save, Home showed its Add button for ~0.2 s before
   // the picture came in. Footage only: a plain dim is held from the Save tap until the picture is loaded and the toast
   // is up; then the toast is ringed and its line said (toastTap's TOAST-HELD check, via toastLine). The app is unchanged.
-  const savedTap = async (id, re, imgSel) => {
-    const t = p.locator('#app-toast').filter({ hasText: re });
-    if (RECORD) {
-      await holdDim(p, imgSel, '#sc-home');
-      R.afterNextTap(async () => {
-        await t.waitFor({ state: 'visible', timeout: 10000 });
-        await p.waitForFunction((sel) => { const i = document.querySelector(sel); return !!i && i.complete && i.naturalWidth > 0; }, imgSel, { timeout: 15000 });
-        await p.waitForTimeout(100);   // a frame or two with the picture in, under the dim
-      });
-    }
+  // Timing review (Dec 27, must-fix): after each Save the old Home came back ("+ Add your logo", the empty photo box)
+  // with the saved note rising over it. The app's editor now closes only once Home has the new picture; the film also
+  // cuts from the Save tap to Home with the picture fully in and its note up (saveCut, whose check fails any stale frame).
+  const logoRing = async () => {
+    const box = await p.evaluate(() => { const a = document.querySelector('#sc-home #oot-home-logo').getBoundingClientRect(), b = document.querySelector('#sc-home #oot-band-logo').getBoundingClientRect(); const x = Math.min(a.left, b.left), y = Math.min(a.top, b.top); let bot = Math.max(a.bottom, b.bottom);
+      // Review Dec 28 (89.0–91.0, 93.4–96.9 s): the ring's foot crossed the shortcut cards' top edge just below. The ring
+      // (drawn 5 px out, 3 px wide) stops 2 px above whatever sits under the hero's foot.
+      const cx = x + (Math.max(a.right, b.right) - x) / 4;   // over the first card, not the gap between the two
+      for (let yy = bot - 4; yy < bot + 24; yy += 2) { const e = document.elementFromPoint(cx, yy); if (!e || e.closest('#oot-home-logo, #oot-band-logo')) continue; const t = e.getBoundingClientRect().top; if (t > y + 40) { bot = Math.min(bot, t - 10); break; } }
+      return { x, y, width: Math.max(a.right, b.right) - x, height: bot - y }; });
+    await p.evaluate((r) => window.__spot(r), box); R.commit(true);
+  };
+  // Check N (Dec 28): the saved photo's ring overlapped its note ("Band photo saved…", over the tab bar). The photo is
+  // ringed down to 12 px above the note.
+  const photoRing = async () => {
+    const box = await p.evaluate(() => { const a = document.querySelector('#sc-home #oot-home-photo').getBoundingClientRect(), t = document.getElementById('app-toast'), n = t && t.getClientRects().length ? t.getBoundingClientRect() : null;
+      const bot = n && n.top < a.bottom ? n.top - 12 - 8 : a.bottom; return { x: a.left, y: a.top, width: a.width, height: bot - a.top }; });
+    await p.evaluate((r) => window.__spot(r), box); R.commit(true);
+  };
+  const savedTap = async (id, re, imgSel, result = null) => {
+    const h = { g };
+    saveCut(R, pat, h, ([sel, src]) => {
+      if (document.getElementById('oot-media')) return false;
+      const i = document.querySelector(sel); if (!i || !i.complete || !i.naturalWidth) return false;
+      for (let e = i; e && e !== document.body; e = e.parentElement) if (Number(getComputedStyle(e).opacity) < 0.99) return false;
+      const t = document.getElementById('app-toast');
+      return !!t && t.getClientRects().length > 0 && Number(getComputedStyle(t).opacity) > 0.99 && new RegExp(src).test(t.textContent.trim());
+    }, [imgSel, re.source]);
     await P.tap(pat, '#oot-media .med-save', 'Save');
-    await toastLine(R, P, pat, id, re);
+    g = h.g;
+    await toastLine(R, P, pat, id, re, result, { inside: true });   // review Dec 28 (sixth): the note is ringed (inside its edge)
   };
   // Add photo, on its own line: the menu opens over the sheet's foot.
   const openMenu = async (id) => {
@@ -148,72 +172,68 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, cut out r
   // Review Dec 14: every Choose from phone is tapped on its own line. The phone's own photo picker can't be filmed:
   // Playwright takes the chooser the tap opens (SHORTCUT: fileChooser.setFiles). A plain dim is held from the tap until
   // the next line's first ring (the picker hint and the menu closing settle under it: CHECKLIST PICKER-HINT-BLIP).
-  const pick = async (id, file, settle = null) => {
+  // Timing review of the test takes (Dec 27): after Choose from phone, the sheet as it was (the HEIC error, the empty
+  // box) showed again for a few frames before the picked picture. Each pick is cut from the press to the sheet showing
+  // what was picked (saveCut; check S fails any frame of the old sheet). `err`: the pick ends on the format error.
+  // Review Dec 28 (fourth): the phone's own picker step ("On your phone's next screen, find your picture and tap it.")
+  // is said while Choose from phone is still up and ringed, before the press and the cut, not over the result.
+  const pick = async (id, file, err, settle, thenId) => {
     R.say(pat, id);
+    if (thenId) { await P.show(pat, choose); await R.until(1, 0); R.say(pat, thenId); }
     const picked = p.waitForEvent('filechooser').then((c) => c.setFiles(file));   // loads during the tap's hold
-    if (!RECORD && id === 'choose2') await holdDimPrep(p, choose);   // the plain run proves the held dim on this one
+    if (!RECORD && id === 'choose') await holdDimPrep(p, choose);   // the plain run proves the held dim on this one
     await holdDim(p, '#oot-media .med-close', '#oot-media');
-    if (RECORD && settle) R.afterNextTap(settle);
+    const h = { g };
+    saveCut(R, pat, h, (err) => {
+      const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+      if (vis(document.querySelector('#oot-media label.pc-pick-choose'))) return false;   // the menu is still up
+      const m = document.querySelector('#oot-media'); if (!m) return false;
+      if (err) return vis(m.querySelector('.med-error'));
+      if (vis(m.querySelector('.med-error')) || !m.hasAttribute('data-ready') || m.hasAttribute('data-loading')) return false;
+      const i = m.querySelector('.med-stage img'); return vis(m.querySelector('.med-stage')) && (!i || (i.complete && i.naturalWidth > 0));
+    }, err, RECORD ? settle : null);
+    // With the picker line said after "tap Choose from phone", the press lands at its end; the label was checked on
+    // the line before (it names Choose from phone), so it isn't checked again here.
+    // Review Dec 28 (sixth): the steps are read first (ringed, no tap); the tap's own line names Choose from phone.
     await P.tap(pat, choose, 'Choose from phone', choose.locator('.med-pick-t'));
+    g = h.g;
     await picked;
   };
+  // Review Dec 28 (third): the HEIC detour is cut (its tip was unproven, HARD RULE 12). The logo is picked straight away;
+  // the phone's own picker can't be filmed (SHORTCUT: fileChooser.setFiles), so its step is said over the picked logo.
   await openMenu('addpic');
-  await pick('choose', path.join(FIX, 'phone-photo.heic'), async () => { await stillFor(p, p.locator('#oot-media .med-error'), 150, 15000); });
-  await p.waitForSelector('#oot-media .med-error', { state: 'visible' });
-  if (!RECORD) await stillFor(p, p.locator('#oot-media .med-error'));
-  R.say(pat, 'heic');
-  await P.show(pat, p.locator('#oot-media .med-error'));
-  await P.settle(pat);
-  assert.equal(flat(await p.innerText('#oot-media .med-error')), 'This photo is in HEIC format, which the app can\'t read yet.');
-  assert.match(flat(await p.innerText('#oot-media .med-help-format')), /^On iPhone, go to Settings → Camera → Formats, choose Most Compatible/);
-  R.say(pat, 'heichelp');
-  await P.show(pat, p.locator('#oot-media .med-help-format'), 2500);
-  await P.settle(pat);
-  await openMenu('addpic2');
-  // MEDIA-SWAP (take-4 frame review): the error is swapped for the decoded picture in one render; no frame has neither.
-  if (!RECORD) await sheetFrames(p);
-  await pick('choose2', HARBOR_ART.logo, () => p.waitForTimeout(1700));
+  // Truth review (Dec 28): the logo picked has a real white background, so the trim the lesson names is there to see.
+  await pick('choose', HARBOR_ART.logo.replace(/\.png$/, '-white.png'), false, () => stillFor(p, p.locator('#oot-media .med2-frame'), 150, 15000), 'picked');
   await p.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });
-  if (!RECORD) {
-    const log = await sheetFramesStop(p);
-    console.log('[TUT-LOOK MEDIA-SWAP frames]', log.length, JSON.stringify(log.filter((f, i) => i === 0 || f.err !== log[i - 1].err || f.stage !== log[i - 1].stage)));
-    assert.ok(log.length > 5 && log[0].err && !log[0].stage, 'MEDIA-SWAP: the log starts with the HEIC error up');
-    assert.ok(log[log.length - 1].stage && !log[log.length - 1].err, 'MEDIA-SWAP: it ends with the logo up and the error gone');
-    log.forEach((f, i) => assert.ok(f.err || f.stage, `MEDIA-SWAP: frame ${i} has neither the error nor the logo (the sheet collapsed): ${JSON.stringify(log.slice(Math.max(0, i - 2), i + 2))}`));
-  }
   // The round cut-out is the app's own (silent: no note, no shape buttons); Undo round cut-out is under Change photo.
   const frame = p.locator('#oot-media .med2-frame'), change = p.locator('#oot-media .med2-change'), zoomRow = p.locator('#oot-media .med2-zoomrow');
+  const zoomEnds = p.locator('#oot-media .med2-ends').first();
+  const ringZoom = async () => { const [a, e] = [await zoomRow.boundingBox(), await zoomEnds.boundingBox()]; const x = Math.min(a.x, e.x), y = Math.min(a.y, e.y); await p.evaluate((r) => window.__spot(r), { x, y, width: Math.max(a.x + a.width, e.x + e.width) - x, height: Math.max(a.y + a.height, e.y + e.height) - y }); R.commit(true); };
   assert.equal(flat(await change.innerText()), 'Change photo');
   assert.equal(await p.getAttribute('#oot-media .med2-m-uncut', 'data-cut'), '1', 'the round logo is cut out round');
   await stillFor(p, frame);
   if (!RECORD) await holdDimProof(p, '#oot-media .med2-frame', 'Choose from phone', 'TUT-LOOK');
-  R.say(pat, 'shape');
-  await P.show(pat, frame);
-  await P.settle(pat);
-  // TUT-BANDLOOK-UNDO-LINE (say it = show it): the Change photo menu is opened on camera so Undo round cut-out is seen and
-  // ringed as it is named; a tap on the dimmed top of the sheet closes the menu again (no line of its own, as an X).
-  R.say(pat, 'circle');
-  await P.tap(pat, change, 'Change photo');
-  const uncut = p.locator('#oot-media .med2-m-uncut');
-  await uncut.waitFor({ state: 'visible', timeout: 10000 });
-  assert.match(flat(await uncut.innerText()), /Undo round cut-out$/);
-  R.say(pat, 'uncut');
-  await P.show(pat, uncut);
-  { const sb = await p.locator('#oot-media .med2-scrim').boundingBox(); await p.mouse.click(sb.x + sb.width / 2, sb.y + 30); }
-  await p.locator('#oot-media .med2-menu').waitFor({ state: 'hidden', timeout: 5000 });
-  await P.settle(pat);
-  R.say(pat, 'preview');
-  await P.show(pat, frame);
-  await P.settle(pat);
+  // Request 480 (Dec 27 review S6/T4): Undo round cut-out is no longer ringed in Change photo's menu without a tap
+  // (HARD RULE 1, a promise the lesson didn't keep); the logo stays round and the lesson goes on to the preview.
   // Size on Home is the Zoom slider now: dragged down while "slide Zoom down" is said (a finger on a phone; the mouse
   // here), with the ring kept and the finger dot following (gesture()).
   R.say(pat, 'size');
   const slider = p.locator('#oot-media .med-zoom');
-  if (RECORD) await R.spot(pat, zoomRow);
+  // Timing review (58.5 s, 98 s): the ring cut through "Smaller / Bigger" under the slider, the words that explain it;
+  // the slider and its end labels are ringed together.
+  // Review Dec 28: the logo is lit with Zoom through the slide (one ring round the preview and the slider).
+  if (RECORD) { const [fa, za, ze] = [await frame.boundingBox(), await zoomRow.boundingBox(), await zoomEnds.boundingBox()]; const x = Math.min(fa.x, za.x, ze.x) - 4, y = Math.min(fa.y, za.y, ze.y) - 4;   // review Dec 28: a few px more room
+    await p.evaluate((r) => window.__spot(r), { x, y, width: Math.max(fa.x + fa.width, za.x + za.width, ze.x + ze.width) + 4 - x, height: Math.max(fa.y + fa.height, za.y + za.height, ze.y + ze.height) + 4 - y }); R.commit(true); }
   const b = await slider.boundingBox(), at = (v) => b.x + 10 + (b.width - 20) * v / 1000;
-  const v0 = Number(await slider.inputValue()), target = Math.round(1000 * Math.log(0.7 / 0.25) / Math.log(2.5 / 0.25));
+  // Review Dec 28 (both reviewers): at 0.7 of the panel the logo's foot was still cut off, in the preview and on Home.
+  // The size is worked out from the panel: Home sets a round logo's centre at 54 % of the panel's height
+  // (_ootLogoPlaceDefault, y 0.54), so its whole rim shows, with 5 % of the height to spare, at s ≤ 2 (0.46 − 0.05) H / W.
+  const pf = await frame.boundingBox();
+  const sFit = Math.min(0.7, 2 * (0.46 - 0.05) * pf.height / pf.width);
+  const v0 = Number(await slider.inputValue()), target = Math.round(1000 * Math.log(sFit / 0.25) / Math.log(2.5 / 0.25));
+  console.log('[TUT-LOOK zoom] preview', Math.round(pf.width) + '×' + Math.round(pf.height), 'size', sFit.toFixed(3), 'slider', target);
   assert.ok(v0 > target + 60, 'the logo starts bigger than 0.7 of the panel: ' + v0);
-  await RR.untilWord(pat, 'size', ' slide');
+  await RR.untilWord(pat, 'size', ' Zoom');   // review Dec 28: the slide starts once "slide Zoom" is being said
   const y0 = b.y + b.height / 2, x0 = at(v0);
   await p.mouse.move(x0, y0);
   if (RECORD) await gesture(p, true);
@@ -221,60 +241,118 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, cut out r
   for (let k = 1; k <= 16; k++) { await p.mouse.move(x0 + (at(target) - x0) * k / 16, y0); if (RECORD) await p.waitForTimeout(35); }
   await p.mouse.up();
   if (RECORD) { await gesture(p, false); await R.until(1, 0); await R.unspot(pat); }
-  const size = Number(await slider.inputValue());
-  assert.ok(Math.abs(size - target) < 40, 'dragged to about 0.7 of the panel: ' + size + ' (aimed at ' + target + ')');
+  const size = Number(await slider.inputValue()); savedZoom = size;
+  assert.ok(Math.abs(size - target) < 40, 'dragged to the size that shows the whole rim: ' + size + ' (aimed at ' + target + ')');
   await P.settle(pat);
+  // Review Dec 28 (third): "Your logo will look like this on Home" is said once the logo is whole.
+  R.say(pat, 'preview');
+  await RR.along(pat, 'preview', [[frame, 'This']], 400, true);   // review Dec 28 (sixth): two lines, one ring
+  R.say(pat, 'blurry');
+  await RR.along(pat, 'blurry', [[frame, 'logo']]);
+  await P.settle(pat);
+  // Timing review (Dec 27): "trimmed it to a circle" was said while the logo filled the preview, cut off top and bottom,
+  // so no circle showed. It's said once Zoom has shrunk it, with the whole circle in the frame.
+  // Review Dec 28 (fourth): the white-background line is cut (the white was never shown).
+  // Review Dec 28 (third): the undo and redo of the round cut-out are cut (nobody needs it to add a logo).
   R.say(pat, 'save');   // review Dec 14: Save itself is ringed while "tap Save" is said
-  await savedTap('logosaved', /^Band logo saved$/, '#oot-band-logo');
+  await savedTap('logosaved', /^Band logo saved$/, '#oot-band-logo', logoRing);
+  // Review Dec 28 (LOGO-RIM): the saved logo's edge isn't clipped on Home: the whole picture sits inside the hero, above
+  // the shortcut cards, with 2 px to spare (read-only).
+  // The rim's top, foot, left and right (3 px in from the picture's box) are each inside the hero's clip and on top,
+  // not under the shortcut cards (the gold ring and dim, drawn by the test, are looked through).
+  { const r = await p.evaluate(() => { const im = document.querySelector('#sc-home #oot-band-logo'), h = document.querySelector('#sc-home #oot-home-logo');
+      const a = im.getBoundingClientRect(), hb = h.getBoundingClientRect(), cx = (a.left + a.right) / 2, cy = (a.top + a.bottom) / 2;
+      const pts = { top: [cx, a.top + 3], foot: [cx, a.bottom - 3], left: [a.left + 3, cy], right: [a.right - 3, cy] }, bad = [];
+      for (const [k, [x, y]] of Object.entries(pts)) {
+        const inClip = x >= hb.left && x <= hb.right && y >= hb.top && y <= hb.bottom;
+        // A see-through layout box over it (the header row holding ⋮ and the You chip) hides nothing; anything painted does.
+        const clear = (e) => { if (e === im || e.tagName === 'IMG' || e.childElementCount === 0 && (e.textContent || '').trim()) return false; const cs = getComputedStyle(e); return cs.backgroundImage === 'none' && /rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) && cs.borderTopWidth === '0px' && cs.boxShadow === 'none'; };
+        const hit = document.elementsFromPoint(x, y).find((e) => !(e.id || '').startsWith('__') && !clear(e));
+        if (!inClip || hit !== im) bad.push(k + (inClip ? ' under ' + (hit ? hit.tagName + '#' + hit.id + '.' + hit.className + ' in ' + (hit.parentElement && (hit.parentElement.id || hit.parentElement.className)) + ' ' + JSON.stringify(hit.getBoundingClientRect()) : 'nothing') : ' outside the hero'));
+      }
+      return { bad, img: [a.top, a.bottom].map(Math.round), hero: [hb.top, hb.bottom].map(Math.round) }; });
+    console.log('[TUT-LOOK rim]', JSON.stringify(r));
+    assert.deepEqual(r.bad, [], 'LOGO-RIM: the saved logo shows whole on Home: ' + JSON.stringify(r)); }
   await p.waitForSelector('#oot-media', { state: 'detached' });
   await p.waitForSelector('#oot-band-logo');
   assert.equal(await p.locator('#oot-home-logo .oot-logo-add').count(), 0, 'the Add button is gone once the logo is saved');
   R.say(pat, 'logohome');
-  await P.show(pat, p.locator('#sc-home #oot-home-logo'));
+  // TAKE-QA (Dec 28): the logo sits 15 px lower than its holder (#oot-home-logo), so a ring on the holder cut off the
+  // logo's foot (D) and a ring on the logo alone crossed "You: Pat Rivera" (A). The ring goes round both (logoRing; the
+  // saved line before rings it too, check R).
+  if (RECORD) { await logoRing(); await R.until(1, 0); await p.waitForTimeout(400); await R.unspot(pat); }
   await P.settle(pat);
 
   // ── The band photo, added the same way. It opens whole (PHOTO-ZOOM-FROM-WHOLE). ──
   R.say(pat, 'addphoto');
+  // Take of Dec 28 (rule 14: 3.6 s without words before "Tap Add photo."): the sheet is up well inside 1.2 s.
+  R.afterNextTap(() => p.waitForTimeout(RECORD ? 1200 : 0));
   await P.tap(pat, addPhoto, 'Add a band photo', '#oot-home-photo .oot-home-photo-add b');
   await p.waitForSelector('#oot-media[data-slot="home"]');
   await addPic.waitFor({ state: 'visible' });
+  // Timing review (Dec 27): Choose from phone was ringed through "A sharp, well-lit photo…", before its words. The tip
+  // has its own line, said before the menu opens (nothing is said over an open menu, HARD RULE 1), with nothing ringed;
+  // the tap's line rings Choose from phone as it starts.
+  // Review Dec 28 (sixth, 0:58): the tip played over an empty frame; it's said over the whole photo instead.
   await openMenu('addpic3');
-  await pick('choose3', HARBOR_ART.photo, () => p.waitForTimeout(1700));   // SHORTCUT: fileChooser.setFiles
+  // The bandleader (Dec 28, BARS): a photo already Home's photo shape (1.08 : 1 at this phone size, the same fictional
+  // band scene trimmed top and bottom, no face cut), so it fills the frame edge to edge from the moment it opens.
+  await pick('choose3', HOME_PHOTO, false, () => stillFor(p, p.locator('#oot-media .med2-frame'), 150, 15000), 'picked3');   // SHORTCUT: fileChooser.setFiles
   await p.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });
   await stillFor(p, frame);
   assert.equal(await slider.inputValue(), '0', 'the whole photo: the smallest zoom');
-  assert.equal(flat(await p.innerText('#oot-media .med2-hint')), 'Slide Zoom to fill');
+  // It fills the frame at the whole photo, so the app offers a close-up, not "Slide Zoom to fill" (check P).
+  assert.equal(flat(await p.innerText('#oot-media .med2-hint')), 'Slide Zoom for a close-up');
+  console.log('[TUT-BANDLOOK frame]', JSON.stringify(await p.evaluate(() => { const r = document.querySelector('#oot-media .med2-frame').getBoundingClientRect(); return { w: r.width, h: r.height, a: +(r.width / r.height).toFixed(3) }; })));
   R.say(pat, 'whole');
-  await RR.along(pat, 'whole', [[frame, 'It opens'], [zoomRow, 'To fill']]);
+  await RR.along(pat, 'whole', [[frame, 'whole photo']], 400, true);   // review Dec 28 (fourth): kept up into the Save line
+  if (RECORD) await p.waitForTimeout(350);   // take of Dec 28: its caption was up 1.40 s (1.5 s at least); the ring stays up   // review Dec 28 (third): the Close-up half wasn't shown, so it's dropped
   R.say(pat, 'photosave');
-  await savedTap('photosaved', /^Band photo saved/, '#oot-home-photo img.oot-home-photo-img');
+  await savedTap('photosaved', /^Band photo saved/, '#oot-home-photo img.oot-home-photo-img', photoRing);
   await p.waitForSelector('#oot-media', { state: 'detached' });
   await p.waitForSelector('#oot-home-photo img.oot-home-photo-img');
   assert.equal(await p.locator('#oot-home-photo .oot-home-photo-add').count(), 0, 'the Add button is gone once the photo is saved');
+  // Review Dec 28: the green note goes before the whole band photo is ringed.
+  await toastsGone(p);
   R.say(pat, 'photohome');
   await P.show(pat, p.locator('#oot-home-photo'));
   await P.settle(pat);
+  R.say(pat, 'changewho');   // review Dec 28: who can change them, then the three dots
+  // Review Dec 28 (third, 2:09): Pat's Owner pill, then the logo and the photo, each ringed as it's named.
+  { const ownerPill = p.locator('#oot-band-bar .bb-role');
+    assert.equal(flat(await ownerPill.innerText()), 'Owner', 'Pat is an owner');
+    await RR.along(pat, 'changewho', [[ownerPill, 'owners'], [logoRing, 'logo'], [p.locator('#sc-home #oot-home-photo'), 'photo']]); }
 
   // ── Changing them later: Home ⋮, each row named and ringed (no change made: naming them reads better). ──
   R.say(pat, 'changedots');
-  await P.quick(pat, p.locator('#home-menu-btn'));
+  // Timing review (Dec 27, 119.0 s): the menu showed a frame with its header empty before the GigLine logo drew in.
+  // Cut from the ⋮ press to the menu with its pictures loaded.
+  { const hm = { g };
+    trimNextTap(R, pat, hm, async () => { await p.locator('#home-menu-popup .hm-change-logo').waitFor({ state: 'visible', timeout: 10000 }); await imagesReady(p); await stillFor(p, p.locator('#home-menu-popup'), 150, 10000); });
+    await P.quick(pat, p.locator('#home-menu-btn'));
+    g = hm.g; }
   const chLogo = p.locator('#home-menu-popup .hm-change-logo');
   await chLogo.waitFor({ state: 'visible', timeout: 10000 });
   // HARD RULE (the bandleader, request 317): the open menu is seen while the menu line is said; nothing is ringed.
   // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
+  // Request 480 (T4): only the item tapped is named and ringed (no "Change band photo works the same way").
+  // Review Dec 28 (141.1 s): the menu is left up about 2 s (the trim's 0.9 s and this) before Change logo is ringed.
+  if (RECORD) await p.waitForTimeout(1200);
   R.say(pat, 'changelogo');
-  const chPhoto = p.locator('#home-menu-popup .hm-change-photo');
-  await R.sameLabel(pat, chPhoto.locator('.songs-sheet-btn-label'), 'Change band photo');
-  assert.ok(await inView(chPhoto) && await inView(chLogo), 'both menu items are in view before their rings');
-  if (RECORD) await R.spot(pat, chPhoto);
-  await RR.untilWord(pat, 'changelogo', ' To resize');
+  assert.ok(await inView(chLogo), 'Change logo is in view before its ring');
   // The dim is held from the tap, through the logo sheet's opening, until the next line rings the logo.
   if (!RECORD) await holdDimPrep(p, chLogo);
   await holdDim(p, '#oot-media .med2-frame', '#oot-media');
-  if (RECORD) R.afterNextTap(() => p.waitForSelector('#oot-media[data-slot="logo"][data-ready]:not([data-loading]) .med-stage', { state: 'visible', timeout: 15000 }));
+  // Timing review (Dec 27): a bright Home showed for 0.1 s between the menu and the logo sheet. Cut from the tap to the
+  // sheet with its logo in.
+  const hc = { g };
+  // Timing review (123.8 s): the sheet's first frames had Zoom at its smallest before the saved size came in; the cut
+  // now waits for Zoom at the logo's saved size.
+  trimNextTap(R, pat, hc, async () => { await p.waitForSelector('#oot-media[data-slot="logo"][data-ready]:not([data-loading]) .med-stage', { state: 'visible', timeout: 15000 }); await p.waitForFunction((v) => { const z = document.querySelector('#oot-media .med-zoom'); return !!z && Math.abs(Number(z.value) - v) < 40; }, savedZoom, { timeout: 15000 }); await stillFor(p, p.locator('#oot-media .med2-frame'), 300, 15000); });
   // MEDIA-OPEN-FULL (take-4 frame review): the sheet is never seen without its logo, and opens at its full height.
   if (!RECORD) await sheetFrames(p);
   await P.tap(pat, chLogo, 'Change logo', chLogo.locator('.songs-sheet-btn-label'));
+  g = hc.g;
   await p.waitForSelector('#oot-media[data-slot="logo"][data-ready]:not([data-loading]) .med-stage', { state: 'visible', timeout: 15000 });
   if (!RECORD) {
     await p.waitForTimeout(500);
@@ -290,38 +368,66 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, cut out r
   assert.ok(await inView(frame) && await inView(change), 'the logo and Change photo are in view');
   await stillFor(p, frame);
   R.say(pat, 'changephoto');
-  if (RECORD) await R.spot(pat, frame);
-  await RR.untilWord(pat, 'changephoto', ' Change photo');
-  if (RECORD) { await R.spot(pat, change); await R.until(1, 0); await p.waitForTimeout(300); }
+  // Review Dec 28: Zoom resizes it, Change photo swaps it; each ringed as it's named.
+  // Review Dec 28 (third): a change needs Save, so Save is ringed as it's named. Nothing is touched here: the X closes
+  // with nothing changed (the app's coming "Discard changes?" only asks after a change).
+  await RR.along(pat, 'changephoto', [[[zoomRow, zoomEnds], 'Slide Zoom'], [change, 'Change photo'], [p.locator('#oot-media .med-save'), 'Save']]);   // review Dec 28 (fifth): Save is ringed on "Then tap Save", grey as it is (nothing is named under another button's ring)
   const medX = p.locator('#oot-media .med-close');
   R.say(pat, 'closelogo');
+  R.earlyNextTap(0.1);   // review Dec 28: the X landed 0.22 s late
   await xStill(p, medX, () => P.tap(pat, medX, null), { record: RECORD, tag: 'TUT-LOOK' });
   await p.waitForSelector('#oot-media', { state: 'detached', timeout: 10000 });
-  await R.until(1, 0.3);   // silence gate (Dec 14 take: 4.0 s at the change to Sam's phone)
+  // Request 480 (S5, 2:22): closing the sheet puts Home's menu back (CLOSE-BACK-ALL); it is closed too, on its own line,
+  // so the lesson ends on a clean Home.
+  const menuBack = p.locator('#home-menu-popup[data-oot-returned]');
+  await menuBack.waitFor({ state: 'visible', timeout: 5000 });
+  // Review Dec 28 (2:24): the photo is changed from the menu's Change band photo. HARD RULE 1: the menu's options are not
+  // listed or ringed; the one item tapped is named and ringed by its tap, and its sheet shows Change photo for the photo.
+  R.say(pat, 'menuphoto');
+  { const chPhoto = p.locator('#home-menu-popup .hm-change-photo');
+    assert.ok(await inView(chPhoto), 'Change band photo is in view before its ring');
+    const hp = { g };
+    trimNextTap(R, pat, hp, async () => { await p.waitForSelector('#oot-media[data-slot="home"][data-ready]:not([data-loading]) .med-stage', { state: 'visible', timeout: 15000 }); await imagesReady(p); await stillFor(p, p.locator('#oot-media .med2-frame'), 300, 15000); });
+    await P.tap(pat, chPhoto, 'Change band photo', chPhoto.locator('.songs-sheet-btn-label'));
+    g = hp.g; }
+  await p.waitForSelector('#oot-media[data-slot="home"][data-ready]:not([data-loading]) .med-stage', { state: 'visible', timeout: 15000 });
+  assert.ok(await inView(change), 'the photo sheet shows Change photo');
+  R.say(pat, 'photosheet');
+  await RR.along(pat, 'photosheet', [[change, 'Change photo'], [p.locator('#oot-media .med-save'), 'Save']]);   // review Dec 28 (fifth)
+  // Review Dec 28 (second): the sheet is closed, then the menu it came back to, and the finished Home is said.
+  R.say(pat, 'closephoto');
+  await xStill(p, medX, () => P.tap(pat, medX, null), { record: RECORD, tag: 'TUT-LOOK' });
+  await p.waitForSelector('#oot-media', { state: 'detached', timeout: 10000 });
+  await menuBack.waitFor({ state: 'visible', timeout: 5000 });
+  R.say(pat, 'menuclose');
+  R.earlyNextTap(0.06);
+  await P.tap(pat, p.locator('#home-menu-popup .songs-sheet-x'), null);
+  await p.locator('#home-menu-popup').waitFor({ state: 'detached', timeout: 10000 });
+  R.say(pat, 'everyone');   // review Dec 28 (third, 2:48): the logo, then the photo, on the payoff line
+  await RR.along(pat, 'everyone', [[logoRing, 'logo'], [p.locator('#sc-home #oot-home-photo'), 'photo']]);
+  // Request 480 (F9): the lesson no longer ends on Sam's phone. Band-look comes before Invite your musicians in Help, where
+  // the band is still just Pat ("It's just you so far"), so the band's members aren't shown here.
+  // Review Dec 28 (third, option a): the payoff holds on a clear Home for 2 s, then the film cuts to Help & tutorials,
+  // and the Up next card sits over that instead of the logo and photo.
+  // The finished Home is on screen through the whole payoff line (about 4 s), then 1.2 s more with nothing ringed; with the
+  // cut's own lead-in, the quiet across it stays under rule 14's 3.5 s (2 s here made 3.9 s).
+  await R.until(1, 0); await R.unspot(pat);
+  await P.hold(pat, 1200);
   R.seg.end(g, pat);
-
-  // ── Sam's Home. ──
+  // Off camera, between the two pieces: Help & tutorials, where the next lesson is listed. Not Mates: this band already
+  // has members (they joined off camera for the test), and the next lesson starts from a band of one.
+  await p.click('#home-menu-btn');
+  await p.locator('#home-menu-popup .hm-help').click();
+  await p.waitForSelector('#oot-help .hlp-overview', { state: 'visible' });
+  await imagesReady(p);
+  if (RECORD) await p.waitForTimeout(1300);   // the end marker clears (kit: 1.25 s)
+  g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 800);   // take of Dec 28: 4.3 s of quiet across the cut with 1.2 s here (rule 14: 3.5 s at most)
+  R.say(pat, 'next');   // TUT-RECUT: every video leads to the next lesson in Help
+  await P.settle(pat);
+  await P.hold(pat, 300);   // TAKE-QA E: 3.07 s after the last word was over the 3 s limit
+  R.seg.end(g, pat);
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
-  await sp.waitForSelector('#oot-home-photo[data-fit="whole"]', { timeout: 20000 });
-  if (RECORD) await sp.waitForTimeout(1000);
-  g = R.seg.start(sam, 'sam');
-  // Take-3 film (NO-SPLASH abort, 7.3% "covered" 2.2 s into Sam's section): nothing was drawn over Sam's phone. The cut and
-  // the raw recording were compared at the very frame the ring moved from the logo to the photo, and a one-frame
-  // alignment difference counted the moving dim as cover. Held 0.3 s longer, so the logo's ring (~1.1 s) and the hand-off
-  // to the photo (~2.5 s) fall clear of the check's samples (0.6, 1.4, 2.2 s).
-  // Take-4 frame review: the hold showed only ~1.0 s (the segment starts once the start marker is gone, ~0.5 s in), so
-  // it is 2.1 s: ~1.5 s of Sam's Home in the cut before the line and the logo's ring (which then falls ~0.15 s after
-  // NO-SPLASH's 1.4 s sample, and the hand-off to the photo well after the 2.2 s one).
-  await P.hold(sam, 2100);
-  R.say(sam, 'sam');
-  // Take-1 review: only the logo was ringed in the line, then the dim lifted and the photo was ringed in silence. Now
-  // the logo, then the photo, each on its words, the ring handed straight from one to the other.
-  await RR.along(sam, 'sam', [[sp.locator('#sc-home #oot-home-logo'), 'Everyone'], [sp.locator('#oot-home-photo'), 'Here they are']]);
-  await R.until(1, 0.3);   // silence gate (Dec 14 re-take: 4.0 s before Next)
-  R.say(sam, 'next');   // TUT-RECUT: every video leads to the next lesson in Help
-  await P.settle(sam);
-  await P.hold(sam, 1000);   // take-4 review: 3.55 s of quiet on the Up next card, ~0.5 s trimmed
-  R.seg.end(g, sam);
   R.allQuotedChecked();
   console.log('[TUT-LOOK taps]', JSON.stringify(P.taps()));
 

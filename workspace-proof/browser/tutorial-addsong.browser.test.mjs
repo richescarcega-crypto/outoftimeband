@@ -12,7 +12,7 @@
 // lyrics page and the recording, once (SONG-PAGE).
 //
 // Demo data only: The Tidewaters and their songs are made up, and so is every video, length and lyrics address (the
-// lyrics page is on the band's own fictional site, as lesson-band.mjs gives every song's: harborstreetband.com/charts/…).
+// lyrics page is on the lyrics site Import or paste songs also finds: genius.com, request 480).
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - YouTube and MusicBrainz are answered by the test (context.route) with made-up recordings; nothing leaves the
@@ -57,9 +57,9 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('add-song', { v2: true });
 const ART = 'The Tidewaters';
-// Content audit (Dec 24): no real lyrics site for a made-up song. Take-20 review: thetidewaters.com could be a real
-// site; the lyrics page is the band's own chart page on its own fictional site, as lesson-band.mjs gives every song's.
-const LYRICS = 'https://harborstreetband.com/charts/saltwater-shuffle';
+// Request 480 (Dec 27 review F5): the lyrics page is on a lyrics site, the same one Import or paste songs finds for the
+// band's other fictional songs (tutorial-songfakes.mjs: genius.com/<Artist>-<song>-lyrics), not the band's own domain.
+const LYRICS = 'https://genius.com/The-tidewaters-saltwater-shuffle-lyrics';
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -379,7 +379,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   const lenBoxAt = await lenBoxTop();
   R.say(pat, 'length');
   assert.equal(await p.inputValue('#si-dur'), '3:29', 'the Length box says 3:29, as said');
-  await walk(R, pat, 'length', [[p.locator('#si-dur'), 'length']], { here: true });
+  await walk(R, pat, 'length', [[p.locator('#si-dur'), 'So the app']], { here: true });   // timing review polish (55.2 s): ringed from the line's start
   assert.ok(Math.abs(await lenBoxTop() - lenBoxAt) <= 2, 'the form does not move when Length is ringed');
   // Lead, Dec 13 (as request 110): a detail that isn't found leaves its box empty. The Key box is empty here
   // (no key is looked up); the BPM lines after it show an empty box being filled.
@@ -422,10 +422,10 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   R.say(pat, 'tempo');
   const tt = p.locator('#si-tap-tempo');
   assert.equal(await p.inputValue('#si-bpm'), '', 'no tempo was found');
-  assert.equal(flat(await tt.innerText()).replace(/^\W+/, ''), 'Tap tempo');   // the button rung as the line is said
+  assert.equal(flat(await tt.innerText()).replace(/^\W+/, ''), 'Tap');   // the song page's button reads Tap (then Again)   // the button rung as the line is said
   // Take-23 review: Tap tempo was ringed only 0.77 s before its first tap; it is ringed from "so use Tap tempo" (just
   // after "empty too"), over 1 s before.
-  await walk(R, pat, 'tempo', [[p.locator('#si-bpm'), 'beats per minute box'], [tt, 'so use Tap tempo']], { tail: 150 });   // language review: the empty box, then Tap tempo
+  await walk(R, pat, 'tempo', [[p.locator('#si-bpm'), 'beats per minute box'], [tt, 'the Tap button']], { tail: 150 });   // language review: the empty box, then Tap tempo
   // NO DEAD AIR (lead, Dec 13): the taps have their own line, said while they run.
   R.say(pat, 'tapping');
   R.commit();   // Tap tempo is still ringed from the line before (take 21: it blinked off and on): the voice starts now

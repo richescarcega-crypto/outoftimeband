@@ -27,9 +27,9 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys, homeMenuItem } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, clearTapRing } from './tutorial-kit.mjs';
-import { lessonBand, D } from './lesson-band.mjs';
+import { lessonBand, D , BOOKED_IN_LESSONS } from './lesson-band.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { glide } from './tutorial-holddim.mjs';
+import { inView, glide } from './tutorial-holddim.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 
@@ -38,7 +38,7 @@ const { chromium } = require('playwright');
 let testEnv, server, browser, worker;
 const J = journeys(() => server);
 const L = lesson('assistant', { v2: true });
-const N = 16, DAY = D(N).day, YMD = D(N).ymd;   // Sat, Dec 26: nothing on the band's calendar that day
+const N = BOOKED_IN_LESSONS['assistant'], DAY = D(N).day, YMD = D(N).ymd;   // a Saturday with nothing on the band's calendar (lesson-band BOOKED_IN_LESSONS)
 const LIVE_ASSIST = 'https://oot-assist-live.lessons.workers.dev';
 const ASSIST_CFG = `window.OOT_ASSIST_LIVE = true; window.OOT_ASSIST_URL = ${JSON.stringify(LIVE_ASSIST)}; window.OOT_ASSIST_CONFIRM = true;`;
 const WORDS = 'Gig at the Lantern Room, Saturday December 26, load-in 6, start at 8';
@@ -107,9 +107,13 @@ test('TUT-ASSIST Ask the Assistant: Pat types a booked gig, the New gig form fil
   assert.equal(await bar.getAttribute('placeholder'), 'What do you want to do?');
   assert.equal(flat(await p.innerText('#oot-assist .as-mic-hint')), 'Tap the mic and say it, or type it.');
   R.say(pat, 'bar');   // the screen's own words: the mic, then the bar, each ringed as it's named
-  await RR.along(pat, 'bar', [[mic, 'mic'], [bar, 'type it']]);
+  // Request 480 (T3): the mic is ringed from the line's first word until "or type it", then the bar.
+  await RR.along(pat, 'bar', [[mic, 'Tap'], [bar, 'or type it']]);
   // No ring while typing (overview take-2 review: a ring on the bar stayed behind when the sheet shrank).
   R.say(pat, 'type');
+  // Timing review (request 480, 15.7 s): the bar's ring stayed lit where the bar was once the sheet shrank. It's taken
+  // away before the typing starts.
+  await R.unspot(pat);
   await R.type(pat, bar, WORDS, 28);   // SHORTCUT: typed, not spoken
   await p.waitForSelector('#oot-assist .as-results .as-best', { timeout: 10000 });
   await R.untilWords(0.2);
@@ -123,8 +127,10 @@ test('TUT-ASSIST Ask the Assistant: Pat types a booked gig, the New gig form fil
   await R.settle();
   const others = p.locator('#oot-assist .as-results button.as-rcard');
   assert.ok(await others.count() >= 1, 'Or did you mean lists another form');
+  // Request 480 (T3): "pick one of these" rings every other form listed, together, not only the first.
+  const otherList = await others.all();
   R.say(pat, 'others');
-  await R.showEach(pat, [others.first()], 1500);
+  await RR.along(pat, 'others', [[otherList, 'one of these']]);
   await R.settle();
   R.say(pat, 'opengig');
   const conf = p.locator('#oot-assist .as-confirm');
@@ -148,13 +154,21 @@ test('TUT-ASSIST Ask the Assistant: Pat types a booked gig, the New gig form fil
   assert.equal(flat(await note.innerText()), 'Tap any field to edit.');
   assert.equal(await p.inputValue('#gd-venue'), 'Lantern Room');
   R.say(pat, 'form');
-  await R.show(pat, note);
+  // Timing review polish (42.1 s): the filled-in fields are ringed first ("is filled in"), then the note ("Tap any").
+  const filled = [];
+  for (const id of ['gd-date', 'gd-venue', 'gd-loadin', 'gd-settime']) { const f = p.locator('#gig-detail-modal.on #' + id); if (await f.isVisible().catch(() => false) && await f.inputValue().catch(() => '')) filled.push(f); }
+  assert.ok(filled.length >= 2, 'the Assistant filled in fields on screen');
+  const shownFilled = [];
+  for (const f of filled) if (await inView(f)) shownFilled.push(f);
+  await RR.along(pat, 'form', [[shownFilled.length ? shownFilled : filled, 'is filled in'], [note, 'Tap any']]);
   await R.settle();
   const street = p.locator('#gd-street');
   assert.equal(await street.getAttribute('placeholder'), '+ Add street address');
   if (RECORD) await glide(p, street, { margin: 120, ms: 700 });
   R.say(pat, 'gold');
-  await R.show(pat, street);
+  // Timing review polish (47.2 s): City is gold too; both are ringed.
+  const city = p.locator('#gig-detail-modal.on #gd-city');
+  await RR.along(pat, 'gold', [[(await city.isVisible().catch(() => false)) ? [street, city] : [street], 'gold fields']]);
   await R.settle();
   // Tap any field to edit: the gig's name (the Assistant used the venue) becomes the band's own name for the night.
   const name = p.locator('#gd-name');
@@ -169,13 +183,15 @@ test('TUT-ASSIST Ask the Assistant: Pat types a booked gig, the New gig form fil
   await P.quick(pat, name);
   await name.fill('');
   R.say(pat, 'nametype');
+  // Timing review polish (58.7 s): the name is ringed while it's typed and held ringed 1.5 s after.
+  if (RECORD) await R.spot(pat, name);
   await R.type(pat, name, NAME, 90);   // SHORTCUT: typed by the test
   await R.until(1, 0);
-  if (RECORD) await p.waitForTimeout(400);
+  if (RECORD) { await p.waitForTimeout(1500); await R.unspot(pat); }
   const addBtn = p.locator('#gig-detail-modal #gd-body button.oot-add-gig-save');
   R.say(pat, 'add');
   if (RECORD) await glide(p, addBtn, { margin: 16, ms: 800 });
-  if (RECORD) R.afterNextTap(async () => { await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 }); await clearTapRing(p); await p.waitForTimeout(900); });
+  if (RECORD) R.afterNextTap(async () => { await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 }); await clearTapRing(p); await p.waitForTimeout(1500); });   // polish (64 s): Pat's Calendar holds 1.5 s
   await P.tap(pat, addBtn, 'Add gig');
   await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 });
   // TRUTH: one gig on Dec 26, named Winter Ball, at the Lantern Room, load-in 6:00 PM, set 8:00 PM.
@@ -184,13 +200,14 @@ test('TUT-ASSIST Ask the Assistant: Pat types a booked gig, the New gig form fil
   assert.equal(gigs.length, 1, 'the gig is on the band\'s Calendar');
   console.log('[TUT-ASSIST gig]', JSON.stringify(gigs[0]).slice(0, 400));
   const cell = (pg) => pg.locator('#sc-cal .dc', { has: pg.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first();
-  await P.settle(pat);
+  // Request 480 take 1: 4.1 s without words across the change to Sam's phone. Pat's Calendar is seen in the tap's own
+  // 0.9 s after-hold (no extra settle), and Sam's phone is held 1.0 s before its line.
   R.seg.end(g, pat);
 
   // ── Sam's phone: the Calendar. The new gig's banner (5 s) has gone before Sam's part is filmed. ──
   await sp.locator('#app-banner').waitFor({ state: 'hidden', timeout: 15000 }).catch(() => {});
   g = R.seg.start(sam, 'sam');
-  await P.hold(sam, 1200);
+  await P.hold(sam, 1000);
   R.say(sam, 'sam');
   await P.tap(sam, '#tb-cal', 'Calendar');
   await sp.waitForSelector('#sc-cal .dc');
@@ -209,7 +226,10 @@ test('TUT-ASSIST Ask the Assistant: Pat types a booked gig, the New gig form fil
   R.say(sam, 'sam4');
   await R.show(sam, card);
   await R.settle();
-  await R.closing(sam, 'last');
+  // Timing review polish (85.4 s): the day's details close (the X, no line of its own), and the 26th is ringed.
+  const dx = sp.locator('#cal-drawer .cal-drawer-head button.oot-close');
+  if (await dx.isVisible().catch(() => false)) { await R.closeTap(sam, dx); await sp.locator('#cal-drawer').waitFor({ state: 'hidden', timeout: 8000 }); if (RECORD) await sp.waitForTimeout(500); }
+  await R.closing(sam, 'last', cell(sp));   // ends on the result
   R.seg.end(g, sam);
   R.allQuotedChecked();
   console.log('[TUT-ASSIST taps]', JSON.stringify(P.taps()));

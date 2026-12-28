@@ -26,7 +26,7 @@
   {
    "id": "role",
    "who": "pat",
-   "text": "Your bandmate Eli joined as a Musician: no label by a name means Musician."
+   "text": "No label by the name means Eli is a Musician."
   },
   {
    "id": "dots",
@@ -41,7 +41,7 @@
   {
    "id": "rolehelp",
    "who": "pat",
-   "text": "To see what each role can do, tap What can each role do?",
+   "text": "Before you choose, tap What can each role do?",
    "taps": [
     "What can each role do"
    ]
@@ -80,26 +80,31 @@
   {
    "id": "eddots",
    "who": "eli",
-   "text": "Then Eli taps the three dots.",
+   "text": "At the top right, Eli taps the three dots.",
    "menuAgain": true
   },
   {
    "id": "edinvite",
    "who": "eli",
-   "text": "Eli taps Invite a musician.",
+   "text": "Eli taps Invitations.",
    "taps": [
-    "Invite a musician"
+    "Invitations"
    ]
   },
   {
    "id": "edsheet",
    "who": "eli",
-   "text": "Eli can make invite links, just like Pat."
+   "text": "Eli can create invitation links, just like Pat."
   },
   {
    "id": "edclose",
    "who": "eli",
    "text": "Eli taps the X to close this screen."
+  },
+  {
+   "id": "menuclose",
+   "who": "eli",
+   "text": "The menu is back. Eli taps the X to close it too."
   },
   {
    "id": "next",

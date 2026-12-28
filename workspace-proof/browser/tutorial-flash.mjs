@@ -1,0 +1,85 @@
+// TAKE-QA K FLASH-FRAME (Dec 28, phone-calendar review at 0:40.5): one frame that differs sharply from the frames on
+// both sides of it, which match each other (a screen that blinks away for a frame and comes back, e.g. a sheet the
+// phone's recorder caught without its layer). Read from the finished film itself, so it runs over any lesson.
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+const W = 32, H = 66;   // a small grey copy is enough to see a whole screen change
+export const FLASH_JUMP = 10, FLASH_BACK = 3;   // phone-calendar's blink: 33.6 in, 0.2 back; next-worst frame 1.0   // mean grey-level change in, and the neighbours' difference (0–255)
+// Every frame as encoded (a resample to fewer frames can drop the very frame that blinks), as small grey copies.
+function frames(file) {
+  const [nu, de] = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=r_frame_rate', '-of', 'csv=p=0', file]).toString().trim().split('/').map(Number);
+  const fps = nu / (de || 1);
+  const raw = execFileSync('ffmpeg', ['-loglevel', 'error', '-i', file, '-vf', `scale=${W}:${H},format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 1 << 30 });
+  const n = Math.floor(raw.length / (W * H)), fr = (i) => raw.subarray(Math.max(0, Math.min(n - 1, i)) * W * H, (Math.max(0, Math.min(n - 1, i)) + 1) * W * H);
+  const d = (a, b) => { let s = 0; for (let k = 0; k < a.length; k++) s += Math.abs(a[k] - b[k]); return s / a.length; };
+  return { fps, n, fr, d };
+}
+export function flashFrames(file) {
+  const { fps, n, fr, d } = frames(file);
+  const out = [];
+  for (let i = 1; i + 1 < n; i++) {
+    const a = fr(i - 1), b = fr(i), c = fr(i + 1);
+    const back = d(a, c), jump = Math.min(d(a, b), d(b, c));
+    if (jump >= FLASH_JUMP && back <= FLASH_BACK) out.push({ t: +(i / fps).toFixed(2), jump: +jump.toFixed(1), back: +back.toFixed(1) });
+  }
+  return out;
+}
+export function flashProblems(file) {
+  return flashFrames(file).map((f) => `K FLASH-FRAME at ${f.t.toFixed(2)} s: one frame differs from the frames either side (by ${f.jump}; they differ by ${f.back}): a screen blinks away and back`);
+}
+/** TAKE-QA L TAP-NO-ANSWER (Dec 28, phone-calendar 0:40.2–42.5): a tap's mark shows, the screen stays as it was, and
+ *  only changes wholly more than MAX_LAG later (a viewer reads a tap that didn't work). taps: [{ t (film s, the press),
+ *  line }] from the take's own tap log. A tap that changes nothing big (a toggle) never trips it. */
+export const LATE_S = 3;
+export function lateAnswers(file, taps) {
+  const { fps, fr } = frames(file), out = [];
+  for (const tp of taps) {
+    const i0 = Math.round((tp.t - 0.15) * fps), base = fr(i0);
+    for (let i = i0 + 1; i <= Math.round((tp.t + LATE_S) * fps); i++) {
+      if (shape(base, fr(i)) >= ANSWER && shape(base, fr(i + 1)) >= ANSWER && shape(base, fr(i + 2)) >= ANSWER) {
+        const lag = i / fps - tp.t;
+        if (lag > MAX_LAG) out.push(`L TAP-NO-ANSWER ${tp.line} at ${tp.t.toFixed(2)} s: the screen only answers the tap ${lag.toFixed(2)} s later`);
+        break;
+      }
+    }
+  }
+  return out;
+}
+/** The same over a finished film, from its captions. Measured by shape, not brightness (1 − correlation of the grey
+ *  copies), so the dim lifting or a ring moving doesn't count as an answer: the tap mark is ~0.02, a new screen 0.2+.
+ *  From 1 s before a tap line's caption ends (its ring already up), the tap mark's onset is the first frame past MARK,
+ *  the answer the first lasting (3-frame) frame past ANSWER; the lag between them is listed past MAX_LAG. */
+export const MARK = 0.008, ANSWER = 0.15, MAX_LAG = 1.0;   // the app's own slowest answers on film (a tab switch) take ~0.6 s
+const shape = (a, b) => { const n = a.length; let ma = 0, mb = 0; for (let k = 0; k < n; k++) { ma += a[k]; mb += b[k]; } ma /= n; mb /= n;
+  let sab = 0, saa = 0, sbb = 0; for (let k = 0; k < n; k++) { const x = a[k] - ma, y = b[k] - mb; sab += x * y; saa += x * x; sbb += y * y; } return 1 - sab / Math.sqrt(saa * sbb + 1e-9); };
+export function tapLags(file, taps) {
+  const { fps, fr } = frames(file), out = [];
+  for (const tp of taps) {
+    const i0 = Math.round((tp.t - 1) * fps), base = fr(i0);
+    let mark = null, ans = null;
+    for (let i = i0 + 1; i <= Math.round((tp.t + LATE_S) * fps); i++) {
+      const x = shape(base, fr(i));
+      if (x >= ANSWER && shape(base, fr(i + 1)) >= ANSWER && shape(base, fr(i + 2)) >= ANSWER) { ans = i / fps; break; }
+      if (mark == null && x >= MARK) mark = i / fps;
+    }
+    out.push({ line: tp.line, cap: tp.t, mark, ans, lag: mark != null && ans != null ? ans - mark : null });
+  }
+  return out;
+}
+export function lateFromCaptions(file, taps) {
+  return tapLags(file, taps).filter((x) => x.lag != null && x.lag > MAX_LAG).map((x) => `L TAP-NO-ANSWER "${x.line}": the tap mark at ${x.mark.toFixed(2)} s, the screen answers at ${x.ans.toFixed(2)} s (${x.lag.toFixed(2)} s later)`);
+}
+// Over a finished film with no tap log: each caption that says "tap" ends about when its tap lands (check F), so its
+// end stands in for the tap time. Candidates to look at, not proof.
+export function vttTaps(vtt) {
+  const out = []; const cues = fs.readFileSync(vtt, 'utf8').split(/\n\n+/);
+  const sec = (x) => { const [h, m, s2] = x.split(':'); return +h * 3600 + +m * 60 + +s2; };
+  let text = '', start = null;
+  for (const c of cues) { const m = c.match(/(\d+:\d+:[\d.]+) --> (\d+:\d+:[\d.]+)\n([\s\S]*)/); if (!m) continue;
+    text += ' ' + m[3].replace(/\n/g, ' '); if (/[.!?]["”]?\s*$/.test(m[3].trim())) { if (/\btap\b/i.test(text)) out.push({ t: sec(m[2]), line: text.trim().slice(0, 50) }); text = ''; } }
+  return out;
+}
+if (process.argv[1] && process.argv[1].endsWith('tutorial-flash.mjs')) {
+  if (process.argv[2] === '--taps') { for (const f of process.argv.slice(3)) { const p = lateFromCaptions(f, vttTaps(f.replace(/\.mp4$/, '.vtt'))); console.log(f.split('/').pop(), p.length ? '\n  ' + p.join('\n  ') : 'none'); } process.exit(0); }
+  for (const f of process.argv.slice(2)) { const p = flashProblems(f); console.log(f.split('/').pop(), p.length ? '\n  ' + p.join('\n  ') : 'none'); }
+}
