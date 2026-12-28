@@ -84,7 +84,7 @@ test('HL1 the private-band Home matches the original: big logo panel, compact gi
   await rich.page.click('#oot-home-logo .oot-logo-add');
   await mediaPick(rich.page, path.join(FIX, 'round-logo-white-bg.jpg'));   // cut round by itself (MEDIA-SHEET-SIMPLE)
   const homeZoom = await rich.page.inputValue('#oot-media .med-zoom');
-  // The small icon can be framed on its own (tighter, so it reads at 28 px): Change picture → Adjust small icon.
+  // The small icon can be framed on its own (tighter, so it reads at 28 px): Change photo → Adjust small icon.
   await mediaMenuItem(rich.page, '.med2-m-icon');
   await rich.page.fill('#oot-media .med2-icon-zoom', '500');
   await rich.page.click('#oot-media .med2-done');

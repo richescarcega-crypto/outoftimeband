@@ -6,7 +6,7 @@
 //        proposes a single-date rehearsal at Sam's garage (Calendar ⋮ → Rehearsal proposals → + New proposal).
 //        Sam's Home: the blue card right under the gig offer card ("Rehearsal vote — can you make it?", the date, time
 //        and place, "From Pat · 1 of 3 answered", a red "Vote needed" tag, Yes · Maybe · Can't); the rehearsal pill
-//        reads "Vote open above" (no red REHEARSAL VOTE tile, no strip, no second ask over the logo).
+//        says how the vote stands, "NO REHEARSAL YET · Voting on 1 date · 1 of 3 answered · see above" (no red REHEARSAL VOTE tile, no strip, no second ask over the logo).
 //        Sam taps Yes: the same card shows "✓ You said Yes · 2 of 3 have answered" and "Change my answer", no red.
 //        Change my answer → the vote sheet → Maybe: the card says "You said Maybe".
 //        Pat's Home: "Rehearsal vote · 2 of 3 answered", "Still to answer: Jo", the card opens the proposal's status
@@ -171,7 +171,7 @@ test('RVC1 a single-date rehearsal vote on Home: Sam votes Yes from the card, se
   assert.ok(box.aw === box.bw && box.gap >= 0 && box.gap <= 10 && box.below >= 0, 'as wide as the gig offer card, under it, above the pills: ' + JSON.stringify(box));
   assert.ok((await redIn(sp, CARD)).length > 0, 'a red marker while the vote is owed');
   // One ask on Home: the pill points up to the card; no red REHEARSAL VOTE tile, no strip, no cue over the logo.
-  await pillSays(sp, 'NO REHEARSAL Vote open above + Plan a rehearsal', 'sam pill');
+  await pillSays(sp, 'NO REHEARSAL YET Voting on 1 date 1 of 3 answered · see above', 'sam pill');
   assert.equal(await sp.locator('#oot-twin .oot-pill-vote').count(), 0, 'no REHEARSAL VOTE tile while the card shows');
   assert.equal(await sp.locator('#oot-vote-strip').count(), 0, 'no strip while the card shows');
   assert.equal(await sp.evaluate(() => document.body.classList.contains('oot-vote-cue-aside')), true, 'the older cue steps aside');   // read-only probe
@@ -186,7 +186,7 @@ test('RVC1 a single-date rehearsal vote on Home: Sam votes Yes from the card, se
   assert.deepEqual(await redIn(sp, CARD), [], 'no red once he has voted');
   const votedH = await sp.locator(CARD).evaluate((e) => Math.round(e.getBoundingClientRect().height));
   assert.ok(Math.abs(votedH - oweH) <= 30, 'about the same size (the pictures: the answer line, then a small link under it): ' + oweH + ' → ' + votedH);
-  await pillSays(sp, 'NO REHEARSAL Vote open above + Plan a rehearsal', 'sam pill voted');
+  await pillSays(sp, 'NO REHEARSAL YET Voting on 1 date 2 of 3 answered · see above', 'sam pill voted');
   assert.equal(await sp.evaluate(() => document.body.classList.contains('oot-vote-cue-aside')), false, 'nothing asks him any more');   // read-only probe
   await shots(sp, '2-sam-after-voting');
 
@@ -205,7 +205,7 @@ test('RVC1 a single-date rehearsal vote on Home: Sam votes Yes from the card, se
   await p.waitForFunction(() => /2 of 3 answered/.test(document.getElementById('home-rehvote').innerText), null, { timeout: 15000 });
   assert.equal(await cardText(p), `Rehearsal vote · 2 of 3 answered ${whenA} · Sam’s garage Still to answer: Jo Nudge Jo`);
   assert.deepEqual(await redIn(p, CARD), [], 'no red on the bandleader’s card');
-  await pillSays(p, 'NO REHEARSAL Vote open above + Plan a rehearsal', 'pat pill');
+  await pillSays(p, 'NO REHEARSAL YET Voting on 1 date 2 of 3 answered · see above', 'pat pill');
   await shots(p, '3-pat-bandleader');
   await p.click(`${CARD} .rvc-what`);
   await p.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');

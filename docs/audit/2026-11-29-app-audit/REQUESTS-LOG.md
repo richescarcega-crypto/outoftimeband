@@ -1859,6 +1859,13 @@ it in other places too: sentence structure and word choice.
   form, "Sent invitations" heads the list. The yellow button on a new band's Mates page still says Invite a musician. Help paths,
   Find, the empty states and the quick start guide say Invitations. Lessons that show the row are re-filmed. Not published yet.
 - **497, changed Dec 28:** the bandleader doesn't want the Earlier/Later and One line late buttons in Practice ("too visually confusing"), and the new setup screen no longer causes the problem. Taken out before it was ever published. A song saved one line late is set again: open it, Start over. If it's ever needed, their idea is one scroll control you drag until the words match.
+- **503 (SUB-WORDS, Dec 28)** The sub lesson's words are poor: open with "bringing in a sub without sharing confidential band information";
+  one clear sentence each for Copy link, Text it and Share ("Share offers more ways to send the invitation"); and say plainly that a
+  canceled link stops working and nobody can use it to join. To be re-filmed.
+- **502 (WORD-PHOTO, Dec 28)** Band logo and photo lesson: never "picture", always "photo", in the app and the lessons; the green note must
+  not cover the tabs; no band photo with bars left and right. App words changed; the lesson is to be re-filmed.
+- **501 (SEVEN-YES, Dec 28)** "Yes to all 7": the note above the tabs, Start here's own ticks, the vote on the rehearsal tile, the owed
+  warning, the admin words, the drag label, and drawings to end the calendar lesson. The first six built; the lesson is next. Proof: SY1, SY2.
 - **500 (ALREADY-SET, Dec 28)** Set lyrics to scroll on a finished song now says "✓ Already set to scroll", and doesn't ask its tempo again. The notice is green; the line times are now grey-blue, so the two don't match. The two big source buttons became one small link, "Tap along live instead" (approved Dec 28 with the publish). Proof: LST6.
 - **499 (PRACTICE-TOP, Dec 28)** Practice opened with half the lyrics area empty: "they need to start higher right". The words start under the
   buttons, and the gold line stays a quarter of the way down. Proof: lyricsstory LST6.

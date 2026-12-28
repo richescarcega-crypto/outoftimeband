@@ -81,7 +81,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('MS1 Band logo: one preview, one Zoom, Change picture · Save; a round logo on white is cut out by itself; zoom and drag; Home and the top-bar icon follow', async () => {
+test('MS1 Band logo: one preview, one Zoom, Change photo · Save; a round logo on white is cut out by itself; zoom and drag; Home and the top-bar icon follow', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   leader = await J.phone('MS-pat', [], null, PHONE);
   await J.startBand(leader, 'Pat Rivers', 'pat@example.test', BAND);
@@ -95,7 +95,7 @@ test('MS1 Band logo: one preview, one Zoom, Change picture · Save; a round logo
   assert.match(text, /Zoom\s+Smaller\s+Bigger/);
   for (const gone of [/Framing for/, /Original shape/, /\bCircle\b/, /How it looks in the app/, /Use this framing/, /Reframe/, /Tagline/i, /Support details/, /Band ID/, /Band bar icon/, /Size on Home/])
     assert.doesNotMatch(text, gone, 'not on the sheet any more: ' + gone);
-  assert.deepEqual(await P.$$eval('#oot-media .med2-foot button', (bs) => bs.map((b) => b.textContent.trim())), ['Add picture', 'Save'], 'footer: the centred pair');
+  assert.deepEqual(await P.$$eval('#oot-media .med2-foot button', (bs) => bs.map((b) => b.textContent.trim())), ['Add photo', 'Save'], 'footer: the centred pair');
   assert.equal(await P.isDisabled('#oot-media .med-save'), true, 'nothing to save yet');
   // The footer is a real footer: the preview and slider sit above it, nothing under it.
   const foot = await rect(P, '#oot-media .med2-foot'), ends = await rect(P, '#oot-media .med2-ends');
@@ -118,7 +118,11 @@ test('MS1 Band logo: one preview, one Zoom, Change picture · Save; a round logo
   assert.deepEqual(corner, [0, 255], 'outside the circle is see-through; the artwork is solid');
   assert.equal(await P.innerText('#oot-media .med2-hint'), 'Drag to move');
   // Zoom (the old Size on Home) and drag.
+  const dragShot = async (n) => { if (process.env.DRAG_SHOTS) await P.screenshot({ path: `${process.env.DRAG_SHOTS}/${n}.png` }); };
+  await dragShot('open');
   await P.locator('#oot-media .med-zoom').fill('300');
+  assert.equal(await P.isVisible('#oot-media .med2-hint'), false, 'DRAG-HINT-COVERS: resized, so nothing covers the logo');
+  await dragShot('resized');
   const frame = await previewRect(P);
   const before = await rect(P, '#oot-media .med2-limg');
   const cdp = await leader.ctx.newCDPSession(P);
@@ -210,7 +214,7 @@ test('MS4 Band photo opens whole; Zoom fills, then crops; Home shows what the pr
   for (const gone of [/Fill the frame/, /Show the whole photo/, /Reframe/, /Choose from band images/, /Shows on everyone/, /Add a photo credit/]) assert.doesNotMatch(text, gone);
   await openMenu(P);
   assert.deepEqual(await menuLabels(P), ['Take a photo', 'Choose from phone', 'Recent photos', 'Band images', 'Photo credit']);
-  assert.match(await P.innerText('#oot-media .med2-menu'), /Use pictures the band is allowed to share/);
+  assert.match(await P.innerText('#oot-media .med2-menu'), /Use photos the band is allowed to share/);
   // A credit typed before the photo is picked is saved with it.
   await P.click('#oot-media .med2-m-credit');
   await P.fill('#oot-media .med-credit', 'Jo Marsh Photography');

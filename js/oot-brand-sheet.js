@@ -219,15 +219,15 @@
         '<div class="onb-error med-error med2-msg" role="alert" hidden></div><div class="onb-muted med-help-format med2-msg" hidden></div><div class="onb-muted med-lowres med2-msg" role="status" hidden></div>' +
       '</div>' +
       '<div class="med2-view med2-sub" hidden></div>' +
-      '<div class="med2-foot"><button type="button" class="med2-btn med2-change" aria-haspopup="menu">' + (hasCur ? 'Change picture' : 'Add picture') + '</button><button type="button" class="med2-btn med2-gold med-save" disabled>Save</button></div>' +
+      '<div class="med2-foot"><button type="button" class="med2-btn med2-change" aria-haspopup="menu">' + (hasCur ? 'Change photo' : 'Add photo') + '</button><button type="button" class="med2-btn med2-gold med-save" disabled>Save</button></div>' +
       '<div class="med2-scrim" hidden></div>' +
-      '<div class="med2-menu" role="menu" aria-label="Change picture" hidden>' +
+      '<div class="med2-menu" role="menu" aria-label="Change photo" hidden>' +
         window.OOT_PHOTO_CHOICES.html({ rowClass: 'med-pick-row', labelClass: 'med2-mrow', chooseClass: 'med-file med-file-any', capture: 'environment', order: ['camera', 'choose', 'recent'],
           titles: { camera: '📷 Take a photo', choose: '🖼️ Choose from phone', recent: '⚡ Recent photos' }, subsFor: ['choose'] }) +
         (isLogo ? mrow('med2-m-library med-logo-library', '🗂️', 'Band logos saved before') : mrow('med2-m-library med-library', '🗂️', 'Band images')) +
         (oot ? mrow('med2-m-original med-oot-original', '⭐', 'Out of Time\'s original logo') : '') +
         (isLogo ? mrow('med2-m-uncut', '↺', 'Undo round cut-out') + mrow('med2-m-icon', '◎', 'Adjust small icon') : mrow('med2-m-credit', '✎', 'Photo credit')) +
-        '<div class="med2-rights">Use pictures the band is allowed to share, like your own photos or artwork made for you.</div>' +
+        '<div class="med2-rights">Use photos the band is allowed to share, like your own or artwork made for you.</div>' +
       '</div>' +
     '</div>';
     ov.style.display = 'flex';
@@ -358,10 +358,11 @@
       var ready = !!m.img;
       empty.hidden = ready || !!quick || hasCur;
       if (!ready) { hint.hidden = true; if (whole) whole.hidden = true; return; }
-      if (isLogo) { hint.hidden = false; hint.textContent = 'Drag to move'; return; }
+      // DRAG-HINT-COVERS: the label sits on the picture, so it goes once they've moved it (a logo: or resized it).
+      if (isLogo) { hint.hidden = !!m.moved; hint.textContent = 'Drag to move'; return; }
       var lo = photoMinZoom(m.A, m.img.naturalWidth, m.img.naturalHeight);
       var atWhole = m.z <= lo * 1.002;
-      hint.hidden = false;
+      hint.hidden = !atWhole && !!m.moved;
       // A photo already the frame's shape fills it at the whole photo: nothing to fill and nothing to move yet.
       hint.textContent = !atWhole ? 'Drag to move' : lo < 0.99 ? 'Slide Zoom to fill' : 'Slide Zoom for a close-up';
       whole.hidden = atWhole;
@@ -387,7 +388,7 @@
     zoom.oninput = function () {
       if (!m.img) return;
       var v = Number(zoom.value);
-      if (isLogo) { if (!m.place) m.place = Object.assign({}, logoPlace()); m.place.s = sliderToZoom(v, LOGO_MIN, LOGO_MAX); }
+      if (isLogo) { if (!m.place) m.place = Object.assign({}, logoPlace()); m.place.s = sliderToZoom(v, LOGO_MIN, LOGO_MAX); m.moved = true; }
       else { var lo = photoMinZoom(m.A, m.img.naturalWidth, m.img.naturalHeight); m.z = snapZoom(sliderToZoom(v, lo, PHOTO_MAX), lo); if (v === 0) m.z = lo; }
       zoom.style.setProperty('--v', (v / STEPS * 100) + '%');
       setDirty(); draw();
@@ -410,11 +411,12 @@
         if (c.w < 1) m.cx = clamp(c.x + c.w / 2 - dx * c.w, c.w / 2, 1 - c.w / 2);
         if (c.h < 1) m.cy = clamp(c.y + c.h / 2 - dy * c.h, c.h / 2, 1 - c.h / 2);
       }
+      m.moved = true;
       setDirty(); draw();
     }
     function pinch(ratio) {
       if (!m.img) return;
-      if (isLogo) { if (!m.place) m.place = Object.assign({}, logoPlace()); m.place.s = clamp(m.place.s * ratio, LOGO_MIN, LOGO_MAX); }
+      if (isLogo) { if (!m.place) m.place = Object.assign({}, logoPlace()); m.place.s = clamp(m.place.s * ratio, LOGO_MIN, LOGO_MAX); m.moved = true; }
       else { var lo = photoMinZoom(m.A, m.img.naturalWidth, m.img.naturalHeight); m.z = snapZoom(clamp(m.z * ratio, lo, PHOTO_MAX), lo); }
       setDirty(); syncZoom(); draw();
     }
@@ -423,11 +425,11 @@
     // ── Loading pictures ──
     function ready() {
       if (!alive) return;
-      empty.hidden = true;
+      empty.hidden = true; m.moved = false;
       ov.setAttribute('data-ready', '1');
       if (ov.hasAttribute('data-wait')) { ov.removeAttribute('data-wait'); ov.style.opacity = ''; }
       frame.classList.add('med-stage');
-      change.textContent = 'Change picture';
+      change.textContent = 'Change photo';
       if (isLogo) logoFrameUrl();
       syncZoom(); layout(); updateSave(); menuState();
     }
@@ -565,13 +567,13 @@
         list = list.filter(function (a) { return isLogo ? a.kind === 'logo' : (a.kind === 'photo' || a.kind === 'artwork'); });
         var curId = cur && cur.assetId, openId = m.source && m.source.assetId;
         list.sort(function (a, b) { return (b.assetId === curId) - (a.assetId === curId); });
-        if (!list.length) { box.innerHTML = '<div class="onb-muted med-lib-empty med2-subnote">' + (isLogo ? 'No band logos saved yet.' : 'No band images yet.') + ' Add one with Change picture.</div>'; return; }
+        if (!list.length) { box.innerHTML = '<div class="onb-muted med-lib-empty med2-subnote">' + (isLogo ? 'No band logos saved yet.' : 'No band images yet.') + ' Add one with Change photo.</div>'; return; }
         box.innerHTML = '<div class="med-grid">' + list.map(function (a) {
           var isCur = a.assetId === curId;
           var cap = isLogo ? (a.credit || 'Band logo') : (({ photo: 'Band photo', artwork: 'Artwork' })[a.kind] + (a.source === 'ai' ? ' · AI' : '') + (a.credit ? ' · ' + a.credit : ''));
           return '<button type="button" class="med-asset' + (isCur ? ' med-asset-current' : '') + '" data-asset="' + esc(a.assetId) + '" aria-pressed="' + (a.assetId === openId) + '" aria-label="' + (isCur ? 'Current ' + (isLogo ? 'band logo' : 'band photo') : (isLogo ? 'Band logo' : 'Band image')) + (a.width ? ', ' + a.width + ' by ' + a.height : '') + '">' +
             '<span class="med-thumb' + (isLogo ? ' med-thumb-logo' : '') + '"></span>' + (isCur ? '<span class="med-badge">Current</span>' : '') + '<span class="med-cap">' + esc(cap) + '</span></button>';
-        }).join('') + '</div>' + (list.length === 1 && list[0].assetId === curId ? '<div class="onb-muted med-lib-only med2-subnote">' + (isLogo ? 'This is the band\'s only logo so far.' : 'This is the band\'s only image so far.') + ' To add another, go Back and tap Change picture.</div>' : '');
+        }).join('') + '</div>' + (list.length === 1 && list[0].assetId === curId ? '<div class="onb-muted med-lib-only med2-subnote">' + (isLogo ? 'This is the band\'s only logo so far.' : 'This is the band\'s only image so far.') + ' To add another, go Back and tap Change photo.</div>' : '');
         box.querySelectorAll('.med-asset').forEach(function (b) {
           var id = b.getAttribute('data-asset'), th = b.querySelector('.med-thumb');
           (isLogo ? M.loadRendition(window.db, m.bandId, id, 'logo') : M.loadRendition(window.db, m.bandId, id, 'home').catch(function () { return M.loadOriginal(window.db, m.bandId, id); }))
@@ -604,7 +606,7 @@
       else if (!autoCircle()) return;
       m.logoChanged = true;
       logoFrameUrl(); setDirty(); draw(); menuState();
-      toastMsg(wasCut ? 'Round cut-out undone: the whole picture shows' : 'Cut out round', { tone: 'info', duration: 3000 });
+      toastMsg(wasCut ? 'Round cut-out undone: the whole logo shows' : 'Cut out round', { tone: 'info', duration: 3000 });
     };
 
     // Photo credit (saved with a new photo; a saved photo keeps the credit it was saved with)
@@ -614,11 +616,11 @@
       if (saved || (!m.img && hasCur)) {
         var c0 = saved ? m.source.credit : '';
         toSub('credit', 'Photo credit', '<div class="med2-credit-ro">' + (c0 ? 'This photo\'s credit: <b>' + esc(c0) + '</b>' : 'This photo has no credit.') + '</div>' +
-          '<div class="onb-muted med2-subnote" style="margin-top:10px">A credit is added when you choose a new picture.</div>', BACK);
+          '<div class="onb-muted med2-subnote" style="margin-top:10px">A credit is added when you choose a new photo.</div>', BACK);
         return;
       }
       toSub('credit', 'Photo credit', '<label class="onb-label">Photographer or artist (optional)<input class="onb-input med-credit" maxlength="120" autocomplete="off" placeholder="e.g. Sam Lee Photography" aria-label="Photo credit" value="' + esc(m.credit) + '"></label>' +
-        '<div class="onb-muted med-rights-note med2-subnote" style="margin-top:10px">Use pictures the band is allowed to share, like your own photos or artwork made for you.</div>', BACK + DONE);
+        '<div class="onb-muted med-rights-note med2-subnote" style="margin-top:10px">Use photos the band is allowed to share, like your own or artwork made for you.</div>', BACK + DONE);
       var inp = sub.querySelector('.med-credit');
       foot.querySelector('.med2-done').onclick = function () { m.credit = String(inp.value || '').trim().slice(0, 120); if (m.img) setDirty(); toMain(); };
       try { inp.focus(); } catch (e) {}
@@ -675,7 +677,7 @@
     // ── Save ──
     save.onclick = function () {
       if (!m.img || m.busy) return;
-      if (String(m.bandId) !== bandIdNow()) { close(); toastMsg('Not saved — you switched bands. Open the picture again in this band.', { tone: 'error', duration: 5000 }); return; }
+      if (String(m.bandId) !== bandIdNow()) { close(); toastMsg('Not saved — you switched bands. Open the photo again in this band.', { tone: 'error', duration: 5000 }); return; }
       m.busy = true; updateSave(); save.textContent = 'Saving…';
       var db = window.db, me = window.ME, bandId = m.bandId, saved, crop, icRec;
       var slots = {};

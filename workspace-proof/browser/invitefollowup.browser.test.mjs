@@ -266,7 +266,7 @@ test('IF2 a musician from the original app who hasn\'t joined: Home reminds; Mat
   await p.locator('.cal-ev-menu').waitFor({ state: 'detached', timeout: 5000 }).catch(async () => { await p.mouse.click(10, 10); });
   await card.locator('[data-mid]').first().click({ position: { x: 200, y: 20 } });
   await card.locator('.mbr-nj-send').waitFor();
-  for (const t of ['dark', 'light']) { await theme(p, t); await J.openTab(p, 'band', '#band-roster-menu-btn'); await card.locator('.mbr-nj-send').scrollIntoViewIfNeeded(); await shot(p, `if2-mates-not-joined-${t}`); }
+  for (const t of ['dark', 'light']) { await theme(p, t); await J.openTab(p, 'band', '#band-roster-menu-btn'); /* Mates redraws as the roster refreshes: a card replaced mid-scroll is found again */ await card.locator('.mbr-nj-send').scrollIntoViewIfNeeded().catch(async (e) => { if (!/not attached/.test(String(e))) throw e; await card.locator('.mbr-nj-send').scrollIntoViewIfNeeded(); }); await shot(p, `if2-mates-not-joined-${t}`); }
   await theme(p, 'dark'); await J.openTab(p, 'band', '#band-roster-menu-btn');
   await card.locator('.mbr-nj-send').click();
   await p.waitForSelector('#oot-invite .inv-link');

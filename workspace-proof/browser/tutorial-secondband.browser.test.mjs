@@ -149,16 +149,16 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   R.say(dana, 'addlogo');
   await P.tap(dana, addLogo, 'Add your logo');
   await dp.waitForSelector('#oot-media[data-slot="logo"]');
-  // MEDIA-SHEET-SIMPLE (Dec 26): the sheet is one preview, one Zoom slider, and Change picture · Save at its foot. With
-  // no picture yet the foot's left button reads Add picture; it opens the short menu (Take a photo, Choose from phone, …).
+  // MEDIA-SHEET-SIMPLE (Dec 26): the sheet is one preview, one Zoom slider, and Change photo · Save at its foot. With
+  // no picture yet the foot's left button reads Add photo; it opens the short menu (Take a photo, Choose from phone, …).
   // The details (Undo round cut-out, Zoom) are the band-look lesson's; this lesson names them and moves on.
   const addPic = dp.locator('#oot-media .med2-change'), choose = dp.locator('#oot-media label.pc-pick-choose');
   const frame = dp.locator('#oot-media .med2-frame');
   const pickFrom = async (addId, pickId, file) => {
     await addPic.waitFor({ state: 'visible' });
-    assert.equal(flat(await addPic.innerText()), 'Add picture');
+    assert.equal(flat(await addPic.innerText()), 'Add photo');
     R.say(dana, addId);
-    await P.tap(dana, addPic, 'Add picture');
+    await P.tap(dana, addPic, 'Add photo');
     await choose.waitFor({ state: 'visible' });
     assert.match(flat(await choose.innerText()), /^🖼️ Choose from phone/);
     R.say(dana, pickId);
@@ -171,17 +171,17 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   };
   await pickFrom('logoadd', 'logopick', art.logo);
   const change = dp.locator('#oot-media .med2-change');
-  assert.equal(flat(await change.innerText()), 'Change picture');
+  assert.equal(flat(await change.innerText()), 'Change photo');
   // Take-66 (Dec 25): under load the app's round-logo check can land just after the picture shows; wait for it.
   await dp.waitForFunction(() => (document.querySelector('#oot-media .med2-m-uncut') || {}).getAttribute?.('data-cut') === '1', null, { timeout: 10000 }).catch(() => {});
   assert.equal(await dp.getAttribute('#oot-media .med2-m-uncut', 'data-cut'), '1', 'the round logo is cut out round');
   R.say(dana, 'logocircle');
   await P.show(dana, frame);
   await P.settle(dana);
-  // TUT-BANDLOOK-UNDO-LINE (say it = show it): the Change picture menu is opened on camera so Undo round cut-out is seen and
+  // TUT-BANDLOOK-UNDO-LINE (say it = show it): the Change photo menu is opened on camera so Undo round cut-out is seen and
   // ringed as it is named; a tap on the dimmed top of the sheet closes the menu again (no line of its own, as an X).
   R.say(dana, 'logoorig');
-  await P.tap(dana, change, 'Change picture');
+  await P.tap(dana, change, 'Change photo');
   const uncut = dp.locator('#oot-media .med2-m-uncut');
   await uncut.waitFor({ state: 'visible', timeout: 10000 });
   assert.match(flat(await uncut.innerText()), /Undo round cut-out$/);

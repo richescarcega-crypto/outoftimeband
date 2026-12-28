@@ -135,7 +135,7 @@ async function uploadLogo(page, file, shape) {
   await J.openTab(page, 'home', '#oot-home-logo');
   await page.click('#oot-home-logo .oot-logo-add, #oot-home-logo .oot-logo-edit, #oot-band-logo');
   await mediaPick(page, file);
-  // MEDIA-SHEET-SIMPLE: a round logo on a background is cut round by itself; Change picture → the same row undoes or redoes it.
+  // MEDIA-SHEET-SIMPLE: a round logo on a background is cut round by itself; Change photo → the same row undoes or redoes it.
   if (shape) { const cut = await page.getAttribute('#oot-media .med2-m-uncut', 'data-cut'); if ((shape === 'circle') !== (cut === '1')) await mediaMenuItem(page, '.med2-m-uncut'); }
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo saved');
@@ -162,7 +162,7 @@ test('TL1 the band logo on all seven tabs matches Songs: no white edge (Out of T
   await J.openTab(page, 'home', '#oot-band-logo');
   await page.click('#oot-band-logo');
   await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await mediaMenuItem(page, '.med-oot-original');   // Change picture → Out of Time's original logo
+  await mediaMenuItem(page, '.med-oot-original');   // Change photo → Out of Time's original logo
   await page.waitForSelector('#oot-media[data-ready]:not([data-asset]) .med-save:not([disabled])');
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo saved');

@@ -350,7 +350,7 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   // ── 7. One flyer's own image: the second gig tries a sample background, then an upload ──
   await openFlyer(page, { months: 1, day: 26 });
   await flyerPanel(page, 'photo');
-  assert.equal(await page.innerText('#oot-flyer-panel .med-where'), 'Changes only this flyer. Home, profile photos and other flyers keep their pictures.');
+  assert.equal(await page.innerText('#oot-flyer-panel .med-where'), 'Changes only this flyer. Home, profile photos and other flyers keep their photos.');
   await page.waitForSelector('#oot-flyer-panel .flp-assets .med-asset');
   const picks = await page.$$eval('#oot-flyer-panel .med-asset', (bs) => bs.map((b) => b.getAttribute('aria-label')));
   assert.deepEqual(picks, ['Group photo (sample), on this flyer, band photo on Home', 'Sunset background (sample)', 'Neon night background (sample)', 'Venue photo (sample)'], 'one thumbnail per photo, no duplicates, no portraits or logos');

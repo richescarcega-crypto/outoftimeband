@@ -128,7 +128,7 @@ async function inviteAndJoin(owner, joiner, name, email) {
 /** Image editor: choose a file, optionally zoom, confirm rights, save. */
 async function uploadImage(page, file, { ai = false, zoom = null, credit = '' } = {}) {
   if (await page.locator('#oot-media[data-v2]').count()) {
-    // MEDIA-SHEET-SIMPLE (Band logo / Band photo): Change picture → Choose from phone; Zoom slider; Change picture → Photo credit.
+    // MEDIA-SHEET-SIMPLE (Band logo / Band photo): Change photo → Choose from phone; Zoom slider; Change photo → Photo credit.
     await mediaPick(page, path.join(FIX, file));
     if (zoom) await page.fill('#oot-media .med-zoom', String(+(await page.getAttribute('#oot-media .med-zoom', 'data-fill')) + 60));   // just past filling the frame
     if (credit) { await mediaMenuItem(page, '.med2-m-credit'); await page.fill('#oot-media .med-credit', credit); await page.click('#oot-media .med2-done'); }

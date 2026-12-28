@@ -288,7 +288,7 @@ test('FH4 labels and sheet titles read in sentence case; tags keep their capital
   await J.openTab(page, 'home', '#home-menu-btn'); await page.click('#home-menu-btn'); await homeMenuImage(page, 'home');
   // FH-BANDPHOTO: right after the app opens the band's photo may still be loading; the sheet shows it once it's in.
   await page.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { timeout: 15000 });
-  await seen('Band photo', ['Band photo', 'Zoom', 'Whole photo', 'Change picture', 'Save']);
+  await seen('Band photo', ['Band photo', 'Zoom', 'Whole photo', 'Change photo', 'Save']);
   await page.goto(J.appUrl()); await J.homeShows(page, BAND);
   await openSong(page, 'Twist and Shout');
   await seen('Song details', ['Length', 'Time signature', 'Lead vocal', 'Notes']);

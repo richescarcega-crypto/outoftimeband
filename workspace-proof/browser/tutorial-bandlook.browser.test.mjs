@@ -3,12 +3,12 @@
 // five people and no logo or band photo yet, so Pat's Home shows "+ Add your logo" and "Add a band photo". It ends
 // "Next: Invite your musicians."
 // Pat (MEDIA-SHEET-SIMPLE, Dec 26; re-filmed Dec 27, a3fa0f9: CHECKLIST LESSON-REFILM-MEDIA-SHEETS): both Add buttons named and
-// ringed → + Add your logo → Add picture → Choose from phone → an iPhone HEIC photo is turned away with the app's own
-// how-to → Add picture → Choose from phone → the PNG logo, cut out round by the app (Undo round cut-out is under Change
+// ringed → + Add your logo → Add photo → Choose from phone → an iPhone HEIC photo is turned away with the app's own
+// how-to → Add photo → Choose from phone → the PNG logo, cut out round by the app (Undo round cut-out is under Change
 // picture) → the preview is the Home logo → slide Zoom down → Save; the Add button is gone and the logo is in its place.
-// Add a band photo → Add picture → Choose from phone → it opens whole (slide Zoom up to fill) → Save; its Add button is
+// Add a band photo → Add photo → Choose from phone → it opens whole (slide Zoom up to fill) → Save; its Add button is
 // gone too. Home ⋮ (the menu line over the open menu, request 317) → Change band photo ringed (it works the same way) →
-// Change logo → its current logo, ready to move and zoom, with Change picture → the X. Sam: their Home shows it.
+// Change logo → its current logo, ready to move and zoom, with Change photo → the X. Sam: their Home shows it.
 //
 // It also proves what the app accepts and says: a HEIC file gets "This photo is in HEIC format, which the app can't read
 // yet." with how to convert it; the logo is saved cut round at the size dragged; the photo is saved whole; the sheet fits
@@ -113,11 +113,11 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, cut out r
   R.say(pat, 'addlogo');
   await P.tap(pat, addLogo, 'Add your logo');
   await p.waitForSelector('#oot-media[data-slot="logo"]');
-  // MEDIA-SHEET-SIMPLE (Dec 26): the sheet is one preview, one Zoom slider, and Change picture · Save at the foot. With
-  // no picture yet the foot's left button reads Add picture; it opens the short menu (Take a photo, Choose from phone, …).
+  // MEDIA-SHEET-SIMPLE (Dec 26): the sheet is one preview, one Zoom slider, and Change photo · Save at the foot. With
+  // no picture yet the foot's left button reads Add photo; it opens the short menu (Take a photo, Choose from phone, …).
   const addPic = p.locator('#oot-media .med2-change'), choose = p.locator('#oot-media label.pc-pick-choose');
   await addPic.waitFor({ state: 'visible' });
-  assert.equal(flat(await addPic.innerText()), 'Add picture');
+  assert.equal(flat(await addPic.innerText()), 'Add photo');
   if (!RECORD) await p.addScriptTag({ content: FOOTAGE2 });
   // Take-2 frame review (CHECKLIST HOME-IMAGE-SAVE-LAG): after each Save, Home showed its Add button for ~0.2 s before
   // the picture came in. Footage only: a plain dim is held from the Save tap until the picture is loaded and the toast
@@ -135,13 +135,13 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, cut out r
     await P.tap(pat, '#oot-media .med-save', 'Save');
     await toastLine(R, P, pat, id, re);
   };
-  // Add picture, on its own line: the menu opens over the sheet's foot.
+  // Add photo, on its own line: the menu opens over the sheet's foot.
   const openMenu = async (id) => {
     R.say(pat, id);
-    await P.tap(pat, addPic, 'Add picture');
+    await P.tap(pat, addPic, 'Add photo');
     await choose.waitFor({ state: 'visible' });
     assert.match(flat(await choose.innerText()), /^🖼️ Choose from phone/);
-    // Re-film Dec 27 (TS-QUIET 3.55 s after "tap Add picture"): the kit's tap already holds the open menu 2 s; a
+    // Re-film Dec 27 (TS-QUIET 3.55 s after "tap Add photo"): the kit's tap already holds the open menu 2 s; a
     // settle on top doubled it, so the next line ("tap Choose from phone") now follows the tap's own hold.
     await R.until(1, 0);
   };
@@ -181,19 +181,19 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, cut out r
     assert.ok(log[log.length - 1].stage && !log[log.length - 1].err, 'MEDIA-SWAP: it ends with the logo up and the error gone');
     log.forEach((f, i) => assert.ok(f.err || f.stage, `MEDIA-SWAP: frame ${i} has neither the error nor the logo (the sheet collapsed): ${JSON.stringify(log.slice(Math.max(0, i - 2), i + 2))}`));
   }
-  // The round cut-out is the app's own (silent: no note, no shape buttons); Undo round cut-out is under Change picture.
+  // The round cut-out is the app's own (silent: no note, no shape buttons); Undo round cut-out is under Change photo.
   const frame = p.locator('#oot-media .med2-frame'), change = p.locator('#oot-media .med2-change'), zoomRow = p.locator('#oot-media .med2-zoomrow');
-  assert.equal(flat(await change.innerText()), 'Change picture');
+  assert.equal(flat(await change.innerText()), 'Change photo');
   assert.equal(await p.getAttribute('#oot-media .med2-m-uncut', 'data-cut'), '1', 'the round logo is cut out round');
   await stillFor(p, frame);
   if (!RECORD) await holdDimProof(p, '#oot-media .med2-frame', 'Choose from phone', 'TUT-LOOK');
   R.say(pat, 'shape');
   await P.show(pat, frame);
   await P.settle(pat);
-  // TUT-BANDLOOK-UNDO-LINE (say it = show it): the Change picture menu is opened on camera so Undo round cut-out is seen and
+  // TUT-BANDLOOK-UNDO-LINE (say it = show it): the Change photo menu is opened on camera so Undo round cut-out is seen and
   // ringed as it is named; a tap on the dimmed top of the sheet closes the menu again (no line of its own, as an X).
   R.say(pat, 'circle');
-  await P.tap(pat, change, 'Change picture');
+  await P.tap(pat, change, 'Change photo');
   const uncut = p.locator('#oot-media .med2-m-uncut');
   await uncut.waitFor({ state: 'visible', timeout: 10000 });
   assert.match(flat(await uncut.innerText()), /Undo round cut-out$/);
@@ -285,13 +285,13 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, cut out r
     assert.ok(Math.abs(up[up.length - 1].h - up[0].h) <= 40, `MEDIA-OPEN-FULL: the sheet opens at its full height (first ${up[0].h} px, last ${up[up.length - 1].h} px)`);
   }
   if (!RECORD) await holdDimProof(p, '#oot-media .med2-frame', 'Change logo', 'TUT-LOOK');
-  // The whole sheet fits the phone: the logo, Zoom, and Change picture · Save, nothing to scroll.
+  // The whole sheet fits the phone: the logo, Zoom, and Change photo · Save, nothing to scroll.
   assert.ok(await p.locator('#oot-media .med2-main').evaluate((m) => m.scrollHeight <= m.clientHeight + 1), 'the sheet fits the screen');   // read-only
-  assert.ok(await inView(frame) && await inView(change), 'the logo and Change picture are in view');
+  assert.ok(await inView(frame) && await inView(change), 'the logo and Change photo are in view');
   await stillFor(p, frame);
   R.say(pat, 'changephoto');
   if (RECORD) await R.spot(pat, frame);
-  await RR.untilWord(pat, 'changephoto', ' Change picture');
+  await RR.untilWord(pat, 'changephoto', ' Change photo');
   if (RECORD) { await R.spot(pat, change); await R.until(1, 0); await p.waitForTimeout(300); }
   const medX = p.locator('#oot-media .med-close');
   R.say(pat, 'closelogo');

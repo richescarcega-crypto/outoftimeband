@@ -133,7 +133,7 @@ test('HV1 an open rehearsal vote on every Home: the card asks Dana and Sam; a da
 
   // 2. Dana's Home: the card asks for her vote; the pill points up to it (no red tile, no strip).
   await cardIs(dp, 'owe');
-  assert.equal(await homeSays(dp, '#oot-twin .oot-pill-reh', 'NO REHEARSAL Vote open above + Plan a rehearsal', 'dana owes'), 'NO REHEARSAL Vote open above + Plan a rehearsal');
+  assert.equal(await homeSays(dp, '#oot-twin .oot-pill-reh', 'NO REHEARSAL YET Voting on 1 date 1 of 3 answered · see above', 'dana owes'), 'NO REHEARSAL YET Voting on 1 date 1 of 3 answered · see above');
   await oneAsk(dp, 'card');
   await shots(dp, 'hv1-a-dana-vote-needed');
   // Pat (proposer, already in with his own Yes) sees who the band is waiting on, on his card.

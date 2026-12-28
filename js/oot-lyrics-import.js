@@ -122,7 +122,7 @@
       // PDF: its text, line by line from where the words sit. A scan (pictures of words) has no text to read.
       return pdfPages(buf).then(function (pages) {
         var r = F.pdfText(pages);
-        if (r.chars < 12) return { bad: 'This PDF is a picture of the words, so the app can\'t read it. Paste the words instead.', picture: true };
+        if (r.chars < 12) return { bad: 'This PDF is a photo of the words, so the app can\'t read it. Paste the words instead.', picture: true };
         return { items: F.fromText(f.name.replace(/\.pdf$/i, '.txt'), r.text) };
       }, function (err) {
         if (err && /password/i.test(String(err.name || err.message))) return { bad: 'This PDF has a password. Save a copy without one, or paste the words instead.' };

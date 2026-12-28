@@ -68,14 +68,14 @@ test('TT1 + TT2 a long confirmation note stays up to be read, and stays while a 
   const at = await logGig(p, 'Pier Street Hall');
   assert.equal(await toastText(p), 'Pier Street Hall logged. Tap it to mark people paid.', 'wording unchanged');
   // ACK-NOTE-WRAP / TR-TOAST-COVER (Dec 24): the note takes its text's width (it used to wrap at half the screen), splits
-  // into at most two even lines, and sits low, over the tab bar, clear of the screen's content.
+  // into at most two even lines, and sits low, just above the tab bar (TOAST-SPOT), clear of the screen's content.
   await p.waitForFunction(() => +getComputedStyle(document.getElementById('app-toast')).opacity > 0.9);
-  const tb = await p.evaluate(() => { const t = document.getElementById('app-toast'), r = t.getBoundingClientRect(), cs = getComputedStyle(t); const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2; const sh = document.querySelector('.oot-sheet-ov, #oot-pay-log'); return { w: r.width, top: r.top, bottom: r.bottom, vh: innerHeight, vw: innerWidth, sheetTop: sh ? Math.round(Array.from(sh.querySelectorAll('*')).filter((e) => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)').map((e) => e.getBoundingClientRect().top).sort((a, b) => a - b)[0] || 0) : null, lines: Math.round((r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 2) / lh), wrap: cs.textWrap || cs.textWrapStyle || '' }; });
+  const tb = await p.evaluate(() => { const t = document.getElementById('app-toast'), r = t.getBoundingClientRect(), cs = getComputedStyle(t); const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2; const sh = document.querySelector('.oot-sheet-ov, #oot-pay-log'); return { tabsTop: document.getElementById('tabs').getBoundingClientRect().top, w: r.width, top: r.top, bottom: r.bottom, vh: innerHeight, vw: innerWidth, sheetTop: sh ? Math.round(Array.from(sh.querySelectorAll('*')).filter((e) => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)').map((e) => e.getBoundingClientRect().top).sort((a, b) => a - b)[0] || 0) : null, lines: Math.round((r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 2) / lh), wrap: cs.textWrap || cs.textWrapStyle || '' }; });
   assert.ok(tb.w > tb.vw * 0.6, 'the note is wider than half the screen: ' + JSON.stringify(tb));
   assert.ok(tb.lines <= 2, 'two lines at most: ' + JSON.stringify(tb));
   assert.match(tb.wrap, /balance/, 'lines balanced');
   // Pay's log sheet is open here: the note sits at the top, over the dimmed band bar, clear of the sheet.
-  assert.ok(tb.sheetTop != null ? tb.top <= 24 && tb.bottom <= tb.sheetTop + 1 : tb.vh - tb.bottom <= 24, 'the note sits over neutral space (top with a sheet open, else over the tab bar): ' + JSON.stringify(tb));
+  assert.ok(tb.sheetTop != null ? tb.top <= 24 && tb.bottom <= tb.sheetTop + 1 : tb.bottom <= tb.tabsTop - 6 && tb.tabsTop - tb.bottom <= 16, 'the note sits clear of everything (top with a sheet open, else just above the tab bar): ' + JSON.stringify(tb));
   await p.waitForTimeout(Math.max(0, at + 4800 - Date.now()));
   assert.equal(await showing(p), true, 'still up at 4.8 s');
   await p.waitForTimeout(Math.max(0, at + 9000 - Date.now()));

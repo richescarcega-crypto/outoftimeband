@@ -3,8 +3,8 @@
 // first, one tap per line and every tap shown, no option read-outs, captions under the phone, the whose-phone badge.
 // Pat Rivera opens the app for the first time: Create an account → name, email, password → Create account → band
 // name → Create my band (the app's welcome note said while it's up) → Home (the tabs ringed) → Add your logo →
-// Add picture → Choose from phone → the logo appears, already cut out round by the app → Zoom dragged down until the
-// whole logo fits on Home → Save → Add a band photo → Add picture → Choose from phone → the photo, whole → Save → one
+// Add photo → Choose from phone → the logo appears, already cut out round by the app → Zoom dragged down until the
+// whole logo fits on Home → Save → Add a band photo → Add photo → Choose from phone → the photo, whole → Save → one
 // line pointing to "Make it your band"
 // (which teaches logo and photo in depth) → Mates → Invite a musician → Dana's name → Create invitation link → the
 // link, blurred → Copy link → the invitation listed as Pending. Next: Invite your musicians.
@@ -106,16 +106,16 @@ test('TUT-C Create your band: a new bandleader signs up, creates the band, gives
   await P.show(pat, p.locator('#tabs'));
   await P.settle(pat);
 
-  // ── The logo: Add your logo → Add picture → Choose from phone → the pick, cut out round → Zoom → Save. ──
+  // ── The logo: Add your logo → Add photo → Choose from phone → the pick, cut out round → Zoom → Save. ──
   R.say(pat, 'addlogo');
   await P.tap(pat, addLogo, 'Add your logo');
   await p.waitForSelector('#oot-media[data-slot="logo"]');
-  // MEDIA-SHEET-SIMPLE (Dec 26): Add picture (the sheet's foot) opens the short menu; Choose from phone is in it.
+  // MEDIA-SHEET-SIMPLE (Dec 26): Add photo (the sheet's foot) opens the short menu; Choose from phone is in it.
   const addPic = p.locator('#oot-media .med2-change');
   let choose = p.locator('#oot-media label.pc-pick-choose');
   await addPic.waitFor({ state: 'visible' });
   R.say(pat, 'choose');
-  await P.tap(pat, addPic, 'Add picture');
+  await P.tap(pat, addPic, 'Add photo');
   await choose.waitFor({ state: 'visible' });
   R.say(pat, 'choosephone');
   // The phone's own photo picker can't be filmed: Playwright takes the chooser the tap opens (SHORTCUT: fileChooser.setFiles).
@@ -160,7 +160,7 @@ test('TUT-C Create your band: a new bandleader signs up, creates the band, gives
   await p.waitForSelector('#oot-band-logo');
   assert.equal(await addLogo.count(), 0, 'the Add your logo button is gone');
 
-  // ── The band photo: Add a band photo → Add picture → Choose from phone → the pick, whole → Save. ──
+  // ── The band photo: Add a band photo → Add photo → Choose from phone → the pick, whole → Save. ──
   await toastsGone(p);   // nothing covers Add a band photo when it is ringed
   R.say(pat, 'addphoto');
   await P.tap(pat, addPhoto, 'Add a band photo', '#oot-home-photo .oot-home-photo-add b');
@@ -168,7 +168,7 @@ test('TUT-C Create your band: a new bandleader signs up, creates the band, gives
   choose = p.locator('#oot-media label.pc-pick-choose');
   await addPic.waitFor({ state: 'visible' });
   R.say(pat, 'choose2');
-  await P.tap(pat, addPic, 'Add picture');
+  await P.tap(pat, addPic, 'Add photo');
   await choose.waitFor({ state: 'visible' });
   R.say(pat, 'choosephone2');
   chooser = p.waitForEvent('filechooser');

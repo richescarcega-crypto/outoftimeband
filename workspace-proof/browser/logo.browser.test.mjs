@@ -88,7 +88,7 @@ test('LG1 a round logo on a white square: cut the saved one round, fitted to the
   await rich.page.click('#oot-home-logo .oot-logo-add');
   await mediaPick(rich.page, path.join(FIX, 'round-logo-white-bg.jpg'));
   // Today a round logo on white is cut round by itself (MEDIA-SHEET-SIMPLE); the earlier build saved it as it was.
-  // Change picture → Undo round cut-out stands for that earlier upload.
+  // Change photo → Undo round cut-out stands for that earlier upload.
   await mediaMenu(rich.page);
   assert.equal(await rich.page.getAttribute('#oot-media .med2-m-uncut', 'data-cut'), '1', 'cut round for white corners');
   await rich.page.click('#oot-media .med2-m-uncut');

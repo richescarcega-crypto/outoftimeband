@@ -283,7 +283,7 @@ test('GF2 two gigs on one day (one with a long name), dark and light: each card 
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#oot-home-photo');
   await page.waitForSelector('#oot-media[data-slot="home"]');
-  await mediaMenu(page);   // MEDIA-SHEET-SIMPLE: the ways to add a picture are under Change picture
+  await mediaMenu(page);   // MEDIA-SHEET-SIMPLE: the ways to add a picture are under Change photo
   assert.equal(await page.locator('#oot-media input[type=checkbox]').count(), 0, 'no checkboxes');
   assert.deepEqual(await page.$$eval('#oot-media .med-pick-t', (e) => e.map((x) => x.innerText)), ['📷 Take a photo', '🖼️ Choose from phone', '⚡ Recent photos', '🗂️ Band images', '✎ Photo credit']);
   assert.equal(await page.getAttribute('#oot-media .med-file', 'accept'), 'image/*,application/pdf', 'Files, where Gallery and Dropbox are listed');

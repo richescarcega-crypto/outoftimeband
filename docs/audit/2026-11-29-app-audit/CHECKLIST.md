@@ -7121,15 +7121,15 @@ theme and to show the import toast, the reminder banner and the suggestion notic
   text: it was the 13 px ♪. The ♪ is now a 20 px icon in its own 22 px column. Picture A17 (Sam's Home with a pay
   receipt and one suggestion: before, the two folded into "NEEDS YOU 2"; after, the blue NEW ON PAY card and the
   suggestion notice each show on their own).
-- [ ] **TOAST-SPOT** (A10, proposal; needs the bandleader's yes, it changes where every toast sits) A toast sits on
+- [x] **TOAST-SPOT** (built Dec 28, the bandleader: "Yes to all 7")  (A10, proposal; needs the bandleader's yes, it changes where every toast sits) A toast sits on
   the tab bar and, with a sheet open, over the sheet's buttons. Proposed: toasts sit just above the tab bar; with a sheet
   open, in the strip above the sheet. Mockups A10-before / A10-after / A10-after-sheet-open. **Proof once built:** a
   browser check that no toast overlaps the tab bar or an open sheet's buttons, on every tab.
-- [ ] **STARTHERE-AUTOTICK** (A13, proposal) Start here says "0 of 5 done" after a bandleader has made the band and
+- [x] **STARTHERE-AUTOTICK** (built Dec 28, the bandleader: "Yes to all 7")  (A13, proposal) Start here says "0 of 5 done" after a bandleader has made the band and
   added a photo. Proposed: a step ticks itself when its result exists (band with a song, gig and invite; a profile
   photo; pay details; a date marked unavailable; app installed). Mockup A13. **Proof once built:** a fresh bandleader
   does each step without the lesson and sees the count rise.
-- [ ] **VOTE-OPEN-TILE** (A14, proposal) With a rehearsal vote open, the tile under it still says "NO REHEARSAL ·
+- [x] **VOTE-OPEN-TILE** (built Dec 28, the bandleader: "Yes to all 7")  (A14, proposal) With a rehearsal vote open, the tile under it still says "NO REHEARSAL ·
   + Plan a rehearsal", inviting a second plan. Proposed: "NO REHEARSAL YET · Voting on 2 dates · 2 of 5 answered · see
   above" (option B: hide the tile and let Next gig take the row). Mockups A14-before / A14-after / A14-after-optionB.
   **Proof once built:** browser homevote checks the tile while a vote is open and after a date is picked.
@@ -7196,12 +7196,12 @@ theme and to show the import toast, the reminder banner and the suggestion notic
 - [ ] **TEMPO-FIX-PLAIN (small, needs a yes with a picture)** On an open setlist where only tempos are missing, the line "1 song has no tempo" shows Fix as a plain white browser button, while the "Missing details" card shows it as the app's gold pill. **Who sees it:** everyone, guests included. **Fix:** the same card and gold pill in both cases. **Proof:** open a setlist with one tempo missing and every length known, dark and light, beside one missing both.
 - [ ] **SUB-STAYS (needs the bandleader's yes on the design)** A sub (Guest) can read every gig and rehearsal, every setlist, all songs, announcements and the whole band chat (`workspace-proof/firestore.rules`: `activeMember` on `/events`, `/setlists`, `/messages`), and keeps that access after the gig until an owner or admin removes them in Mates. The app never says so. **Who gets stuck:** a bandleader who invites a sub for one night and doesn't know the sub still reads the band chat months later. **First step:** the invite screen says it plainly, and after the sub's gig the leader gets one reminder: "Rosa's gig is done. Keep Rosa in the band, or remove?" **Later:** consider limiting a guest to the gigs they play (a rules change). **Proof:** as a leader, invite a sub, let the gig pass, see the reminder, remove them; on the sub's phone the band is gone.
 - [ ] **SUB-GIG-LESSON-TRUTH** (re-filmed Dec 28, in review) The Invite a sub lesson opens with "They see what they need, nothing more", which isn't true (see SUB-STAYS). Re-record that line and say that the sub stays until removed. **Check:** whether the published lesson has the same line; if so it is misleading today.
-- [ ] **ROLE-EXPLAIN-ADMIN (needs the bandleader's yes on the words)** "What can each role do?" (Mates → ⋮ → Change role) leaves out four things an admin can do: invite people, change roles, remove bandmates, and see everyone's pay (`firestore.rules`: `/invites`, the member update rule, `/pay`). **Who gets stuck:** a bandleader who makes someone an admin to help with setlists and doesn't know that person now sees the whole pay log. **Proposed words:** "Admins run the band with the owner: gigs, setlists, flyers, invitations and roles. They can remove bandmates and see everyone's pay." **Proof:** as an owner, open the explainer and read it; then as the new admin, open Pay and see the same entries. The Change a role lesson shows this screen, so film it after.
+- [x] **ROLE-EXPLAIN-ADMIN** (built Dec 28, the bandleader: "Yes to all 7") "What can each role do?" (Mates → ⋮ → Change role) leaves out four things an admin can do: invite people, change roles, remove bandmates, and see everyone's pay (`firestore.rules`: `/invites`, the member update rule, `/pay`). **Who gets stuck:** a bandleader who makes someone an admin to help with setlists and doesn't know that person now sees the whole pay log. **Proposed words:** "Admins run the band with the owner: gigs, setlists, flyers, invitations and roles. They can remove bandmates and see everyone's pay." **Proof:** as an owner, open the explainer and read it; then as the new admin, open Pay and see the same entries. The Change a role lesson shows this screen, so film it after.
 - [x] **HEIC-HELP-TRUE** (Dec 28) For an iPhone photo in HEIC format, the help said Share → Save to Files, which probably keeps it as HEIC.
   It now gives only the camera setting: Formats → Most Compatible. Still to try on a real iPhone. Proof: flyerstory, brand-flyer.
 - [x] **PHOTO-DISCARD** (Dec 28) Closing the band logo, band photo or profile photo screen without Save threw the change away without a
   word; every other editor asks "Discard changes?". These now ask too. Proof: mediasheet MS7 (fails without the fix), portraitview PV1.
-- [ ] **DRAG-HINT-COVERS** (Dec 28, lesson review) "Drag to move" stays over the bottom of a logo in the preview, so a leader can't see the
+- [x] **DRAG-HINT-COVERS** (built Dec 28, the bandleader: "Yes to all 7")  (Dec 28, lesson review) "Drag to move" stays over the bottom of a logo in the preview, so a leader can't see the
   whole logo before saving. **Proof:** pictures first, then the label gone after the first drag or zoom.
 - [x] **SONG-DETAILS-TOP** (requests 484, 487): the song's facts, notes and links first; everything else in its ⋮. A musician had
   scrolled past seven buttons to see the key and BPM. Proof: songpage SPG1 to SPG3, dark and light, 412 and 360 px.
@@ -7231,8 +7231,17 @@ theme and to show the import toast, the reminder banner and the suggestion notic
 - [x] **SCROLL-TIMES-TWO-CLOCKS (fixed Dec 28, proof LYR1):** in Set lyrics to scroll, "Song starts" shows the recording's time and the lines show time since the song started, so a first line can read 0:04 under a start of 0:06. Whoever checks a line against the video is misled. Fix: show every row on the recording's clock. Proof: LST6 compares a row with the video's time.
 - [x] **INV-SHEET-STALE (fixed Dec 28, proof INVITE-SUB):** an open Invitations sheet kept saying Pending after the person joined. It now turns to Accepted by itself, and keeps the name being typed.
 - [x] **REH-CLOSE-ASKS (fixed Dec 28, proof RS1):** closing a new rehearsal proposal after typing in it threw the words away. It now asks first, like the gig offer; an untouched form just closes.
-- [ ] **REMOVE-WHILE-OWED** (Dec 28, from the sub lesson's review; the words need the bandleader's yes) The question before Remove from band
+- [x] **REMOVE-WHILE-OWED** (built Dec 28, the bandleader: "Yes to all 7")  (Dec 28, from the sub lesson's review; the words need the bandleader's yes) The question before Remove from band
   (js/oot-app.js `_ootRemoveMember`) says the person "loses access", but not that they can no longer see their own pay, or that the
   band still owes them. *Who gets stuck:* a sub removed the morning after a gig, before the pay is split or paid. *Proposed line, only
   when money is owed:* "The band still owes Rosa $150.00. Once removed, they can't see their pay here." *Proof once built:* a leader
   removes an owed sub and sees the line; a paid sub's question stays as it is. Not covered by it: a gig whose pay hasn't been split yet.
+
+## SEVEN-YES and the band-look / sub-gig notes (Dec 28, requests 501 to 503)
+
+- [x] **SEVEN-YES** Six app changes, proved by sevenyes SY1 and SY2 (a new band, no seeds), homevote, rehvotecard, toasttime and
+  mediasheet. Not proved by a test: Start here's "Get the app on your phone" tick, which needs a real phone with the app installed
+  and alerts on. *Who gets stuck:* nobody; the step stays unticked if this is wrong. **Proof:** a real Android phone and an iPhone.
+- [x] **WORD-PHOTO** The app says photo, never picture, on its buttons and notes (unit WORD-PHOTO). Search still finds "picture".
+- [ ] **WORD-PHOTO-LESSONS** Lessons that still say picture: band-look, second-band, stage-setlist, notifications, profile-photo.
+  *Who gets stuck:* a viewer told to tap "Add picture" when the button says Add photo. **Proof:** each re-filmed; no script says picture.

@@ -75,7 +75,7 @@ const logoFile = (page) => page.evaluate(() => new Promise((res) => {
 async function uploadLogo(page, file, shape) {
   if (await page.locator('#oot-home-logo .oot-logo-add').count()) await page.click('#oot-home-logo .oot-logo-add'); else await homeMenuImage(page, 'logo');
   await mediaPick(page, file);
-  // MEDIA-SHEET-SIMPLE: a round logo on a background is cut out by itself; "original" undoes that (Change picture →
+  // MEDIA-SHEET-SIMPLE: a round logo on a background is cut out by itself; "original" undoes that (Change photo →
   // Undo round cut-out), as the old Original shape button did.
   if (shape === 'original' && await page.locator('#oot-media .med2-m-uncut[data-cut="1"]').count()) await mediaMenuItem(page, '.med2-m-uncut');
   await page.click('#oot-media .med-save');
@@ -125,7 +125,7 @@ test('LF1 Rich’s round logo fills the Home panel like the original: tap it →
   assert.ok(sv && sv.y + sv.height <= 860, 'Save is on screen without scrolling');
   assert.equal(await page.innerText('#oot-media .med-save'), 'Save');
   assert.equal(await page.isDisabled('#oot-media .med-save'), false, 'the cut-out is ready to save in one tap');
-  assert.equal(await page.innerText('#oot-media .med2-change'), 'Change picture', 'a different image is one tap away');
+  assert.equal(await page.innerText('#oot-media .med2-change'), 'Change photo', 'a different image is one tap away');
   await shot(page, '3-reframe-sheet');
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo saved');
@@ -245,14 +245,14 @@ test('LF3 Choose from band images with exactly one Home photo: the tap shows at 
   await page.click('#oot-media .med-save');
   await page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
   await homeMenuImage(page, 'home');
-  await mediaMenuItem(page, '.med-library');   // Change picture → Band images
+  await mediaMenuItem(page, '.med-library');   // Change photo → Band images
   // Visible feedback right away: the list area is open under the button.
   assert.ok(await page.isVisible('#oot-media .med-lib'), 'the tap opens the band images area');
   await page.waitForSelector('#oot-media .med-lib .med-asset-current', { state: 'visible', timeout: 15000 });
   assert.equal(await page.locator('#oot-media .med-lib .med-asset').count(), 1, 'one band image');
   assert.equal(await page.innerText('#oot-media .med-lib .med-badge'), 'Current');
   await page.waitForFunction(() => /url\(/.test(getComputedStyle(document.querySelector('#oot-media .med-lib .med-thumb')).backgroundImage), null, { timeout: 15000 });
-  assert.match(await page.innerText('#oot-media .med-lib-only'), /only image so far.*Change picture/s);
+  assert.match(await page.innerText('#oot-media .med-lib-only'), /only image so far.*Change photo/s);
   const box = await page.locator('#oot-media .med-lib').boundingBox();
   assert.ok(box && box.y < 860 && box.y + 40 > 0, 'the list is on screen');
   await shot(page, '7-band-images-one-current');
@@ -457,10 +457,10 @@ test('LF5 Out of Time: r968’s own logo (blue rim) and its catchphrase beside R
   const richUpload = (await brand()).logo;
   assert.equal((await brand()).tagline, PHRASE, 'Out of Time’s first logo keeps r968’s line under it (edited in Home ⋮ → Words under the logo)');
 
-  // Tap the logo → Change picture → Out of Time's original logo.
+  // Tap the logo → Change photo → Out of Time's original logo.
   await page.click('#oot-band-logo');
   await page.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });
-  await mediaMenuItem(page, '.med-oot-original');   // Change picture → Out of Time's original logo
+  await mediaMenuItem(page, '.med-oot-original');   // Change photo → Out of Time's original logo
   await page.waitForSelector('#oot-media[data-ready]:not([data-asset]) .med-save:not([disabled])');
   await mediaMenu(page);
   assert.notEqual(await page.getAttribute('#oot-media .med2-m-uncut', 'data-cut'), '1', 'the original keeps its own square (dark corners, blue rim): not cut round');
@@ -499,7 +499,7 @@ test('LF5 Out of Time: r968’s own logo (blue rim) and its catchphrase beside R
   // Switch back to Rich's upload (Choose from band logos): its framing returns; the phrase stays.
   await page.click('#oot-band-logo');
   await page.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });
-  await mediaMenuItem(page, '.med-logo-library');   // Change picture → Band logos saved before
+  await mediaMenuItem(page, '.med-logo-library');   // Change photo → Band logos saved before
   await page.waitForSelector('#oot-media .med-lib .med-asset-current');
   assert.equal(await page.locator('#oot-media .med-lib .med-asset').count(), 2, 'both logos to choose from');
   await page.locator('#oot-media .med-lib .med-asset:not(.med-asset-current)').click();
@@ -529,7 +529,7 @@ test('LF6 Out of Time with the original logo and phrase: a gig, then a gig and a
   await J.openTab(page, 'home', '#oot-home-logo');
   await page.click('#oot-home-logo .oot-logo-add');
   await page.waitForSelector('#oot-media .med-oot-original', { state: 'attached' });
-  await mediaMenuItem(page, '.med-oot-original');   // Change picture → Out of Time's original logo
+  await mediaMenuItem(page, '.med-oot-original');   // Change photo → Out of Time's original logo
   await page.waitForSelector('#oot-media[data-ready]:not([data-asset]) .med-save:not([disabled])');
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo saved');

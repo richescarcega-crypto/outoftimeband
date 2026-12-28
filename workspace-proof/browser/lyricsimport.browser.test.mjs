@@ -231,7 +231,7 @@ test('LYI1 a folder of lyrics files, from nothing: each matched to a song, every
   // Can't be imported, each with what to do.
   const bad = await d.locator(IMP + ' .li-bad').allInnerTexts();
   const badFor = (n) => bad.find((t) => t.includes(n)) || '';
-  assert.match(badFor('Scanned Song.pdf'), /This PDF is a picture of the words, so the app can't read it\. Paste the words instead\./);
+  assert.match(badFor('Scanned Song.pdf'), /This PDF is a photo of the words, so the app can't read it\. Paste the words instead\./);
   assert.match(badFor('Old Song.doc'), /save it as \.docx or \.txt, then try again/);
   assert.match(badFor('empty.txt'), /The file is empty/);
   assert.equal(bad.length, 3, 'cover.jpg and .DS_Store are not lyrics files');

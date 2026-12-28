@@ -42,7 +42,7 @@ try {
     await page.addInitScript((x) => { window.OOT_R968_BAND_IDS = [x]; }, id);
     await page.reload(); await page.waitForSelector('#oot-home-logo');
     await page.click('#oot-home-logo .oot-logo-add');
-    await mediaMenuItem(page, '.med-oot-original');   // Change picture → Out of Time's original logo
+    await mediaMenuItem(page, '.med-oot-original');   // Change photo → Out of Time's original logo
     await page.waitForSelector('#oot-media[data-ready]:not([data-asset]) .med-save:not([disabled])');
     await page.click('#oot-media .med-save');
     await waitForToast(page, (t) => t.text === 'Band logo saved');

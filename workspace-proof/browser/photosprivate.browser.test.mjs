@@ -112,7 +112,7 @@ test('PHOTOS-PRIVATE a bandmate sees the original portraits and band pictures fr
   await pp.waitForSelector('#oot-home-photo img.oot-home-photo-img[src^="data:image"]', { timeout: 30000 });
   const own = await pp.getAttribute('#oot-home-photo img.oot-home-photo-img', 'src');
   await homeMenuImage(pp, 'home');
-  await mediaMenuItem(pp, '.med-library');   // Change picture → Band images
+  await mediaMenuItem(pp, '.med-library');   // Change photo → Band images
   await pp.waitForSelector('#oot-media .med-lib .med-asset', { timeout: 30000 });
   assert.equal(await pp.locator('#oot-media .med-lib .med-asset').count(), 37, 'his photo and the 36 original band pictures');
   assert.match(await pp.innerText('#oot-media .med-lib'), /Band photo · From the original app/);

@@ -97,7 +97,7 @@ test('HP1 Galaxy width: add a six-person photo from a file, whole photo shown ed
   assert.match(await rich.page.innerText('#oot-home-photo'), /Add a band photo/, 'a new band starts with Add a band photo');
   await rich.page.click('#oot-home-photo .oot-home-photo-add');
   await rich.page.waitForSelector('#oot-media[data-slot="home"]');
-  // MEDIA-SHEET-SIMPLE: an empty preview, Change picture → the ways to add one.
+  // MEDIA-SHEET-SIMPLE: an empty preview, Change photo → the ways to add one.
   await mediaMenu(rich.page);
   const chooser = await rich.page.innerText('#oot-media .med2-menu');
   // PHOTO-CHOOSER (Galaxy review, Dec 10): a web page can't open Gallery or Dropbox itself; image/* plus a PDF makes
@@ -221,7 +221,7 @@ test('HP2 a new band sees only its own images; a pending selection can\'t land i
   await rich.page.click('#oot-media .med-save');
   await rich.page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
   await rich.page.click('#oot-home-photo img.oot-home-photo-img');
-  await mediaMenuItem(rich.page, '.med-library');   // Change picture → Band images
+  await mediaMenuItem(rich.page, '.med-library');   // Change photo → Band images
   await rich.page.waitForSelector('#oot-media .med-asset');
   assert.equal(await rich.page.locator('#oot-media .med-asset').count(), 1, 'only this band\'s image');
   // The chooser shows it as a thumbnail marked Current (its size is in the label read aloud).

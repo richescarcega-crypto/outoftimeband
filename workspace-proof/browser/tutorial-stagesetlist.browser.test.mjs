@@ -387,7 +387,7 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
   // Printing is the main path (Rich, Dec 12); Print (STAGE-PRINT, Dec 13) opens the phone's own print screen, which a
   // browser can't film, so it's pointed at and said, not tapped.
   assert.equal(flat(await st('.stg-print').innerText()), '🖨 Print');
-  assert.equal(flat(await st('.stg-dl').innerText()), 'Save as pictures');
+  assert.equal(flat(await st('.stg-dl').innerText()), 'Save as images');
   R.say(pat, 'print');
   await ringAlong('print', [[st('.stg-print'), 'The Print button']], true);
   if (RECORD) await sp.waitForTimeout(300);
@@ -395,7 +395,7 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
   // SHOW-EACH (rule 16): pictures, plain text, spreadsheet, in the order said (and on screen).
   // Language review: the buttons are named after "Or download the pages:", so each ring meets its own word.
   // Take-21 review: the dim lifted 1.2 s through "Or download the pages:"; its heading is ringed on those words.
-  await ringAlong('save', [[sth('Print or download'), 'Or download the pages'], [st('.stg-dl'), 'Save as pictures'], [st('.stg-txt'), 'Text'], [st('.stg-csv'), 'Spreadsheet']], true);
+  await ringAlong('save', [[sth('Print or download'), 'Or download the pages'], [st('.stg-dl'), 'Save as images'], [st('.stg-txt'), 'Text'], [st('.stg-csv'), 'Spreadsheet']], true);
   // Frame review: the sheet glides back up before Phone is ringed. Take-22 review: the ring faded and the dim lifted
   // 1.2 s, and the glide stopped with Phone under the pinned header, so the tap's scroll-into-view jumped 176 px in one
   // frame. Now the Spreadsheet ring gives way to a plain dim, held until the Phone ring; the sheet glides to its top;

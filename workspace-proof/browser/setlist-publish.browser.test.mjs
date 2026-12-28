@@ -265,7 +265,7 @@ test('SP1 publish rev 1 and rev 2 with a musician-language summary and its own G
   // STAGE-PRINT: Print opens the phone's print screen (window.print is stubbed to record the call: a test can't
   // press a printer's buttons). The print copy is every song, both set breaks, the band, gig and version on each
   // page, black on white, and none of the app.
-  assert.deepEqual(await dana.page.$$eval('#oot-stage .oot-view-actions .oot-view-action', (bs) => bs.map((b) => b.textContent)), ['🖨 Print', 'Save as pictures', 'Text (.txt)', 'Spreadsheet (.csv)']);
+  assert.deepEqual(await dana.page.$$eval('#oot-stage .oot-view-actions .oot-view-action', (bs) => bs.map((b) => b.textContent)), ['🖨 Print', 'Save as images', 'Text (.txt)', 'Spreadsheet (.csv)']);
   await themeShots(dana.page, '#oot-stage .oot-view-actions', 'stage-print-buttons');
   await dana.page.evaluate(() => { window.__printCalls = 0; window.print = () => { window.__printCalls++; }; });   // shortcut: window.print stubbed (named above)
   await dana.page.click('#oot-stage .stg-print');

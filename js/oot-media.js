@@ -43,7 +43,7 @@
     if (!s || !w || !h) return '';
     var edge = slot === 'home' ? w : Math.max(w, h);
     if (edge >= s.min) return '';
-    return 'This picture is small (' + w + ' × ' + h + ' pixels), so it may look blurry. For a sharp result use one ' + s.aim + '. You can still save this one.';
+    return 'This photo is small (' + w + ' × ' + h + ' pixels), so it may look blurry. For a sharp result use one ' + s.aim + '. You can still save this one.';
   }
 
   /** Is this file something we can use? -> { ok, message, help } */

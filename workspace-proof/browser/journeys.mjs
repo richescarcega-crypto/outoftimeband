@@ -61,7 +61,7 @@ export async function supportBandId(page) {
   return id;
 }
 
-// MEDIA-SHEET-SIMPLE: the Band logo and Band photo sheets. Change picture opens a short menu; a picture handed to its
+// MEDIA-SHEET-SIMPLE: the Band logo and Band photo sheets. Change photo opens a short menu; a picture handed to its
 // picker (SHORTCUT: setInputFiles) shows in the preview; Save.
 export async function mediaMenu(page) {
   if (await page.isVisible('#oot-media .med2-menu')) return;

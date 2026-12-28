@@ -117,7 +117,7 @@
     'build-setlist': 'Put songs in order and see the running time.',
     'publish-setlist': 'Everyone gets the same setlist on their phone.',
     'republish-setlist': 'Swap a song; the band sees what changed.',
-    'stage-setlist': 'Print it, save it as pictures or a file, or send it as a message.',
+    'stage-setlist': 'Print it, save it as images or a file, or send it as a message.',
     chat: 'Band chat and one-to-one messages, in the app.',
     flyer: 'A poster made from the gig, ready for socials.',
     announcement: 'A notice at the top of everyone\'s Home.',
@@ -134,7 +134,7 @@
     'second-band': 'Join or start another band, and switch between them.',
     assistant: 'Say or type what you need; it fills in the form for you.',
     feedback: 'Tell us what works and what doesn\'t.',
-    'band-pictures': 'Choose Home\'s band photo from the pictures your band already has.',
+    'band-pictures': 'Choose Home\'s band photo from the photos your band already has.',
     'invite-again': 'Someone hasn\'t joined yet? Send the link again, or a fresh one.',
     'setlist-permission': 'Decide who in the band can change setlists.',
     'personal-event': 'Your own plans, private to you; bandmates only see you\'re busy.',
@@ -178,7 +178,7 @@
       { id: 'band', title: 'Your band & members', lessons: [
         { id: 'quick-start', title: 'Set up your band: songs, a gig, invites', aud: LEADER },
         { id: 'band-look', title: 'Add your band\'s logo and photo', aud: LEADER, file: 'tutorials/band-look', len: '2:37', rev: '879a38a6', burned: false },
-        { id: 'band-pictures', title: 'Pick the Home photo from band pictures', aud: LEADER },
+        { id: 'band-pictures', title: 'Pick the Home photo from your band photos', aud: LEADER },
         // Dec 13: the first bandleader lesson. Includes the bandmate's side: the invite page, an account, Join band.
         { id: 'invite', title: 'Invite your musicians', aud: LEADER, file: 'tutorials/invite', len: '2:49', rev: '5bee95f2', burned: false },
         { id: 'invite-again', title: 'Send an invitation again', aud: LEADER },   // INVITE-FOLLOWUP
@@ -578,7 +578,10 @@
     var seen = function () { try { return JSON.parse(get('local', 'oot_help_watched') || '{}') || {}; } catch (e) { return {}; } };
     var markWatched = function (id) { if (!id) return; var w = seen(); if (w[id]) return; w[id] = Date.now(); set('local', 'oot_help_watched', JSON.stringify(w)); };
     // START-HERE (Dec 25): a walkthrough finished (or left) counts as done, a video watched as watched.
-    var badge = function (l) { var w = seen(); return w[l.id] ? '<span class="hlp-done">✓ ' + (l.file ? 'Watched' : 'Done') + '</span>' : (isNew(l.id) ? '<span class="hlp-new">New</span>' : ''); };
+    // STARTHERE-AUTOTICK: a Start here step whose result exists (env.stepDone, from the band's own records) is Done.
+    var stepDone = function (l) { try { return !!(env.stepDone && env.stepDone(l.id)); } catch (e) { return false; } };
+    var finished = function (l) { return !!seen()[l.id] || stepDone(l); };
+    var badge = function (l) { return finished(l) ? '<span class="hlp-done">✓ ' + (l.file && !stepDone(l) ? 'Watched' : 'Done') + '</span>' : (isNew(l.id) ? '<span class="hlp-new">New</span>' : ''); };
     var guided = function (l) { var g = G_(); return !!(g && g.has(l.id)); };
     var myRole = function () { return doc.body && doc.body.getAttribute('data-band-role'); };
     // START-HERE: one row for every lesson: its tile(s), the title, its one line, and a meta line with the Bandleader tag,
@@ -594,7 +597,7 @@
     };
     var tx = function (l, o) { return '<span class="hlp-tx"><b>' + esc(l.title) + '</b>' + (DESC[l.id] ? '<small class="hlp-desc">' + esc(DESC[l.id]) + '</small>' : '') + meta(l, o) + '</span>'; };
     // The small green ✓ on a tile's corner: this lesson is watched or done on this phone.
-    var tick = function (l) { return seen()[l.id] ? '<span class="hlp-tick" aria-hidden="true">✓</span>' : ''; };
+    var tick = function (l) { return finished(l) ? '<span class="hlp-tick" aria-hidden="true">✓</span>' : ''; };
     var img = function (l) { return '<img class="hlp-thumb" alt="" loading="lazy" src="' + esc(posterOf(l) + (l.rev ? '?v=' + encodeURIComponent(l.rev) : '')) + '">'; };
     var plIco = '<span class="hlp-pl" aria-hidden="true">▶</span>';
     // The video tile's inside (the poster, ▶, the length in its corner); the ☝ SHOW ME tile's inside.
@@ -626,7 +629,7 @@
     // START-HERE: Start here counts what this person has done of the rows they see ("2 of 5 done"); the other headings
     // count their lessons (videos and walkthroughs alike).
     var lessonsN = function (n) { return n + (n === 1 ? ' lesson' : ' lessons'); };
-    var startSub = function (g) { var w = seen(), d = g.lessons.filter(function (l) { return w[l.id]; }).length; return g.sub + ' · ' + d + ' of ' + g.lessons.length + ' done'; };
+    var startSub = function (g) { var d = g.lessons.filter(finished).length; return g.sub + ' · ' + d + ' of ' + g.lessons.length + ' done'; };
     var group = function (g) {
       var on = isOpen(g.id), n = lessonsN(g.lessons.length), st0 = g.id === 'start' ? startSub(g) : '';
       var ico = g.img ? '<span class="hlp-tico hlp-tico-img" style="background-image:url(' + g.img + ')"></span>' : '<span class="hlp-tico">' + g.ico + '</span>';
@@ -648,6 +651,7 @@
       var sg = gs.filter(function (g) { return g.id === 'start'; })[0], sb = box.querySelector('#hlp-t-start'), sub = sb && sb.querySelector('.hlp-tsub');
       if (sg && sub) { var t = startSub(sg); sub.textContent = t; sb.setAttribute('aria-label', sg.title + ', ' + t); }
     };
+    var onSteps = function () { if (!box.isConnected) { window.removeEventListener('oot-steps', onSteps); return; } paintTicks(); };
     var gs = groups(T, Object.assign({}, env, { role: myRole() }));
     var feat = gs.filter(function (g) { return g.id === 'start'; }).map(group).join('');
     var tabs = gs.filter(function (g) { return g.id !== 'start'; }).map(group).join('');
@@ -683,6 +687,7 @@
         '<div class="hlp-cap" aria-hidden="true" hidden><span></span></div>' +
       '</div></div>';
     doc.body.appendChild(box);
+    window.addEventListener('oot-steps', onSteps);
     var q = function (s) { return box.querySelector(s); };
     var card = q('.hlp-card'), list = q('.hlp-list'), pl = q('.hlp-player'), v = q('video'), x = q('.hlp-close');
     var ccBtn = q('.hlp-cc'), cap = q('.hlp-cap'), capTx = q('.hlp-cap>span'), end = q('.hlp-end');

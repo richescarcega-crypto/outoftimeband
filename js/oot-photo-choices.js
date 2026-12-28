@@ -40,7 +40,7 @@
   // (and the Files → ☰ hint only shows on Android).
   var SUBS = {
     ios: { choose: 'Tap Photo Library, or Choose File for iCloud Drive and Dropbox.', recent: 'Your photo library.' },
-    other: { choose: 'Pick one from your photos or files.', recent: 'Pick from your pictures.' }
+    other: { choose: 'Pick one from your photos or files.', recent: 'Pick from your photos.' }
   };
   /** 'android' | 'ios' | 'other', from the browser (an iPad says Macintosh but has touch). */
   function platform(nav) {
@@ -136,7 +136,7 @@
         if (!file) return;
         if (notPhoto(file)) {
           input.value = '';
-          if (handlers.onError) handlers.onError(NOT_PHOTO, /pdf/i.test(String(file.type) + String(file.name)) ? 'That was a PDF. Pick the photo itself, or save the page as a picture first.' : '');
+          if (handlers.onError) handlers.onError(NOT_PHOTO, /pdf/i.test(String(file.type) + String(file.name)) ? 'That was a PDF. Pick the photo itself, or save the page as an image first.' : '');
           return;
         }
         if (handlers.onFile) handlers.onFile(file, input);
