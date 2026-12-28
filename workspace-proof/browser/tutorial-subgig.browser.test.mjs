@@ -57,7 +57,7 @@ const L = lesson('sub-gig', { v2: true });
 const GIG = PIER.name, VENUE = PIER.venue, SET = SETLISTS.find((s) => s.rid === 'set-pier').name;
 const SHARE = `if (!navigator.share) navigator.share = function () { return Promise.resolve(); };`;
 const BLUR = `document.addEventListener('DOMContentLoaded', function () { var s = document.createElement('style'); s.textContent = '#oot-invite .inv-link{filter:blur(7px)}'; document.head.appendChild(s); });`;
-const NOTE = 'Subs join as Guests: they see gigs, setlists and chat, not proposals or pay.';
+const NOTE = 'Subs join as Guests: they see gigs, setlists, chat and their own pay, not proposals or the band’s pay.';
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');

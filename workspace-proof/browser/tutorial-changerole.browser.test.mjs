@@ -106,7 +106,7 @@ test('TUT-CHANGEROLE Pat makes Eli an admin (What can each role do? opened); Eli
   const said = flat(await panel.innerText());
   assert.match(said, /Admins run the band with the owner/);
   assert.match(said, /Musicians play, vote and chat\b/); // the sheet adds the setlist setting after this (SETLIST-MEMBER-EDIT)
-  assert.match(said, /Guests \(subs\) can see the schedule but not proposals or pay\./);
+  assert.match(said, /Guests \(subs\) see gigs, setlists, chat and their own pay, not proposals or the band’s pay\./);
   const body = panel.locator(':scope > :not(summary)').first();
   // The bandleader (Dec 14): point to the explainer, don't read the roles out; it's there for anyone who wants it.
   R.say(pat, 'roleshere');
