@@ -130,7 +130,7 @@ test('IF1 invitations nobody accepted: Home reminds the leader; Send again, Invi
       await p.click('#oot-invite .inv-close'); await theme(p, t);
       await J.openTab(p, 'band', '#band-roster-menu-btn'); await openInvite(p);
       await p.waitForSelector('#oot-invite .inv-row[data-status="accepted"]');
-      await p.locator('#oot-invite .onb-brand', { hasText: 'Invitations' }).scrollIntoViewIfNeeded();
+      await p.locator('#oot-invite .onb-brand', { hasText: 'Sent invitations' }).scrollIntoViewIfNeeded();
       await shot(p, `before-invite-sheet-${t}`);
     }
     console.log('[IF-before rows]', JSON.stringify(await p.locator('#oot-invite .inv-row').allInnerTexts()));
@@ -174,7 +174,7 @@ test('IF1 invitations nobody accepted: Home reminds the leader; Send again, Invi
     await p.click('#oot-invite .inv-close'); await theme(p, t);
     await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#oot-home-notices');
     await p.waitForSelector('#oot-invite .inv-row[data-reminded="1"]');
-    await p.locator('#oot-invite .onb-brand', { hasText: 'Invitations' }).scrollIntoViewIfNeeded();
+    await p.locator('#oot-invite .onb-brand', { hasText: 'Sent invitations' }).scrollIntoViewIfNeeded();
     await shot(p, `after-invite-sheet-${t}`);
   }
   await p.click('#oot-invite .inv-close'); await theme(p, 'dark');

@@ -496,7 +496,7 @@
         query = '';
         el.appendChild(addStrip());
         el.insertAdjacentHTML('beforeend', bandMode()
-          ? '<div class="oot-first" data-contacts-state="empty"><b>No contacts yet.</b> Venues, sound techs, promoters — people you call. Contacts don\'t join the band; to add a bandmate, use <b>Mates ⋮ → Invite a musician</b>. Tap <b>+ Add contact</b> to save one.</div>'
+          ? '<div class="oot-first" data-contacts-state="empty"><b>No contacts yet.</b> Venues, sound techs, promoters — people you call. Contacts don\'t join the band; to add a bandmate, use <b>Mates ⋮ → Invitations</b>. Tap <b>+ Add contact</b> to save one.</div>'
           : '<div style="color:#aaa;font-style:italic;padding:8px;font-size:13px;">No contacts yet.</div>');
         return;
       }

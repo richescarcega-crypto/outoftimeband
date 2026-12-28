@@ -152,8 +152,8 @@
       words: 'filter events list all events agenda only', go: { tab: 'cal', hint: 'Open All events, then ⋮ → Filter events.' } },
     { id: 'bandmate-busy', name: 'See when a bandmate is busy', where: 'Calendar → the date → Busy', tab: 'cal', lesson: 'bandmate-busy',
       words: 'busy bandmate conflict available who can make clash', go: { tab: 'cal', hint: 'A silver mark on a date means a bandmate is busy: tap the date.' } },
-    { id: 'sub-gig', name: 'Bring in a sub for a gig', where: 'Mates → ⋮ → Invite a musician → as a sub', tab: 'band', who: 'leader', lesson: 'sub-gig',
-      words: 'sub substitute dep fill in stand in guest player', go: { menu: 'band', item: 'Invite a musician' } },
+    { id: 'sub-gig', name: 'Bring in a sub for a gig', where: 'Mates → ⋮ → Invitations → as a sub', tab: 'band', who: 'leader', lesson: 'sub-gig',
+      words: 'sub substitute dep fill in stand in guest player', go: { menu: 'band', item: 'Invitations' } },
 
     // ── Chat ──
     { id: 'band-chat', name: 'Band chat', where: 'Chat', tab: 'chat', lesson: 'chat',
@@ -168,10 +168,10 @@
       words: 'announcement announcements news notice pinned post bell', go: { menu: 'home', item: 'Announcements' } },
 
     // ── Mates ──
-    { id: 'invite', name: 'Invite a musician', where: 'Mates → ⋮ → Invite a musician', tab: 'band', who: 'leader', lesson: 'invite',
-      words: 'invite invitation add member join link bandmate new musician player', go: { menu: 'band', item: 'Invite a musician' } },
-    { id: 'cancel-invite', name: 'Cancel a pending invitation', where: 'Mates → ⋮ → Invite a musician → Pending', tab: 'band', who: 'leader', lesson: 'cancel-invite',
-      words: 'cancel revoke invite invitation link pending undo', go: { menu: 'band', item: 'Invite a musician' } },
+    { id: 'invite', name: 'Invite a musician', where: 'Mates → ⋮ → Invitations', tab: 'band', who: 'leader', lesson: 'invite',
+      words: 'invite invitation add member join link bandmate new musician player', go: { menu: 'band', item: 'Invitations' } },
+    { id: 'cancel-invite', name: 'Cancel a pending invitation', where: 'Mates → ⋮ → Invitations → Pending', tab: 'band', who: 'leader', lesson: 'cancel-invite',
+      words: 'cancel revoke invite invitation link pending undo', go: { menu: 'band', item: 'Invitations' } },
     { id: 'roles', name: 'Roles: admin, musician or sub', where: 'Mates → ⋮ → Roles', tab: 'band', who: 'leader', lesson: 'change-role',
       words: 'role roles admin owner permission promote leader musician sub guest', go: { menu: 'band', item: 'Roles' } },
     { id: 'remove-member', name: 'Remove someone from the band', where: 'Mates → a bandmate → ⋮ → Remove from band', tab: 'band', who: 'leader', lesson: 'remove-member',

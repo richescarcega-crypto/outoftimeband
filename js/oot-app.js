@@ -12549,7 +12549,7 @@ function _ootOnbCreate(){
     (window.OOT_PAY_OPEN ? OOT_PAY_OPEN.setupHtml() : '') +   // PAY-OPEN-SETTING: who sees the band's money, off by default
     '<div class="onb-error" style="display:none"></div>' +
     '<button class="onb-primary onb-create-band" type="button">Create my band</button>' +
-    _ootOnbHelp('What happens when I create a band?', 'You become the band\'s <b>owner</b>. The band starts empty — its own calendar, songs, setlists, chat and pay — and only people you invite can see it. Next, invite your bandmates from <b>Mates → ⋮ → Invite a musician</b>.') +
+    _ootOnbHelp('What happens when I create a band?', 'You become the band\'s <b>owner</b>. The band starts empty — its own calendar, songs, setlists, chat and pay — and only people you invite can see it. Next, invite your bandmates from <b>Mates → ⋮ → Invitations</b>.') +
     _ootOnbHelp('Joining an existing band instead?', 'Don\'t create a new one — open the invitation link your bandleader sent you. If it has expired, ask them for a new link.') +
     // ONB-BACK-TWICE (Dec 25): inside the app, the × top right is the way back (_ootOnbControls); no second
     // "Back to my band" link at the foot. Before the app has started, Sign out stays.
@@ -12621,7 +12621,7 @@ function _ootOnbOpenBand(b){
 function _ootOnbNotMember(bandId){
   var card = _ootOnbScreen('not-member', 'You\'re not in this band',
     '<p class="onb-muted">This link opens a band you haven\'t joined. Band pages are private to their members.</p>' +
-    _ootOnbHelp('How do I get in?', 'Ask the bandleader to send you an <b>invitation link</b> (Mates → ⋮ → Invite a musician). Open it on this phone and sign in.') +
+    _ootOnbHelp('How do I get in?', 'Ask the bandleader to send you an <b>invitation link</b> (Mates → ⋮ → Invitations). Open it on this phone and sign in.') +
     '<button class="onb-primary onb-mine" type="button">Go to my bands</button>');
   card.querySelector('.onb-mine').onclick = function(){ OOT_ONB.wantBand = ''; _ootOnbStripParams(); _ootOnbLoadBandsAndGo(); };
 }
@@ -12792,7 +12792,7 @@ function _ootOpenBandChooser(){
   window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){ OOT_ONB.bands = bands; _ootOnbChooser(); });
 }
 
-// ── Invite a musician (Mates ⋮) ──
+// ── Invitations (Mates ⋮; request 495): invite a musician first, then who was sent one, Send again and Cancel invitation ──
 /** First-time setup: nobody else in the band yet (no real bandmate, no musicians moved from r968) and not dismissed. */
 function _ootInviteSetupStage(){
   try { if(localStorage.getItem('oot_invite_panel_dismissed:' + _ootBandIdNow()) === '1') return false; } catch(e){}
@@ -12825,7 +12825,8 @@ function _ootOpenInviteSheet(tries, first){
       var whenDay = function(ms){ return new Date(ms).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
       // Only the newest link for a person offers Invite again (an older one was already sent again).
       var newer = function(i){ var id = FU ? FU.identity(i) : ''; return !!id && list.some(function(j){ return j !== i && FU.identity(j) === id && Number(j.createdAt || 0) > Number(i.createdAt || 0); }); };
-      ov.innerHTML = '<div class="onb-card inv-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Invite a musician</div>' + _ootCloseBtn('inv-close') + '</div>' +
+      ov.innerHTML = '<div class="onb-card inv-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Invitations</div>' + _ootCloseBtn('inv-close') + '</div>' +
+        (created ? '' : '<div class="onb-brand inv-head" style="margin-top:14px">Invite a musician</div>') +
         '<p class="onb-muted">Send a link by text or email. Whoever opens it can sign in and join <b>' + _ootOnbEsc(_ootBandName()) + '</b> <span class="inv-as">' + (role === 'guest' ? 'as a sub' : 'as a musician') + '</span>.</p>' +
         (created ? '<label class="onb-label">' + (created.forName ? 'Invitation link for ' + _ootOnbEsc(FU ? FU.shortName(created.forName) : created.forName) : 'Invitation link') + '<input class="onb-input inv-link" readonly value="' + _ootOnbEsc(created.link) + '"></label>' +
           '<div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="onb-primary inv-copy" style="flex:1;margin-top:0">Copy link</button>' +
@@ -12844,7 +12845,7 @@ function _ootOpenInviteSheet(tries, first){
           return '<div class="inv-row inv-nj" data-r968="' + x.r968Id + '"><span><b class="inv-st inv-st-pending">Not joined yet</b> · ' + _ootOnbEsc(x.name) + '<span class="inv-sent">Moved from the original app · no invitation waiting</span></span>' +
             '<span class="inv-acts"><button type="button" class="onb-link inv-nj-send">Send an invitation</button>' + (x.reminded ? '<button type="button" class="onb-link inv-quiet" data-key="' + _ootOnbEsc(x.key) + '">Stop reminding me</button>' : '') + '</span></div>';
         }).join('') : '') +
-        '<div class="onb-brand" style="margin-top:14px">Invitations</div>' +
+        '<div class="onb-brand inv-sent-head" style="margin-top:14px">Sent invitations</div>' +
         (list.length ? list.map(function(i){
           var state = window.OOT_BAND_SETUP.inviteState(i, now), status = window.OOT_BAND_SETUP.invitationStatus(i, now);
           var who = (i.role === 'guest' ? ' · <span class="inv-sub">Sub</span>' : '') + (i.forName ? ' · for ' + _ootOnbEsc(i.forName) : '');
@@ -14813,7 +14814,7 @@ function _ootOpenRolesSheet(){
     (others.length ? others.map(function(m){
       return '<div class="inv-row roles-row" data-member="' + _ootE(m.id) + '"><span>' + _ootE(m.name) + '</span><span class="fly-seg" style="margin:0;flex:0 0 auto">' +
         ['admin', 'member', 'guest'].map(function(r){ return '<button type="button" class="roles-set" data-role="' + r + '" aria-pressed="' + (m.role === r) + '">' + ({ admin: 'Admin', member: 'Musician', guest: 'Guest' })[r] + '</button>'; }).join('') + '</span></div>';
-    }).join('') : '<div class="onb-muted">Invite bandmates first (Mates ⋮ → Invite a musician).</div>') +
+    }).join('') : '<div class="onb-muted">Invite bandmates first (Mates ⋮ → Invitations).</div>') +
     _ootOnbHelp('What can each role do?', '<b>Admins</b> run the band with the owner: change gigs, send gig changes and follow-ups, setlists, band images and flyers. <b>Musicians</b> play, vote and chat (and change setlists if Mates ⋮ → Who can change setlists says Everyone). <b>Guests</b> (subs) can see the schedule but not proposals or pay.') + '</div>';
   ov.querySelector('.roles-close').onclick = function(){ ov.remove(); };
   // OWNER-HANDOVER: only the person who runs the band sees this; it opens the handover sheet.
@@ -31051,7 +31052,7 @@ function toggleBandRosterMenu(ev){
     group('People');
     // MENU-SHEET-GAP (cancel-invite take-2 frame review, Dec 24): Mates showed bright for a frame between the menu and
     // the Invite sheet, whose card comes once the invitations load; the menu now stays up until that card is in.
-    if(_ootCanInvite()) add(btn('Invite a musician', 'Send a link, or see who hasn’t joined', '✉', function(){ _ootOpenInviteSheet(); }, '#oot-invite .inv-card'), 'rm-invite');
+    if(_ootCanInvite()) add(btn('Invitations', 'Invite a musician, check or cancel', '✉', function(){ _ootOpenInviteSheet(); }, '#oot-invite .inv-card'), 'rm-invite');
     if(admin) add(btn('Roles', 'Who’s an admin, musician or guest', '★', function(){ _ootOpenRolesSheet(); }));
     if(_ootCan('contacts.read')) add(btn('Share contacts', 'Send phone numbers and emails', '⇧', function(){ if(typeof exportContactsVCF === 'function') exportContactsVCF(); }));   // GUEST-UI
     if(_ootCanInvite() && _ootR968Roster().length) add(btn('Musicians from the original app', 'Who still needs to join', '↺', function(){ _ootOpenR968Links(); }), 'rm-r968');
@@ -31401,15 +31402,15 @@ function rBand() {
   var _oneFace = false; try { _oneFace = _ootOneFace(); } catch(e){}
   // Private bands, first-time setup only: a prominent "Invite your first bandmate" until a real bandmate joins
   // (or the band came from r968 with its roster) or the leader dismisses it. After that the roster comes first;
-  // Mates ⋮ → Invite a musician stays for owners and admins.
+  // Mates ⋮ → Invitations stays for owners and admins.
   if(_ootIsBandMode() && _ootCanInvite() && _ootInviteSetupStage()){
     var inv = document.createElement('div'); inv.className = 'oot-first'; inv.id = 'oot-mates-invite';
     inv.innerHTML = '<div style="display:flex;align-items:flex-start;gap:8px"><b style="flex:1">Invite your first bandmate</b><button type="button" class="oot-invite-dismiss" aria-label="Dismiss: invite later from Mates ⋮">Dismiss</button></div>' +
       '<div style="margin-top:4px">It\'s just you so far. Bandmates join with their own account and see the schedule, setlists and chat.</div>' +
-      '<span class="onb-muted" style="display:block;margin-top:4px">To save a venue, sound tech or promoter\'s details without them joining, open <b>Contacts</b> below and tap <b>+ Add contact</b>. Later, invite from <b>Mates ⋮ → Invite a musician</b>.</span>' +
+      '<span class="onb-muted" style="display:block;margin-top:4px">To save a venue, sound tech or promoter\'s details without them joining, open <b>Contacts</b> below and tap <b>+ Add contact</b>. Later, invite from <b>Mates ⋮ → Invitations</b>.</span>' +
       '<button type="button" class="onb-primary oot-invite-btn">Invite a musician</button>';
     inv.querySelector('.oot-invite-btn').onclick = function(){ _ootOpenInviteSheet(); };
-    inv.querySelector('.oot-invite-dismiss').onclick = function(){ try { localStorage.setItem('oot_invite_panel_dismissed:' + _ootBandIdNow(), '1'); } catch(e){} rBand(); toast('Invite anyone later from Mates ⋮ → Invite a musician.', {tone:'info', duration:4500}); };
+    inv.querySelector('.oot-invite-dismiss').onclick = function(){ try { localStorage.setItem('oot_invite_panel_dismissed:' + _ootBandIdNow(), '1'); } catch(e){} rBand(); toast('Invite anyone later from Mates ⋮ → Invitations.', {tone:'info', duration:4500}); };
     el.appendChild(inv);
   } else if(_ootIsBandMode() && window.OOT_PROFILE_PHOTO && !_oneFace){   // PROFILE-PHOTO: no photo yet: a small card (Add photo / Not now); PROFILE-ONE-FACE: unless it's coming from my other band
     window.OOT_PROFILE_PHOTO.mount(el, { bandMode: true, bandId: _ootBandIdNow(), uid: ME, me: (members || []).find(function(x){ return String(x.id) === String(ME); }), linked: _ootLinkedStandIns(ME), members: members || [], onAdd: function(){ _ootOpenMediaEditor('portrait'); } });

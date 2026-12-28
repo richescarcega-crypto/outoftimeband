@@ -155,12 +155,12 @@ async function rm1(sender) {
   await page.click('#oot-invite .inv-create');
   await page.waitForSelector('#oot-invite .inv-link');
   await page.click('#oot-invite .inv-close');
-  // Mates ⋮ says the invitations are under Invite a musician. (CLOSE-BACK-ALL: closing Invite brings back the ⋮ it was
+  // Mates ⋮ says the invitations are under Invitations (request 495). (CLOSE-BACK-ALL: closing Invite brings back the ⋮ it was
   // opened from, at once since MENU-RETURN-FLASH; a quick tap on ⋮ used to land in the 200 ms before it came back.)
   await page.locator('#band-roster-action-backdrop[data-oot-returned] #band-roster-action-sheet').waitFor({ state: 'visible', timeout: 4000 });
-  assert.match(await page.innerText('#band-roster-action-sheet .rm-invite'), /or see who hasn’t joined/);
+  assert.match(await page.innerText('#band-roster-action-sheet .rm-invite'), /Invitations\s+Invite a musician, check or cancel/);
   // MATES-MENU-ORDER (request 493): the leader's menu, most used first, set-once items lower.
-  assert.deepEqual(await page.evaluate(ORDER), ['People', 'Invite a musician', 'Roles', 'Share contacts', 'You', 'How to pay me', 'My profile photo',
+  assert.deepEqual(await page.evaluate(ORDER), ['People', 'Invitations', 'Roles', 'Share contacts', 'You', 'How to pay me', 'My profile photo',
     'Band settings', 'Who can change setlists', 'Who sees the band’s money', 'Band logo', 'Band photo', 'Band name', 'Lessons for this tab', 'Send feedback']);
   await page.locator('#band-roster-action-sheet .rm-invite').click();
   await page.locator('#oot-invite .inv-row[data-status="pending"]', { hasText: 'Wrong person' }).locator('.inv-revoke').click();

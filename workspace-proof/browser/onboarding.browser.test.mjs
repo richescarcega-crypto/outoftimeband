@@ -185,7 +185,7 @@ test('OB1 Rich and Mary each start a band from a blank phone; Rich invites his d
   assert.equal(await rich.page.inputValue('#oot-invite .inv-link'), link, 'the link stays visible as text');
   const row = await rich.page.evaluate(() => { const a = document.querySelector('#oot-invite .inv-copy').getBoundingClientRect(), b = document.querySelector('#oot-invite .inv-text').getBoundingClientRect(); return { sameRow: Math.abs(a.top - b.top) < 2, fits: b.right <= window.innerWidth }; });
   assert.deepEqual(row, { sameRow: true, fits: true }, 'Text it sits beside Copy link, on screen');
-  assert.match(await rich.page.evaluate(() => document.getElementById('oot-invite').innerText), /Invitations\s+Pending · works until/i); // the heading is a section title, shown in capitals
+  assert.match(await rich.page.evaluate(() => document.getElementById('oot-invite').innerText), /^\s*Invitations\b[\s\S]*Sent invitations\s+Pending · works until/i); // the heading is a section title, shown in capitals
   await shot(rich.page, 'ob1-invite-sheet');
   await rich.page.click('#oot-invite .inv-close');
 
@@ -211,7 +211,7 @@ test('OB1 Rich and Mary each start a band from a blank phone; Rich invites his d
   await openTab(dex.page, 'band', '#band-roster-menu-btn');
   assert.equal(await dex.page.locator('#oot-mates-invite').count(), 0, 'no invite panel for a member: the roster comes first');
   await dex.page.click('#band-roster-menu-btn');
-  assert.equal(await dex.page.locator('.songs-sheet-btn', { hasText: 'Invite a musician' }).count(), 0, 'and none in ⋮');
+  assert.equal(await dex.page.locator('.songs-sheet-btn', { hasText: 'Invitations' }).count(), 0, 'and none in ⋮');
   await dex.page.goBack({ waitUntil: 'commit' }).catch(() => {}); await dex.page.waitForTimeout(600);
 
   // Rich makes a setlist and sends it to band chat; Dex receives it.

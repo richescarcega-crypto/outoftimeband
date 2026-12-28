@@ -1853,3 +1853,8 @@ it in other places too: sentence structure and word choice.
   header. Built as the picked design 1: arrow, the name across the header, a small Stage button at the bottom right, "1 song not set
   to scroll yet" for whoever edits songs. The count line reads "4 songs", "4 songs · at least 7:51 playing time" or "4 songs · 15:02
   playing time". Closed cards keep their words. Checked in setlisthead (SLH1, SLH2) and lyricsstory. Not published yet.
+- **495 (INVITE-NAME, Dec 28)** Mates ⋮ → "Invite a musician" also cancels invitations and shows who hasn't joined, so the name should
+  cover that, "but the main thing is to invite a musician". Three designers answered; the bandleader picked number 1: the row is
+  "Invitations" with "Invite a musician, check or cancel" under it. The screen is titled Invitations, "Invite a musician" heads the
+  form, "Sent invitations" heads the list. The yellow button on a new band's Mates page still says Invite a musician. Help paths,
+  Find, the empty states and the quick start guide say Invitations. Lessons that show the row are re-filmed. Not published yet.

@@ -241,7 +241,7 @@ test('RB1: no go-ahead button (Send, Share, Post, Save, Confirm, Add …) is red
     ['Band chat send', async () => { await J.openBandChat(page); await page.fill('#cin', 'See you Friday'); }],
     ['Mates', async () => J.openTab(page, 'band', '#ml')],
     ['Mates menu', menu('band', '#ml', '#band-roster-menu-btn')],
-    ['Invite a musician', async () => { await fromMenu('band', '#ml', '#band-roster-menu-btn', 'Invite a musician')(); await page.click('#oot-invite .inv-create'); await page.waitForSelector('#oot-invite .inv-link'); }],
+    ['Invitations', async () => { await fromMenu('band', '#ml', '#band-roster-menu-btn', 'Invitations')(); await page.click('#oot-invite .inv-create'); await page.waitForSelector('#oot-invite .inv-link'); }],
     ['Share contacts', fromMenu('band', '#ml', '#band-roster-menu-btn', 'Share contacts')],
     ['Pay', async () => J.openTab(page, 'pay', '#sc-pay button.ab')],
     ['Pay menu', async () => { await J.openTab(page, 'pay', '#pay-menu-btn'); await page.click('#pay-menu-btn'); }],

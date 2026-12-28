@@ -206,7 +206,7 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   await dp.click('#band-roster-menu-btn');
   menus.matesMusician = await sheetLabels(dp);
   await closeSheet(dp);
-  assert.ok(!menus.matesMusician.some((l) => /^(Roles|Band photo|Band logo|Add member|Invite a musician)$/.test(l)), 'a musician\'s Mates ⋮: ' + menus.matesMusician.join(', '));
+  assert.ok(!menus.matesMusician.some((l) => /^(Roles|Band photo|Band logo|Add member|Invitations|Invite a musician)$/.test(l)), 'a musician\'s Mates ⋮: ' + menus.matesMusician.join(', '));
   await dp.locator('#ml [data-mid]', { hasText: 'Dana' }).first().locator('.oot-pop-kebab').tap();
   menus.ownCardMusician = await popLabels(dp);
   assert.deepEqual(menus.ownCardMusician, ['Edit name & instrument', 'Change my profile photo', 'My phone & email']);

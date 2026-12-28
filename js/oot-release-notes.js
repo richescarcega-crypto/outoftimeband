@@ -28,6 +28,7 @@
       'One recording per song: the YouTube link is the version your band plays, and Practice uses it. Have another one, like your own in Google Drive? Tap Add another recording.',
       'Clear a song\'s YouTube, lyrics or recording link and it now stays cleared, on every bandmate\'s phone.',
       'An open setlist shows its whole name, with an arrow to go back.',
+      'Invitations are in one place: Mates ⋮ → Invitations. Invite a musician, see who hasn\'t joined yet, or cancel one.',
       'Your band\'s logo is the same size on the Calendar as on every other tab.'
     ] },
     { date: '2026-12-27', notes: [

@@ -209,7 +209,7 @@ test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat
     ['Mates ⋮', tabMenu('band', '#ml', '#band-roster-menu-btn'), MENU, { action: true }],
     ['A bandmate’s ⋮', async () => { await J.openTab(page, 'band', '#ml'); await page.locator('#ml [data-mid]', { hasText: 'Sample Jordan' }).first().locator('.oot-pop-kebab').tap(); }, MENU, { action: true, danger: ['Remove from band…'] }],
     ['A contact’s ⋮', async () => { await contacts(); const r = page.locator('#contacts-list [data-contact-id]', { hasText: 'Lee Lights' }).first(); if (!(await r.locator('.oot-pop-kebab').count())) await r.locator('[data-cid2]').click(); await r.locator('.oot-pop-kebab').tap(); }, MENU, { action: true, danger: ['Delete contact…'] }],
-    ['Mates ⋮ → Invite a musician', fromMenu('band', '#ml', '#band-roster-menu-btn', '#band-roster-action-sheet', 'Invite a musician'),
+    ['Mates ⋮ → Invitations', fromMenu('band', '#ml', '#band-roster-menu-btn', '#band-roster-action-sheet', 'Invitations'),
       { sheet: '#oot-invite .inv-card', title: ':scope > div:first-child > .onb-brand', close: '.inv-close', labels: '.onb-label' }],
     ['Mates ⋮ → Share contacts', fromMenu('band', '#ml', '#band-roster-menu-btn', '#band-roster-action-sheet', 'Share contacts'),
       { sheet: '#share-chooser-overlay > div', title: ':scope > div:first-child > div:first-child', close: '.oot-close' }],
