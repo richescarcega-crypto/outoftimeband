@@ -170,7 +170,7 @@ function _toastArm(ms){
     if(_toastHeld) return;
     var el = document.getElementById('app-toast'); if(!el) return;
     el.style.opacity = '0';
-    el.style.transform = 'translateX(-50%) translateY(80px)';
+    el.style.transform = 'translateX(-50%) translateY(8px)';   // TOAST-SPOT: it fades in place; an 80 px slide crossed the tabs
     _toastHideTimer = setTimeout(function(){ _toastHideTimer = null; el.style.display = 'none'; }, 280);
   }, ms);
 }

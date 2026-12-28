@@ -169,6 +169,16 @@ test('SY2 Removing someone the band still owes says so, once paid it doesn\'t; n
     if (tab === 'pay' || tab === 'chat') await shot(p, `toast-${theme}-${tab}`);
   }
   await p.evaluate(() => document.body.classList.remove('light'));
+  // Coming and going, frame by frame: it fades in place, never sliding over the tabs (band-look film review, Dec 28).
+  // SHORTCUT: page.evaluate shows a note and reads its box on every frame until it has gone.
+  await p.waitForFunction(() => document.getElementById('app-toast').style.display === 'none', null, { timeout: 20000 });
+  const low = await p.evaluate(() => new Promise((done) => {
+    const el = document.getElementById('app-toast'), tabs = document.getElementById('tabs').getBoundingClientRect().top; let least = 999, n = 0;
+    toast('Saved.', { tone: 'success' });
+    const tick = () => { if (el.style.display === 'none') return done({ least, n }); least = Math.min(least, tabs - el.getBoundingClientRect().bottom); n++; requestAnimationFrame(tick); };
+    tick();
+  }));
+  assert.ok(low.n > 20 && low.least >= 0, 'never over the tabs, in or out: ' + JSON.stringify(low));
 
   // Paid: the line is gone, and Remove works as before.
   await p.locator('#sc-pay .pb-owed .pb-toggle').first().click();
