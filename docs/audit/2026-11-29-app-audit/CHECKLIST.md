@@ -7227,3 +7227,8 @@ theme and to show the import toast, the reminder banner and the suggestion notic
 - [x] **SCROLL-TIMES-TWO-CLOCKS (fixed Dec 28, proof LYR1):** in Set lyrics to scroll, "Song starts" shows the recording's time and the lines show time since the song started, so a first line can read 0:04 under a start of 0:06. Whoever checks a line against the video is misled. Fix: show every row on the recording's clock. Proof: LST6 compares a row with the video's time.
 - [x] **INV-SHEET-STALE (fixed Dec 28, proof INVITE-SUB):** an open Invitations sheet kept saying Pending after the person joined. It now turns to Accepted by itself, and keeps the name being typed.
 - [x] **REH-CLOSE-ASKS (fixed Dec 28, proof RS1):** closing a new rehearsal proposal after typing in it threw the words away. It now asks first, like the gig offer; an untouched form just closes.
+- [ ] **REMOVE-WHILE-OWED** (Dec 28, from the sub lesson's review; the words need the bandleader's yes) The question before Remove from band
+  (js/oot-app.js `_ootRemoveMember`) says the person "loses access", but not that they can no longer see their own pay, or that the
+  band still owes them. *Who gets stuck:* a sub removed the morning after a gig, before the pay is split or paid. *Proposed line, only
+  when money is owed:* "The band still owes Rosa $150.00. Once removed, they can't see their pay here." *Proof once built:* a leader
+  removes an owed sub and sees the line; a paid sub's question stays as it is. Not covered by it: a gig whose pay hasn't been split yet.
