@@ -417,7 +417,7 @@ test('CB2 Switch band → + Create another band: ‹ Back returns to Switch band
   await page.click('#home-menu-popup .hm-switch-band');
   await J.waitOnb(page, 'choose-band');
   const ch = await snap(page);
-  record({ who: 'owner', from: 'home ⋮', item: 'Switch band', kind: ch.kind, title: ch.title, ctl: ch.ctl, lenOpen: ch.len, layer: ch.top });
+  record({ who: 'owner', from: 'home ⋮', item: 'Your bands', kind: ch.kind, title: ch.title, ctl: ch.ctl, lenOpen: ch.len, layer: ch.top });
   await oneWayOut(page, 'Switch band');
   await shot(page, 'switch-band-dark'); await setTheme(page, true); await shot(page, 'switch-band-light'); await setTheme(page, false);
   if (!STRICT) return;

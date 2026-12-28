@@ -208,9 +208,16 @@ test('FS1 a first-time bandleader finds every first action on screen: logo, invi
   await rich.page.locator('button:visible', { hasText: 'Create another band' }).click();
   await J.waitOnb(rich.page, 'create-band');
   await rich.page.fill('#oot-onboard .onb-band-name', 'Second Test Band');
+  // SWITCH-BAND-LATE (Dec 28; CI caught it by chance): on a slow signal the band list comes back late, and Home ⋮ had no Your
+  // bands row until it did. Shortcut a customer can't take: the list's read is held up by script (6 s), to stand in for that signal.
+  await rich.page.evaluate(() => { const S = window.OOT_BAND_SETUP, real = S.myBands; S.myBands = function (...a) { S.myBands = real; return new Promise((ok) => setTimeout(ok, 6000)).then(() => real.apply(S, a)); }; });
   await rich.page.click('#oot-onboard .onb-create-band');
   await J.homeShows(rich.page, 'Second Test Band');
   await rich.page.waitForFunction(() => document.querySelector('#oot-band-bar .bb-mark').getAttribute('aria-label') === 'Add band logo' && !document.querySelector('#oot-band-bar .bb-mark img'), null, { timeout: 15000 });
+  await rich.page.click('#home-menu-btn');
+  assert.equal(await rich.page.locator('.hm-switch-band').count(), 1, 'Home ⋮ offers Your bands as soon as the second band is open');
+  await rich.page.keyboard.press('Escape'); await rich.page.waitForTimeout(300);
+  if (await rich.page.locator('.hm-switch-band:visible').count()) await rich.page.locator('.songs-sheet-x:visible').first().click();
   await J.switchBand(rich.page, 'Out of Time Preview');
   await rich.page.waitForSelector('#oot-band-bar .bb-mark img', { timeout: 15000 });
   for (const s of [rich, sam]) await s.ctx.close();

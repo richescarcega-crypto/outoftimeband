@@ -65,7 +65,7 @@ async function openDay(page, d) {
   await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + d.getDate() + '$') }) }).first().click();
   await page.waitForTimeout(500);
 }
-/** After a reload, a musician in two bands may land on either: go to this one (Home ⋮ → Switch band). */
+/** After a reload, a musician in two bands may land on either: go to this one (Home ⋮ → Your bands). */
 async function toBand(page, name) {
   await page.waitForFunction(() => { const o = document.getElementById('oot-onboard'); return !o || o.style.display === 'none' || o.getAttribute('data-onb') === 'choose-band'; }, null, { timeout: 15000 });
   if (await page.evaluate(() => { const o = document.getElementById('oot-onboard'); return !!o && o.style.display !== 'none' && o.getAttribute('data-onb') === 'choose-band'; })) {
@@ -296,9 +296,9 @@ async function rm1(sender) {
   await dp.goto(J.appUrl()); await J.homeShows(dp, 'Dana Duo');
   await J.openTab(dp, 'home', '#home-menu-btn');
   await dp.click('#home-menu-btn');
-  const canSwitch = await dp.locator('#home-menu-popup button', { hasText: 'Switch band' }).count();
+  const canSwitch = await dp.locator('#home-menu-popup button', { hasText: 'Your bands' }).count();
   if (canSwitch) {
-    await dp.locator('#home-menu-popup button', { hasText: 'Switch band' }).click();
+    await dp.locator('#home-menu-popup button', { hasText: 'Your bands' }).click();
     await J.waitOnb(dp, 'choose-band');
     assert.ok(!/Fictional Fridays/.test(await dp.innerText('#oot-onboard')), 'Fictional Fridays is no longer among her bands');
     await dp.locator('#oot-onboard .onb-band', { hasText: 'Dana Duo' }).click();

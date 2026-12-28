@@ -6844,7 +6844,10 @@ real worker code in stub mode on localhost, and type the words instead of saying
   venue out when it matches the gig's name (or the Assistant leaves Gig name empty for the leader to name). **Proof:**
   a browser test books a gig through the Assistant and reads Sam's banner once. The lesson renames the gig on camera
   ("Tap any field to edit."), so it doesn't show the doubled banner.
-- [ ] **HOME-MENU-SWITCH-NAME** The band bar button now always reads **Bands** (BANDS-LABEL), but Home ⋮ still lists
+- [x] **SWITCH-BAND-LATE (Dec 28)** On a slow signal, right after starting or joining a second band, Home ⋮ had no row for
+  switching until the band list came back (Bands at the top still worked). **Proof:** firstsession (FS1) holds the list up 6 s;
+  fails without the fix.
+- [x] **HOME-MENU-SWITCH-NAME** Done Dec 28 as "Your bands" (request 496). The band bar button now always reads **Bands** (BANDS-LABEL), but Home ⋮ still lists
   **Switch band** under BANDS (seen in the overview's Help and Send feedback shots). Not said in any lesson. **Who gets
   stuck:** nobody is blocked; two names for one screen. **Proposal:** the menu row reads "Bands" (or "Your bands");
   a visual change, so it waits for the bandleader. **Proof:** Home ⋮ shows the same name as the bar.

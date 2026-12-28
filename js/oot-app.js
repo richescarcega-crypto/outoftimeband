@@ -12763,7 +12763,12 @@ function _ootOnbEnterBand(bandId, membership, bandName, info){
     ootSwitchBand(bandId);
   }
   try { _ootWatchMyMembership(bandId); } catch(e){}   // LEAVE-DELETE-ERRORS: removed or band deleted while open
-  // Keep the account's band list current (a band just created or joined; Switch band and the band bar use it).
+  // SWITCH-BAND-LATE (Dec 28): a band just created or joined is on the list straight away, so Home ⋮ has Your bands and the
+  // busy choices know both bands even while the fresh list below is still on its way over a slow signal.
+  if(arriving && Array.isArray(OOT_ONB.bands) && !OOT_ONB.bands.some(function(b){ return b && b.bandId === bandId; }))
+    OOT_ONB.bands = OOT_ONB.bands.concat({ bandId: bandId, name: String(bandName || ''), role: membership.role, memberId: membership.memberId, joinedAt: Number(membership.joinedAt || 0) })
+      .sort(function(a, b){ return String(a.name || '').localeCompare(String(b.name || '')); });
+  // Keep the account's band list current (a band just created or joined; Your bands and the band bar use it).
   var fastM = { memberId: membership.memberId, displayName: membership.displayName || '', role: membership.role, status: membership.status };   // FAST-OPEN
   if(!info.fast) _ootFastSave({ bandId: bandId, name: String(bandName || ''), m: fastM, bands: (OOT_ONB.bands || []) });
   try { if(OOT_ONB.user) window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){ OOT_ONB.bands = bands;
@@ -12787,7 +12792,7 @@ function _ootAccountSignOut(){
   // PUSH-SIGNOUT: this phone stops getting this account's alerts (the next person on a shared phone doesn't get them).
   _ootPhoneAlertsSignOut().then(function(){ return firebase.auth().signOut(); }).then(function(){ _ootOnbStripParams(); window.location.reload(); });
 }
-/** Home ⋮ → Switch band (only when the account is in more than one band). */
+/** Home ⋮ → Your bands, the same list as Bands in the band bar (only when the account is in more than one band). */
 function _ootOpenBandChooser(){
   window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){ OOT_ONB.bands = bands; _ootOnbChooser(); });
 }
@@ -35340,7 +35345,7 @@ function toggleHomeMenu(ev){
   gMe.items.push(mk('Privacy & data', '🔒', function(){ if(typeof showPrivacyModal === 'function') showPrivacyModal(); }));
   // Bands: switch (2+ bands) and create another.
   if(_ootAccountsEnabled() && OOT_ONB.user){
-    if((OOT_ONB.bands || []).length > 1) gBands.items.push(mk('Switch band', '⇄', function(){ _ootOpenBandChooser(); }, { cls: 'hm-switch-band' }));
+    if((OOT_ONB.bands || []).length > 1) gBands.items.push(mk('Your bands', '⇄', function(){ _ootOpenBandChooser(); }, { cls: 'hm-switch-band' }));
     gBands.items.push(mk('Create another band', '+', function(){ _ootOnbCreate(); }, { cls: 'hm-new-band' }));
   }
   // About

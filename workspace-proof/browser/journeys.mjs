@@ -226,11 +226,11 @@ export function journeys(getServer) {
     await waitOnb(s.page, 'none');
     if (bandName) await homeShows(s.page, bandName);
   }
-  /** Home ⋮ → Switch band → choose. */
+  /** Home ⋮ → Your bands → choose. */
   async function switchBand(page, bandName) {
     await openTab(page, 'home', '#home-menu-btn');
     await page.click('#home-menu-btn');
-    await page.locator('button', { hasText: 'Switch band' }).click();
+    await page.locator('button', { hasText: 'Your bands' }).click();
     await waitOnb(page, 'choose-band');
     await page.locator('#oot-onboard .onb-band', { hasText: bandName }).click();
     await homeShows(page, bandName);

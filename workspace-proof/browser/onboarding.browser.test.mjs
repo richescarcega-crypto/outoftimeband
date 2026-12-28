@@ -393,9 +393,9 @@ test('OB4 someone in two bands reopens into the band last opened, gets a chooser
   await p3.locator('#oot-onboard .onb-band', { hasText: 'Out of Time' }).click();
   await p3.waitForFunction(() => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === 'Out of Time', null, { timeout: 15000 });
   await p3.close();
-  // Home ⋮ → Switch band → Mary's band; Out of Time's setlists/roster leave the screen.
+  // Home ⋮ → Your bands → Mary's band; Out of Time's setlists/roster leave the screen.
   await p2.click('#home-menu-btn');
-  await p2.locator('button', { hasText: 'Switch band' }).click();
+  await p2.locator('button', { hasText: 'Your bands' }).click();
   await waitOnb(p2, 'choose-band');
   await p2.locator('#oot-onboard .onb-band', { hasText: 'Mary and the Mavericks' }).click();
   await p2.waitForFunction(() => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === 'Mary and the Mavericks', null, { timeout: 15000 });

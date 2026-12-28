@@ -29,6 +29,7 @@
       'Clear a song\'s YouTube, lyrics or recording link and it now stays cleared, on every bandmate\'s phone.',
       'An open setlist shows its whole name, with an arrow to go back.',
       'Invitations are in one place: Mates ⋮ → Invitations. Invite a musician, see who hasn\'t joined yet, or cancel one.',
+      'In more than one band? Home ⋮ → Your bands (it was Switch band) opens the same list as Bands at the top, and a new band is on it straight away.',
       'Your band\'s logo is the same size on the Calendar as on every other tab.'
     ] },
     { date: '2026-12-27', notes: [
