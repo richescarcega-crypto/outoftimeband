@@ -182,6 +182,7 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
   await page.waitForFunction(() => true);
   await page.waitForTimeout(800);
   assert.equal(await cell(page, D).locator('.cal-pip-personal').count(), 0, 'moved off the old date');
+  await monthOn(page, plus(D, 1));   // Month draws only its own days: the next day may be the 1st of the next month
   assert.equal(await cell(page, plus(D, 1)).locator('.cal-pip-personal').count(), 1, 'onto the new one');
 
   // The view is remembered: leave in Agenda, reopen the app → Agenda.
@@ -218,8 +219,11 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
   const dp = dana.page;
   await dp.reload(); await J.homeShows(dp, 'Fictional Fridays');
   await monthOn(dp, D);
-  for (const d of [D, plus(D, 1)]) assert.equal(await cell(dp, d).locator('.cal-pip-personal').count(), 0, 'no Personal marker for Dana');
+  assert.equal(await cell(dp, D).locator('.cal-pip-personal').count(), 0, 'no Personal marker for Dana');
+  await monthOn(dp, plus(D, 1));
+  assert.equal(await cell(dp, plus(D, 1)).locator('.cal-pip-personal').count(), 0, 'no Personal marker for Dana');
   assert.equal(await cell(dp, plus(D, 1)).locator('.pips > *').count(), 0, 'the day it moved to shows nothing for Dana');
+  await monthOn(dp, D);
   await cell(dp, D).click();
   await dp.waitForSelector('#cal-drawer .cal-event-detail-card');
   assert.deepEqual(await drawerTitles(dp), ['Run-through']);
