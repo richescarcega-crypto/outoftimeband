@@ -18,7 +18,7 @@
   'use strict';
 
   var RELEASES = [
-    { date: 'unreleased', notes: [
+    { date: '2026-12-28-5', notes: [
       'Import a song\'s lyrics from almost any file: PDF, Word, plain text, or an Excel or CSV spreadsheet. Open the song, tap ⋮, then Import a lyrics file.',
       'Songs ⋮ → Import lyrics files takes spreadsheets too: one song per row.',
       'A returning musician says it\'s them? Home now asks the bandleader to confirm, so they get their history.',
