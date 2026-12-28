@@ -1592,7 +1592,7 @@ Then: "whatever makes this app premium… use what you and your team feel is bes
 - [x] **BUSY-MARK-5:** the booking-conflict dialog (blackout and busy alike) showed a red trash can though nothing is
   deleted ("red means delete or danger"). It now shows a calendar with a warning mark in the app's warning amber
   (#ff9f43); deletes keep the red bin, confirms the blue check.
-- [ ] **BUSY-MARK-6 (found on the way):** the calendar key (Calendar ⋮ → key) doesn't list the silver Busy badge yet.
+- [x] **BUSY-MARK-6 (found on the way):** the calendar key didn't list the silver Busy badge. Built Dec 28: a "Bandmate busy" row after Personal (CKS1 checks it upright and sideways). Waiting on the bandleader's yes before it is published.
   Whoever meets the badge first can't look it up. Adding it changes the overview lesson's key shot, so it waits for the
   lesson-band move; proof: the key lists "Bandmate busy" with the same badge, dark and light.
 - [ ] **BUSY-MARK-7 (found on the way):** the white count bubble on gig and rehearsal markers (2+ events on a day) is cut
@@ -7172,3 +7172,5 @@ theme and to show the import toast, the reminder banner and the suggestion notic
   - *Built:* last night's gig stays tonight until 4 AM on Home (this band's and another band's), in Setlists and in the saved copy. A canceled gig or a daytime show moves on at midnight. The Calendar still changes day at midnight.
   - *Not tested:* another band's line and the no-signal copy after midnight (code only).
   - TMP5 (stagetempo) failed once on GitHub because it ran across midnight UTC.
+
+- [ ] **HEIC-HELP-TRUE** (lesson review, Dec 28) When an iPhone photo is in HEIC format, the app's help says to tap Share → Save to Files. That probably keeps the photo as HEIC, so the same message comes back. *Who gets stuck:* a leader adding a logo or band photo on an iPhone. *Proof needed:* the steps on a real iPhone, or advice that doesn't depend on them.

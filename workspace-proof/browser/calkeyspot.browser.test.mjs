@@ -8,7 +8,7 @@
 // it sat before Dec 10) and the return-to-this-month button sits clear of it; with the pills it is under the logo
 // upright (Rich, Dec 10) and just left of the pills sideways. Checked at 360 and 412 px upright and 800 px sideways,
 // on another month too (the return button shows there). The key's sheet lists Holiday with the same flag the month
-// marks the day with, and Birthday; held sideways all seven rows show without scrolling (Holiday and Birthday were
+// marks the day with, and Birthday; held sideways every row show without scrolling (Holiday and Birthday were
 // below the screen's edge). A bandmate who joins sees the key clear of the logo on her own phone.
 // Local emulators, a fictional band, fictional people.
 //
@@ -91,6 +91,11 @@ async function keyRows(page) {
   await page.click('#calendar-hero-menu-btn');
   await page.waitForSelector('#cal-key-sheet #cal-legend-panel', { state: 'visible' });
   await page.waitForTimeout(400);
+  if (process.env.OOT_VER_SHOTS) for (const m of ['dark', 'light']) {
+    await page.evaluate((l) => document.body.classList.toggle('light', l), m === 'light'); await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(process.env.OOT_VER_SHOTS, 'key-' + m + '-' + page.viewportSize().width + '.png') });
+    await page.evaluate(() => document.body.classList.remove('light'));
+  }
   const rows = await page.evaluate(() => [...document.querySelectorAll('#cal-key-sheet .cal-legend-item')].map((e) => {
     const b = e.getBoundingClientRect(), ico = e.querySelector('.icon-usflag, .icon-cake');
     return { word: e.innerText.trim(), ico: ico ? ico.className : '', pic: ico ? getComputedStyle(ico).backgroundImage.slice(0, 80) : '', inView: b.top >= 0 && b.bottom <= innerHeight + 0.5 && b.height > 0 };
@@ -131,7 +136,7 @@ test('CKS1 the calendar key stays off the band logo (no pills, with pills, uprig
 
   // 2. The key lists Holiday with the same flag the month marks a holiday with, and Birthday.
   const upright = await keyRows(page);
-  assert.deepEqual(upright.map((r) => r.word), ['Gig', 'Rehearsal', 'Blackout', 'Custom', 'Personal', 'Holiday', 'Birthday']);
+  assert.deepEqual(upright.map((r) => r.word), ['Gig', 'Rehearsal', 'Blackout', 'Custom', 'Personal', 'Bandmate busy', 'Holiday', 'Birthday']);
   const flagRow = upright.find((r) => r.word === 'Holiday');
   assert.match(flagRow.ico, /\bicon-usflag\b/, 'Holiday shows the US flag');
   assert.match(upright.find((r) => r.word === 'Birthday').ico, /\bicon-cake\b/, 'Birthday shows the cake');
