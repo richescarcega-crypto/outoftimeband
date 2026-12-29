@@ -11,8 +11,12 @@ choices for Rich.
 **Who pays.** A subscription is for one band. It covers everyone the band invites: musicians, admins and substitutes.
 Nobody pays to join a band, and one account works in as many bands as you play in.
 
-**Price.** $9 a month or $90 a year per band, plus any sales tax that applies. **[Choice: shown before or including
+**Price.** $9 a month or $90 a year for the first band you own, and $3 a month or $30 a year for each extra band you own, plus any
+sales tax that applies. **[Choice: shown before or including
 tax.]**
+
+**Your devices.** One subscription covers every supported phone and tablet signed in to your account, Android and Apple, at the same
+time. There is no charge for another device or for replacing one.
 
 **Who manages it.** The band's owner, or a member the owner names as the band's payer (for example the treasurer). Being
 the payer doesn't make someone an admin, and being an admin doesn't make someone the payer.

@@ -341,7 +341,7 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
   Four research tracks ran. The PDF "The plan from here" was sent. The findings are recorded in CHECKLIST (Notifications audit and beta-readiness review, Dec 14). Decisions waiting on Rich are listed in §9 of the plan.
 - 2026-12-14 (181): Rich asked for one up-to-date plan document holding everything (post changes, proposals, options), and for research on whether a lyrics module makes sense. He uses a separate lyrics app on a tablet with set-pace scrolling, and saw an app with lyrics lit in time (most likely Stage Traxx). Post 3 was dropped and rewritten for bandleaders (3a and 3b); post 2 now leads with scheduling and keeps pay. Recommendation: a stage view, not a lyrics library. Bands paste their own lyrics, with big type, a foot pedal, offline use, and auto-scroll that starts on the first press; chords and transpose next; the line highlight later. The plan PDF v2 was sent; it replaces v1.
-- 2026-12-14 (182): App name. Rich asked for name ideas and whether Claude is the right source. Answer: Claude can generate and screen names; the final check is a USPTO search, domains and both app stores, plus a trademark attorney before charging. Shortlist: Bandroom (top pick), Load-In, Setbreak, In the Pocket. Taken names (RoadCase, Count It In, BandHelper, BandSync, GigSync and others) were ruled out. Waiting on Rich.
+- 2026-12-14 (182): App name. Rich asked for name ideas and whether Claude is the right source. Answer: Claude can generate and screen names; the final check is a USPTO search, domains and both app stores, plus a trademark attorney before charging. Shortlist: Bandroom (top pick), Load-In, Setbreak, In the Pocket. Taken names (another band app, another band app, another band app, another band app, another band app and others) were ruled out. Waiting on Rich.
 - 2026-12-14 (183): Overview review, second pass (Rich, line by line):
   - Calendar: the key opens first (kinds of event shown, not named; the gig ticket ringed), then the next gig's date. "Gigs and rehearsals sit on one month" is cut. Sam's line: "Every bandmate sees the same dates. Here's Sam's phone: same gig, same rehearsal."
   - Flyer: the three start buttons get their own line.
@@ -585,23 +585,23 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 ## 350 — Dec 21: "we need a YT page. if i load a video link, can you view it?"
 - Answered: this session can't open YouTube (the host isn't allowed here) and can't watch a stream; it can check a video file Rich uploads, frame by frame. A channel page needs Rich's Google account: Claude prepares the name, description, banner, and each lesson's title, description and chapters.
 
-## 351 — Dec 21: "research a competing app called StageKit … what do they have that we don't … signing people up, email confirmations, whatever else is in a typical setup"
-- Their site, Instagram and Facebook can't be opened from here; the comparison rests on Rich's 9 screenshots. StageKit says it launches in December; its screens are a promise, not tested proof.
+## 351 — Dec 21: "research a competing app called another band app … what do they have that we don't … signing people up, email confirmations, whatever else is in a typical setup"
+- Their site, Instagram and Facebook can't be opened from here; the comparison rests on Rich's 9 screenshots. another band app says it launches in December; its screens are a promise, not tested proof.
 - Comparison page with build / later / skip / needs-your-yes verdicts made for Rich (private page). Gaps recorded in CHECKLIST under "Sign-up and competitor gaps".
 - Recommended next, free and no approval: email confirmation, Google sign-in, change email/password, accept terms at sign-up, welcome email. Apple sign-in ($99/yr) and our own email address need Rich's yes.
 
-## 352 — Dec 21: "heres another" (3 WheresTheGig screenshots)
-- Added a WheresTheGig section to the comparison page. We already match availability (Busy/Free/Maybe + clashes), rehearsals and setlists. New gaps: gig templates, add many gigs at once, public gig calendar for a band website, posting gigs to Bandsintown and similar. Their long sign-up form is a pattern to avoid.
+## 352 — Dec 21: "heres another" (3 another band app screenshots)
+- Added another band app section to the comparison page. We already match availability (Busy/Free/Maybe + clashes), rehearsals and setlists. New gaps: gig templates, add many gigs at once, public gig calendar for a band website, posting gigs to Bandsintown and similar. Their long sign-up form is a pattern to avoid.
 
-## 353 — Dec 21: BandWith pricing screenshot
-- Added a BandWith pricing section to the comparison page: Free $0 forever; Pro $149/yr per band (one payer, whole band uses it, 14-day trial); Bandleader $249/yr for up to 5 bands; paid plans from January. Their paid hook is client quotes, contracts, invoices and receipts. Pricing stays Rich's decision; suggestion recorded: copy the shape (generous free plan, one payer per band, multi-band deal), not the numbers, until beta bands say what they'd pay.
+## 353 — Dec 21: another band app pricing screenshot
+- Added another band app pricing section to the comparison page: Free $0 forever; Pro $149/yr per band (one payer, whole band uses it, 14-day trial); Bandleader $249/yr for up to 5 bands; paid plans from January. Their paid hook is client quotes, contracts, invoices and receipts. Pricing stays Rich's decision; suggestion recorded: copy the shape (generous free plan, one payer per band, multi-band deal), not the numbers, until beta bands say what they'd pay.
 
-## 354 — Dec 21: GigChum Go screenshots (13)
+## 354 — Dec 21: another band app screenshots (13)
 - Added to the comparison page. Closest rival: installable web app, per-band pricing (Free 5 members/10 gigs; Pro £7.99/mo; Manager £14.99/mo up to 5 bands). Pattern across all four rivals: per-band price, ~5-band leader plan, printable gig sheet, stage mode, money splits with paid ticks.
 - New build items: GIG-SHEET (print/PDF/share, merges DAY-SHEET-SHARE), STAGE-MODE; venue defaults folded into GIG-TEMPLATE. Rehearsal audio needs file storage (paid plan: Rich's yes).
 
 ## 355 — Dec 21: "let's see a comparison, followed by what you think … add? don't add? we have? future? maybe? … borrow the best ideas … i'll approve … do you have enough to make good assessments?"
-- Comparison page rebuilt as one side-by-side matrix (StageKit, WheresTheGig, BandWith, GigChum Go, us) with a verdict per row, an "only we have" list, an honest "enough to judge?" note (screenshots only; untried; BandWith features page missing; willingness to pay unknown until beta), and a 6-stage proposed plan.
+- Comparison page rebuilt as one side-by-side matrix (names kept privately) with a verdict per row, an "only we have" list, an honest "enough to judge?" note (screenshots only; untried; another band app features page missing; willingness to pay unknown until beta), and a 6-stage proposed plan.
 - Waiting on Rich's approval before the plan goes into ROADMAP. Per the standing rule, work continues meanwhile on items already approved.
 
 ## 356 — Dec 21: "approved. Google paid plan...not now. sign in with apple..we'll discuss. … iphone … $99? different than android? free vs paid? emails from our own address?"
@@ -710,8 +710,8 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 ## 389 — Dec 22: Rich: a page people land on when they tap the link; "make the website page"
 - beta.html built (not live). Needs: his OK on the look, a Google Form for sign-ups, then publish.
 
-## 390 — Dec 22: Rich: is our app better than the five? Then: skip Gigmeister's stage tools?
-- Honest verdict saved in COMPETITORS-DEC22.md: GigLine runs the band better than four of them; Gigmeister is ahead on stage.
+## 390 — Dec 22: Rich: is our app better than the five? Then: skip another band app's stage tools?
+- Honest verdict saved (now in the private research page): GigLine runs the band better than four of them; one is ahead on stage.
 - Rich agreed: no song sections, backing tracks, click or MIDI. The setlist itself, big and readable, is the stage item worth doing (STAGE-MODE, already in the approved plan). Offline stays where the approved plan has it (after launch), logged as SETLIST-OFFLINE.
 
 ## 391 — Dec 22: Rich: "Keep working towards the goal"
@@ -890,7 +890,7 @@ it in other places too: sentence structure and word choice.
   new personal event (the member can turn it off per event; bandmates see only busy and when, never what or
   where; saved events keep their setting). Real cover titles stay the lesson-band default.
 
-## 424 — Dec 24: Rich: opinion on an AI setup assistant (like a competitor's "Nix")
+## 424 — Dec 24: Rich: opinion on an AI setup assistant (like a competitor's helper)
 - Not to build now. Design team review: three reviewers (product design, AI/platform engineering, business),
   each covering all eight areas (value, scope options, how to build on this stack, cost, risks, effort,
   competitive note, verdict); side-by-side comparison and one recommendation to Rich.
@@ -1894,7 +1894,7 @@ it in other places too: sentence structure and word choice.
 - Calendar: each band's calendar should also show the person their other bands' dates and personal events, and catch conflicts across them.
   Plan in CHECKLIST ALL-BANDS-CAL; pictures before any build.
 
-## 509 — Dec 29: how does Bandlio's website and merch feature work?
+## 509 — Dec 29: how does another band app's website and merch feature work?
 - Answered from what its public listing says; how the merch is sold isn't stated. Idea to weigh later, not built: a public band page made from
   what the app already holds (photo, public gigs, links, a booking form), with a link to the band's existing merch shop. Pictures first.
 
@@ -2065,3 +2065,14 @@ it in other places too: sentence structure and word choice.
 
 - The bandleader's yes to build the combined tablet design, one piece at a time, phones unchanged. Each piece still needs their yes before it goes live. "Keep working" while they are flying.
 - Order: the tablet size rule with proof that phones don't change, the shared frame (side tabs, short header), Setlists and Chat, Calendar, Home, Songs, Mates and Pay, then Help and the forms. The screens not drawn yet are drawn and shown before they are built.
+
+## 540 — Dec 29: approved subscription and device access policy
+
+- The bandleader's approved policy: pay for bands owned, not devices. $9 a month for the first band, $3 for each extra one ($90 and $30 a year); members and subs free; one account on any number of Android and Apple phones and tablets, at once; computers later and not advertised until ready.
+- Recorded in SUBSCRIPTIONS-NEXT.md (policy, billing rules, device tests, sales wording, customer questions), the subscriptions plan, the draft terms and ROADMAP 39. "It does not authorize immediate development or changes to the live application."
+
+## 541 — Dec 29: no other apps named in public; desktop comes third
+
+- "Don't refer to any other apps publicly." The app, the lessons and the site named none. The planning notes in this public project did: the research moved to a private page and the names came out. Older versions of the project still hold them.
+- The extra-band line beside the price is approved.
+- Desktop: it opens at the web address today with formatting faults, like the tablet. A proper layout will be built, "a real big bonus": quicker at home, and files on the computer go straight in. Everything must sync by itself between phone, tablet and desktop. Order: phone, tablet, desktop.

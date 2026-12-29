@@ -917,9 +917,9 @@ test('RS12 song suggestion: a week on, the leader sees "to decide" and Your call
   await row.locator('.sg-repropose').click();
   assert.match(await confirmDialog(avery.page, /Re-propose Harbor Moon\?/), /Blake Alpha will be asked to vote again now, with reminders after 1 and 2 days\. You'll be asked to decide again in a week\./);
   await waitForToast(avery.page, (t) => /^Re-proposed\. Asked Blake Alpha again\.$/.test(t.text) && isSuccess(t));
-  await row.locator('.sg-rem').waitFor();
+  await row.locator('.sg-rem:not(.sg-nudged)').waitFor();
   assert.equal(await row.locator('.sg-decide').count(), 0, 'not the leader\'s call again until a week passes');
-  assert.match(await row.locator('.sg-rem').innerText(), /^Next automatic reminder goes to .* · Your call /);
+  assert.match(await row.locator('.sg-rem:not(.sg-nudged)').innerText(), /^Next automatic reminder goes to .* · Your call /);
   const out = Object.entries(await listDocs(testEnv, `bands/${ALPHA}/reminders`)).map(([k, r]) => [k.replace(/\d{13}$/, 'T'), r.to, r.mode, r.note, r.suggestionId]);
   assert.deepEqual(out, [['sug-sg1-a2-r1-mrpT', 'a2', 'manual', 'Re-proposed: please vote', 'sg1']]);
   // Blake opens the app: the pop-up, tap it, the suggestion opens; he votes.

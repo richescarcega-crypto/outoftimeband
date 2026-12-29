@@ -6,6 +6,8 @@ any spending, live billing and customer-facing terms separately.
 
 ## The model
 
+- **Updated Dec 29:** $9 for the first band owned, $3 for each extra one ($90 and $30 a year), on any number of devices. This replaces
+  every "same price per band" and "no multi-band discount" line below. Policy: [SUBSCRIPTIONS-NEXT.md](SUBSCRIPTIONS-NEXT.md).
 - **One sign-in per musician.** The account belongs to the person, not the band. This already works: an account can be
   in several bands, with a chooser at sign-in and Home ⋮ → Switch band (OB4, ROADMAP §1).
 - **One subscription per band.** It covers everyone invited to that band: musicians, admins and substitutes. A musician

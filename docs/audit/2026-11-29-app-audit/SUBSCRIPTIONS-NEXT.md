@@ -9,7 +9,7 @@ Price, payer, cancellation and pilot were decided Dec 6 in [band-subscriptions-p
 | 1 | Faster first opening | Repeat openings are fast (saved on the phone) | FIRST-OPEN-SPEED, below | Nothing |
 | 2 | Own address and hosting | Test site already runs on Firebase Hosting | **Plan drafted Dec 29:** [MOVING-PLAN.md](MOVING-PLAN.md). Next: a rehearsal between two local addresses | The address, its cost, the move |
 | 3 | Sales page | Lessons, overview, competitor notes | A draft with a fictional band | The words, the look, putting it online |
-| 4 | Payments | Dec 6 decisions, draft terms | **Dates and price rules written Dec 29** (workspace-proof/billing/plan-state.mjs, PLAN1 to PLAN5; not in the app). Two rules in it await a yes: the 30 + 30 day trial, and owner downloads for all 12 months. Next: the read-only and hidden states against local emulators, on their own branch | Payment account, sales tax, terms, database permissions, any spending |
+| 4 | Payments | Dec 6 decisions, draft terms, **the device policy below (Dec 29)** | **Dates and price rules written Dec 29** (workspace-proof/billing/plan-state.mjs, PLAN1 to PLAN5; not in the app). Two rules in it await a yes: the 30 + 30 day trial, and owner downloads for all 12 months. Next: the read-only and hidden states against local emulators, on their own branch | Payment account, sales tax, terms, database permissions, any spending |
 | 5 | Support and restore | Feedback inbox; one-command backup; put back one record; delete account; leave or hand over a band | A timed practice restore of a whole fictional band; a support page | First real backup run (on the bandleader's PC) |
 
 GitHub Pages' terms don't allow paid software, so piece 2 comes before the first payment.
@@ -34,22 +34,75 @@ GitHub Pages' terms don't allow paid software, so piece 2 comes before the first
 - **Timed** (simulated phone, 4x slower processor, average of 3; empty phone to the sign-in screen, before the last logo came out):
   slow connection 13.7 s before, 10.5 s after; ordinary 4G 3.9 s before, 3.5 s after.
 
-## Pricing: three independent views (Dec 29; a recommendation, not decided)
-Prices below are from search extracts of each maker's own pages; the pages couldn't be opened here, so look at each before quoting it.
+## APPROVED POLICY: what a subscription covers (the bandleader, Dec 29, request 540)
 
-| App | Price a month | Several bands |
-|---|---|---|
-| [BandHelper](https://www.bandhelper.com/main/pricing.html) | Pro $8 (2 to 5 users), $12 (6 to 20) | included; the user limit is for the whole account |
-| [Band Mule](https://www.bandmule.com/register.html) | $9.99, 30-day trial | included: all the bands the owner creates |
-| [Back On Stage](https://backonstageapp.com/pages/pricing-plans) | $29 / $49 / $79 ($19 / $40 / $63 paid yearly); musicians free | its pages conflict |
-| [Bandlio](https://www.bandlio.com/) | $20, 14-day trial, no card (from a search summary; its site not opened) | priced by band; no several-band price found; has an AI helper, "Nix" |
-| [BandSlate](https://www.bandslate.com/) | $9 / $19 / $39 for 1 / 2 / 3 bands ($7 and $15 paid yearly; three bands $31 or $39) | priced by band; small free tier |
-| [Band Pencil](https://bandpencil.com/pricing) | $29 / $49 / $99 ($24 / $40 / $80 paid yearly) | reports disagree on what the first plan allows |
-| [Gigwell](https://www.gigwell.com/pricing) | artists $49, agencies from $99, paid yearly | a booking tool, not a direct rival |
-| [Bandinq](https://www.bandinq.com/Pricing) | free tier; $6.99 | seems to be 2 bands free, 5 paid; leans towards finding gigs |
-| BandQuill | not confirmed ($10 / $19 / $29 came from another AI) | one reviewer found the app, none found a price |
+This is the one place the policy is kept; other documents point here. It sets direction only. It doesn't approve building billing,
+spending, or any change to the live app.
 
-*Correction:* an earlier version of this note said paying per band is the norm. It isn't: BandHelper and Band Mule include several bands.
+**Price.** Charged by bands owned, never by device, phone type or musician. First band $9 a month or $90 a year; each extra band owned
+$3 a month or $30 a year. Members and subs are free. Every feature is included.
+
+**Devices.** One subscription covers every supported device signed in to the same account: Android phones and tablets, iPhones, iPads.
+Several at once, replaced or switched between Android and Apple with no extra charge. No device limit; look again only if serious abuse is
+documented.
+
+**Computers.** GigLine opens at its web address on a computer today, but in the phone layout, with formatting faults. A proper desktop layout will
+be built and is in the same subscription. Don't advertise it before it is built and tested.
+
+**Order of work (the bandleader, Dec 29): phone, then tablet, then desktop.** Desktop never delays the other two.
+
+**Why desktop matters.** At home a leader works faster on a computer, and files already there (songs, lyrics, charts) go straight in without
+being moved to a phone or the cloud first. A strong selling point once it is ready.
+
+**Everything stays in step by itself** between phone, tablet and computer; nobody presses Sync.
+
+**Rules for the billing build**
+1. Paid status belongs to the account and the active bands it owns. No device, phone type or browser is ever part of it.
+2. One paid record per band. Before any payment starts, the server checks that band; if it is paid, every device shows who pays and until when,
+   with no way to pay again. Two devices paying at the same moment must end in one subscription.
+3. Every musician and sub keeps their own account and role. Paying never changes a role.
+4. If the app is ever in Apple's or Google's store, the same policy holds. A subscription bought in a store must be recognised on
+   the other kind of phone, and must not double one bought on the web. Check each store's payment rules and fees at that time.
+
+**Tests before selling** (real devices, not only simulated sizes)
+- DEV-1: one account on an Android phone, an Android tablet, an iPhone and an iPad together; a change on one shows on the others.
+- DEV-2: pay on one, and the others show it paid without signing in again; none offers to pay again.
+- DEV-3: tap Pay on two devices at the same moment: one subscription, one charge.
+- DEV-4: a new phone replaces an old one, and Android is swapped for Apple: everything is there, nothing to pay.
+- DEV-5: a second owned band adds $3, not $9; a member or sub of a paid band is never asked to pay.
+- DEV-7: with a phone, a tablet and a computer open together, a change to a song, lyrics, setlist, gig or chat on any one shows on the other two by
+  itself, and after a spell with no signal; two people editing the same thing lose nothing without being told.
+- DEV-6: Stage mode on a tablet with no signal, after a change made on the phone (STAGE-TABLET-2 and 3).
+
+**Sales page wording, approved as a concept.** Publish it only when what it says is finished and tested.
+
+> ONE SUBSCRIPTION. YOUR ENTIRE BAND.
+> Android • iPhone • Android Tablet • iPad
+> Starting at just $9/month.
+> All your devices. All your bandmates. All features.
+> No per-device fees. No per-musician fees. No separate Android or Apple charges. No feature upgrades to purchase.
+> Pay for your bands, not your devices.
+
+- *Not ready to say yet:* the tablet names, until the tablet layout is live and tried on a real iPad and a real Android tablet.
+- **Approved Dec 29:** a line beside the price, "Own more than one band? Each extra band is $3 a month," so nobody reads
+  "one subscription" as covering every band.
+
+**Customer questions (draft)**
+- *Do I pay again for my tablet?* No. Sign in with the same account.
+- *Can I use my phone and tablet at the same time?* Yes.
+- *I'm changing from Android to iPhone. Do I buy it again?* No. Sign in on the new phone.
+- *Do my bandmates or subs pay?* No. The band's owner pays; everyone they invite is free.
+- *I own two bands.* The first is $9 a month and the second is $3.
+- *Does everything look the same on each device?* Your band's information does. A few settings stay on each device, such as text size in Stage mode
+  and whether that device gets alerts.
+- *Can I use it on a computer?* Not advertised until there is a computer layout.
+
+**Never name another app publicly** (the bandleader, Dec 29): not on the sales page, in ads, lessons, customer answers or this public project.
+
+## Pricing: three independent views (Dec 29; the $9 + $3 result is approved)
+The names, prices and links are kept in a private page of the bandleader's, not in this public project.
+In short: rivals run from free to $99 a month; most that charge do so by band, some include several bands for one price, and musicians are often free.
+
 
 - **All three agree:** $9 or $90 for one band; every feature in every plan; no free tier for leaders; musicians and subs free; no card for the
   trial; founding bands get a promise of the price for two years, not a discount; the owner can download everything free for the full

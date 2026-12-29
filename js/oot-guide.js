@@ -179,6 +179,20 @@
     return g;
   }
   /** Dim everything but the target (four panels around it, so the target itself is tapped for real). */
+  // GUIDE-ROOM (Dec 29): windows open mid-screen, which can leave no room for the card above or below a tall control
+  // (the photo being moved). While the walkthrough runs, that window sits at the foot of the screen, so the card fits above.
+  var lowered = [];
+  function lower(el) {
+    for (var e = el && el.parentElement; e && e !== document.body; e = e.parentElement) {
+      var cs = getComputedStyle(e);
+      if (cs.position !== 'fixed') continue;
+      if (cs.display !== 'flex' || cs.flexDirection !== 'row' || cs.alignItems !== 'center' || lowered.indexOf(e) >= 0) return false;
+      e.style.setProperty('align-items', 'flex-end', 'important'); lowered.push(e);
+      return true;
+    }
+    return false;
+  }
+  function raise() { lowered.splice(0).forEach(function (e) { e.style.removeProperty('align-items'); }); }
   function frame(el) {
     var g = layer(), vw = window.innerWidth, vh = window.innerHeight, pad = 6;
     var r = el ? el.getBoundingClientRect() : { left: vw / 2, top: vh / 2, right: vw / 2, bottom: vh / 2, width: 0, height: 0 };
@@ -194,6 +208,7 @@
     var below = vh - B, above = T;
     // A target taller than the room left (a long list) keeps its top clear: the card sits at the foot of the screen,
     // over the end of the list, which scrolls.
+    if (below < ch + 16 && above < ch + 16 && lower(el)) { frame(el); return; }
     if (below < ch + 16 && above < ch + 16) { card.style.top = (vh - ch - 12) + 'px'; card.style.bottom = 'auto'; }
     else if (below >= ch + 16 || below >= above) { card.style.top = Math.min(vh - ch - 12, B + 12) + 'px'; card.style.bottom = 'auto'; }
     else { card.style.top = Math.max(12, T - ch - 12) + 'px'; card.style.bottom = 'auto'; }
@@ -335,7 +350,7 @@
   /** finished: true when the member tapped Finish on the last card (START-HERE: only that counts as done in Help). */
   function stop(finished) {
     if (st) leaveStep();
-    hush();
+    hush(); raise();
     if (st && st.timer) clearInterval(st.timer);
     var end = st && st.onEnd;
     st = null;

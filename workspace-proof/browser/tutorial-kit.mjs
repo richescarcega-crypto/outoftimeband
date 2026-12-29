@@ -416,9 +416,9 @@ export function recorder(L) {
   // A frame review's "the tap lands +0.15 s after its words": the next tap's press is armed `sec` earlier (one tap only).
   let nextEarly = 0;
   // HAND-SHIFT (Dec 29, add-song: a -0.2 s shift from take 20, made before the kit aimed taps itself (TAP_EARLY), made
-  // the tap 0.23 s late). A hand shift is refused unless its second argument says it was measured with TAP_EARLY on.
+  // the tap 0.23 s late). A hand shift is refused on camera unless its second argument says it was measured with TAP_EARLY on.
   const earlyNextTap = (sec, measured) => {
-    if (TAP_EARLY && !/TAP_EARLY/.test(String(measured || ''))) throw new Error(`HAND-SHIFT: earlyNextTap(${sec}) needs a note that it was measured with TAP_EARLY on (e.g. 'TAP_EARLY: take of Dec 29, F +0.16 s'); a shift from before it doubles the kit's own aim`);
+    if (RECORD && TAP_EARLY && !/TAP_EARLY/.test(String(measured || ''))) throw new Error(`HAND-SHIFT: earlyNextTap(${sec}) needs a note that it was measured with TAP_EARLY on (e.g. 'TAP_EARLY: take of Dec 29, F +0.16 s'); a shift from before it doubles the kit's own aim`);
     nextEarly = sec; };
   // First-films timing review (Dec 29): a tap named in a line's first words landed 0.2–0.6 s after them, the ring's own
   // time being longer than the words. The next tap's line starts `sec` after its ring goes up (one tap only).

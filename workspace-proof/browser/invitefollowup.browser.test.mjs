@@ -231,9 +231,14 @@ test('IF1 invitations nobody accepted: Home reminds the leader; Send again, Invi
   await p.reload(); await J.homeShows(p, BAND);
   await J.openTab(p, 'band', '#band-roster-menu-btn'); await openInvite(p);
   await sentRow();
-  for (const t of ['dark', 'light']) { await theme(p, t); await zeke.scrollIntoViewIfNeeded(); await shot(p, `if1-sent-again-${t}`); }
-  await theme(p, 'dark');
+  // The window covers the tab bar, so it is closed to change the display mode, as a person would, and opened again.
+  for (const t of ['dark', 'light']) {
+    await p.click('#oot-invite .inv-close'); await theme(p, t);
+    await J.openTab(p, 'band', '#band-roster-menu-btn'); await openInvite(p); await sentRow();
+    await zeke.scrollIntoViewIfNeeded(); await shot(p, `if1-sent-again-${t}`);
+  }
   await p.click('#oot-invite .inv-close');
+  await theme(p, 'dark');
   const zk = await J.phone('IF-zeke', [], null, CTX);
   await J.join(zk, zekeLink, 'Zeke Lane', 'zeke.if@example.test', BAND);
 

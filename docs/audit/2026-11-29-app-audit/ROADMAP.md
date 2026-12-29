@@ -1393,6 +1393,7 @@ Work branch only. Add New Song, Suggest a Song and Songs → Find missing detail
 
 ## 39. Band subscriptions and musicians in multiple bands (planning; decisions recorded 2026-12-06)
 Planning item only: no billing is built, the live app is unchanged, the project stays on Spark and the private beta stays free. Rich approves any spending, live billing and customer-facing terms separately.
+- **Approved Dec 29 (request 540):** $9 for the first band owned, $3 for each extra one; one subscription covers all of an account's phones and tablets, Android and Apple, with no device limit; computers later. Billing rules, device tests DEV-1 to 6, sales wording and customer questions: [SUBSCRIPTIONS-NEXT.md](SUBSCRIPTIONS-NEXT.md). Replaces the older price lines below.
 - **Model:** one sign-in per musician; one subscription per band, covering everyone invited (musicians, admins, substitutes). A musician in several bands pays no individual fee. Each band keeps its own roster, songs, chat and finances. Ed's example: he joins Out of Time on its subscription, later starts his own band with the same account, pays for that band and switches between the two.
 - **Decisions:**
   - **First pilot:** a manual paid pilot with a few willing leaders (Stripe invoice or payment link, band activated by hand); automated billing and Blaze decided later.
@@ -1449,7 +1450,7 @@ Today Import your song list takes a .csv file only, so a bandleader with an Exce
 
 ## Competitor-informed plan (approved by the bandleader, 2026-12-21)
 
-Built from screenshots of four rival apps (StageKit, WheresTheGig, BandWith, GigChum Go). None of them could be opened or tried from here, so the comparison covers what they offer, not how well it works. Checklist items are under "Sign-up and competitor gaps" in CHECKLIST.md.
+Built from screenshots of four rival apps (names kept privately). None of them could be opened or tried from here, so the comparison covers what they offer, not how well it works. Checklist items are under "Sign-up and competitor gaps" in CHECKLIST.md.
 
 **1. Before beta testers** (small, free, no approval needed)
 - Confirm your email (EMAIL-VERIFY).
