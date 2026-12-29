@@ -242,12 +242,13 @@ test('STAGE1 Stage mode: a musician plays the sent setlist one song at a time: N
   await kit.page.click('#oot-stagemode .sm-x'); await openStage(kit.page);
   assert.equal(await kit.page.locator('.sm-tip').count(), 0, 'watched: never offered again');
   await kit.page.click('#oot-stagemode .sm-x');
-  // Help: its own heading above All lessons, right after Start here.
+  // Help: the lesson is in Videos to get started, the first heading (FIRST-VIDEOS, Dec 29), right above Your first steps.
   await kit.page.evaluate(() => _ootOpenHelp());
-  await kit.page.waitForSelector('#oot-help .hlp-feat[data-t="stage"]');
-  assert.deepEqual(await kit.page.$$eval('#oot-help .hlp-feat', (e) => e.map((x) => x.getAttribute('data-t'))), ['start', 'stage']);
+  await kit.page.waitForSelector('#oot-help .hlp-feat[data-t="first"]');
+  assert.deepEqual(await kit.page.$$eval('#oot-help .hlp-feat', (e) => e.map((x) => x.getAttribute('data-t'))), ['first', 'start']);
   await themeShots(kit.page, 'stage-help');
-  await kit.page.click('#hlp-t-stage'); await themeShots(kit.page, 'stage-help-open');
+  if (await kit.page.getAttribute('#hlp-t-first', 'aria-expanded') !== 'true') await kit.page.click('#hlp-t-first');
+  await kit.page.waitForSelector('#hlp-p-first [data-l="stage-mode"]'); await themeShots(kit.page, 'stage-help-open');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
   await kit.ctx.close(); await rue.ctx.close();
 });

@@ -6,6 +6,13 @@
 // revision, Print and the download buttons → Phone → the X → ⋮ → Share setlist → the message and its nine buttons.
 // Ends: "Next: Band chat and direct messages."
 //
+// Words for the next take (review of dfc446d8, Dec 29; the script keeps the film's words until then):
+//   open:    "The next gig's setlist has 12 songs. To open it, tap Pier Street Set."
+//   save:    "Or download the setlist: Save as images, Text, or Spreadsheet."
+//   message: "Here's the message it sends. Scroll down in the box to see all 12 songs." and scroll the box on camera.
+// And for the revision line: a closer view of the page (the kit's zoom), keeping the normal ring, so that it clears the
+// letters above and below; a thinner ring would look unlike every other lesson.
+//
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - SEEDED DATA: the bands' history (songs, gigs, the Pier Street Set and its two published revisions with every
 //     notice read, pay, chat, contacts) is written straight to the emulator database with admin access
@@ -107,14 +114,14 @@ async function glide(p, loc, { ring = null, box = null, ms = 650, margin = 24, t
 
 /** Is `loc` wholly inside its scroll area's visible part (so the kit's scrollIntoViewIfNeeded has nothing to do)?
  *  Take-22 review: the visible part starts below a pinned (sticky) header; `loc` inside that header counts as seen. */
-const inView = (loc) => loc.evaluate((el) => {
+const inView = (loc, margin = 0) => loc.evaluate((el, margin) => {
   let sc = el.parentElement;
   for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; }
   const v = !sc || sc === document.body ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect(), r = el.getBoundingClientRect();
   const heads = sc && sc !== document.body ? [...sc.children].filter((c) => getComputedStyle(c).position === 'sticky') : [];
   const top = heads.some((h) => h.contains(el)) ? v.top : Math.max(v.top, ...heads.map((h) => h.getBoundingClientRect().bottom));
-  return r.top >= top - 0.5 && r.bottom <= v.bottom + 0.5 && r.bottom <= innerHeight + 0.5;
-});
+  return r.top >= top + margin - 0.5 && r.bottom <= v.bottom - margin + 0.5 && r.bottom <= innerHeight + 0.5;
+}, margin);
 
 /** A ring's box with breathing room (take-22 review: the message ring touched "The message" above it, and the heading
  *  rings touched the buttons under them): its top and bottom are pulled in so the ring's outline (7 px outside the box)
@@ -360,10 +367,12 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
   const incs = st('label.med-check');
   R.say(pat, 'layout');
   // Frame review: the ring stays on Print (Letter) and moves with the sheet as the check marks glide into view.
-  // Take-21 review: "Under Layout" rings the Layout heading on its words, then Print (Letter) on its own.
-  await ringAlong('layout', [[unionBox([boxOf(sth('Layout')), boxOf(st('.stg-fmt[data-v="print"]'))]), 'Under Layout']], true);
+  // Review of dfc446d8 (Dec 29): the Layout heading is ringed on its words, then Print (Letter) alone.
+  await ringAlong('layout', [[sth('Layout'), 'Under Layout'], [st('.stg-fmt[data-v="print"]'), 'Print (Letter)']], true);
   if (RECORD) await sp.waitForTimeout(400);
-  if (RECORD) await ringOff(sp);   // check M: no ring is up while the sheet scrolls
+  // Check M: no ring is up while the sheet scrolls. Same review: here the sheet didn't move, so taking the ring off only
+  // flashed the page bright for 4 frames (cut from that film); it comes off only when the glide will move the sheet.
+  if (RECORD && !(await inView(incs.last(), 24))) await ringOff(sp);
   await glide(sp, incs.last(), { ms: RECORD ? 600 : 100 });
   // The Include check marks have no box of their own: one ring drawn around all five, together.
   assert.deepEqual((await incs.allInnerTexts()).map(flat), ['Keys', 'Tempos', 'Timings', 'Band song notes', 'My private cues (only on my copy)']);

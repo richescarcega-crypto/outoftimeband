@@ -4486,7 +4486,7 @@ var agendas = {}; // eventId -> {songs:[], notes:'', startTime:'', endTime:'', f
 var editingAgendaId = null;
 
 function listenAgendas(){
-  try { if(_ootIsBandMode()){ _ootListenBusy(); _ootListenPersonal(); } } catch(e){}
+  try { if(_ootIsBandMode()){ _ootListenBusy(); _ootListenPersonal(); if(window.OOT_ALL_BANDS_UI) OOT_ALL_BANDS_UI.start(); } } catch(e){}   // ALL-BANDS-CAL
   _ootListenScoped('agendas', function(col){ return col.onSnapshot(function(snap){
     agendas={}; setTimeout(function(){ try { _ootRenderTwin(); } catch(e){} }, 0);
     snap.forEach(function(doc){
@@ -11387,6 +11387,7 @@ function _ootRehOpenVote(id){
         b._paint = paint; paint();
         btns.appendChild(b);
       });
+      if(window.OOT_ALL_BANDS_UI) row.appendChild(OOT_ALL_BANDS_UI.under(function(){ return { kind: 'rehearsal', date: o.date, start: o.startTime, end: o.endTime }; }));   // ALL-BANDS-CAL
       row.appendChild(btns);
       box.appendChild(row);
     });
@@ -11414,7 +11415,12 @@ function _ootRehOpenVote(id){
 /** One rehearsal vote, from the vote sheet or Home's rehearsal card (REH-VOTE-HOME-CARD): the store's vote (all dates,
  *  or 'cant'), then the activity count. Both places vote through here, so the rules live in one place. */
 function _ootRehCastVote(id, answers, optionIds){
-  return _ootRehStore().vote(id, answers, optionIds).then(function(kind){ try { _trackActivity('vote_proposal', String(id)); } catch(e){} return kind; });
+  var go = function(){ return _ootRehStore().vote(id, answers, optionIds).then(function(kind){ try { _trackActivity('vote_proposal', String(id)); } catch(e){} return kind; }); };
+  // ALL-BANDS-CAL: a Yes that crosses another of my dates asks first; resolves false when I go back.
+  var p = (proposals || []).find(function(x){ return String(x.id) === String(id); });
+  if(!window.OOT_ALL_BANDS_UI || !p || answers === 'cant') return go();
+  var yes = (p.options || []).filter(function(o){ return answers[o.id] === 'yes'; }).map(function(o){ return { kind: 'rehearsal', date: o.date, start: o.startTime, end: o.endTime, bandId: _ootBandIdNow() }; });
+  return OOT_ALL_BANDS_UI.check(yes, { ok: 'Say yes anyway' }).then(function(on){ return on ? go() : false; });
 }
 function _ootRehSubmitVote(mode, btn){
   var d = _ootRehVoteDraft;
@@ -11422,6 +11428,7 @@ function _ootRehSubmitVote(mode, btn){
   if(mode !== 'cant' && d.optionIds.some(function(oid){ return !d.answers[oid]; })){ toast('Answer every date, or choose "I can\'t make any of these dates".', {tone:'error'}); return; }
   btn.setAttribute('data-busy', '1'); btn.disabled = true;
   _ootRehCastVote(d.id, mode === 'cant' ? 'cant' : d.answers, d.optionIds).then(function(kind){
+    if(kind === false){ btn.removeAttribute('data-busy'); btn.disabled = false; return; }   // ALL-BANDS-CAL: Go back
     _ootRehCloseSheet();
     toast(kind === 'cant' ? 'Saved — you can\'t make any of these dates' : 'Vote saved', {tone:'success'});
   }, function(err){
@@ -11497,6 +11504,11 @@ function _ootRehOpenForm(id, opts){
           row.appendChild(rm);
         }
         box.appendChild(row);
+        if(window.OOT_ALL_BANDS_UI){   // ALL-BANDS-CAL: my other dates and bandmates' busy times for this date
+          var _on = OOT_ALL_BANDS_UI.under(function(){ return { kind: 'rehearsal', date: o.date, start: o.startTime, end: o.endTime }; }, true);
+          row.addEventListener('change', function(){ setTimeout(function(){ if(_on._redraw) _on._redraw(); }, 0); });
+          box.appendChild(_on);
+        }
         // Editing: the organizer answers a new or changed date right here (Yes / Maybe / Can't / Answer later).
         if(p && _ootRehVoterIds().indexOf(String(ME)) >= 0){
           var orig = o.id ? (p.options || []).find(function(x){ return String(x.id) === String(o.id); }) : null;
@@ -12801,7 +12813,7 @@ function _ootOnbEnterBand(bandId, membership, bandName, info){
   var fastM = { memberId: membership.memberId, displayName: membership.displayName || '', role: membership.role, status: membership.status };   // FAST-OPEN
   if(!info.fast) _ootFastSave({ bandId: bandId, name: String(bandName || ''), m: fastM, bands: (OOT_ONB.bands || []) });
   try { if(OOT_ONB.user) window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){ OOT_ONB.bands = bands;
-    try { var fr = _ootFastRecord(); if(fr && fr.bandId === bandId){ fr.bands = bands; _ootFastSave(fr); } } catch(e){} try { _ootRenderBandBar(); } catch(e){} try { _ootDraftsForgetLostBands(); } catch(e){} try { _ootListenNotices(); _ootRenderNoticeBadges(); } catch(e){} }, function(){}); } catch(e){}
+    try { var fr = _ootFastRecord(); if(fr && fr.bandId === bandId){ fr.bands = bands; _ootFastSave(fr); } } catch(e){} try { _ootRenderBandBar(); } catch(e){} try { _ootDraftsForgetLostBands(); } catch(e){} try { _ootListenNotices(); _ootRenderNoticeBadges(); } catch(e){} try { if(window.OOT_ALL_BANDS_UI) OOT_ALL_BANDS_UI.start(); } catch(e){} }, function(){}); } catch(e){}   // ALL-BANDS-CAL: a band just started, joined or left
   if(info.claimed) _ootOnbArrived(bandId, function(){ toast('You joined ' + bandName + '. Your bandleader will confirm you\'re ' + info.claimed + '; your earlier messages and notes come to your account at the band\'s next copy from the original app.', {tone:'success', duration:7000}); });
   else if(info.claimTaken) _ootOnbArrived(bandId, function(){ toast('You joined ' + bandName + '. Someone already said they\'re ' + info.claimTaken + ' — your bandleader will sort it out.', {tone:'info', duration:7000}); });
   else if(info.created) _ootOnbArrived(bandId, function(){ toast('Welcome to ' + bandName + '! Start with your logo and band photo.', {tone:'success', duration:6000}); });
@@ -13089,7 +13101,7 @@ function _ootApplyBandChrome(){
       var it = lg.querySelectorAll('.cal-legend-item');
       ['gig', 'rehearsal', 'blackout', 'custom', 'personal'].forEach(function(k, i){ if(!it[i]) return; it[i].setAttribute('data-evt', k); it[i].innerHTML = '<span class="cal-legend-ico ' + k + '">' + OOT_EVT.icon(k, 20) + '</span><span class="cal-legend-l">' + OOT_EVT.name(k) + '</span>'; });
       // BUSY-MARK-6: the silver mark on a day is in the key too, after Personal.
-      if(it[4] && window.OOT_BUSY_MARK) it[4].insertAdjacentHTML('afterend', '<span class="cal-legend-item cal-legend-busy"><span class="cal-legend-ico busy">' + OOT_BUSY_MARK.badge(20) + '</span><span class="cal-legend-l">Bandmate busy</span></span>');
+      if(it[4] && window.OOT_BUSY_MARK) it[4].insertAdjacentHTML('afterend', '<span class="cal-legend-item cal-legend-busy"><span class="cal-legend-ico busy">' + OOT_BUSY_MARK.badge(20) + '</span><span class="cal-legend-l">Bandmate busy</span></span>' + (window.OOT_ALL_BANDS_UI ? OOT_ALL_BANDS_UI.legend() : ''));
     }
   } catch(e){}
   try { var _sub = document.getElementById('songs-hero-sub'); if(_sub) _sub.textContent = 'YOUR BAND\'S SONGS'; } catch(e){}
@@ -22332,6 +22344,7 @@ function rCal() {
     // BUSY-MARK: bandmates who shared busy time that day — who, never what (js/oot-busy-mark.js); one silver badge, a count for 2+.
     var bm = (window.OOT_BUSY_MARK && _ootIsBandMode()) ? _ootBusyMarkCell(ds, markerTypes.length || mine.length) : null;
     if(bm) pp += bm.pip;
+    if(window.OOT_ALL_BANDS_UI && _ootIsBandMode()) pp += OOT_ALL_BANDS_UI.pip(ds, markerTypes.length || mine.length);   // ALL-BANDS-CAL: another of my bands
     if(window.OOT_GIG_OFFER_UI && _ootIsBandMode()) pp += OOT_GIG_OFFER_UI.pip(ds);   // GIG-OFFER: a dashed "?" (not booked), never a gig's marker
     var busyCount = markerTypes.length + (mine.length ? 1 : 0) + (bm && bm.pip ? 1 : 0) + bdayMembers.length + (holiday?1:0);
     var busyClass = busyCount >= 3 ? ' stage-busy-3' : (busyCount === 2 ? ' stage-busy-2' : (busyCount === 1 ? ' stage-busy' : ''));
@@ -22808,6 +22821,7 @@ function _ootAgendaRows(){
     rows.push({ id: String(e.id != null ? e.id : e._customSourceId), date: e.date, kind: type, title: e.title || (type === 'blackout' ? 'Blackout' : 'Event'),
       sub: it ? it.venue : (type === 'blackout' ? (typeof _ootRehName === 'function' && e.memberId ? _ootRehName(e.memberId) : (e.note || '')) : (e.note || '')),
       time: it ? it.arrive : (ag.startTime ? _ootClock(ag.startTime) + (ag.endTime ? '–' + _ootClock(ag.endTime) : '') : 'All day'), min: it ? it.startMin : _ootTimeMin(ag.startTime || ''),
+      clash: !!(it && !it.canceled && window.OOT_ALL_BANDS_UI && OOT_ALL_BANDS_UI.ownClash(e.id)),   // ALL-BANDS-CAL
       canceled: !!(it && it.canceled), hold: type === 'gig' && _ootIsBandMode() && _ootBookingOf(e.id) === 'hold',
       open: type === 'custom' ? function(){ openImportantDateModal(e._customSourceId); } : function(){ editEv(e.id); } });
   };
@@ -22830,7 +22844,7 @@ function _ootSizeAgendaList(){
 }
 window.addEventListener('resize', function(){ try { _ootSizeAgendaList(); } catch(e){} });
 /** Agenda's type column, and how a row's time reads: the clock first ("5:30 PM"), what it is under it ("Load-in"). */
-var OOT_AGENDA_KIND = { gig: OOT_EVT.name('gig'), rehearsal: OOT_EVT.name('rehearsal'), personal: OOT_EVT.name('personal'), blackout: OOT_EVT.name('blackout'), custom: OOT_EVT.name('custom'), busy: 'Bandmate busy', event: 'Event' };
+var OOT_AGENDA_KIND = { gig: OOT_EVT.name('gig'), rehearsal: OOT_EVT.name('rehearsal'), personal: OOT_EVT.name('personal'), blackout: OOT_EVT.name('blackout'), custom: OOT_EVT.name('custom'), busy: 'Bandmate busy', otherband: 'Another band', event: 'Event' };
 function _ootAgendaTime(t){
   t = String(t || '').trim();
   var m = t.match(/^(.*?)\s*(\d{1,2}:\d{2}\s*[AP]M)(?:\s*[–-]\s*(\d{1,2}:\d{2}\s*[AP]M))?$/i);
@@ -22933,10 +22947,10 @@ function _ootRenderAgenda(opts){
       var allCx = g.rows.every(function(r){ return r.canceled; });
       var lead = g.rows.some(function(r){ return r.kind === 'gig' && !r.canceled; }) ? 'gig' : (g.rows.some(function(r){ return r.kind === 'rehearsal' && (allCx || !r.canceled); }) ? 'rehearsal' : g.rows[0].kind);
       // One header per date (weekday, date, how far away), then one short row per event: time · name · type.
-      return '<div class="ag-day" data-date="' + g.date + '"' + (allCx ? ' data-canceled="1"' : '') + '><div class="ag-dhead ag-' + lead + '"' + (g.date === _ootTodayIso() ? ' data-today="1"' : '') + (g.date === _ootCalSelDate ? ' data-sel="1"' : '') + '><b>' + (lead === 'busy' && window.OOT_BUSY_MARK ? OOT_BUSY_MARK.glyph(17, 'oot-evt-inherit') : OOT_EVT.icon(lead, 17, 'oot-evt-inherit')) + _ootE(dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + '</b><span class="ag-rel">' + _ootE(_ootAgendaRel(g.date)) + '</span></div><div class="ag-rows">' +
+      return '<div class="ag-day" data-date="' + g.date + '"' + (allCx ? ' data-canceled="1"' : '') + '><div class="ag-dhead ag-' + lead + '"' + (g.date === _ootTodayIso() ? ' data-today="1"' : '') + (g.date === _ootCalSelDate ? ' data-sel="1"' : '') + '><b>' + (lead === 'busy' && window.OOT_BUSY_MARK ? OOT_BUSY_MARK.glyph(17, 'oot-evt-inherit') : OOT_EVT.icon(lead === 'otherband' ? g.rows[0].evt : lead, 17, 'oot-evt-inherit')) + _ootE(dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + '</b><span class="ag-rel">' + _ootE(_ootAgendaRel(g.date)) + '</span></div><div class="ag-rows">' +
         g.rows.map(function(r, i){
           var tm = _ootAgendaTime(r.time);
-          return '<button type="button" class="ag-row ag-k-' + r.kind + '" data-i="' + g.date + ':' + i + '"' + (r.canceled ? ' data-canceled="1"' : '') + ' aria-label="' + _ootE([r.title, r.time, OOT_AGENDA_KIND[r.kind] || 'Event', r.sub || '', r.canceled ? 'canceled' : ''].filter(Boolean).join(', ')) + '"><span class="ag-t"><b>' + _ootE(tm.clock) + '</b>' + (tm.note ? '<small>' + _ootE(tm.note) + '</small>' : '') + '</span><span class="ag-n"><b>' + _ootE(r.title) + '</b>' + (r.canceled ? '<span class="dl-cx">CANCELED</span>' : '') + (r.hold && !r.canceled ? '<span class="ag-hold">On hold</span>' : '') + (r.badge && r.kind !== 'personal' ? '<span class="ag-badge">' + _ootE(r.badge) + '</span>' : '') + (r.kind === 'personal' && /busy/i.test(r.sub || '') ? '<span class="ag-busy">Busy shared</span>' : '') + '</span>' + (r.chip || (OOT_EVT.get(r.kind) ? OOT_EVT.chip(r.kind, 'ag-type', 15) : '<span class="ag-type">Event</span>')) + '</button>';
+          return '<button type="button" class="ag-row ag-k-' + r.kind + '" data-i="' + g.date + ':' + i + '"' + (r.canceled ? ' data-canceled="1"' : '') + ' aria-label="' + _ootE([r.title, r.time, OOT_AGENDA_KIND[r.kind] || 'Event', r.sub || '', r.canceled ? 'canceled' : '', r.clash ? 'clashes with another of your dates' : ''].filter(Boolean).join(', ')) + '"><span class="ag-t"><b>' + _ootE(tm.clock) + '</b>' + (tm.note ? '<small>' + _ootE(tm.note) + '</small>' : '') + '</span><span class="ag-n"><b>' + _ootE(r.title) + '</b>' + (r.canceled ? '<span class="dl-cx">CANCELED</span>' : '') + (r.hold && !r.canceled ? '<span class="ag-hold">On hold</span>' : '') + (r.badge && r.kind !== 'personal' ? '<span class="ag-badge">' + _ootE(r.badge) + '</span>' : '') + (r.kind === 'personal' && /busy/i.test(r.sub || '') ? '<span class="ag-busy">Busy shared</span>' : '') + (r.clash ? OOT_ALL_BANDS_UI.clashTag() : '') + (r.bandHtml ? '<span class="ag-band">' + r.bandHtml + '</span>' : '') + '</span>' + (r.chip || (OOT_EVT.get(r.kind) ? OOT_EVT.chip(r.kind, 'ag-type', 15) : '<span class="ag-type">Event</span>')) + '</button>';
         }).join('') + '</div></div>';
     }).join('') + '<div class="ag-end">' + (_ootAgendaPast ? 'That’s everything before today.' : 'That’s everything coming up.') + '</div>' : '<div class="onb-muted ag-empty">' + (_ootAgendaPast ? 'No past events match these filters.' : 'Nothing coming up matches these filters. Tap + Event to add one.') + '</div>') +
     '</div>';
@@ -23244,6 +23258,7 @@ function _ootOpenCalMore(btn){
     var _gofN = OOT_GIG_OFFER_UI.count(), _gofSend = !!(OOT_GIG_OFFER_UI.canSend && OOT_GIG_OFFER_UI.canSend());
     if(_gofSend || _gofN) items.push({ k:'gigoffers', ico:'☰', t:'Gig offers', due: OOT_GIG_OFFER_UI.dueCount(), sub: _gofN ? 'Who’s in · open offers and history' : 'A venue offered a date? Ask the band first', fn: OOT_GIG_OFFER_UI.openList });
   }
+  var _ob = window.OOT_ALL_BANDS_UI ? OOT_ALL_BANDS_UI.menuItem() : null; if(_ob) items.push(Object.assign({ ico:'☰' }, _ob));   // ALL-BANDS-CAL
   items.push({ k:'share', ico:OOT_ICON.share, t:'Share band schedule', fn: _ootOpenSchedShare });
   // The subtitle names what this menu holds for this person (GIG-OFFER added offers; it read "Rehearsal proposals and
   // sharing the schedule" above a Gig offer row).
@@ -23251,6 +23266,7 @@ function _ootOpenCalMore(btn){
   var _subs = [];
   if(_ootCan('proposal.read')) _subs.push('rehearsal proposals');
   if(_has('gigoffers')) _subs.push('gig offers');
+  if(_has('otherbands')) _subs.push('your other bands');
   _subs.push('sharing the schedule');
   var _sub = _subs.length > 1 ? _subs.slice(0, -1).join(', ') + ' and ' + _subs[_subs.length - 1] : _subs[0];
   sheet.querySelector('.songs-sheet-sub').textContent = _sub.charAt(0).toUpperCase() + _sub.slice(1);
@@ -23357,7 +23373,9 @@ function _ootListenPersonal(){
     if(_ootPersonalUid !== u.uid) _ootPersonal = [];
     _ootPersonalUid = u.uid;
     _ootPersonalUnsub = _ootPersonalCol().onSnapshot(function(snap){
-      _ootPersonal = []; snap.forEach(function(d){ _ootPersonal.push(Object.assign({ id: d.id }, d.data())); });
+      _ootPersonal = []; if(window.OOT_ALL_BANDS_UI) ['other-bands-yes', 'other-bands-asked'].forEach(function(k){ OOT_ALL_BANDS_UI.pref(k, null); });
+      snap.forEach(function(d){ if(/^other-bands-/.test(d.id)){ if(window.OOT_ALL_BANDS_UI) OOT_ALL_BANDS_UI.pref(d.id, d.data()); return; } _ootPersonal.push(Object.assign({ id: d.id }, d.data())); });   // ALL-BANDS-CAL: my sharing answers live beside my entries
+      try { if(window.OOT_ALL_BANDS_UI) OOT_ALL_BANDS_UI.prefsLoaded(); } catch(e){}
       try { _ootRenderAgenda(); } catch(e){}
       try { if(document.getElementById('sc-cal').classList.contains('on') && _ootCalView === 'month') rCal(); } catch(e){}
     }, function(){ _ootPersonal = []; });
@@ -23375,12 +23393,14 @@ function _ootPersonalOn(ds){ return (_ootIsBandMode() ? (_ootPersonal || []) : [
 /** A day's band events plus my Personal entries, in time order (all-day first). */
 function _ootDayItems(list, ds){
   var mins = function(e){
+    if(e.type === 'otherband') return e._min;
     if(e.type === 'personal') return e._personal.start ? _ootTimeMin(e._personal.start) : -1;
     if(e.type === 'gig' || e.type === 'rehearsal'){ try { return _ootTwinItem(e).startMin; } catch(x){ return 9999; } }
     return -1;
   };
   var all = list.concat(_ootPersonalOn(ds).map(function(p){ return { id: 'p-' + p.id, type: 'personal', date: p.date, title: p.title || 'Personal', _personal: p }; }));
   if(!_ootIsBandMode()) return all;
+  if(window.OOT_ALL_BANDS_UI) all = all.concat(OOT_ALL_BANDS_UI.dayItems(ds));   // ALL-BANDS-CAL: my other bands' dates, in time order
   return all.map(function(e, i){ return { e: e, m: mins(e), i: i }; }).sort(function(a, b){ var am = a.m == null || isNaN(a.m) ? 9999 : a.m, bm = b.m == null || isNaN(b.m) ? 9999 : b.m; return (am - bm) || (a.i - b.i); }).map(function(x){ return x.e; });
 }
 function _ootPersonalWhen(p){ return p.start ? p.start + (p.end ? '–' + p.end : '') : 'All day'; }
@@ -23469,6 +23489,7 @@ function _ootOpenPersonalSheet(dateStr, existing){
   };
   if(existing && window._ootSaveWatch) _ootSaveWatch(ov, { save: '.ps-save', close: '.ps-close' });   // editing: Save dims until something changes
 }
+_ootAgendaSources.push(function(){ return window.OOT_ALL_BANDS_UI ? OOT_ALL_BANDS_UI.rows() : []; });   // ALL-BANDS-CAL
 /** Write the busy interval to the chosen bands, and remove it from bands no longer chosen. */
 function _ootSyncBusy(id, doc, before){
   var uid = firebase.auth().currentUser.uid, now = doc ? doc.shareWith : [];
@@ -23823,6 +23844,7 @@ function openDayDrawer(day, de, opts){
 
   // Existing events
   de.forEach(function(e){
+    if(e.type === 'otherband'){ d.appendChild(OOT_ALL_BANDS_UI.card(e)); return; }   // ALL-BANDS-CAL
     var card = document.createElement('div');
     card.className = 'cal-event-detail-card';
     var leftBorder = e.type === 'custom' ? (e._customColor || '#06d6a0') : EC[e.type];
@@ -24549,6 +24571,7 @@ function _r366OpenGigEdit(ev){
   try { if(window.OOT_PAY_TERMS) OOT_PAY_TERMS.wireForm(b); } catch(e){}   // PAY-TERMS
   document.getElementById('r366-gig-save').onclick = function(){ _r366SaveGigEdit(ev); };
   _ootEditorOpened(ev, 'gig');
+  if(window.OOT_ALL_BANDS_UI) OOT_ALL_BANDS_UI.form('gig', ev.id);   // ALL-BANDS-CAL
   opM('gig-detail-modal');
 }
 /* GIG-STATUS-TELL (Dec 21): a pencilled gig that's now on (On hold → Confirmed or Paid), or one that goes back on
@@ -24631,7 +24654,7 @@ function _r366SaveGigEdit(ev){
   }
   // A change the band needs to know about: one review step (what changed, who's told, what else needs attention).
   var beforeDet = Object.assign({}, existing);
-  _confirmBlackoutConflictBeforeSave('gig', dateStr, function(){ _ootGigEditReview(ev, beforeDet, dateStr, name, det, commit); });
+  _confirmBlackoutConflictBeforeSave('gig', dateStr, function(){ _ootGigEditReview(ev, beforeDet, dateStr, name, det, commit); }, { start: det.loadin || det.sc || det.settime });
 }
 function openGigSheet(ev, opts){
   var evId = ev ? ev.id : null;
@@ -24884,6 +24907,7 @@ function openGigSheet(ev, opts){
   b.appendChild(saveBtn);
   if(isNew) _ootMoreDatesSync();
 
+  if(window.OOT_ALL_BANDS_UI) OOT_ALL_BANDS_UI.form('gig', ev ? ev.id : null);   // ALL-BANDS-CAL
   opM('gig-detail-modal');
   // ASSIST-P0: New gig opened filled in (a message read later, or GIG-OFFER's Confirm); Add gig still saves it.
   if(isNew && opts && opts.prefill && window.OOT_ASSIST) OOT_ASSIST.fillGig(opts.prefill);
@@ -25023,7 +25047,14 @@ function _confirmBlackoutConflictBeforeOpen(kind, dateStr, onProceed){
     if(ok){ _ackBlackoutConflict(kind, dateStr); onProceed(); }
   });
 }
-function _confirmBlackoutConflictBeforeSave(kind, dateStr, onProceed){
+/** ALL-BANDS-CAL: my own other dates first (only when the times cross), then bandmates' busy times and blackouts. */
+function _confirmBlackoutConflictBeforeSave(kind, dateStr, onProceed, mine){
+  if(mine && window.OOT_ALL_BANDS_UI){
+    OOT_ALL_BANDS_UI.check(Object.assign({ kind: kind, date: dateStr, bandId: _ootBandIdNow() }, mine), { ok: 'Save anyway' }).then(function(yes){
+      if(yes) _confirmBlackoutConflictBeforeSave(kind, dateStr, onProceed); else toast((kind.charAt(0).toUpperCase() + kind.slice(1)) + ' not saved', {tone:'info'});
+    });
+    return;
+  }
   var conflicts = _blackoutConflictsForDate(dateStr);
   if(!conflicts.length || _blackoutConflictWasAcked(kind, dateStr)){ onProceed(); return; }
   var bt = OOT_BUSY_MARK.confirmText(kind, 'save', conflicts);   // BUSY-MARK: only bandmates' busy time
@@ -25111,7 +25142,12 @@ function saveGigSheet(evId, isNew, opts){
   var name = document.getElementById('gd-name').value.trim();
   if(!name){ toast('Gig name is required.', {tone:'error'}); return; }
   var _many = isNew ? _ootMoreDates() : [];
-  if(isNew && document.querySelector('#gd-body .gd-moredate') && _many.length > 1) return _ootSaveManyGigs(name, _many);
+  if(isNew && document.querySelector('#gd-body .gd-moredate') && _many.length > 1){
+    if(!window.OOT_ALL_BANDS_UI) return _ootSaveManyGigs(name, _many);
+    var _t0 = ['gd-loadin', 'gd-sc', 'gd-settime'].map(function(k){ return (document.getElementById(k) || {}).value; }).filter(Boolean)[0] || '';   // ALL-BANDS-CAL: my own clashes, once for the run
+    OOT_ALL_BANDS_UI.check(_many.map(function(d){ return { kind: 'gig', date: d, start: _t0, bandId: _ootBandIdNow() }; }), { ok: 'Save anyway' }).then(function(yes){ if(yes) _ootSaveManyGigs(name, _many); });
+    return;
+  }
   try { _trackActivity('edit_gig', String(evId||'')); } catch(e){}  // r42
   var dateStr = isNew ? (document.getElementById('gd-date') ? document.getElementById('gd-date').value : fD(CY,CM,sDay)) : events.find(function(e){return e.id==evId;}).date;
   // r37: read new split fields, write all three (street, city, address combined)
@@ -25153,7 +25189,7 @@ function saveGigSheet(evId, isNew, opts){
       (isNew ? 'New gig: ' : 'Gig updated: ') + name,
       msgTail);
   }
-  if(opts.quiet) commitGigSave(); else _confirmBlackoutConflictBeforeSave('gig', dateStr, commitGigSave);
+  if(opts.quiet) commitGigSave(); else _confirmBlackoutConflictBeforeSave('gig', dateStr, commitGigSave, { start: det.loadin || det.sc || det.settime });
 }
 
 /** MULTI-DATE-GIGS: one gig per date through the normal save (same details, same checks, same alerts); a blackout
@@ -25294,6 +25330,7 @@ function openRehearsalSheet(ev){
     b.appendChild(saveBtnNew);
   }
 
+  if(window.OOT_ALL_BANDS_UI) OOT_ALL_BANDS_UI.form('rehearsal', ev ? ev.id : null);   // ALL-BANDS-CAL
   opM('gig-detail-modal');
 }
 
@@ -25382,7 +25419,7 @@ function saveRehearsalSheet(evId, isNew){
       (isNew ? 'New rehearsal: ' : 'Rehearsal updated: ') + v.title,
       msgTail);
   }
-  _confirmBlackoutConflictBeforeSave('rehearsal', dateStr, commitRehearsalSave);
+  _confirmBlackoutConflictBeforeSave('rehearsal', dateStr, commitRehearsalSave, { start: v.startTime, end: v.endTime });
 }
 
 function openBlackoutSheet(ev){
@@ -35445,7 +35482,7 @@ function toggleHomeMenu(ev){
   if(band){
     var watched = !!(window.OOT_HELP && OOT_HELP.overviewWatched && OOT_HELP.overviewWatched());
     gHelp.items.push(mk('Help & tutorials' + (watched ? '' : ' <span class="hm-new-dot" aria-label="not watched yet"></span>'), '▶', function(){ _ootOpenHelp(); },
-      { cls: 'hm-help' + (watched ? '' : ' hm-help-start'), sub: watched ? 'Short how-to videos for every part of the app' : 'Start here · a quick overview, then short how-tos' }));
+      { cls: 'hm-help' + (watched ? '' : ' hm-help-start'), sub: watched ? 'Short how-to videos for every part of the app' : 'A quick overview, then your first steps' }));
   }
   if(band && window.OOT_RELEASE_NOTES){
     var wnNew = _ootWnUnseen().length;

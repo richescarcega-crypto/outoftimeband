@@ -38,7 +38,7 @@ import { measureTaps, tapShifts, lateTapProblems, untimedTaps, LATE_TAP, WARN_TA
 import { READ_LABELS, isAppLabel } from './tutorial-labels.mjs';
 import { brandStamp, photoStamp } from './tutorial-logo.mjs';   // TS-LOGO, TS-PHOTO: the logo pack and band photos this take was filmed with
 import { performLessonTap, pointerStyle, tapRipple, HOLD_MS } from './tutorial-action.mjs';
-import { QA_PAGE, pageClock, qaCollector, qaProblems, unarmedSaveProblems, resultRingProblems, ringBriefWarnings, ringLateProblems, noRingProblems, tapProblems, endHoldProblem, intoView, imagesReady } from './tutorial-qa.mjs';
+import { QA_PAGE, pageClock, qaCollector, qaProblems, unarmedSaveProblems, resultRingProblems, ringBriefWarnings, ringLateProblems, noRingProblems, menuSeenProblems, tapProblems, endHoldProblem, intoView, imagesReady } from './tutorial-qa.mjs';
 import { glide } from './tutorial-holddim.mjs';
 export { imagesReady };
 // OOT_TUTORIAL_LISTALL=1 (a check sweep's trial takes only, Dec 28): the take checks print every fault and fail at the
@@ -372,10 +372,15 @@ export function recorder(L) {
   // A frame review's "the tap lands +0.15 s after its words": the next tap's press is armed `sec` earlier (one tap only).
   let nextEarly = 0;
   const earlyNextTap = (sec) => { nextEarly = sec; };
+  // First-films timing review (Dec 29): a tap named in a line's first words landed 0.2–0.6 s after them, the ring's own
+  // time being longer than the words. The next tap's line starts `sec` after its ring goes up (one tap only).
+  let nextLead = 0;
+  const leadNextTap = (sec) => { nextLead = Math.max(0, sec); };
   let badgeAtTap = null;
   const pressed = async (s, el) => {
     const settleFn = nextSettle; nextSettle = null;
     const early = nextEarly; nextEarly = 0;
+    const askedLead = nextLead; nextLead = 0;
     const finish = early ? async () => { commit(); if (!RECORD) return; const left = cur.t + spoken(cur.id) - TAP_EARLY - 0.18 - early - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); } : untilSpoken;
     // A toast tap (settleFn) isn't timed for the after-hold: its toast's line starts at once, over the new screen.
     const free = freeTap; freeTap = false;
@@ -386,7 +391,7 @@ export function recorder(L) {
       if (badgeAtTap && badgeAtTap.s === s) { (badgeAtTap.g.badges = badgeAtTap.g.badges || []).push({ t: (r.tapAt - s.t0) / 1000, text: badgeAtTap.text }); badgeAtTap = null; }
       return r;
     };
-    const fresh = cur && cur.c.t == null, lead = fresh ? tapLead() : 0;
+    const fresh = cur && cur.c.t == null, lead = fresh ? Math.max(tapLead(), askedLead) : 0;
     const rung = () => commit(true, lead);
     // Lesson review (Dec 23): the press lands on the line's last words, not after them (it ran 0.5–1 s past the voice).
     if (!L.v2) return t(await performLessonTap(s.page, el, finish, settleFn, rung));
@@ -527,7 +532,7 @@ export function recorder(L) {
     , (e) => { if (RECORD) keepFailed(L, vidPaths, { cues, segs, tapRaw: L.__tapRaw || [], tapTimes }, e); });
   /** TAKE-QA: read every phone's fault log now (await it before a phone is closed early). */
   const qaDrain = (s) => (RECORD ? qa.drain(s) : Promise.resolve());
-  return { at, say, commit, closing, until, untilWords, untilPause, sameLabel, spot, unspot, tap, quick, closeTap, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap, earlyNextTap, freeNextTap, qaDrain, saveArmed, noSaveCut, noResultRing, saveCheck, plainNextTap };
+  return { at, say, commit, closing, until, untilWords, untilPause, sameLabel, spot, unspot, tap, quick, closeTap, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap, earlyNextTap, leadNextTap, freeNextTap, qaDrain, saveArmed, noSaveCut, noResultRing, saveCheck, plainNextTap };
 }
 
 // ── Cutting the clip (footage only): phone segments in story order, a name label when the phone changes, a closing
@@ -1158,6 +1163,8 @@ export function cut2(L, src, cues, plan, zooms = []) {
   // W RING-BRIEF fails the take from Dec 28 (sub-gig review: things named with their ring up 0.25–0.5 s): a named
   // thing's ring is up 0.7 s at least.
   { const w = ringBriefWarnings(L.__qaC, plan); for (const x of w) console.log('# ' + x); takeCheck(w, `TAKE-QA ${L.slug}: a ring is up under 0.7 s (W)`); }
+  // J MENU-SEEN (musicians review, Dec 29): a menu's choices are seen before a ring dims them (HARD RULE 1).
+  { const ms = menuSeenProblems(L.__qaC, plan); for (const x of ms) console.log('# ' + x); takeCheck(ms, `TAKE-QA ${L.slug}: a menu is dimmed before its choices are seen (J)`); }
   { const qp = qaProblems(L.__qaC, plan); for (const x of qp) console.log('# ' + x); takeCheck(qp, `TAKE-QA ${L.slug}: the kept footage shows a fault (tutorial-qa.mjs)`); }
   // Dec 28 (change-role and cancel-invite failed review): a save the app answers with its note is cut to its result or
   // excused (S), and the line telling its result rings something (R).

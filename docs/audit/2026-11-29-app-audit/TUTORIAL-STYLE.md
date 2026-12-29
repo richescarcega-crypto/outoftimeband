@@ -12,6 +12,8 @@ the lesson automatically; the rest are checked by hand in every review, every ti
    anywhere else. A menu with only one item may first say what that item allows (opener marked "menuOneItem": true).
    *Checked:* tutorial-kit.mjs `menuRuleProblems` (in checkScript) and unit tests TK-MENU and TK-MENU-PENDING (the lessons
    still filmed with the old line are listed in `MENU_LINE_PENDING` until each is re-filmed).
+   *Checked on every take (Dec 29):* J MENU-SEEN: a menu with more than one choice shows, undimmed, for 0.8 s before a ring
+   dims it.
    **Overview exception (request 322, Dec 19, the bandleader's own ask):** in the overview only, the setlist ⋮ and
    + New pay entry are opened and what they hold is named, each item ringed as it's said (lines marked
    "menuTour": true). Every other lesson keeps this rule.

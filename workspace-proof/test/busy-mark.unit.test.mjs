@@ -22,6 +22,8 @@ test('BUSY-U2 the lines: name and part, the time when given, “busy all day” 
   assert.equal(B.rowText(sam, { start: '7:00 PM' }), 'Sam Okafor (bass) · busy from 7:00 PM');
   assert.equal(B.conflictLine(sam, { start: '2:00 PM', end: '5:00 PM' }), 'Sam (bass) is busy 2–5 PM that day.');
   assert.equal(B.conflictLine(sam, {}), 'Sam (bass) is busy all day.');
+  assert.equal(B.conflictLine(sam, { start: '6:00 PM' }), 'Sam (bass) is busy from 6 PM.');
+  assert.equal(B.conflictLine(sam, { start: 'TBD' }), 'Sam (bass) is busy that day, time TBD.');
   assert.equal(B.part('Lead Guitar'), 'lead guitar');
   assert.equal(B.part('B3 Organ'), 'B3 organ');
   assert.equal(B.who(null), 'A bandmate');

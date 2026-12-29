@@ -58,12 +58,14 @@
     return a.ap === b.ap ? one(a, compact) + '\u2013' + one(b, compact) + ' ' + b.ap : one(a, compact) + ' ' + a.ap + '\u2013' + one(b, compact) + ' ' + b.ap;
   }
   /** "busy 2:00–5:00 PM" or "busy all day". */
-  function when(b, compact) { var r = range(b && b.start, b && b.end, compact); return r ? 'busy ' + r : 'busy all day'; }
+  function when(b, compact) { if (b && b.start === 'TBD') return 'busy, time TBD'; var r = range(b && b.start, b && b.end, compact); return r ? 'busy ' + r : 'busy all day'; }
   /** The day-view and Agenda line: "Sam Okafor (bass) · busy 2:00–5:00 PM". */
   function rowText(m, b) { return who(m) + ' \u00b7 ' + when(b); }
   /** The conflict line: "Sam (bass) is busy 2–5 PM that day." / "Sam (bass) is busy all day." */
   function conflictLine(m, b) {
     var r = range(b && b.start, b && b.end, true);
+    if (b && b.start === 'TBD') return who(m, true) + ' is busy that day, time TBD.';
+    if (b && b.start && !b.end) return who(m, true) + ' is busy ' + r + '.';   // "Sam (bass) is busy from 6 PM."
     return who(m, true) + ' is ' + (r ? 'busy ' + r + ' that day.' : 'busy all day.');
   }
   /** What to do about it, by what's being booked. */

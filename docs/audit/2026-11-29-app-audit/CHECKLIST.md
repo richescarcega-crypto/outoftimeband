@@ -7403,6 +7403,13 @@ pictures caught the opening logo, so those two screens still need looking at.
     One "My other bands" row in Calendar ⋮ shows or hides them and holds the sharing choice. Another band's date opens a small read-only
     sheet with "Open in [band]". *Watch:* one band's events load at a time today; personal events already share as Busy by default; two bands
     can share initials; the calendar key needs the new marks.
+  - *Built Dec 29 (request 512), not live; the bandleader sees real screens first.* js/oot-all-bands.js and js/oot-all-bands-ui.js; proof
+    browser/allbands.browser.test.mjs AB1 and AB2 (four phones, every clash made by tapping; a contrast check on each new screen, dark and light).
+    No permission change was needed. Beyond the plan: clashing dates carry a small "Clash" pill, so a double booking stays visible after "Save anyway".
+  - *Not proven by a browser story yet:* leaving a band clears its busy times from the others; a set past midnight (unit test ALLB only);
+    a gig offer answered In; two phones of the same musician; an iPhone.
+  - *Not included:* "Mark unavailable" dates from another band; a leader's own dates in a band they only sub in are shown and warned about, never shared.
+  - *Lessons it makes incomplete:* Start or join another band; the bandmate-busy lesson; Find a rehearsal date everyone can make (calendar shots).
 - [ ] **STAGE-SETLIST-NEXT-FILM** (passed both reviews Dec 29, rev f79c8acf; these wait for its next film) "The next gig's setlist has 12 songs.";
   "Or download the setlist: ..."; scroll the message box to song 12 while saying so; ring Print (Letter) alone; a closer view of the revision line.
 - [ ] **CAL-ACTION-STRIP** (seen while drawing the all-bands calendar, Dec 29; the code confirms 7.5 and 10.5 px text) In light mode Calendar's ACTION NEEDED strip is
@@ -7418,3 +7425,15 @@ pictures caught the opening logo, so those two screens still need looking at.
   member following along. *Next takes must fix:* settle-up at 1:22 (0.60 s, Sam's Pay options); overview at 1:06 (0.40 s), 7:49 (0.43 s) and 8:08 (0.70 s). *Proof:* kit check J.
 - [ ] **COMPETITOR-REPORTS** (request 510, Dec 29) Two outside reports on a rival app and on platforms were answered in a private document. Nothing in them is built until the
   bandleader approves it. Recommended order: all-bands calendar, lessons, ready to sell, ten paying bands, billing, subs' access, then a public page and calendar feed.
+- [ ] **OFFER-NO-NAME** (found filming "What musicians do", Dec 29) The Gig offer form has no box for the gig's name, so the offer goes by its venue ("Pier Street Hall") and the
+  booked gig by the name typed at booking ("Pier Street Social"). *Who gets stuck:* a musician who answered one name and then sees another under Next gig, and wonders
+  if it's a second gig. *Fix to propose:* an optional gig name on the offer, carried into New gig by Book it. *Proof:* a browser test sends a named offer, books it, and
+  reads the same name on the offer, the Calendar and Home on both phones.
+- [ ] **LYRICS-ROW-SLIVER** (found filming, Dec 29) On Set lyrics to scroll, tapping a line to fix it scrolls the list to an exact third of the way down (`place()` in
+  js/oot-lyrics-ui.js), which can leave a thin slice of the row above showing under "Move this line, or tap again from here." *Who sees it:* anyone fixing a line's time; nothing is
+  blocked. *Fix to try:* start the list on a whole row. *Proof:* a browser test finds no part-row at the list's top after a tap, at 360 and 412 px.
+- [ ] **SONG-SERVICES-TERMS** (Dec 29, before charging anyone) The app uses free song services whose terms may not cover a paid app. MusicBrainz says commercial users must contact it; Apple's
+  iTunes search allows its artwork only to promote its store, near its badge (`_songArtFetchUrl` in js/oot-app.js); YouTube's daily search limit (possibly 100 for the whole app), Deezer
+  and Genius are unconfirmed. *Who gets stuck:* every band, if a service cuts the app off. *Fix to propose:* ask each one, replace the artwork, keep typing and tapping as the fallback.
+  *Proof:* a written answer or a replacement for each, and adding a song with every service refused.
+- [ ] **SUB-PACKET** (Dec 29, proposed, needs the bandleader's yes and a permissions change) A sub reads one packet per gig they play, not the band's records. Replaces SUB-STAYS's "Later".

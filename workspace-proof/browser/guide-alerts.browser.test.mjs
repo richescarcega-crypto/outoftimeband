@@ -2,9 +2,9 @@
 // Browser story GD-PHONE ("Show me": Get GigLine on your phone; START-HERE, the bandleader, Dec 25: "Go with your
 // recommendation"). One walkthrough in place of "Add to your Home Screen" and "Turn on phone alerts". Pat Rivera starts
 // Harbor Street Band; each bandmate joins with her invitation and, on their own phone, opens Home ⋮ → Help & tutorials
-// → Start here → Get GigLine on your phone:
+// → Your first steps → Get GigLine on your phone:
 //   GD-PHONE1 Sam, Android, a build without phone alerts (production until the switch-on): the Home Screen card with
-//             Android's steps, ringed; I've added it; it ends on Home ("open the app from its icon"). Start here then
+//             Android's steps, ringed; I've added it; it ends on Home ("open the app from its icon"). Your first steps then
 //             counts it done.
 //   GD-PHONE2 Ana, Android, a build with phone alerts: the Home Screen card, then Home ⋮ → My notifications → Turn on
 //             phone alerts → Test my alerts; it ends on the test's answer, not on the settings.
@@ -98,7 +98,7 @@ async function homeScreenStep(p, steps) {
   return card.replace(/\s+/g, ' ');
 }
 
-test('GD-PHONE1 Android, no phone alerts in this build: Home Screen steps, then open the app from its icon; Start here counts it', { timeout: 240000 }, async () => {
+test('GD-PHONE1 Android, no phone alerts in this build: Home Screen steps, then open the app from its icon; Your first steps counts it', { timeout: 240000 }, async () => {
   const { s, p, voice } = await bandmate('GD-PHONE1-sam', 'Sam Rivers', 'sam.phone@example.test', null, ANDROID);
   await openFromHelp(J, p, 'start', ID);
   const card = await homeScreenStep(p, 2);
@@ -109,12 +109,12 @@ test('GD-PHONE1 Android, no phone alerts in this build: Home Screen steps, then 
   assert.equal(await p.locator('#oot-prefs').count(), 0, 'no alerts settings in a build without phone alerts');
   await finish(p);
   assert.deepEqual(heard(voice), [ID + '/1', ID + '/8'], 'each card speaks its own line');
-  // Back in Help (GUIDE-RETURN, closed by finish): Start here counts the walkthrough done.
+  // Back in Help (GUIDE-RETURN, closed by finish): Your first steps counts the walkthrough done.
   await J.openTab(p, 'home', '#home-menu-btn');
   await p.click('#home-menu-btn');
   await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
   await p.waitForSelector('#oot-help .hlp-overview');
-  assert.equal(await p.innerText('#hlp-t-start .hlp-tsub'), 'Your first steps · 1 of 4 done');
+  assert.equal(await p.innerText('#hlp-t-start .hlp-tsub'), 'Get set up · 1 of 4 done');
   if ((await p.getAttribute('#hlp-t-start', 'aria-expanded')) !== 'true') await p.click('#hlp-t-start');
   assert.match(await p.innerText('#hlp-p-start [data-g="phone-setup"] .hlp-meta'), /^✓ Done$/);   // HELP-ROW-ONE-TAP: SHOW ME is on the tile
   assert.equal(await p.locator('#hlp-p-start [data-g="phone-setup"] .hlp-gtile .hlp-tick').count(), 1, 'the small green ✓ on the tile');

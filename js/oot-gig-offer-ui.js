@@ -317,8 +317,17 @@
     el.onclick = function (e) { if (e.target && e.target.closest && e.target.closest('button')) return; var id = el.getAttribute('data-offer'); if (id) openOffer(id); };
     el.hidden = !mode;
   }
+  /** ALL-BANDS-CAL: an In that crosses another of my dates asks first. The offer's own times are one set for every date. */
+  function mineFree(o, dates) {
+    var U = W.OOT_ALL_BANDS_UI; if (!U || !o || !dates.length) return Promise.resolve(true);
+    return U.check(dates.map(function (d) { return { kind: 'gig', date: d, start: o.loadin || o.sc || o.settime || '' }; }), { ok: 'Answer In anyway' });
+  }
   function answerAll(id, a, btn) {
     if (btn) btn.disabled = true;
+    var o = get(id);
+    mineFree(o, a === 'in' ? ((o && o.options) || []).map(function (x) { return x.date; }) : []).then(function (yes) { if (yes) answerAllNow(id, a, btn); else if (btn) btn.disabled = false; });
+  }
+  function answerAllNow(id, a, btn) {
     store.answer(id, a, voters()).then(function () {
       toast('Answer sent: ' + GO().LABEL[a] + '. It isn’t booked until ' + booker(get(id)) + ' books it.', 'success');
     }, function (err) { if (btn) btn.disabled = false; fail('Answer not sent', err); });
@@ -664,6 +673,7 @@
           b.onclick = function () { picks[opt.id] = a; btns.querySelectorAll('.gof-pick').forEach(function (x) { x._paint(); }); };
           b._paint(); btns.appendChild(b);
         });
+        if (W.OOT_ALL_BANDS_UI) row.appendChild(W.OOT_ALL_BANDS_UI.under(function () { return { kind: 'gig', date: opt.date, start: o.loadin || o.sc || o.settime || '' }; }));
         row.appendChild(btns); box.appendChild(row);
       });
       var save = doc.createElement('button'); save.type = 'button'; save.className = 'sb reh-sheet-submit gof-save-answer'; save.textContent = 'Send my answer';
@@ -671,6 +681,9 @@
       save.onclick = function () {
         if ((o.options || []).some(function (x) { return !picks[x.id]; })) { toast('Answer every date.', 'error'); return; }
         save.disabled = true;
+        mineFree(o, (o.options || []).filter(function (x) { return picks[x.id] === 'in'; }).map(function (x) { return x.date; })).then(function (yes) { if (yes) send(); else save.disabled = false; });
+      };
+      var send = function () {
         store.answer(o.id, picks, voters()).then(function () {
           call('_ootRehCloseSheet');
           toast('Answer sent. It isn\u2019t booked until ' + booker(o) + ' books it.', 'success');

@@ -1,5 +1,5 @@
 // Browser story GD-PHOTO ("Show me": Add your profile photo). Pat Rivera starts Harbor Street Band through the app's own
-// sign-up, opens Home ⋮ → Help & tutorials → Start here → "Add your profile photo" and follows the walkthrough on her own
+// sign-up, opens Home ⋮ → Help & tutorials → Your first steps → "Add your profile photo" and follows the walkthrough on her own
 // phone: Mates ⋮ → My profile photo → Choose a photo → frame it → Save. It ends on her photo beside her name on Mates.
 // Sam Rivers, who joined with an invitation, sees the same photo on his own phone.
 //

@@ -1,6 +1,6 @@
 // Browser story GD-FB ("Show me": Send feedback). Send feedback is in the menus of bands in the beta, so: Pat Rivera
 // starts Harbor Street Band and sends its band code to Rich (Home ⋮ → About the beta); Rich adds it on his Beta dashboard;
-// Pat reads the beta terms on their phone and joins. Then Pat opens Home ⋮ → Help & tutorials → Start here → "Send
+// Pat reads the beta terms on their phone and joins. Then Pat opens Home ⋮ → Help & tutorials → Your first steps → "Send
 // feedback" and follows it: Home ⋮ → Send feedback → I have an idea → their words → Send → My feedback. It ends on their
 // report in My feedback.
 //

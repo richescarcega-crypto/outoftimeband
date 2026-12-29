@@ -11,6 +11,10 @@
 //                  screen, for 0.25 s or more.
 //   H  RING-SHORT  a word or small picture of the ringed box lies outside the ring's inner edge (the ring is cut short).
 //   T  RING-ON-TABS a ring runs onto the tab bar round something that isn't in it (a note floating over the bar).
+//   I  SETUP-TEXT  words the app shows only when a part of it hasn't been set up ("recording lengths aren't set up here"): the
+//                  test phone lacks a key a customer's app has, so no customer sees them. Give the lesson the key and a
+//                  stand-in answer (fakeYouTube); never excused.
+//   J  MENU-SEEN   a menu with more than one choice is on screen, undimmed, for 0.8 s before a ring dims it (HARD RULE 1).
 //   E  END-HOLD    (in cut2, on the mixed audio) the picture holds 1.5–3 s after the last word.
 //   F  TAP-TIME    (in the recorder) every narrated tap lands within 0.15 s of its line's last word.
 // Times in the page log are wall-clock ms (performance.timeOrigin + now: the lesson clock only changes Date).
@@ -348,6 +352,10 @@ export const QA_PAGE = String.raw`
   // Cheap enough for every frame (the timing screen redraws its clock each frame; reading the whole page's text then
   // made taps late): only text that changed is read, and only a match is checked for being on screen. Matches stay
   // watched while they're shown.
+  // I SETUP-TEXT (lyrics-timing and musicians reviews, Dec 29): "Type the length (recording lengths aren't set up here)." reached
+  // two films. Every such message in js/ says "isn't/aren't/is not/are not/not set up"; one such message is about broken
+  // storage ("not set up correctly") and is as wrong in a film. Watched the same way.
+  var SETUP = /\b(?:(?:is|are)n[’']?t|not)(?: been)? set up\b|\b(?:is|are)n[’']?t configured\b|\bnot configured\b/i;
   var ADDR = /127\.0\.0\.1|localhost|\b(?:[a-z0-9-]+\.)*[a-z0-9-]+:\d{4,5}\b|accounts=1/i, changed = [], live = [];
   var onScreen = function (el) { if (!el || !el.getClientRects || !el.getClientRects().length || !shown(el)) return false; var r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
   var amo = new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === 'characterData') changed.push(m.target); else m.addedNodes.forEach(function (n) { changed.push(n); }); }); });
@@ -357,8 +365,8 @@ export const QA_PAGE = String.raw`
     if (document.body) {
       var batch = changed; changed = [];
       batch.forEach(function (n) {
-        var t = n.nodeType === 3 ? n.data : n.nodeType === 1 && n.id !== '__spot' ? n.textContent : ''; if (!t || !ADDR.test(t)) return;
-        var els = n.nodeType === 3 ? [n.parentElement] : [n].concat([].slice.call(n.querySelectorAll('*')).filter(function (e) { return [].some.call(e.childNodes, function (c) { return c.nodeType === 3 && ADDR.test(c.data); }); }));
+        var t = n.nodeType === 3 ? n.data : n.nodeType === 1 && n.id !== '__spot' ? n.textContent : ''; if (!t || !ADDR.test(t) && !/set up|configured/i.test(t)) return;   // a page's text runs together ("LengthNot set up"), so a loose first look
+        var els = n.nodeType === 3 ? [n.parentElement] : [n].concat([].slice.call(n.querySelectorAll('*')).filter(function (e) { return [].some.call(e.childNodes, function (c) { return c.nodeType === 3 && (ADDR.test(c.data) || SETUP.test(c.data)); }); }));
         els.forEach(function (e) { if (e && live.indexOf(e) < 0) live.push(e); });
       });
       var hit = '';
@@ -366,10 +374,42 @@ export const QA_PAGE = String.raw`
       live.forEach(function (e) { if (!hit && onScreen(e) && ADDR.test(e.innerText || '')) hit = (e.innerText.match(ADDR) || [''])[0]; });
       if (!hit) { var fs = document.querySelectorAll('input,textarea'); for (var i = 0; i < fs.length && !hit; i++) { var v = fs[i].value; if (v && ADDR.test(v) && onScreen(fs[i])) hit = v.match(ADDR)[0]; } }
       if (hit) begin('addr', 'addr', 'the screen shows the test address "' + hit + '"');
+      var set = ''; live.forEach(function (e) { if (set) return; var own = [].map.call(e.childNodes, function (c) { return c.nodeType === 3 ? c.data : ''; }).join(' ').replace(/\s+/g, ' ').trim(); if (SETUP.test(own) && onScreen(e)) set = own; });   // its own words only: a page that holds the message out of sight isn't showing it
+      if (!set) { var hs = document.querySelectorAll('input,textarea'); for (var hi = 0; hi < hs.length && !set; hi++) { var hv = hs[hi].value || hs[hi].placeholder; if (hv && SETUP.test(hv) && onScreen(hs[hi])) set = hv; } }
+      if (set) { var sm = set.search(SETUP), sf = Math.max(0, sm - 50); begin('setup', 'setup', 'the screen says "' + set.slice(sf, sm + 40).trim() + '", which a customer never sees: give the lesson its key and a stand-in answer'); }
     }
     requestAnimationFrame(addrFrame);
   };
   requestAnimationFrame(addrFrame);
+  // J MENU-SEEN (musicians timing review, Dec 29: two menus were dimmed 0.33 and 0.23 s after they opened, before a viewer
+  // could see their choices): each opening of a menu (a sheet with two or more of the app's menu rows), from its first
+  // clear frame to the first ring that goes up over it, less any time it was dimmed in between (less, s). The kit
+  // counts what's kept in the film.
+  var menu = null, MENU = '.oot-action-sheet, .oot-sheet-card, [role="dialog"], [role="menu"]';
+  var menuFrame = function () {
+    if (document.body) {
+      var t = now(), rows = document.getElementsByClassName('songs-sheet-btn'), box = null, n = 0;
+      for (var i = rows.length - 1; i >= 0; i--) {   // the sheet opened last
+        var r = rows[i], b = r.closest(MENU); if (!b || box && b !== box || !r.getClientRects().length) continue;
+        if (!box) { var br = b.getBoundingClientRect(), cs = getComputedStyle(b); if (br.top >= innerHeight - 40 || br.bottom <= 40 || cs.visibility === 'hidden' || +cs.opacity < 0.9 || !shown(b)) continue; box = b; }
+        n++;
+      }
+      var name = box && n > 1 ? (box.getAttribute('aria-label') || (box.innerText || '').trim().split('\n')[0]).slice(0, 40) : '';
+      if (name || box && n > 1) {
+        // The app may draw an open menu again (a new element, the same choices): the same opening.
+        if (!menu || menu.name !== name || t - menu.last > 250) menu = { name: name, open: t, a: null, last: t, prev: t, less: 0, told: false };
+        var sp = document.getElementById('__spot'), up = sp && sp.style.borderColor !== 'transparent', ringAt = window.__ringT == null ? 0 : performance.timeOrigin + window.__ringT;
+        var dark = !!sp || plainCover();
+        if (!dark && menu.a == null) menu.a = t;
+        if (dark && menu.a != null && !(up && ringAt >= menu.open)) menu.less += t - menu.prev;
+        // The opening tap's own ring, still going, isn't a ring over the menu.
+        if (up && ringAt >= menu.open && !menu.told) { menu.told = true; log.push({ id: ++seq, k: 'menu', a: menu.a == null ? t : menu.a, b: t, less: menu.less / 1000, n: n, info: name }); }
+        menu.last = menu.prev = t;
+      }
+    }
+    requestAnimationFrame(menuFrame);
+  };
+  requestAnimationFrame(menuFrame);
   var tick = 0, noteWas = '';
   setInterval(function () {
     if (!document.body) return;
@@ -481,8 +521,8 @@ export const QA_PAGE = String.raw`
 // How long a fault may show in the kept footage before the take fails (s).
 // B: a ring taken away keeps its dim 0.26 s (TUT-RING-FLICKER), so 0.35 s; the book-gig review (Dec 27) flagged 0.53 s.
 // S: no frame of a save's or pick's old screen may stay after the press.
-const LIMIT = { noteleft: 0.001, bars: 0.001, addr: 0.001, scrollring: 0.1, ring: 0.1, clip: 0.25, dim: 0.35, pop: 0.07, swap: 0.07, loading: 0.07, stale: 0.001, short: 0.1, tabs: 0.1, noteover: 0.1 };
-const NAME = { noteleft: 'O RING-AFTER-NOTE', bars: 'P PHOTO-BARS', addr: 'U ADDRESS-SHOWN', scrollring: 'M SCROLL-UNDER-RING', ring: 'A RING-TEXT', clip: 'D RING-CLIPPED', dim: 'B DIM-UNLIT', pop: 'C NOT-LOADED', swap: 'C NOT-LOADED', loading: 'C NOT-LOADED', stale: 'S STALE-AFTER-SAVE', short: 'H RING-SHORT', tabs: 'T RING-ON-TABS', noteover: 'N RING-ON-NOTE' };
+const LIMIT = { noteleft: 0.001, bars: 0.001, addr: 0.001, setup: 0.001, scrollring: 0.1, ring: 0.1, clip: 0.25, dim: 0.35, pop: 0.07, swap: 0.07, loading: 0.07, stale: 0.001, short: 0.1, tabs: 0.1, noteover: 0.1 };
+const NAME = { noteleft: 'O RING-AFTER-NOTE', bars: 'P PHOTO-BARS', addr: 'U ADDRESS-SHOWN', setup: 'I SETUP-TEXT', scrollring: 'M SCROLL-UNDER-RING', ring: 'A RING-TEXT', clip: 'D RING-CLIPPED', dim: 'B DIM-UNLIT', pop: 'C NOT-LOADED', swap: 'C NOT-LOADED', loading: 'C NOT-LOADED', stale: 'S STALE-AFTER-SAVE', short: 'H RING-SHORT', tabs: 'T RING-ON-TABS', noteover: 'N RING-ON-NOTE' };
 
 /** The kit's side: read each phone's log as the lesson runs (fire and forget; `wait` to await it). */
 /** A page-clock time (ms) read now, in the kit's clock (ms). */
@@ -497,9 +537,10 @@ export function qaCollector() {
   const drain = (s) => {
     if (!s || !s.page || s.page.isClosed()) return Promise.resolve();
     const t1 = Date.now();
-    return s.page.evaluate(() => ({ pt: window.__qaNow ? window.__qaNow() : 0, xs: window.__qaDrain ? window.__qaDrain() : [] })).then(({ pt, xs }) => {
+    return s.page.evaluate(() => ({ load: performance.timeOrigin, pt: window.__qaNow ? window.__qaNow() : 0, xs: window.__qaDrain ? window.__qaDrain() : [] })).then(({ load, pt, xs }) => {
       const off = (t1 + Date.now()) / 2 - pt;   // page clock → the kit's
-      for (const x of xs) items.set(s.t0 + ':' + x.id, { ...x, s, a: (x.a + off - s.t0) / 1000, b: (x.b + off - s.t0) / 1000 });
+      // A page numbers its faults from 1 at each load: keyed by the load too, a reload mid-film keeps the earlier ones.
+      for (const x of xs) items.set(s.t0 + ':' + load + ':' + x.id, { ...x, s, a: (x.a + off - s.t0) / 1000, b: (x.b + off - s.t0) / 1000 });
     }).catch(() => {});
   };
   return { drain, whoOf, items };
@@ -520,6 +561,24 @@ export function qaProblems(qa, plan) {
       const a = Math.max(x.a, g.s), b = Math.min(x.b, g.e);
       if (b - a > LIMIT[x.k]) out.push(`${NAME[x.k]} ${who} at film ${(offs[i] + a - g.s).toFixed(1)}–${(offs[i] + b - g.s).toFixed(1)} s (${(b - a).toFixed(2)} s): ${x.info}`);
     });
+  }
+  return out;
+}
+
+/** J MENU-SEEN (HARD RULE 1; musicians timing review, Dec 29): the time each menu shows in the kept footage, undimmed, before
+ *  the first ring over it. A menu whose ring goes up off camera isn't judged. MENU_SLACK: the log's frame and the film's. */
+export const MENU_MIN = 0.8, MENU_SLACK = 0.05;
+export function menuSeenProblems(qa, plan) {
+  if (!qa) return [];
+  const out = [];
+  let off = 0;
+  const offs = plan.map((g) => { const o = off; off += g.e - g.s; return o; });
+  for (const x of qa.items.values()) {
+    if (x.k !== 'menu') continue;
+    const who = qa.whoOf.get(x.s), at = plan.findIndex((g) => g.who === who && x.b >= g.s && x.b <= g.e);
+    if (at < 0) continue;
+    const seen = plan.reduce((s, g) => (g.who === who ? s + Math.max(0, Math.min(x.b, g.e) - Math.max(x.a, g.s)) : s), 0) - (x.less || 0);
+    if (seen < MENU_MIN - MENU_SLACK) out.push(`J MENU-SEEN ${who} at film ${(offs[at] + x.b - plan[at].s).toFixed(1)} s: the menu "${x.info}" (${x.n} choices) shows for ${Math.max(0, seen).toFixed(2)} s before a ring dims it (at least ${MENU_MIN} s)`);
   }
   return out;
 }

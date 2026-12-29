@@ -180,7 +180,9 @@
           e.stopPropagation();
           var answers = {}; answers[optionIds[0]] = b.getAttribute('data-answer');
           Array.prototype.forEach.call(el.querySelectorAll('.rvc-ans'), function (x) { x.disabled = true; });
-          call('_ootRehCastVote', id, answers, optionIds).then(function () { render(); }, function (err) {
+          call('_ootRehCastVote', id, answers, optionIds).then(function (kind) {
+            if (kind === false) Array.prototype.forEach.call(el.querySelectorAll('.rvc-ans'), function (x) { x.disabled = false; });   // ALL-BANDS-CAL: Go back
+            render(); }, function (err) {
             Array.prototype.forEach.call(el.querySelectorAll('.rvc-ans'), function (x) { x.disabled = false; });
             call('_ootRehFail', 'Vote not saved', err);
           });
