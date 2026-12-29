@@ -26,7 +26,7 @@
   {
    "id": "rehtap",
    "who": "sam",
-   "text": "A reminder banner appears. Tap it to open the proposal."
+   "text": "To open the proposal, tap the reminder banner."
   },
   {
    "id": "rehopen",
@@ -36,7 +36,7 @@
   {
    "id": "rehwhen",
    "who": "sam",
-   "text": "Reminders come 24 hours after the proposal is posted, then every 10 hours."
+   "text": "Reminders come 24 hours after it's posted, then every 10 hours, never overnight."
   },
   {
    "id": "rehstop",
@@ -46,12 +46,12 @@
   {
    "id": "sug",
    "who": "sam",
-   "text": "Song suggestions get reminders too. Pat suggested a song yesterday."
+   "text": "Song suggestions get reminders too."
   },
   {
    "id": "sugtap",
    "who": "sam",
-   "text": "Here's that reminder. To open the suggestion, tap the banner."
+   "text": "Pat suggested a song yesterday. To open it, tap the banner."
   },
   {
    "id": "sugopen",
@@ -66,7 +66,7 @@
   {
    "id": "suglisten",
    "who": "sam",
-   "text": "Its YouTube picture links to the exact recording Pat suggested."
+   "text": "Its play button opens the recording Pat suggested, on YouTube."
   },
   {
    "id": "sugwhen",
@@ -76,12 +76,12 @@
   {
    "id": "sugx",
    "who": "sam",
-   "text": "Tap the X to close this screen."
+   "text": "To close this screen, tap the X."
   },
   {
    "id": "lead",
    "who": "pat",
-   "text": "On Pat's phone, the card shows when Pat decides: Wednesday, December 16."
+   "text": "On Pat's phone, the card shows the decision day: Wednesday, December 16."
   },
   {
    "id": "lead2",
@@ -91,7 +91,7 @@
   {
    "id": "home",
    "who": "sam",
-   "text": "Back on your phone, to choose which notifications you get, tap Home."
+   "text": "Back on Sam's phone, to choose which alerts come in, tap Home."
   },
   {
    "id": "dots",

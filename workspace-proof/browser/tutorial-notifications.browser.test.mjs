@@ -1,5 +1,5 @@
 // Browser story TUT-NOTIF (request 147): the lesson "Notifications and reminders", for everyone, on two phones, in
-// template 2, paced by tutorial-paced.mjs; the last line names the next lesson in Help ("Make it your band: logo and band photo").
+// template 2, paced by tutorial-paced.mjs; the last line names the next lesson in Help ("Start or join another band").
 // It starts from the lesson band (lesson-band.mjs): Harbor Street Band with its history and its 44 songs. Pat proposes a
 // New Year's Eve run-through (Mon Dec 28 or Tue Dec 29, after the Pier Street run-through already booked for Dec 15)
 // and suggests Lantern Bay by June Calloway.
@@ -95,8 +95,10 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   const sam = await J.phone('TUTNF-sam', [], L.INIT, L.VCTX);
   await rollCamera(sam);
   const sp = sam.page;
-  await p.route('https://www.youtube.com/oembed**', (route) => route.fulfill({ json: { title: SONG + ' (Official Audio)', author_name: SONG_BY, thumbnail_url: 'https://i.ytimg.com/vi/LanternBay1/hqdefault.jpg', type: 'video' } }));
-  await p.route('https://i.ytimg.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: THUMB }));
+  for (const q of [p, sp]) {   // both phones show the song's own picture (take of Dec 29: Sam's showed a bare play mark)
+    await q.route('https://www.youtube.com/oembed**', (route) => route.fulfill({ json: { title: SONG + ' (Official Audio)', author_name: SONG_BY, thumbnail_url: 'https://i.ytimg.com/vi/LanternBay1/hqdefault.jpg', type: 'video' } }));
+    await q.route('https://i.ytimg.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: THUMB }));
+  }
   const { bands } = await lessonBand(J, testEnv, { pat, sam });
   const B = bands.harbor;
   // lessonBand reloads the phones; Pat's clock goes back to Wednesday, Sam's stays on Thursday.
@@ -185,7 +187,7 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   await voteTile.waitFor({ state: 'visible', timeout: 15000 });
   assert.match(flat(await voteTile.innerText()), /^Rehearsal vote — can you make it\? Vote needed 2 dates to choose from .*Choose dates ›$/);
   R.say(sam, 'reh');
-  await RR.along(sam, 'reh', [[voteTile, 'proposed a rehearsal']]);
+  await RR.along(sam, 'reh', [[voteTile, 'Your bandleader']]);
   await p.evaluate(clockScript(THU1));   // SHORTCUT: time passes on Pat's phone
   await p.evaluate(() => _ootRehSweepNow());   // SHORTCUT: the app's reminder check, run now instead of on its timer
   const banner = sp.locator('#app-banner');
@@ -201,6 +203,12 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   await sp.waitForFunction(() => { const b = document.getElementById('app-banner'); return b && b.style.display === 'block' && /^Reminder: /.test(document.getElementById('app-banner-title').textContent); }, null, { timeout: 15000 });
   let upAt = Date.now();
   assert.match(flat(await sp.innerText('#app-banner-title')), /^Reminder: /);
+  // Dec 29: Home fits the phone, so it can't scroll, and the foot of the hero's three dots shows just under this banner,
+  // where the ring's bottom line ran across it, on the banner's edge or 13 px below it (the button's box goes on under the
+  // banner). The ring's foot is drawn on the banner's own edge instead, just inside it (footage only).
+  { const kb = await sp.locator('#home-menu-btn').boundingBox(), bb = await banner.boundingBox(), foot = bb.y + bb.height, pad = -1;
+    console.log('[TUT-NOTIF dots under the banner]', JSON.stringify({ dots: kb.y + kb.height, banner: foot, pad }));
+    if (kb.y + kb.height > foot && kb.y < foot) await sp.evaluate(([bottom, b]) => { window.__ringSetFor = (window.__ringSetFor || []).concat([{ bottom, b }]); }, [foot, pad]); }
   bannerFits('rehtap', upAt);
   R.say(sam, 'rehtap');
   await P.quick(sam, banner);
@@ -229,7 +237,7 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   await RR.along(sam, 'rehstop', [[[mine, vote], 'once you answer']]);
 
   // ── The song-suggestion reminder: a day after Pat posted it. ──
-  // Take-1 review: the banner comes in right after "Pat suggested a song yesterday." (take 2: brought in mid-line, it
+  // Take-1 review: the banner comes in right after this line; the next one says who suggested it (take 2: brought in mid-line, it
   // had gone before its tap line ended).
   R.say(sam, 'sug');
   await R.untilWords(0);
@@ -257,11 +265,9 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   // Take-1 frame review: the app keeps a gold border on a song opened from a reminder (~20 s), so later rings sat inside a
   // second gold box. The app's look is the bandleader's call (CHECKLIST: let it fade); the video says what it is.
   // Take-3 review: with the fade, "highlighted in gold" came after the gold had gone. The line now says where the song
-  // opens and why, and the card is ringed from "opens".
+  // opens and why, with the card ringed.
   R.say(sam, 'sugopen');
-  R.commit();
-  await RR.untilWord(sam, 'sugopen', ' opens');
-  if (RECORD) await R.spot(sam, sgRow);
+  if (RECORD) await R.spot(sam, sgRow); else R.commit();   // ringed as the line starts (check G)
   await R.until(1, 0); await P.hold(sam, 300);   // the ring goes straight on to Still to vote (no dim drop)
   // Take-3 review: the gold outline is gone (≥ 3.6 s after opening) before the lesson's ring goes inside the card.
   { const left = openAt + 3600 - Date.now(); if (left > 0) await sp.waitForTimeout(left); }
@@ -270,7 +276,7 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   R.say(sam, 'sugcard');
   await RR.along(sam, 'sugcard', [[owed, "who's still to vote"], [next, 'the next reminder']]);
   await R.settle();
-  // The bandleader's note (Dec 14): say that the YouTube picture plays the song. Shown, not tapped (it leaves the app).
+  // The bandleader's note (Dec 14): say that the picture's play button plays the song. Shown, not tapped (it leaves the app).
   const listen = sgRow.locator('.sg-listen');
   assert.match(await listen.getAttribute('aria-label'), /^Listen to .* on YouTube$/);
   R.say(sam, 'suglisten');
@@ -293,7 +299,7 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   // Take-3 review: Pat's card, opened off camera, shows no gold on his segment.
   await p.waitForFunction((t) => { const el = [...document.querySelectorAll('#oot-sugg .sg-row')].find((r) => r.textContent.includes(t)); if (!el) return false; const cs = getComputedStyle(el); const a = (cs.outlineColor.match(/rgba?\(([^)]*)\)/) || [, '0,0,0,1'])[1].split(',').map(Number); return cs.outlineStyle === 'none' || parseFloat(cs.outlineWidth) === 0 || (a.length === 4 && a[3] === 0); }, SONG, { timeout: 6000 });
   g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 1700);   // take-3 review: Pat's phone held ~1.2 s after the switch (0.73 s with 1.2 s here)
+  await P.hold(pat, 1500);   // take-3 review: Pat's phone held ~1.2 s after the switch (0.73 s with 1.2 s here)
   R.say(pat, 'lead');
   await P.show(pat, patRem);
   await R.settle();
@@ -360,6 +366,7 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   // TRUTH (take-64 review, Dec 25): since CLOSE-BACK-ALL the X goes back to the Home ⋮ menu it was opened from, as the
   // line now says (it said "back to Home").
   await sp.locator('#home-menu-popup[data-oot-returned]').waitFor({ state: 'visible', timeout: 5000 });
+  if (RECORD) { await sp.evaluate(() => window.__spot(null, true)); await sp.waitForTimeout(450); }   // the ring is gone before the Up next card fades in
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();
