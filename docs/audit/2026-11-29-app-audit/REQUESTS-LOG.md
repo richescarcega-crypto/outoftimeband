@@ -1956,3 +1956,4 @@ it in other places too: sentence structure and word choice.
 
 - Songs rows stay as they are.
 - Lessons: standing yes to publish each group once every film has two passing independent reviews and the full test is green. How to get paid still waits for a yes to its Pay menu wording, because the film shows it.
+- Pay menu line: "Yes, change the Pay line" (Dec 29). A musician sees "Your pay log, your report and how to pay you"; owners and admins keep today's line. Goes out with the first lessons group, after the calendar.
