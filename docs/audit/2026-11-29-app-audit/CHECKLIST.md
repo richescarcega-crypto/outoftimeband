@@ -6070,6 +6070,7 @@ already use the whole screen (Play along puts the player beside the words when s
   and do a real tablet design pass later (two panes sideways: Calendar month beside the day, Songs or Setlists list
   beside the open item, Chat threads beside the conversation), designed with the design team and shown to Rich first.
   Not applied; needs Rich's yes.
+  *Dec 29 (request 535):* the bandleader wants the whole app built out for tablets now. Design team first, then pictures to choose from.
 - [ ] **TABLET-REAL-DEVICE** Proven in desktop Chromium with tablet screens and user agents only. Rich (or a beta
   tester) on a real iPad with iPadOS 16.4 or later, in Safari: start or open the band; the first pop-up should be "Add
   GigLine to your Home Screen … On iPad", with Share at the top right; Home ⋮ → My notifications should say "On iPad,

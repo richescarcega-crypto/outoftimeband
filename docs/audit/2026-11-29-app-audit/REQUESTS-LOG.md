@@ -2040,3 +2040,8 @@ it in other places too: sentence structure and word choice.
 
 - The bandleader runs the app on a phone about 90% of the time and performs from a tablet in Stage mode, "so the lyrics are nice and big in front of me. It's important we build that out." They will check the live app on a real tablet at home (TABLET-REAL-DEVICE).
 - Under way: a walk of that exact use, one login on a phone and a tablet (STAGE-TABLET). Anything built is shown in pictures and needs a yes before it goes live.
+
+## 535 — Dec 29: the whole app built out for tablets
+
+- "I want to build out the whole app for tablets because while that's my use case it may not be the same for others." Replaces the Dec 25 plan to leave tablets as a phone-width column until the selling update (TABLET-LAYOUT-APP).
+- Next: the design team, each covering the whole app, then side-by-side pictures for the bandleader to choose from. Phones stay exactly as they are. Nothing goes live without a yes.
