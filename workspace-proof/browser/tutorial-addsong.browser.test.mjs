@@ -42,7 +42,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
-import { keepCut } from './tutorial-recut.mjs';
+import { keepCut, saveToast } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, FOOTAGE2 } from './tutorial-kit.mjs';
@@ -435,7 +435,18 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   const ttBox = await tt.boundingBox(), TAPS = 5;
   // Take-61/62 review: on film the box read 95 twice: the app times the first tap to the last, and the last wait ran
   // 13 ms+ long under the recorder. Each tap now waits to 30 ms short of its beat, then holds to the beat exactly.
-  { const t0 = Date.now(); for (let i = 0; i < TAPS; i++) { const at = t0 + i * 625, left = at - Date.now(); if (left > 30) await p.waitForTimeout(left - 30); while (Date.now() < at) { /* hold to the beat */ } await p.mouse.click(ttBox.x + ttBox.width / 2, ttBox.y + ttBox.height / 2); } }
+  // Take 2 of Dec 29 (95 again, the machine busier): each tap is timed on the page's own clock against the app's own
+  // reading of the first press (pointerdown's timeStamp), and the click's delay is measured and allowed for each time.
+  { await tt.evaluate((b) => { window.__tts = []; b.addEventListener('pointerdown', (e) => window.__tts.push(e.timeStamp), true); });
+    const cx = ttBox.x + ttBox.width / 2, cy = ttBox.y + ttBox.height / 2; let lag = 0, first = null;
+    for (let i = 0; i < TAPS; i++) {
+      let woke = null;
+      if (i) woke = await p.evaluate(({ at }) => new Promise((r) => { const f = () => { const left = at - performance.now(); if (left > 12) setTimeout(f, left - 10); else { while (performance.now() < at) { /* the last few ms */ } r(performance.now()); } }; f(); }), { at: first + i * 625 - lag });
+      await p.mouse.click(cx, cy);
+      const tts = await p.evaluate(() => window.__tts.slice());
+      if (!i) first = tts[0]; else lag = Math.max(0, Math.min(60, tts[i] - woke));
+    }
+    console.log('[TUT-ADD tap gaps ms]', JSON.stringify(await p.evaluate(() => window.__tts.slice(1).map((t, k) => Math.round(t - window.__tts[k]))))); }
   const bpm = Number(await p.inputValue('#si-bpm'));
   console.log('[TUT-ADD tapped BPM]', bpm);
   // Take-20 review: the value didn't change between taps, so the line no longer says it does; it says 96, and the box
@@ -481,15 +492,12 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   // As toastTap (tutorial-recut.mjs): the green note's line starts as it shows, ringed while said, and checked still up
   // 0.3 s after its words. Take-20 review: 3.7 s of silence followed (the kit's clip tail and its 0.8 s settle, then a
   // 0.9 s glide); the list now glides as soon as the note's words are checked.
-  const added = p.locator('#app-toast').filter({ hasText: /^Saltwater Shuffle added · 3:29$/ });
-  R.afterNextTap(() => added.waitFor({ state: 'visible', timeout: 10000 }));
-  await P.tap(pat, '#si-save-btn', 'Save');
-  await added.waitFor({ state: 'visible', timeout: 10000 });
-  R.say(pat, 'added');
-  if (RECORD) {
-    await R.spot(pat, added); await R.untilWords(); await R.unspot(pat); await p.waitForTimeout(300);
-    assert.ok(await added.isVisible(), 'TOAST-HELD: the green note is still up 0.3 s after its line');
-  }
+  // Check S (Dec 29): the film cuts from the press to the saved screen with its note up, and the note's line starts as
+  // it shows (saveToast; its TOAST-HELD check is toastLine's). Take 1 of Dec 29: a hand-made wait after the cut let the
+  // note go before its line ended.
+  const h = { g };
+  await saveToast(R, P, pat, h, '#si-save-btn', 'Save', 'added', /^Saltwater Shuffle added · 3:29$/, () => !document.querySelector('#song-info-modal.on'));
+  g = h.g;
   await J.openTab(p, 'songs', '#song-search');
   const card = p.locator('#library-list .song-lib-card', { hasText: 'Saltwater Shuffle' }).first();
   await card.waitFor({ state: 'attached', timeout: 10000 });

@@ -198,7 +198,9 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   const setBox = modal.locator(':text-is("View setlist")').first().locator('xpath=ancestor::*[self::button or self::a][1]');
   R.say(sam, 'isgig');
   // Review Dec 28: venue and address were each ringed under 0.7 s; they're ringed together from "venue" to "load-in".
-  await RR.along(sam, 'isgig', [[setBox, 'setlist'], [part('Venue'), 'venue'], [[part('Street address'), part('City')], 'address'], [part('Load-in'), 'load-in']]);
+  // Take of Dec 29 (W RING-BRIEF 0.60 s: "venue" and "address" are said too close for a ring each): venue and address
+  // are ringed together from "venue", then load-in on its word.
+  await RR.along(sam, 'isgig', [[setBox, 'setlist'], [[part('Venue'), part('Street address'), part('City')], 'venue'], [part('Load-in'), 'load-in']]);
   const GIG_PARTS = ['Date', 'Venue', 'Street address', 'City', 'Load-in', 'Sound check', 'Set time', 'Notes'];
   assert.deepEqual((await modal.locator('#gd-body .r366-gig-label:visible').allTextContents()).map(flat), GIG_PARTS, 'the gig details shown, top to bottom');
   assert.doesNotMatch(flat(await modal.locator('#gd-body').innerText()), /Not set/, 'no "Not set" shows on the filmed gig');

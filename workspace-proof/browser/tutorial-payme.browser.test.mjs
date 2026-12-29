@@ -127,7 +127,7 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'hook');
   // Take-1 review (Dec 23): the Pay tab is ringed as "the Pay tab" is said, and stays ringed for the tap.
-  await RR.untilWord(sam, 'hook', ' in the Pay tab');
+  // Take of Dec 29 (G RING-LATE 3.2 s): the Pay tab, what the line is about, is ringed from its start.
   if (RECORD) await R.spot(sam, sp.locator('#tb-pay'));
   await R.until(1, 0.3);
   R.say(sam, 'hook2');   // section 7: the tab introduced from Home, ringed while what it's for is said, then tapped
@@ -152,8 +152,12 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   // Request 88: the rings don't wait for the line's end (showEach does), so the typing that follows lands inside the line.
   // Take-4 review: fixed 0.6 s steps ran ahead of the words; each field is now ringed on its own word.
   if (RECORD) {
-    const steps = [['.hp-venmo', ' Cash App'], ['.hp-cashapp', ' PayPal'], ['.hp-paypal', ' Zelle'], ['.hp-zelle', ' a Venmo']];
-    for (const [c, nextWord] of steps) { await R.spot(sam, sp.locator('#oot-pay-handles ' + c)); await RR.untilWord(sam, 'type', nextWord); }
+    // Take 2 of Dec 29 (W RING-BRIEF 0.5 and 0.6 s): one ring per field, each on its own word, came and went too fast.
+    // The four fields the line names, each with its label, are ringed together from the line's start until "a Venmo".
+    const box = await sp.evaluate(() => { const rs = ['.hp-venmo', '.hp-cashapp', '.hp-paypal', '.hp-zelle'].map((c) => document.querySelector('#oot-pay-handles ' + c).closest('label').getBoundingClientRect());
+      const x = Math.min(...rs.map((r) => r.left)), y = Math.min(...rs.map((r) => r.top)), r2 = Math.max(...rs.map((r) => r.right)), b2 = Math.max(...rs.map((r) => r.bottom)); return { x, y, width: r2 - x, height: b2 - y }; });
+    await sp.evaluate((r) => window.__spot(r), box); R.commit(true);
+    await RR.untilWord(sam, 'type', ' a Venmo');
     await R.unspot(sam);   // take-7 review: Zelle is held through the pause; Venmo is tapped as "a Venmo" is said
   }
   await sp.locator('#oot-pay-handles .hp-venmo').click();
@@ -203,6 +207,7 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   // Take-2 review: "Sam is owed $300" rings what says so, then Settle up for the tap.
   if (RECORD) await R.spot(pat, p.locator('#oot-pay-person').getByText(/^Band owes Sam Okafor/).first());
   await RR.untilWord(pat, 'patsettle', ' Pat taps');
+  R.earlyNextTap(0.08);   // take of Dec 29 (F +0.15 s)
   await P.quick(pat, p.locator('#oot-pay-person .pp-settle'));
   const link = p.locator('#oot-pay-mark .pm-link[data-m="venmo"]');
   await link.waitFor({ state: 'visible', timeout: 15000 });
