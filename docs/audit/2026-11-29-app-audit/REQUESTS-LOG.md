@@ -1991,4 +1991,6 @@ it in other places too: sentence structure and word choice.
 
 - "The announcement at the top fires every time I open it … I usually just click the X." Decision: after X it stays hidden, but available from the announcement icon. The design team decides what's best and for how long;
   the bandleader goes with their pick. Three designers, each covering everything, then one recommendation. CHECKLIST ANN-PEEK-TOO-OFTEN.
+  *Decided and built (not live yet):* it never comes back by itself (all three). 📣 keeps it through its last day; with no last day, 7 days for a bandmate (two said 7, one 14), and for a leader as long as the band can see it.
+  📣 stays gold with no glow or number (it has only things already seen). "Keep on Home" is gone; Announcements → Show on my Home does the same. *Not taken:* a list of ended announcements for bandmates, and renaming "Hidden for me".
 - "It took a long time to open, like 3 seconds, and it opened in sections … not real fast nor smooth." Being measured, then fixed, on the side (local branch open-smooth).

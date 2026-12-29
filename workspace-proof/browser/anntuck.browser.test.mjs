@@ -1,16 +1,16 @@
-// Browser story test: ANN-TUCK (request 257, Rich, Dec 15). Rich: "a way to take it down, but still be aware that an
-// announcement exists". × on Home's announcement tucks it into a gold 📣 on the band bar (every tab) instead of
-// leaving a "you hid…" strip on Home. About every 12 hours on that phone, and again on its last day, opening Home lets
-// the card peek down for 6 seconds with a draining line, then it tucks itself away. Touching it while it peeks keeps
-// it open; 📣 opens it any time; "Keep on Home" puts it back for good. Ended or taken down: 📣 goes away by itself.
+// Browser story test: ANN-TUCK (request 257, Dec 15; request 525, Dec 29). × on Home's announcement closes it for good:
+// it never drops back down by itself. It waits in a gold 📣 on the band bar (every tab), with no number; 📣 opens it any
+// time. With a last day it waits through that day; with none, 7 days for a bandmate, and for a leader as long as the
+// band can see it. After that it's in Home ⋮ → Announcements. Ended or taken down: 📣 goes away by itself.
 // Fictional band "Fictional Fridays": Pat (owner, posts) and Sam (musician). Galaxy width (412 × 770).
 //
 // Each person does what they would on their own phone: Home ⋮ → Announcements → New announcement → Post; × on Home;
-// 📣 on the band bar; Keep on Home; Announcements → More actions → Take down for everyone.
+// 📣 on the band bar; Announcements → Hidden for me → Show on my Home; Announcements → More actions → Take down for everyone.
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - `?accounts=1` and the emulator test build; phones are emulated with Playwright, each its own browser context;
-//   - REWIND: "12 hours later" is made by rewinding this phone's last-peek time in localStorage (page.evaluate),
-//     instead of waiting 12 hours;
+//   - REWIND: "8 days later" is made by moving this phone's saved closing time back in localStorage (page.evaluate); an
+//     old "last dropped down" time from the version before is put there the same way, as an upgraded phone has one;
+//   - TICK: the once-a-minute time check is run at once (page.evaluate) instead of waiting for the minute;
 //   - the light-theme pictures flip body.light with page.evaluate (screenshots only; nothing is asserted from them);
 //   - toasts are hidden before a picture (page.evaluate);
 //   - ANNOUNCE-TUCK-JUMP: a requestAnimationFrame log is put in the page and read back (page.evaluate), around Pat's ×,
@@ -125,10 +125,12 @@ function neverGone(log, what, reduced) {
   });
   if (!reduced) assert.ok(flown, `${what}: the notice flew to 📣`);
 }
-/** REWIND (named shortcut): pretend this phone last saw it peek 13 hours ago. */
-const rewind = (page) => page.evaluate(() => { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('oot_ann_peek_')) localStorage.setItem(k, String(Date.now() - 13 * 3600 * 1000)); } });
+/** REWIND (named shortcut): this phone closed everything `days` ago, and carries the old version's drop-down time. */
+const rewind = (page, days) => page.evaluate((days) => { const t = String(Date.now() - days * 86400000); for (const k of Object.keys(localStorage)) if (k.startsWith('oot_ann_closed_')) { localStorage.setItem(k, t); localStorage.setItem(k.replace('oot_ann_closed_', 'oot_ann_peek_'), t); } }, days);
+/** TICK (named shortcut): the once-a-minute check, now. */
+const tick = (page) => page.evaluate(() => _ootAnnTimeTick());
 
-test('ANN-TUCK × tucks the announcement into 📣 on the band bar (no strip on Home); 📣 drops it back down; it peeks after 12 hours and tucks itself away; a touch keeps it open; Keep on Home restores it; taken down, 📣 goes away — leader and musician, both themes', { timeout: 240000 }, async () => {
+test('ANN-TUCK × closes the announcement into 📣 on the band bar and it stays closed; 📣 opens it any time; Show on my Home restores it; with no last day it leaves a bandmate\'s 📣 after a week and a leader\'s only when it\'s taken down', { timeout: 240000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const pat = await J.phone('ANT-pat', [], null, CTX);
   await J.startBand(pat, 'Pat', 'pat@example.test', 'Fictional Fridays');
@@ -152,11 +154,11 @@ test('ANN-TUCK × tucks the announcement into 📣 on the band bar (no strip on 
 
   // Sam: × tucks it into 📣. No strip, no card.
   await card(sp).locator('.ann-b-x').click();
-  await waitForToast(sp, (t) => t.text === 'Tucked into 📣 at the top. Tap 📣 to see it again.');
+  await waitForToast(sp, (t) => /^Closed\. Tap 📣 at the top to see it again until [A-Z][a-z]{2}, [A-Z][a-z]{2} \d+\.$/.test(t.text));
   await mega(sp).waitFor();
   assert.equal(await card(sp).count(), 0, 'the card is gone from Home');
   assert.equal(await sp.locator('.ann-strip').count(), 0, 'no strip on Home');
-  assert.equal(await mega(sp).getAttribute('aria-label'), '1 tucked-away announcement. Show it');
+  assert.equal(await mega(sp).getAttribute('aria-label'), 'Closed announcement. Show it');
   const mb = await mega(sp).boundingBox();
   assert.ok(mb.width >= 40 && mb.height >= 30, '📣 is easy to tap: ' + JSON.stringify(mb));
   await sp.waitForTimeout(700);   // the fly-in has landed
@@ -170,7 +172,7 @@ test('ANN-TUCK × tucks the announcement into 📣 on the band bar (no strip on 
   await tucked(sp).waitFor();
   assert.ok(await sp.locator('#home-social-row').isVisible(), 'back on Home');
   assert.equal(flat(await tucked(sp).locator('.ann-b-text').innerText()), MSG);
-  assert.equal(await tucked(sp).locator('.ann-peek-bar').count(), 0, 'opened by hand: no countdown');
+  assert.equal(await tucked(sp).locator('.ann-t-keep').count(), 0, 'no Keep on Home button on it');
   await sp.waitForTimeout(6800);
   assert.ok(await tucked(sp).isVisible(), 'opened by hand, it stays open');
   await shots(sp, '3-opened-from-megaphone');
@@ -179,33 +181,22 @@ test('ANN-TUCK × tucks the announcement into 📣 on the band bar (no strip on 
   await tucked(sp).waitFor({ state: 'detached' });
   assert.ok(await mega(sp).isVisible());
 
-  // No peek before 12 hours.
-  await sp.waitForTimeout(3500);
-  assert.equal(await tucked(sp).count(), 0, 'no peek before 12 hours');
+  // Days later it still doesn't come back by itself, even after the app is reopened, and it's still in 📣 (it has a last day).
+  await rewind(sp, 8);
+  await sp.waitForTimeout(6000);
+  assert.equal(await card(sp).count(), 0, 'it stays closed');
+  await sp.reload();
+  await mega(sp).waitFor({ timeout: 30000 });
+  await sp.waitForTimeout(6000);
+  assert.equal(await card(sp).count(), 0, 'reopening the app does not bring it back');
+  assert.ok(await mega(sp).isVisible(), 'dated: 📣 keeps it through its last day');
 
-  // 12 hours later (REWIND): Home peeks, with the draining line, then tucks itself away.
-  await rewind(sp);
-  await tucked(sp).waitFor({ timeout: 6000 });
-  assert.equal(await tucked(sp).locator('.ann-peek-bar').count(), 1, 'peek shows its countdown line');
-  await sp.waitForTimeout(1200);
-  await shots(sp, '4-peek');
-  await tucked(sp).waitFor({ state: 'detached', timeout: 9000 });
-  assert.ok(await mega(sp).isVisible(), 'back in 📣');
-  // It does not peek again straight away.
-  await sp.waitForTimeout(3500);
-  assert.equal(await tucked(sp).count(), 0, 'one peek, not a loop');
-
-  // Peek again; this time Sam touches it and it stays.
-  await rewind(sp);
-  await tucked(sp).waitFor({ timeout: 6000 });
-  await tucked(sp).locator('.ann-b-meta').click();
-  assert.equal(await tucked(sp).locator('.ann-peek-bar').count(), 0, 'touched: the countdown stops');
-  await sp.waitForTimeout(7000);
-  assert.ok(await tucked(sp).isVisible(), 'touched: it stays open');
-
-  // Keep on Home: back as a normal card, 📣 gone.
-  await tucked(sp).locator('.ann-t-keep').click();
+  // Home ⋮ → Announcements → Hidden for me → Show on my Home: back as a normal card, 📣 gone.
+  await annSheet(sp);
+  await sp.locator('#oot-ann .ann-hidden > summary').click();
+  await sp.locator('#oot-ann .ann-hidden .ann-show').click();
   await waitForToast(sp, (t) => t.text === 'Back on your Home screen.');
+  await sp.click('#oot-ann .ann-close'); await J.closeOverlays(sp);
   await mega(sp).waitFor({ state: 'detached' });
   await card(sp).waitFor();
   assert.equal(await tucked(sp).count(), 0);
@@ -258,6 +249,27 @@ test('ANN-TUCK × tucks the announcement into 📣 on the band bar (no strip on 
   await mega(p).waitFor({ state: 'detached', timeout: 15000 });
   await mega(sp).waitFor({ state: 'detached', timeout: 15000 });
   assert.equal(await card(sp).count(), 0);
+
+  // One with no last day: Sam's 📣 holds it for a week from the ×; Pat's as long as the band can see it.
+  await post(p, 'New shared folder for photos.', () => p.selectOption('#oot-ann .ann-until', 'none'));
+  await p.click('#oot-ann .ann-close'); await J.closeOverlays(p);
+  await card(sp).waitFor({ timeout: 15000 });
+  await card(sp).locator('.ann-b-x').click();
+  await waitForToast(sp, (t) => t.text === 'Closed. Tap 📣 at the top to see it again this week.');
+  await card(p).locator('.ann-b-x').click();
+  await waitForToast(p, (t) => t.text === 'Tucked into 📣 at the top. The band still sees it until you take it down.');
+  await mega(sp).waitFor(); await mega(p).waitFor();
+  await rewind(sp, 6); await tick(sp);
+  assert.ok(await mega(sp).isVisible(), 'six days on, still in 📣');
+  await mega(sp).click(); await tucked(sp).waitFor(); await tucked(sp).locator('.ann-b-x').click(); await tucked(sp).waitFor({ state: 'detached' });
+  await rewind(sp, 8); await rewind(p, 8); await tick(sp); await tick(p);
+  await mega(sp).waitFor({ state: 'detached' });
+  assert.equal(await card(sp).count(), 0, 'it leaves 📣, not back onto Home');
+  assert.ok(await mega(p).isVisible(), "the leader's stays while the band can see it");
+  await annSheet(sp);
+  await sp.locator('#oot-ann .ann-hidden > summary').click();
+  assert.equal(await sp.locator('#oot-ann .ann-hidden .ann-row').count(), 1, 'still in Announcements');
+  await sp.click('#oot-ann .ann-close'); await J.closeOverlays(sp);
 
   assert.deepEqual(pageErrors.filter((e) => /ANT-/.test(e)), [], 'no page errors');
 });

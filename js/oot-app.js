@@ -14439,7 +14439,7 @@ function _ootWireAnnCard(host, mine, idx){
   var id = c.getAttribute('data-id');
   // ANNOUNCE-TUCK-JUMP: the flying copy is up in the same frame as the tap, before the card leaves Home (it used to
   // vanish for a frame, then come back as the copy).
-  c.querySelector('.ann-b-x').onclick = function(e){ e.stopPropagation(); _ootAnnPeekSeen(id); _ootAnnFly(c); _ootAnnDismiss(id, true); };
+  c.querySelector('.ann-b-x').onclick = function(e){ e.stopPropagation(); _ootAnnFly(c); _ootAnnDismiss(id, true); };
   var m = c.querySelector('.ann-b-more'); if(m) m.onclick = function(e){ e.stopPropagation(); _ootOpenAnnouncements(); };
   c.querySelector('.ann-b-open').onclick = function(){ _ootOpenAnnouncements(); };
   c.querySelectorAll('.ann-b-step').forEach(function(btn){
@@ -14461,7 +14461,8 @@ function _ootRenderAnnHome(){
   var idx = Math.max(0, mine.findIndex(function(a){ return a.id === _ootAnn.selected; }));
   var card = document.getElementById('announce-card');
   // ANN-TUCK (request 257): a hidden announcement is tucked into 📣 on the band bar, not a strip on Home.
-  var tucked = _ootAnnHiddenLive(), T = _ootAnnTuck;
+  _ootAnnClosedSync(); _ootAnnTuck.shown = _ootAnnShownKey();
+  var tucked = _ootAnnTuckedList(), T = _ootAnnTuck;
   if(T.open && !tucked.some(function(a){ return String(a.id) === T.open; })) _ootAnnTuckClose(true);
   var ti = Math.max(0, tucked.findIndex(function(a){ return String(a.id) === T.open; }));
   var out = place === 'home' && T.open ? _ootAnnTuckedHtml(tucked[ti], ti, tucked.length) : '';
@@ -14487,63 +14488,56 @@ function _ootRenderAnnHome(){
     if(pin){ pin.innerHTML = mine.length ? _ootAnnCardHtml(mine[idx], idx, mine.length) : ''; pin.style.display = mine.length ? 'block' : 'none'; _ootWireAnnCard(pin, mine, idx); }
   } else if(pin) pin.style.display = 'none';
 }
-/* ── ANN-TUCK (request 257, Dec 15). Rich: take an announcement off Home but stay aware it is still up.
- *  × tucks the card into a 📣 button on the band bar (every tab), with a count when more than one.
- *  It peeks: about every 12 hours on this phone, and again on its last day, opening Home drops the card back down for
- *  6 seconds with a draining line, then it tucks itself away. Tap it while it peeks to keep it open; tap 📣 any time.
- *  "Keep on Home" puts it back for good. When it ends, or a leader takes it down, 📣 goes away by itself. ── */
-var _ootAnnTuck = { open: '', mode: '', timer: 0, ticker: 0 };
-var OOT_ANN_PEEK_EVERY = 12 * 3600 * 1000, OOT_ANN_PEEK_FOR = 6000;
-function _ootAnnPeekKey(id){ return 'oot_ann_peek_' + _ootBandIdNow() + '_' + id; }
-function _ootAnnPeekSeen(id){ try { localStorage.setItem(_ootAnnPeekKey(id), String(Date.now())); } catch(e){} }
-/** Is a peek due on this phone? The first time a phone sees it tucked, the 12 hours start then (no peek straight away). */
-function _ootAnnPeekDue(a){
-  var last = 0;
-  try { last = Number(localStorage.getItem(_ootAnnPeekKey(a.id)) || 0); } catch(e){ return false; }
-  if(!last){ _ootAnnPeekSeen(a.id); return false; }
-  var now = Date.now(), today = _ootLocalDateKey(new Date());
-  if(now - last >= OOT_ANN_PEEK_EVERY) return true;
-  // Its last day: one more look that morning, so nobody forgets "Bring extra pillows" on the day itself.
-  if(a.endsOn && String(a.endsOn) === today && _ootLocalDateKey(new Date(last)) < today) return true;
-  return false;
+/* ── ANN-TUCK (request 257, Dec 15; request 525, Dec 29). × takes an announcement off Home and it stays closed: it never
+ *  comes back by itself. It waits in 📣 on the band bar (every tab): tap 📣 to see it, tap again (or ×) to close it.
+ *  How long: through its last day; with no last day, 7 days from the ×. A leader keeps it as long as the band can see it,
+ *  since only a leader can take it down. After that it's in Home ⋮ → Announcements. ── */
+var _ootAnnTuck = { open: '', ticker: 0, shown: '' };
+var OOT_ANN_KEEP_FOR = 7 * 24 * 3600 * 1000;
+function _ootAnnClosedKey(id){ return 'oot_ann_closed_' + _ootBandIdNow() + '_' + id; }
+/** Remembers on this phone when each one was closed (the first time it's seen closed here), and forgets it once it's
+ *  back on Home. Opening it from 📣 doesn't restart the 7 days. */
+function _ootAnnClosedSync(){
+  try {
+    _ootAnn.list.forEach(function(a){
+      var k = _ootAnnClosedKey(a.id), at = localStorage.getItem(k);
+      if(_ootAnnLive(a) && _ootAnnHidden(a)){ if(!at) localStorage.setItem(k, String(Date.now())); }
+      else if(at) localStorage.removeItem(k);
+    });
+  } catch(e){}
+}
+/** The closed announcements 📣 still holds. */
+function _ootAnnTuckedList(){
+  var lead = _ootIsBandAdmin();
+  return _ootAnnHiddenLive().filter(function(a){
+    if(lead || a.endsOn) return true;
+    var at = 0; try { at = Number(localStorage.getItem(_ootAnnClosedKey(a.id)) || 0); } catch(e){}
+    return !at || Date.now() - at < OOT_ANN_KEEP_FOR;
+  });
 }
 function _ootAnnReduced(){ try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){ return false; } }
 function _ootAnnVisible(el){ return !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'); }
-/** Home is on screen and nothing is open over it. */
-function _ootAnnHomeFree(){
-  if(document.visibilityState && document.visibilityState !== 'visible') return false;
-  if(!_ootAnnVisible(document.getElementById('home-social-row'))) return false;
-  var sel = '.oot-sheet-ov, #oot-onboard, #oot-help, #oot-help-ov, .gd-card, #oot-guide, .oot-video-ov, #oot-ios-install, [role="dialog"], [role="menu"]';
-  return !Array.prototype.some.call(document.querySelectorAll(sel), _ootAnnVisible);
-}
 function _ootAnnTuckedHtml(a, i, n){
-  var peek = _ootAnnTuck.mode === 'peek';
-  return '<div class="ann-b-card ann-tucked' + (peek ? ' is-peek' : '') + '" data-id="' + _ootE(a.id) + '"><div class="ann-b-ico" aria-hidden="true">📣</div><div class="ann-b-main">' +
+  return '<div class="ann-b-card ann-tucked" data-id="' + _ootE(a.id) + '"><div class="ann-b-ico" aria-hidden="true">📣</div><div class="ann-b-main">' +
     '<div class="ann-b-meta"><b>' + _ootE(a.byName || 'Bandleader') + '</b> · ' + _ootE(_ootAnnWhen(a.createdAt)) + (a.endsOn ? ' · ' + _ootE(_ootAnnUntil(a)) : '') + '</div>' +
     '<button type="button" class="ann-b-text ann-b-open">' + _ootE(a.text) + '</button>' +
-    '<div class="ann-t-row">' + (n > 1 ? '<button type="button" class="ann-b-step ann-t-step" data-step="-1" aria-label="Previous tucked announcement">‹</button><span>' + (i + 1) + ' of ' + n + '</span><button type="button" class="ann-b-step ann-t-step" data-step="1" aria-label="Next tucked announcement">›</button>' : '') +
-    '<button type="button" class="ann-t-keep">Keep on Home</button></div>' +
-    '</div><button type="button" class="ann-b-x" title="Tuck away" aria-label="Tuck this announcement away">×</button>' +
-    (peek ? '<i class="ann-peek-bar" aria-hidden="true" style="animation-duration:' + OOT_ANN_PEEK_FOR + 'ms"></i>' : '') + '</div>';
+    (n > 1 ? '<div class="ann-t-row"><button type="button" class="ann-b-step ann-t-step" data-step="-1" aria-label="Previous closed announcement">‹</button><span>' + (i + 1) + ' of ' + n + '</span><button type="button" class="ann-b-step ann-t-step" data-step="1" aria-label="Next closed announcement">›</button></div>' : '') +
+    '</div><button type="button" class="ann-b-x" title="Close" aria-label="Close this announcement">×</button></div>';
 }
 function _ootWireAnnTucked(host, tucked, ti){
   var c = host.querySelector('.ann-tucked'); if(!c) return;
-  var id = c.getAttribute('data-id');
-  // Touching it while it peeks keeps it open until × (no surprise tuck mid-read).
-  c.addEventListener('pointerdown', function(){ if(_ootAnnTuck.mode === 'peek'){ _ootAnnTuck.mode = 'pin'; clearTimeout(_ootAnnTuck.timer); c.classList.remove('is-peek'); var b = c.querySelector('.ann-peek-bar'); if(b) b.remove(); } });
   c.querySelector('.ann-b-x').onclick = function(e){ e.stopPropagation(); _ootAnnTuckAway(c); };
-  c.querySelector('.ann-t-keep').onclick = function(e){ e.stopPropagation(); _ootAnnTuckClose(true); _ootAnnDismiss(id, false); };
   c.querySelector('.ann-b-open').onclick = function(){ _ootAnnTuckClose(true); _ootOpenAnnouncements({ hidden: true }); };
   c.querySelectorAll('.ann-t-step').forEach(function(btn){
     btn.onclick = function(e){
-      e.stopPropagation(); _ootAnnTuck.mode = 'pin'; clearTimeout(_ootAnnTuck.timer);
+      e.stopPropagation();
       _ootAnnTuck.open = String(tucked[(ti + Number(btn.getAttribute('data-step')) + tucked.length) % tucked.length].id);
       _ootRenderAnnHome();
       var nx = document.querySelector('#announce-card .ann-t-step[data-step="' + btn.getAttribute('data-step') + '"]'); if(nx) nx.focus({ preventScroll:true });
     };
   });
 }
-function _ootAnnTuckClose(quiet){ clearTimeout(_ootAnnTuck.timer); _ootAnnTuck.open = ''; _ootAnnTuck.mode = ''; if(!quiet) _ootRenderAnnHome(); }
+function _ootAnnTuckClose(quiet){ _ootAnnTuck.open = ''; if(!quiet) _ootRenderAnnHome(); }
 /** The card shrinks into 📣 at the top, then 📣 gives a small bounce: you can see where it went. */
 function _ootAnnFly(cardEl){
   var mega = document.querySelector('#oot-band-bar .bb-ann');
@@ -14640,14 +14634,13 @@ function _ootAnnStopClose(card){
 }
 /** Is the room for the notice still opening or closing on Home? */
 function _ootAnnGliding(){ var c = document.getElementById('announce-card'); return !!(c && (c._annGlide || document.querySelector('#sc-home > .ann-space'))); }
-/** × on a card already tucked (peeking or opened from 📣): back into 📣, nothing saved. */
+/** × on a card opened from 📣: back into 📣, nothing saved. */
 function _ootAnnTuckAway(cardEl){
-  var id = _ootAnnTuck.open; if(id) _ootAnnPeekSeen(id);
   var r = cardEl; _ootAnnTuckClose(true); _ootAnnFly(r); _ootRenderAnnHome();
 }
 function _ootRenderAnnMegaphone(){
   var bar = document.getElementById('oot-band-bar'); if(!bar) return;
-  var tucked = _ootIsBandMode() ? _ootAnnHiddenLive() : [];
+  var tucked = _ootIsBandMode() ? _ootAnnTuckedList() : [];
   var m = bar.querySelector('.bb-ann');
   if(!tucked.length){ if(m) m.remove(); return; }
   if(!m){
@@ -14656,19 +14649,18 @@ function _ootRenderAnnMegaphone(){
     m.onclick = _ootAnnMegaphoneTap;
   }
   var n = tucked.length;
-  m.innerHTML = '<span aria-hidden="true">📣</span>' + (n > 1 ? '<b>' + n + '</b>' : '');
-  m.setAttribute('aria-label', n === 1 ? '1 tucked-away announcement. Show it' : n + ' tucked-away announcements. Show them');
-  m.title = n === 1 ? 'Tucked-away announcement' : n + ' tucked-away announcements';
+  m.innerHTML = '<span aria-hidden="true">📣</span>';   // no number: they've all been seen, and a number on this bar means "needs you"
+  m.setAttribute('aria-label', n === 1 ? 'Closed announcement. Show it' : n + ' closed announcements. Show them');
+  m.title = n === 1 ? 'Closed announcement' : n + ' closed announcements';
   m.setAttribute('aria-expanded', _ootAnnTuck.open ? 'true' : 'false');
 }
 /** 📣: drop the tucked card down on Home and keep it there; tap again to tuck it back. */
 function _ootAnnMegaphoneTap(){
-  var tucked = _ootAnnHiddenLive(); if(!tucked.length) return;
+  var tucked = _ootAnnTuckedList(); if(!tucked.length) return;
   var onHome = _ootAnnVisible(document.getElementById('home-social-row'));
   if(_ootAnnTuck.open && onHome){ var c = document.querySelector('#announce-card .ann-tucked'); _ootAnnTuckAway(c); return; }
   if(!onHome){ try { go('home', document.getElementById('tb-home')); } catch(e){} }
-  clearTimeout(_ootAnnTuck.timer);
-  _ootAnnTuck.open = String(tucked[0].id); _ootAnnTuck.mode = 'pin';
+  _ootAnnTuck.open = String(tucked[0].id);
   _ootRenderAnnHome();
   var c2 = document.querySelector('#announce-card .ann-tucked');
   // ANNOUNCE-TUCK-JUMP: while its room opens on Home, the card is drawn in full (no fade-in from blank), and it's
@@ -14679,24 +14671,23 @@ function _ootAnnMegaphoneTap(){
     if(gl) (function wait(){ if(!c2.isConnected) return; if(_ootAnnGliding()) requestAnimationFrame(wait); else into(); })(); else into();
   }
 }
-/** Every few seconds: if Home is free and a tucked announcement is due a look, it peeks. */
-function _ootAnnPeekTick(){
-  if(!_ootIsBandMode() || _ootAnnTuck.open || _ootAnnPlace() !== 'home' || !_ootAnnHomeFree()) return;
-  var a = _ootAnnHiddenLive().find(_ootAnnPeekDue); if(!a) return;
-  _ootAnnPeekSeen(a.id);
-  _ootAnnTuck.open = String(a.id); _ootAnnTuck.mode = 'peek';
-  _ootRenderAnnHome();
-  var c = document.querySelector('#announce-card .ann-tucked'); if(c && !_ootAnnGliding()) c.classList.add('is-drop');
-  _ootAnnTuck.timer = setTimeout(function(){
-    if(_ootAnnTuck.mode !== 'peek') return;
-    _ootAnnTuckAway(document.querySelector('#announce-card .ann-tucked'));
-  }, OOT_ANN_PEEK_FOR);
+function _ootAnnShownKey(){ return _ootAnnForMe().concat([{ id: '/' }], _ootAnnTuckedList()).map(function(a){ return a.id; }).join('|'); }
+/** Once a minute: one that ended at midnight, or whose week is up, leaves without waiting for the app to be reopened. */
+function _ootAnnTimeTick(){
+  if(!_ootIsBandMode()) return;
+  if(_ootAnnShownKey() !== _ootAnnTuck.shown) _ootRenderAnnHome();
 }
-if(!_ootAnnTuck.ticker) _ootAnnTuck.ticker = setInterval(_ootAnnPeekTick, 2500);
+if(!_ootAnnTuck.ticker) _ootAnnTuck.ticker = setInterval(_ootAnnTimeTick, 60000);
+/** The note after ×. The band still sees it (a leader); how long 📣 keeps it (everyone else). */
+function _ootAnnClosedNote(id){
+  var a = _ootAnn.list.find(function(x){ return String(x.id) === String(id); }) || {}, end = a.endsOn ? String(a.endsOn) : '';
+  if(_ootIsBandAdmin()) return 'Tucked into 📣 at the top. The band still sees it until ' + (end ? _ootNoticeDate(end) : 'you take it down') + '.';
+  return 'Closed. Tap 📣 at the top to see it again' + (!end ? ' this week' : end === _ootLocalDateKey(new Date()) ? ' today' : ' until ' + _ootNoticeDate(end)) + '.';
+}
 function _ootAnnDismiss(id, dismiss){
   var FV = firebase.firestore.FieldValue;
   _ootBandWrite(function(){ return _ootBandScopedCollection('announcements').doc(String(id)).update({ dismissedBy: dismiss ? FV.arrayUnion(String(ME)) : FV.arrayRemove(String(ME)) }); }, 'announcement')
-    .then(function(){ toast(dismiss ? (_ootIsBandAdmin() ? 'Tucked into 📣 at the top. The band still sees it' + (function(){ var a = _ootAnn.list.find(function(x){ return String(x.id) === String(id); }); return a && a.endsOn ? ' until ' + _ootNoticeDate(String(a.endsOn)) : ' until you take it down'; })() + '.' : 'Tucked into 📣 at the top. Tap 📣 to see it again.') : 'Back on your Home screen.', {tone:'success', duration:4000}); }, function(err){ toast('Not changed — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
+    .then(function(){ toast(dismiss ? _ootAnnClosedNote(id) : 'Back on your Home screen.', {tone:'success', duration:4000}); }, function(err){ toast('Not changed — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
 }
 /** Show until (ANN-END): a week by default (through the next gig's day when one is within two weeks); or through the
  *  day of a coming gig or rehearsal (it comes down the next day by itself); or a date picked; or until a leader takes it down. */

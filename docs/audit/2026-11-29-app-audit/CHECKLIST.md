@@ -7484,6 +7484,8 @@ pictures caught the opening logo, so those two screens still need looking at.
   *Decided by the bandleader, Dec 29 (525):* after X it never comes back by itself; it stays available from the megaphone, for as long as the design team decides. *Proof:* anntuck test with the clock moved on.
 - [ ] **STAGE-PREVIEW-RAGGED** (Dec 29, frame review of the setlist lesson) Printable setlist's page preview loses strokes in its small print when shown at 2x: a 3:48 song reads as 2:48. The full-size page is squeezed by CSS. *Who gets
   stuck:* anyone checking song times or the version line there on a lower-resolution phone. The printed page and saved images come from the full-size page. *Being measured at 2x, 2.625x and 3x before a fix.* *Proof:* crops at each scale.
+- [ ] **STAGE-AHEAD-HINT** (Dec 29, truth review of the Stage mode lesson) Stage mode's hint "tap your line to catch up" covers lyrics that fall behind. When they get ahead, a quick tap on an earlier line does nothing (it needs a short press), and
+  nothing on screen says so. *Who gets stuck:* a singer whose lyrics ran ahead mid-song. *Idea, not approved:* the hint says so, and the lesson adds "If they get ahead, press and hold your line." *Proof:* a two-way catch-up browser test and the hint read at a glance.
 - [ ] **MENU-LOGO-LATE** (Dec 29, seen frame by frame in the films) The first time Home ⋮ opens, the GigLine logo in it shows a moment after the menu (`icon-192.png` and the gold wordmark aren't loaded before
   then). *Who notices:* every member, once per opening of the app; longer on a slow signal. *Fix to propose:* load both once Home is quiet. *Proof:* on a slowed connection the logo is there in the menu's first frame, and
   the first screen isn't slower.
