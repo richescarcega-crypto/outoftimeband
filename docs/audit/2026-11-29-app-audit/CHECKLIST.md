@@ -7397,5 +7397,14 @@ pictures caught the opening logo, so those two screens still need looking at.
     Busy; the owner can't require it and isn't told who shares; never call anyone free unless they answered for that date; subs aren't prompted
     until they've said yes to a first date (two say never prompt them). Booking with someone Busy asks first; for people who haven't answered, a quiet line, not a
     pop-up, so leaders don't learn to ignore it. The question must not promise secrecy: a public gig poster can give it away.
+  - *Mock-ups done Dec 29; recommended to the bandleader, waiting on a yes:* 1A (one list in time order). A gig has no end time, so a band is
+    told "from 6 PM", never a made-up end. Only crossing times warn; a missing time says so. Gigs on hold warn the musician alone and aren't shared.
+    The quiet line says "Nothing shared for Jo", true whether they said no, never answered or have nothing that day ("No answer yet" isn't).
+    One "My other bands" row in Calendar ⋮ shows or hides them and holds the sharing choice. Another band's date opens a small read-only
+    sheet with "Open in [band]". *Watch:* one band's events load at a time today; personal events already share as Busy by default; two bands
+    can share initials; the calendar key needs the new marks.
+- [ ] **CAL-ACTION-STRIP** (seen while drawing the all-bands calendar, Dec 29; to confirm on screen) In light mode Calendar's ACTION NEEDED strip is
+  reported as nearly unreadable, and it says the same as the Vote needed button right under it. *Who gets stuck:* a musician with a vote waiting
+  sees two notices, one hard to read. *Proof:* a light-mode picture and a contrast check; dropping one of the two needs the bandleader's yes.
 - [ ] **ARCHIVE-BAND (request 508, with the payment work)** A leader whose project stops playing can only hand it over or delete it. *Fix to propose:* archive it: records
   stay readable, no reminders, and it doesn't count toward the bill.
