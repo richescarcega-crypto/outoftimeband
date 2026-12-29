@@ -1,32 +1,53 @@
 {
- "seconds": 72.7,
+ "seconds": 78.5,
  "voices": [
   "af_bella"
  ],
- "len": "1:12",
- "rev": "b084a4db",
+ "len": "1:18",
+ "rev": "879c8a7c",
  "logo": "786adb65",
  "photo": "ae908326",
- "cues": 13,
+ "cues": 15,
  "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 54.6,
+   "len": 49.2,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 49.2,
+   "len": 5,
    "zooms": 0
   },
   {
    "who": "lee",
-   "off": 54.6,
-   "len": 5.4,
+   "off": 54.2,
+   "len": 5.8,
    "zooms": 0
   },
   {
    "who": "pat",
    "off": 60,
-   "len": 12.7,
+   "len": 18.6,
    "zooms": 0
   }
+ ],
+ "labels": [
+  "Bands",
+  "Cancel invitation",
+  "Create invitation link",
+  "Invite again",
+  "Keep it",
+  "Mates",
+  "Musician",
+  "Owner",
+  "Send again",
+  "Sign in or create an account",
+  "Sub",
+  "This invitation was canceled",
+  "Who is it for? (optional)"
  ]
 }

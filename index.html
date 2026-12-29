@@ -1,297 +1,14 @@
-﻿<!-- r965: Calendar display rows helper extraction. Moves _calDisplayRows into js/calendar-date-helpers.js with explicit eventsList/customRows injection (legacy zero-arg alias uses window.events / window._customEntriesAsRows()); keeps All events parallel composition and Next Up render inline; no Calendar grid, drawers, Important Date collector, birthday, holiday, Home, Firestore, or Flyer behavior changes. Upload index.html plus js/calendar-date-helpers.js after phone test. -->
-<!-- r964: Calendar upcoming rows helper extraction. Moves _calUpcomingRows into js/calendar-date-helpers.js with explicit displayRows/nowDate/daysAhead/membersList injection (legacy one-arg alias uses window._calDisplayRows / new Date() / window.members); keeps _calDisplayRows and Next Up render inline; no Calendar grid, drawers, Important Date, birthday helper, holiday helper, Home, Firestore, or Flyer behavior changes. Upload index.html plus js/calendar-date-helpers.js after phone test. -->
-<!-- r963: Calendar month row filter extraction. Moves _calRowsInMonth into js/calendar-date-helpers.js with explicit displayRows/year/month injection (legacy zero-arg alias uses window._calDisplayRows / CY / CM); keeps _calDisplayRows / _calUpcomingRows and rendering inline; no Calendar grid, drawers, Important Date, birthday, holiday, Next Up, Home, Firestore, or Flyer behavior changes. Upload index.html plus js/calendar-date-helpers.js after phone test. -->
-<!-- r962: Calendar Important Date collector extraction. Moves _customEntriesAsRows into js/calendar-date-helpers.js with explicit list/year/color injection (legacy zero-arg alias uses window.importantDates / current year / IDATE_DEFAULT_COLOR); keeps row collectors and rendering inline; no Calendar grid, drawers, Important Date lookup, birthday, holiday, Next Up, Home, Firestore, or Flyer behavior changes. Upload index.html plus js/calendar-date-helpers.js after phone test. -->
-<!-- r961: Calendar Important Date row materializer extraction. Moves the single-entry _calCustomEntryRows transformation into js/calendar-date-helpers.js with explicit entry/year/color inputs; keeps _customEntriesAsRows collection and all rendering inline; no Calendar grid, drawers, Important Date behavior, birthday, holiday, Next Up, Home, Firestore, or Flyer behavior changes. Upload index.html plus js/calendar-date-helpers.js after phone test. -->
-<!-- r960: Calendar Next Up display helpers extraction. Moves _calNextUpCalendarIcon / _calNextUpLine into js/calendar-date-helpers.js; _calNextUpLine accepts gigDetails map via injection (legacy one-arg alias uses window.gigDetails); keeps inline Next Up render / open handlers; no Calendar grid, drawers, Important Date, birthday, holiday, Home, Firestore, or Flyer behavior changes. Upload index.html plus js/calendar-date-helpers.js after phone test. -->
-<!-- r959: Calendar Important Date helper extraction. Moves getImportantDatesOn into js/calendar-date-helpers.js; getImportantDatesOn accepts Important Date list via injection (legacy one-arg alias uses window.importantDates); keeps inline _pad / listenImportantDates / collectors; no Important Date UI, Calendar marker, Home, Firestore, Flyer, birthday, or holiday-helper behavior changes. Upload index.html plus js/calendar-date-helpers.js after phone test. -->
-<!-- r958: Calendar birthday MM-DD helpers extraction. Moves isBirthdayToday / isBirthdayOnDate / getMembersBornOn into js/calendar-date-helpers.js; getMembersBornOn accepts members list via injection (legacy one-arg alias uses window.members); keeps inline _pad; no Birthday UI, Calendar marker, Home, Firestore, Flyer, or holiday-helper behavior changes. Upload index.html plus js/calendar-date-helpers.js after phone test. -->
-<!-- r957: Calendar US federal holiday helpers extraction. Moves getUSFederalHolidays / getHolidayOn (and private nth/last/_fmt helpers) into js/calendar-date-helpers.js; keeps inline _pad for Important Date modal; exact-date holidays only (no weekend-observed); no Calendar visual, drawer, Firestore, Flyer, or Home behavior changes. Upload index.html plus js/calendar-date-helpers.js after phone test. -->
-<!-- r956: Home Rehearsal on Deck proposal-open fix. When the Home cue binds an open rehearsal proposal id (r809 fallback), tapping it opens the Calendar Rehearsal Proposals deep-link instead of toasting "Rehearsal not found". Confirmed rehearsal event open path unchanged. No Calendar grid markers, blackout, vote/confirm, Flyer, or modularization changes. Upload index.html after phone test. -->
-<!-- r955: Calendar blackout text helpers extraction. Moves _blackoutNameFromTitle, _blackoutConflictLine, and _blackoutConflictMessage into js/calendar-date-helpers.js; blackout confirm UI remains inline; no Calendar visual, drawer, Firestore, Flyer, or Home behavior changes. Upload index.html plus js/calendar-date-helpers.js after phone test. -->
-<!-- r954: Calendar today/status helpers extraction. Moves _calTodayDate, _calTodayKey, and _isPastGig into js/calendar-date-helpers.js; no Calendar visual, drawer, Firestore, Flyer, or Home behavior changes. Upload index.html plus js/calendar-date-helpers.js after phone test. -->
-<!-- r953: Calendar date/display helpers extraction. Moves pure Calendar helpers (_calSafe, _calTypeIcon, _calColor, _calCompactDateLabel) to js/calendar-date-helpers.js; no Calendar visual, drawer, Firestore, Flyer, or Home behavior changes. Upload index.html plus js/calendar-date-helpers.js (and existing flyer JS) after phone test. -->
-<!-- r952: Flyer layer helpers extraction. Moves r947 flyer layer helpers to js/flyer-layer-helpers.js; no flyer visual, zone, render, save, or saved-flyer behavior changes. Upload index.html plus js/flyer-template-manifest.js, js/flyer-template-adapter.js, and js/flyer-layer-helpers.js after phone test. -->
-<!-- r951: Flyer template adapter extraction. Moves flyer adapter/helper functions to js/flyer-template-adapter.js; no flyer visual, zone, render, or saved-flyer behavior changes. Upload index.html plus js/flyer-template-manifest.js and js/flyer-template-adapter.js after phone test. -->
-<!-- r950: Flyer template manifest extraction. Moves FLYER_* config globals to js/flyer-template-manifest.js; no flyer visual, zone, or saved-flyer behavior changes. Upload index.html plus js/flyer-template-manifest.js after phone test. -->
-<!-- r943: Custom Event / Important Date save button visibility follow-up. Builds from r942/r941 production branch and keeps the scoped Calendar-only CSS fix that makes the Important Date save control a clear 44px green circular check button above the bottom tab/dead zone. No JS, markup, asset, Home, Chat, Songs, Setlists, Flyers, Notifications, Firebase, Pay, Display mode, or modularization changes. Upload index_r943.html as index.html after phone test. -->
-<!-- r941: Rollback Display mode extraction after r940 phone test failure. Current build uses passing r939 structure: Build Version remains externalized with compatibility guard; Display mode is restored inline exactly as in r939. No Calendar, Chat, Songs, Setlists, Flyers, CSS, assets, Home menu structure, or data logic changes. Upload index_r941.html as index.html plus oot_version_r941.js and oot_compat_r941.js. -->
-<!-- r912: Chat notification idempotency UUID fix. Fixes r911 OneSignal FAILED 400 by sending a valid UUID-format idempotency_key while keeping the app's readable chat notificationId in custom data. Preserves r911 TTL/topic/data stale-replay guard and all UI/data behavior. Upload index_r912.html as index.html after test. -->
-<!-- r893: Pay log Gig Pay header audit pass. Applies compact What’s-New-style star/centered-title treatment to the Pay tab inline Log Gig Pay card header only, preserving Add Pay fields, Add behavior, keyboard-safe scrolling, Pay totals/history, and all other tabs. -->
-<!-- r885: Shared prompt header audit pass. Applies the What’s-New-style star/centered-title treatment to the generic text prompt dialog only, preserving prompt input, SAVE/CANCEL buttons, handlers, confirm dialog, flyer workflow, and app data. -->
-<!-- r810: Home cue fallback listeners + social button lower-safe adjustment. Starts from r809. Adds unordered Firestore fallback listeners for Home song/rehearsal cue data so ordered-query/data-field issues cannot leave Home pills empty, broadens future proposal matching, and lowers social buttons slightly while keeping them visible. -->
-<!-- r807: Rollback from r806. Reverts the failed r806 rehearsal-alert overlay clearance change because r806 caused the Home alert pills to disappear on phone. Restores the phone-visible r805 Home alert behavior exactly and bumps WHATS_NEW_VERSION so phones detect the rollback. Upload index_r807.html as index.html. -->
-<!-- r805: Home catchphrase micro-lift. Starts from phone-tested r804 and moves only the Home logo catchphrase up 4px in both normal and alert states. No logo movement, gap changes, top overlay changes, alert pill changes, Next gig/No Gig, band image, social buttons, downstream Home layout, or non-Home sections changed. Upload index_r805.html as index.html. -->
-<!-- r803: Next gig title line lift. Starts from phone-tested r802 and moves only the #ngc-title venue/date line up 8px inside the Next gig card so it has more breathing room above the raised countdown tiles. No logo, tagline, gaps, alert pills, card size, tiles, band image registry, social buttons, downstream Home layout, or non-Home sections changed. Upload index_r803.html as index.html. -->
-<!-- r798: Safe Home alert overlay retry. Starts from rollback-stable r797 and keeps the no-alert Home state unchanged. When Song Vote/Rehearsal alerts are visible, the existing alert row becomes a zero-height relative overlay pulled upward over the lower logo area instead of consuming stack height. The catch phrase moves above the overlay only in alert state. Rehearsal visibility no longer switches Home band image into old rehearsal/compressed mode, and alert-state social-row bottom margin is locked to the r797 no-alert value. Upload index_r798.html as index.html. -->
-<!-- r797: Rollback to phone-approved r795 after r796 Home alert-overlay attempt broke Home band-image area. Visual/content baseline is r795, with only WHATS_NEW_VERSION bumped so phones detect the rollback. Upload index_r797.html as index.html. -->
-<!-- r785: Home logo frame geometry correction. Starts from phone-loaded r784 and fixes the remaining right-side logo underfill by changing the logo/header frame from a wide rectangle toward a square-ish responsive frame that matches the circular logo aspect. The foreground logo itself remains unaltered: same image, same border, same lettering, same contain fit, no distortion/crop. Gap 1, Gap 2, Gap 3 rules, gig/no-gig card height, band image, social buttons, tabs, and non-Home sections are unchanged. Upload index_r785.html as index.html. -->
-<!-- r779: Home logo vertical reveal + top-gap match. Starts from phone-approved r778 and adjusts only the Home logo/header slot: reduces the Home top gap to the default thin gap, increases the Home logo card height symmetrically so more top and bottom logo artwork is revealed, and keeps the logo-to-gig-card gap, gig-card height, gig-card-to-band-image-box gap, band image renderer, social buttons, tabs, and other sections unchanged. Upload index_r779.html as index.html after phone test. -->
-<!-- r778: Home gig-slot hard lock. Starts from phone-approved r776 plus r777 and fixes the r777 miss by locking #next-gig-countdown and #no-gigs-card to one shared physical height instead of letting different inner content auto-size the cards. Tightens only the no-gig empty-state inner content so it fits inside the same countdown footprint. Preserves r776 Home image bottom-gap calibration, r774 admin suggestion delete, Home logo/header, alerts, tabs, social buttons, Calendar, Songs, Setlists, Chat, Mates, Pay, assets, and notification logic. Upload index_r778.html as index.html after phone test. -->
-<!-- r777: Home no-gig card footprint normalization. Starts from phone-approved r776 and makes the no-gig empty-state card use the same countdown-slot footprint as the normal Next gig countdown card, so Home layout calibration remains stable whether a gig exists or not. Changes only the Home no-gig card presentation/renderer plus version/log metadata; preserves r776 Home image bottom-gap calibration, r774 admin suggestion delete, Home logo/header, alerts, tabs, social buttons, Calendar, Songs, Setlists, Chat, Mates, Pay, assets, and notification logic. Upload index_r777.html as index.html after phone test. -->
-<!-- r776: Home Image Registry bottom-gap calibration. Starts from r775 and corrects the central registry-renderer safe downward cap so the Home band image can sit at the default thin-gap position instead of being held too high and leaving an oversized blue bottom gap. Changes only the Home image presentation renderer policy plus version/log metadata; preserves r774 admin delete, logo, Next gig, alert pills, tabs, social-button values, and other sections. Upload index_r776.html as index.html after phone test. -->
-<!-- r763: Home kebab menu layering fix. Moves the Home tab kebab popup out of the logo/header container and positions it as a fixed viewport-level menu so Song vote pending, Rehearsal On Deck, Next gig, and other Home cards cannot cover or clip menu items. Scope is Home kebab popup placement only; no Home alert/gig/image/social-button logic, proposal reminder logic, Songs, Calendar, Chat, Mates, Pay, assets, or OneSignal worker files changed. Upload index_r763.html as index.html after phone test. -->
-<!-- r762: Pending response reminder opportunistic sweep hardening. Adds focus/visibility/online/app-resume sweep triggers to the existing rehearsal proposal reminder engine so overdue 24-hour and 10-hour non-responder nudges are checked promptly when an admin/member has the app open or returns to it. This does not pretend to be a true backend scheduler; Cloud Functions/backend scheduling is still required for guaranteed timing when nobody has the app open. No proposal data model, voting UI, Home, Songs, Calendar layout, Chat, Mates, Pay, assets, or OneSignal worker files changed. Upload index_r762.html as index.html after phone test. -->
-<!-- r761: Home social buttons visibility fix. Fixes the r760 Home lower-right Facebook/Instagram buttons being partially clipped after the restored tight Home bottom gap by adjusting the existing HOME_IMAGE_PRESENTATION inline renderer clamp only. Applies to all Home band images and both Home modes through the central registry renderer; does not change image assets/framing, alert pill colors, Next gig, tabs, or unrelated sections. Upload index_r761.html as index.html after phone test. -->
-<!-- r760: Emergency rollback/fix from r758 after r759 invalid inline onclick string broke Home rendering. Keeps r758 stable logic, adds only a CSS-level premium override for the Home Song vote pending pill, and preserves r757 bottom-gap plus r758 Suggest URL paste stability. Upload index_r760.html as index.html after phone test. -->
-<!-- r758: Suggest-a-Song YouTube URL first-paste stability. Fixes the remaining first-paste miss after returning from YouTube by canceling stale Suggest restore/reopen timers as soon as the URL field is touched/focused, preventing late reopen/clear routines from stealing focus or clearing the pasted URL. Scope is Songs → Suggest a Song URL field/YouTube-return lifecycle only; preserves r757 Home bottom-gap fix, r756 Song vote pending color scheme, suggestion submit/vote/delete behavior, and all other tabs. Upload index_r758.html as index.html after phone test. -->
-<!-- r757: Home bottom-gap restoration for dual-alert state. Restores the locked thin Home band-image-to-tab gap when Song vote pending and Rehearsal on Deck are both visible, preserving the r756 Song vote pending color scheme and leaving Home image assets/framing/social buttons and all other tabs unchanged. Upload index_r757.html as index.html after phone test. -->
-<!-- r756: Home Song vote pending pill color-scheme update. Changes only the Home Song vote pending pill visual styling to the approved first mockup blue/gold scheme while leaving the Rehearsal on Deck pill, wording, behavior, geometry, and all other tabs/sections unchanged. Upload index_r756.html as index.html after phone test. -->
-<!-- r755: Suggest-a-Song paste stability and submit close. Fixes the r754 issue where late YouTube-return restore timers could overwrite the first pasted YouTube URL after returning to the Suggest a Song form, and closes the Suggest modal after Submit so the user remains on the Songs tab instead of being dropped back into the Song suggestions list page. Scope is Songs → Suggest a Song only; preserves sticky heading, single X, visible YouTube Find link icon, voice input/capitalization, red trash suggestion delete icon, suggestion save/vote logic, Songs list/search styling, Setlists, Home, Calendar, Chat, Mates, Pay, assets, and unrelated UI. Upload index_r755.html as index.html after phone test. -->
-<!-- r754: Suggest-a-Song YouTube return lifecycle shield. Fixes the r753 miss where the Suggest form could restore briefly but the global Home-default lifecycle timers/late Android return events could still force the app back to Home. Integrates Suggest-a-Song YouTube return with the existing external-return shield, extends the suggest-youtube restore window, and guards force-Home while the short-lived Suggest return payload is active. Scope is only Songs → Suggest a Song → YouTube return; preserves r753 trash icon, r752 single-X cleanup, r751 visible YouTube helper, r750 dictation/capitalization, suggestion submit/vote logic, Songs list/search styling, Setlists, Home, Calendar, Chat, Mates, Pay, assets, and unrelated UI. Upload index_r754.html as index.html after phone test. -->
-<!-- r753: Suggest-a-Song YouTube return + suggestion delete icon. Adds a dedicated durable return restore for Songs → Suggest a Song → YouTube lookup so returning from YouTube restores the Suggest form instead of defaulting Home, and replaces the owned suggestion Remove Suggestion text pill with the app-standard red trash-can icon. Scope is Song suggestions/Suggest a Song only; preserves r752 single-X cleanup, r751 visible YouTube helper, r750 dictation/capitalization, suggestion submit/vote logic, Songs list/search styling, Setlists, Home, Calendar, Chat, Mates, Pay, assets, and unrelated UI. Upload index_r753.html as index.html after phone test. -->
-<!-- r752: Suggest-a-Song duplicate close cleanup. Removes only the lower/smaller duplicate X inside the Suggest a Song form, leaving the sticky modal header X as the single close control. Preserves r751 YouTube helper visibility, r750 voice-input capitalization behavior, suggestion submit/vote logic, Songs list/search styling, Setlists, Home, Calendar, Chat, Mates, Pay, assets, and unrelated UI. Upload index_r752.html as index.html after phone test. -->
-<!-- r751: Suggest-a-Song YouTube helper visibility. Reworks only the Suggest a Song YouTube URL/helper area so the YouTube icon is visible when the modal opens by placing the existing red YouTube icon action inline with the URL field, tightening the suggest form vertical stack, and preserving sticky heading, draft/YouTube lookup behavior, voice input fixes, and all song suggestion submit/vote logic. No Songs list/search styling, Setlists, Home, Calendar, Chat, Mates, Pay, assets, or unrelated UI changed. Upload index_r751.html as index.html after phone test. -->
-<!-- r750: Suggest-a-Song voice input normalization. Fixes speech-dictation capture on Suggest Song title/artist by removing live value mutation during input, adds word capitalization on blur/submit for Song and Artist, and keeps Why this song sentence-style capitalization only. Scope is Songs Suggest form input handling only; no song data/vote logic, YouTube helper behavior, Songs list/search styling, Setlists, Home, Calendar, Chat, Mates, Pay, assets, or unrelated UI changed. Upload index_r750.html as index.html after phone test. -->
-<!-- r749: Suggest-a-Song modal capacity/sticky heading + YouTube icon helper. Replaces the r748 full-width Open YouTube text pill with the same red YouTube icon language used on Songs rows, adds a clear link-helper label, and makes Suggest mode use a sticky modal heading with a scroll-safe form body so the helper/Submit controls remain reachable. No song data, voting logic, Songs list/search styling, Setlists, Home, Calendar, Chat, Mates, Pay, assets, or unrelated UI changed. Upload index_r749.html as index.html after phone test. -->
-<!-- r748: Suggest-a-Song YouTube lookup link. Adds a targeted Open YouTube button below the optional YouTube URL field in the Songs suggestion form, preserves the suggestion form/draft during external YouTube handoff, and restores Suggest mode on return. No song data, voting logic, Setlists, Home, Calendar, Chat, Mates, Pay, assets, or unrelated UI changed. Upload index_r748.html as index.html after phone test. -->
-<!-- r747: Songs bottom gap calibration. Changes only the Songs tab bottom list-to-tab gap by removing inherited section bottom padding and setting the library-list bottom breathing room to the same 2px reference gap used between song rows. Preserves Songs search pill r746, song rows/search behavior, Setlists r746 panel gradient, Home, Calendar, Chat, Mates, Pay, assets, and app logic. Upload index_r747.html as index.html after phone test. -->
-<!-- r746: Setlists expanded-song blue-gradient panel + Songs search pill refinement. Changes only the expanded Setlist song-panel background to the approved app-wide blue gradient and replaces the Songs search pill color treatment with a darker premium navy/glass style, blue icon, white placeholder, and restrained gold edge. No Setlists data/actions, song rows, search behavior, Home, Calendar, Chat, Mates, Pay, assets, or app logic changed. Upload index_r746.html as index.html after phone test. -->
-<!-- r745: Member/image lightbox horizontal-overflow cleanup. Fixes the remaining gray line under Mates/Band member image lightboxes by preventing horizontal overflow/scrollbar rendering inside the gold-bordered lightbox card while preserving vertical scroll, gold border, image source/crop/framing, captions, and controls. Upload index_r745.html as index.html after phone test. -->
-<!-- r740: Songs list density and search-pill contrast. Reduces only the gap between Songs library row cards to the locked 2px reference spacing while preserving the existing search-to-first-song separation. Changes only the Songs search pill fill to a lighter blue gradient so it reads distinctly from song rows. No song data, row height, search behavior, Home, Calendar, Chat, Setlists, Mates, Pay, flyers, assets, or app logic changes. Upload index_r740.html as index.html after phone test. -->
-<!-- r738: Setlists expanded view stable subview. Replaces the unstable sticky expanded-setlist header behavior with a fixed subview layout whenever a setlist is expanded: only the opened setlist header and its song panel remain in the Setlists internal viewport, the song panel becomes the only scrolling area, and the header no longer hits a sticky bottom boundary. Applies to all current and future setlists rendered through rSets. No Setlists data/actions, Songs, Home, Calendar, Chat, Mates, Pay, flyers, assets, or app logic changes. Upload index_r738.html as index.html after phone test. -->
-<!-- r737: Songs Add/Edit keyboard viewport polish. Adds focus-aware scroll margins and bottom breathing room to the Songs Add/Edit Song modal so focused fields sit more comfortably above the Android keyboard without moving the modal to the top or changing song fields/data. Preserves Songs behavior, r734 row fix, Setlists r736 stabilization, Home, Calendar, Chat, Mates, Pay, flyers, assets, and app logic. Upload index_r737.html as index.html after phone test. -->
-<!-- r736: Setlists expanded-header bottom-scroll stabilization. Carries forward r735 fixed header/internal scroll architecture and adds an expanded-setlist scroll-state class plus extra bottom scroll runway/overscroll containment so the specific opened setlist header does not jump when the song list reaches the bottom. Applies to all current and future setlists rendered through rSets. Upload index_r736.html as index.html after phone test. -->
-<!-- r734: Songs library row flex-shrink fix. Fixes the collapsed Songs rows by preventing song-list flex children from shrinking inside the scrollable flex-column list, and restores explicit row min-height/display/visible content flow. Preserves r718 premium row styling, Songs search/header, song data/resources, Setlists r733 sticky header, Home, Calendar, Chat, Mates, Pay, flyers, assets, and app logic. Upload index_r734.html as index.html after phone test. -->
-<!-- r733: Setlists sticky header. Makes the Setlists main hero header sticky while the Setlists tab scrolls, and keeps the Setlist edit header sticky while editing. Scope is Setlists headers only; no Setlists data/actions, Songs, Home, Calendar, Chat, Mates, Pay, flyers, assets, or app logic changed. Upload index_r733.html as index.html after phone test. -->
-<!-- r732: Home alerts row logic. Wraps Home song-vote and rehearsal cues in a reusable alert row so a single alert remains full width, while both visible alerts render as two compact half-width pills sharing one row. Preserves Home locked gaps/image/social buttons, alert tap behavior, Calendar, Chat, Songs, Setlists, Mates, Pay, flyers, assets, and app data. Upload index_r732.html as index.html after phone test. -->
-<!-- r729: Calendar Add/Edit Event form sticky header hardening. Fixes the actual Calendar event-form header behavior by making #evm header/X sticky at the top of the scrolling modal, keeping the form visually balanced when closed, and adding a modest keyboard-focus viewport improvement for editable fields. No event fields, save logic, Calendar layout/gaps, Home, Chat, Songs, Setlists, Mates, Pay, flyers, assets, or app data changed. Upload index_r729.html as index.html after phone test. -->
-<!-- r728: Image lightbox premium polish. Applies premium gold-accented, scroll-safe styling only to the shared generic image lightbox and Mates/Band member photo lightbox; preserves all image sources, captions, share/download actions, member photo behavior, Home, Calendar, Chat, Songs, Setlists, Mates, Pay, flyers, assets, and app data. Upload index_r728.html as index.html after phone test. -->
-<!-- r726: Mates Contacts pill polish. Applies subtle premium gold-accented styling only to the Mates/Band CONTACTS expandable pill/header; preserves Contacts drawer rows, Add/Edit/Delete contact behavior, roster cards, Home, Calendar, Chat, Songs, Setlists, Pay, flyers, assets, and app data. Upload index_r726.html as index.html after phone test. -->
-<!-- r725: Setlists linked-gig prompt polish. Applies subtle premium gold-accented styling only to Setlists linked-gig prompt and linked-gig selector card; preserves linked-gig creation/link behavior, Setlists cards/songs/actions, Home, Calendar, Chat, Songs, Mates, Pay, flyers, assets, and app data. Upload index_r725.html as index.html after phone test. -->
-<!-- r724: Songs search bar premium polish. Applies a subtle gold-accented premium treatment only to the Songs search bar wrapper, icon, input, and hidden filter button styling; preserves Songs search behavior, filter button hidden state, song rows, Home, Calendar, Chat, Setlists, Mates, Pay, flyers, assets, and app data. Upload index_r724.html as index.html after phone test. -->
-<!-- r723: Calendar key legend premium polish. Applies subtle gold-accented premium styling only to the Calendar key/legend row and its icon chips; preserves legend toggle/dismiss behavior, Calendar layout/gaps/grid/pills, all event data/logic, Home, Chat, Songs, Setlists, Mates, Pay, flyers, assets, and app data. Upload index_r723.html as index.html after phone test. -->
-<!-- r722: Home summary card premium polish. Applies subtle gold-accented premium styling to Home summary/alert cards only: announcements, rehearsal/song cues, and Next gig. Preserves Home locked gaps, Home image/framing/social buttons, card visibility logic, countdown logic, Calendar, Chat, Songs, Setlists, Mates, Pay, flyers, assets, and app data. Upload index_r722.html as index.html after phone test. -->
-<!-- r721: Bottom tab bar premium polish. Applies a subtle gold-accented premium treatment to the bottom tab bar and active tab state only; preserves tab order, tap behavior, active-tab logic, all tab content, Home image/framing/gaps/social buttons, Calendar, Chat, Songs, Setlists, Mates, Pay, flyers, assets, and app data. Upload index_r721.html as index.html after phone test. -->
-<!-- r716: Calendar Rehearsal Proposals list-card polish. Applies premium gold-accented styling to Rehearsal Proposals cards only; preserves proposal voting/reminder/cancel/confirm behavior, Calendar layout/gaps/pills, Home, Chat, Songs, Setlists, Mates, Pay, flyers, assets, and app data. Upload index_r716.html as index.html after phone test. -->
-<!-- r714: Setlists list-card polish. Applies premium gold-accented styling to Setlists top-level setlist cards only; preserves expand/collapse, linked-gig prompt, Setlists song panels/actions, Home, Calendar, Chat, Songs, Mates, Pay, flyers, assets, and app data. Upload index_r714.html as index.html after phone test. -->
-<!-- r713: Chat thread list card polish. Applies premium gold-accented styling to Chat thread list rows only; preserves Chat header/composer r712, message/thread behavior, Home, Calendar, Songs, Setlists, Mates, Pay, flyers, assets, and app data. Upload index_r713.html as index.html after phone test. -->
-<!-- r711: Mates Contacts list-card consistency. Applies premium gold-accented card styling to expanded Mates/Band Contacts list rows only; preserves contact expand/collapse, add/edit/delete behavior, Contacts drawer positioning, all other tabs, flyers, assets, and app data. Upload index_r711.html as index.html after phone test. -->
-<!-- r710: Pay summary cards consistency. Applies premium gold-accented styling to Pay tab BAND TOTAL and YOUR CUT summary cards only; preserves totals/data calculations, Pay rows, Add Pay form, Gig History behavior, all other tabs, flyers, assets, and app data. Upload index_r710.html as index.html after phone test. -->
-<!-- r709: Pay list card consistency. Applies premium gold-accented card styling to Pay tab payout entries and Gig History rows only; preserves Pay totals, Add Pay form from r708, Gig History expand/collapse/navigation, all other tabs, flyers, assets, and app data. Upload index_r709.html as index.html after phone test. -->
-<!-- r708: Pay log Gig Pay card consistency. Applies premium gold-accented inline-card styling to the Pay tab Log Gig Pay form only, preserving Add Pay fields, save behavior, Pay history, all other tabs, flyers, assets, and app data. Upload index_r708.html as index.html after phone test. -->
-<!-- r707: Calendar event form modal premium consistency. Applies sticky header/X, scroll-safe mobile height, and premium dark/light styling to the Calendar Add/Edit Event form modal (#evm) only; preserves event type selection, fields, save behavior, Calendar layout, and all non-target sections. Upload index_r707.html as index.html after phone test. -->
-<!-- r706: Add member modal premium consistency. Applies sticky header/X, scroll-safe mobile height, and premium dark/light styling to the Mates/Band Add member modal only; preserves member creation fields/logic and all non-target sections. Upload index_r706.html as index.html after phone test. -->
-<!-- r705: Setlists song picker premium consistency. Applies sticky header/X, scroll-safe song list, and premium dark/light styling to the Setlists Pick Songs overlay only; preserves song picker selection/add behavior and all non-target sections. Upload index_r705.html as index.html after phone test. -->
-<!-- r704: Band image selector premium consistency. Applies gold-accented premium shell/header/X styling to the existing Band image selector only; preserves selector logic, image registry, preview/select behavior, Home image/framing/gaps/social buttons, and all other tabs. Upload index_r704.html as index.html after phone test. -->
-<!-- r702: Songs Import File modal consistency. Applies premium sticky header/X and scroll-safe mobile modal styling to the CSV Import File modal only; preserves CSV parsing, duplicate resolution, import behavior, song data, and all non-target sections. Upload index_r702.html as index.html after phone test. -->
-<!-- r701: Quick paste modal consistency. Applies premium sticky header/X and scroll-safe mobile modal styling to Songs Quick paste/Paste Songs import modal only; preserves paste parsing, preview, import behavior, song data, and all non-target sections. Upload index_r701.html as index.html after phone test. -->
-<!-- r700: Delete songs modal consistency. Applies premium sticky header/X and scroll-safe mobile modal styling to Songs Delete songs multi-select modal only; preserves song deletion logic, list selection, confirmation behavior, and all non-target sections. Upload index_r700.html as index.html after phone test. -->
-<!-- r699: Song Info modal consistency. Applies premium sticky header/X and scroll-safe mobile modal styling to Songs Add/Edit Song only; preserves song data fields, save/delete/YouTube actions, keyboard behavior, and all non-Songs sections. Upload index_r699.html as index.html after phone test. -->
-<!-- r698: Important Date notes field. Adds a Notes field to Calendar Custom/Important Date events, saves it to the existing importantDates document as note, hydrates it on edit, and displays it in Calendar custom event rows/details. No Home, Calendar layout/gaps/grid/pills, Chat, Songs, Setlists, Mates, Pay, flyers, assets, or unrelated data changed. Upload index_r698.html as index.html after phone test. -->
-<!-- r697: Important Date modal consistency. Applies premium sticky-header/X and scroll-safe mobile treatment to the Calendar Important Date modal only. No Important Date save/delete/all-day/recurring logic, Home, Calendar layout/gaps/grid/pills, Chat, Songs, Setlists, Mates, Pay, flyers, assets, or app data changed. Upload index_r697.html as index.html after phone test. -->
-<!-- r696: Rehearsal Proposal modal consistency. Applies premium sticky-header/X and scroll-safe mobile treatment to the Propose Rehearsal modal only. No proposal logic, Home, Calendar layout/gaps, Chat, Songs, Setlists, Mates, Pay, flyers, assets, or app data changed. Upload index_r696.html as index.html after phone test. -->
-<!-- r695: Rehearsal Agenda modal consistency. Applies premium sticky header/X and scroll-safe modal treatment to the Rehearsal Agenda modal only, preserving agenda content/behavior and all Home, Calendar, Chat, Songs, Setlists, Mates, Pay, flyers, assets, and app data. Upload index_r695.html as index.html. -->
-<!-- r694: Contact modal consistency. Applies premium sticky header/X and scroll-safe mobile treatment to the Mates/Band Contact modal only, preserving contact add/edit logic, contact fields, Mates roster/Contacts layout, Home, Calendar, Chat, Songs, Setlists, Pay, flyers, assets, and app data. Upload index_r694.html as index.html. -->
-<!-- r693: Announcements modal consistency. Applies premium sticky header/X and scroll-safe mobile treatment to the Home Announcements modal only, preserving announcement view toggles, list scrolling, compose box, post action, Home image/framing/gaps/social buttons, Calendar, Chat, Songs, Setlists, Mates, Pay, flyers, assets, and app data. Upload index_r693.html as index.html. -->
-<!-- r744: Image gray underline cleanup. Removes legacy gray/white underline/divider treatment from Chat image attachments and shared image/member lightbox surfaces while preserving the premium gold borders, image sources, crop, fit, framing, captions, share/download controls, close behavior, and all unrelated tabs/data. Upload index_r744.html as index.html after phone test. -->
-<!-- r743: Contact modal keyboard/header stabilization. Fixes Mates/Band Contacts Add/Edit so the title/X stays pinned outside the scrollable form body and the modal remains inside the visible viewport when Android keyboard opens; no contact fields, save/edit/delete logic, roster, Contacts drawer, or other tabs changed. Upload index_r743.html as index.html after phone test. -->
-<!-- r742: Pay log Gig Pay keyboard-safe inline card. Adds fixed-header/internal-scroll behavior and keyboard breathing room to Pay → Log Gig Pay only; no Pay logic, totals, history, or other app sections changed. Upload index_r742.html as index.html. -->
-<!-- r741: Contact edit title + keyboard-safe editable modal pass. Fixes Mates/Band Contacts edit mode title/save label, makes Contacts Add/Edit use a fixed header plus internal scroll body, and adds targeted keyboard viewport polish for Contacts, Add member, and Announcements compose without changing data logic. Upload index_r741.html as index.html. -->
-<!--
-OOT APP BUILD NOTE
-r303 built from confirmed phone-stable r300.
-Large historical build-queue comment removed from this deploy file only to keep
-GitHub web upload/processing below the apparent ~6.5 MB failure threshold.
-No runtime app code was removed.
-r305 adds scoped CSS-only non-Calendar header height normalization.
--->
-<!-- r691: Shared confirm/prompt dialog consistency. Applies premium scroll-safe modal card styling to the shared app confirmation and prompt dialogs only; no app logic, tabs, data, assets, Home, Calendar, Chat, Songs, Setlists, Mates, Pay, or flyer changes. Upload index_r691.html as index.html. -->
-
-<!-- r420: Lifecycle Reset Coverage. Normal reopen also clears non-.ov dynamic menus, Pay subwindows/forms, and Band/Chat image lightboxes. Upload as index.html after phone test. -->
-<!-- r311: Calendar All events/Rehearsal Proposals stack gap tightened. Keeps Rehearsal Proposals locked to the tab row and moves All events closer to it. Upload as index.html after phone test. -->
-<!-- r317: Calendar header dimension normalization; lower pill stack untouched. Upload as index.html after phone test. -->
-<!-- r325: Calendar lower pill stack visibility scoped to active Calendar tab only. Upload as index.html after phone test. -->
-<!-- r326: Calendar All events drawer opens higher. Fixes r323 allEventsMode ordering bug so expanded All events can use the space below the Calendar header. Upload as index.html after phone test. -->
-<!-- r331: Calendar All events filter drawer restored to slim dot-list style; filter backdrop now covers event list so no event info shows behind/around the filter. Upload as index.html after phone test. -->
-<!-- r321: Calendar header Next gig widget vertical centering only. Centers the existing widget between the gold decorative line and the Calendar header bottom border; no horizontal movement, no size change, no other Calendar/app element changes. Upload as index.html after phone test. -->
-<!-- r322: Calendar header Next gig widget horizontal move only. Same widget size and vertical position as r321; moved left under the logo. Upload as index.html after phone test. -->
-<!-- r504: Story Flyer 13 asset cleanup. Uses cleaned oot_flyer_story_13_r504.png and removes failed code cover/relayout for oot13-story lower decorative rules; text positions unchanged. -->
-<!-- r505: Saved flyer stale-render refresh. Tracks template asset source, invalidates stale saved JPEGs when a template asset filename changes, and makes image cache source-aware so Story Flyer 13 reloads the cleaned r504 asset. Upload index.html only after phone test. -->
-<!-- r506: Story Flyer 14 asset cleanup. Uses cleaned oot_flyer_story_14_r506.png and forces stale saved Flyer 14 JPEG refresh; no text-position or unrelated flyer changes. Upload index.html plus oot_flyer_story_14_r506.png after phone test. -->
-<!-- r630: Update banner false-positive guard. Requires a deployed-version mismatch to be confirmed by a second fresh no-store fetch before showing the green update banner or critical update overlay. Prevents transient CDN/cache/visibility-check mismatches from flashing update banners when no real update is available. Chat tab composer r629 retained; no tab/content/image changes. Upload index_r630.html as index.html. -->
-<!-- r647: Rollback to r645 Home layout. Reverts the bad r646 Home spacing/header CSS by rebuilding from clean r645 source, preserving all approved changes through r645 and bumping WHATS_NEW_VERSION so phones detect the rollback. No visual/logic changes beyond reverting r646. Upload index_r647.html as index.html. -->
-<!-- r648: Home header structural alignment. Moves the Home header controls into the logo/hero card so the blue strip above the logo is removed, overlays menu/bell/name on the logo with readable contrast, and tightens only Home stack spacing via scoped CSS without touching Home band-image registry/framing. Upload index_r648.html as index.html. -->
-<!-- r649: Version-marker correction for r648. r648 contained the Home header structural alignment CSS/DOM work but accidentally left WHATS_NEW_VERSION at r647, so phones already on r647 would not detect/load it. No additional visual/behavior changes beyond carrying forward r648 and bumping the version marker. Upload index_r649.html as index.html. -->
-<!-- r650: Home header polish from r649. Adds a small top breathing gap matching the lower band-image/tab gap, softens the logo/header overlay controls with translucent backplates, reduces the forced logo crop slightly, and keeps the lower Home stack/band-image registry untouched. Upload index_r650.html as index.html. -->
-<!-- r652: Home top-gap direct source correction. Built cleanly from r650, directly changes only the r650 Home polish #sc-home top padding from 4px to 0px in both desktop and mobile rules; no logo/header-control/Home-stack/band-image/tab changes. Upload index_r652.html as index.html. -->
-<!-- r653: Home logo-to-Rehearsal gap correction. Changes only the r650/r652 Home hero bottom margin from 5px to 0px so the gap below the logo and above Rehearsal On Deck is tightened. Logo artwork, header controls, top screen gap, Home cards, band image, tab row, and all other tabs unchanged. Upload index_r653.html as index.html. -->
-<!-- r654: Home top gap matched to approved logo-to-Rehearsal gap. Restores only the Home page top padding to 4px so the space above the logo card uses the same thin-gap target as the approved logo-to-Rehearsal spacing. No logo, header controls, Home cards, band image, tab row, or other tabs changed. Upload index_r654.html as index.html. -->
-<!-- r655: Home top gap correction to approved thin-gap standard. Changes only the final Home page top padding above the logo/header card from 4px to 0px in both desktop and mobile rules after confirming r654 made the white-circled top gap too large. Preserves the r653 approved logo-to-Rehearsal gap and all other Home elements. Upload index_r655.html as index.html. -->
-<!-- r656: Home top gap calibrated to approved red-gap standard. Changes only the final Home page top padding above the logo/header card from 0px to 2px after r655 removed the gap entirely; preserves the r653 logo-to-Rehearsal gap and all other Home elements. Upload index_r656.html as index.html. -->
-<!-- r657: Home Rehearsal-to-Next-Gig gap matched. Preserves the locked top gap and locked logo-to-Rehearsal gap from r656, and changes only the Rehearsal On Deck bottom spacing so the gap above Next gig matches the approved red-circled standard. Upload index_r657.html as index.html. -->
-<!-- r658: Home Rehearsal-to-Next-Gig gap calibration. Preserves locked gap 1 and gap 2, and changes only the Rehearsal On Deck bottom spacing from 0px to 2px after r657 made gap 3 disappear. Upload index_r658.html as index.html. -->
-<!-- r659: Home Next-Gig-to-band-image gap calibration. Preserves locked gaps 1, 2, and 3, and changes only the Next gig bottom spacing from 5px to 2px so gap 4 matches the approved red-circled standard. Upload index_r659.html as index.html. -->
-<!-- r660: Home bottom-gap calibration. Preserves locked gaps 1, 2, 3, and 4, and changes only the Home band-image-to-tab-row bottom spacing by extending the band image frame downward via a small negative bottom margin so the bottom gap matches the locked gap 2 standard. Upload index_r660.html as index.html. -->
-<!-- r661: Home bottom gap second calibration. Changes only the existing r660 bottom-gap rule from -4px to -12px so the band-image-to-tab-row gap matches locked gap 2 more closely. Preserves locked gaps 1-4 and all Home content. Upload index_r661.html as index.html. -->
-<!-- r662: Home side-gutter calibration. Expands the Home cards/frames evenly left and right by reducing only #sc-home horizontal padding from 12px to 2px, preserving locked vertical gaps 1-5 and all content. Upload index_r662.html as index.html. -->
-<!-- r663: Songs side-gutter calibration. Applies the approved Home side-gutter treatment to the Songs tab only by reducing #sc-songs left/right padding to 2px while preserving Songs vertical spacing, all Home locked gaps, all other tabs, and all content. Upload index_r663.html as index.html. -->
-<!-- r664: Setlists side-gutter calibration. Applies the approved side-gutter treatment to the Setlists tab only by reducing #sc-sets left/right padding to 2px while preserving Setlists vertical spacing, all locked Home gaps/gutters, Songs side gutters, all other tabs, and all content. Upload index_r664.html as index.html. -->
-<!-- r665: Songs sticky header/list scroll. Locks the Songs hero header and search area in place by making only #library-list scroll inside #sc-songs. Scope is Songs tab only; side gutters from r663 and all other tabs/Home locked gaps remain unchanged. Upload index_r665.html as index.html. -->
-<!-- r666: Chat side-gutter calibration. Applies the approved side-gutter treatment to the Chat tab only by reducing #sc-chat left/right padding to 2px while preserving Chat vertical spacing/content, Home locked gaps/gutters, Songs/Setlists gutters, all other tabs, and tab row. Upload index_r666.html as index.html. -->
-<!-- r667: Mates side-gutter calibration. Applies the approved side-gutter treatment to the Mates/Band tab only by reducing #sc-band left/right padding to 2px while preserving Mates vertical spacing/content, all locked Home gaps/gutters, Songs/Setlists/Chat gutters, all other tabs, and tab row. Upload index_r667.html as index.html. -->
-<!-- r668: Pay side-gutter calibration. Applies the approved side-gutter treatment to the Pay tab only by reducing #sc-pay left/right padding to 2px while preserving Pay vertical spacing/content, all locked Home gaps/gutters, Songs/Setlists/Chat/Mates gutters, all other tabs, and tab row. Upload index_r668.html as index.html. -->
-<!-- r669: Pay section-heading text inset. Moves only the Pay tab GIG PAYOUTS and GIG HISTORY section-label text slightly right after r668 side-gutter expansion, preserving Pay boxes, vertical spacing, all locked gutters/gaps, all other tabs, and tab row. Upload index_r669.html as index.html. -->
-<!-- r670: Calendar side-gutter calibration. Applies the approved side-gutter treatment to the Calendar tab only by reducing #sc-cal left/right padding to 2px while preserving Calendar vertical spacing/content, all locked Home gaps/gutters, other tab gutters, Pay label inset, and tab row. Upload index_r670.html as index.html. -->
-<!-- r671: Calendar blue gradient canvas. Applies the same approved light/dark/light blue page-canvas gradient used on Home/Songs/Setlists/Chat/Mates/Pay to Calendar only, preserving Calendar side gutters, vertical gaps, cards, grid, All events/Rehearsal Proposals, and all other tabs. Upload index_r671.html as index.html. -->
-<!-- r672: Pay Gig History caret cleanup. Removes only the Pay tab Gig History caret while keeping the Gig History heading row tappable/expandable. Preserves r671 Calendar gradient, Pay side gutters/label inset, locked Home gaps/gutters, all other tabs, and tab row. Upload index_r672.html as index.html. -->
-<!-- r673: Calendar lower pills side-gutter calibration. Expands only the fixed bottom Calendar pills (All events and Rehearsal Proposals) evenly left/right to match the locked 2px reference side gap; preserves Calendar content/vertical gaps, blue gradient, Pay Gig History caret cleanup, all locked Home gaps/gutters, other tab gutters, and tab row. Upload index_r673.html as index.html. -->
-<!-- r674: Calendar vertical gap calibration. Tightens only the red-circled Calendar vertical gaps to the locked 2px reference/default gap: Calendar hero to month panel, calendar grid to All events, All events to Rehearsal Proposals, and Rehearsal Proposals to tab row. Preserves r673 lower pill side gutters, Calendar content, blue gradient, Pay Gig History caret cleanup, Home locked gaps/gutters, all other tabs, and tab row. Upload index_r674.html as index.html. -->
-<!-- r675: Home social buttons lift only. Moves only the Home Facebook/Instagram buttons upward so the circular buttons are fully visible above the bottom tab row; no Home image/framing, Home cards, Home vertical gaps, Calendar r674 gaps, other tabs, assets, or app logic changed. Upload index_r675.html as index.html. -->
-<!-- r676: Home social button renderer fix. Fixes the r675 miss by moving the lift into the HOME_IMAGE_PRESENTATION inline-important renderer instead of CSS, because the r594 renderer overwrote the r675 CSS transform after render. Applies only a minimum upward Y clamp to Home Facebook/Instagram controls; no image/framing, gaps, Calendar, other tabs, assets, or app logic changed. Upload index_r676.html as index.html. -->
-<!-- r677: Tab kebab action-sheet consistency. Applies the Songs sticky header/X and scroll-safe mobile action-window behavior to Setlists, Mates, and Pay top kebab action sheets only. No Home image/framing/gaps, Calendar, Songs menu behavior, data, assets, or app logic changed. Upload index_r677.html as index.html. -->
-<!-- r678: Calendar blackout group caret cleanup. Removes only the right-side caret from Calendar All events blackout member group headers while keeping each full group header tappable/expandable. Event row chevrons, Calendar layout/gaps, Home image/social buttons, all other tabs, data, assets, and app logic unchanged. Upload index_r678.html as index.html. -->
-<!-- r679: Chat Band Chat divider emphasis. Makes only the gold divider beneath the Band Chat row larger and bolder for clearer separation while preserving Chat layout, rows, actions, Home, Calendar, other tabs, assets, data, and app logic. Upload index_r679.html as index.html. -->
-<!-- r680: Chat Band Chat divider color match. Changes only the emphasized divider beneath the Band Chat row to use the same warm gold family as the Chat header gold line while preserving its r679 size, Chat layout, rows, actions, Home, Calendar, other tabs, assets, data, and app logic. Upload index_r680.html as index.html. -->
-<!-- r681: Calendar All events action-sheet consistency. Applies the same sticky header/X and scroll-safe mobile action-window treatment to the Calendar All events options sheet only. No Calendar layout/gaps/grid/pills, Home, Chat, Songs, Setlists, Mates, Pay, assets, data, or app logic changed. Upload index_r681.html as index.html. -->
-<!-- r682: Calendar Event Details action-sheet consistency. Applies the same sticky header/X and scroll-safe mobile action-window treatment to the Gig/Rehearsal Event Details options sheet only. No Calendar layout/gaps/grid/pills/events data, Home, Chat, Songs, Setlists, Mates, Pay, assets, or app logic changed. Upload index_r682.html as index.html. -->
-<!-- r683: Setlist internal action-sheet consistency. Applies the same sticky header/X and scroll-safe mobile action-window treatment to expanded-setlist, setlist-edit, and remove-song setlist action sheets only. No Setlists data/logic, Home, Calendar, Chat, Songs, Mates, Pay, assets, flyers, or app logic changed. Upload index_r683.html as index.html. -->
-<!-- r684: Song resources sheet consistency. Makes only the Songs album-art Song resources card scroll-safe with a sticky header/X so it matches the premium action-window family. No song data/library logic, Home, Calendar, Chat, Setlists, Mates, Pay, flyers, assets, or app logic changed. Upload index_r684.html as index.html. -->
-<!-- r685: Unified share sheet consistency. Applies sticky header/X and scroll-safe premium-sheet treatment to the shared Share and Send To member picker overlays only. No share destinations, export formats, Home, Calendar, Chat, Songs, Setlists, Mates, Pay, flyer rendering, assets, or app data changed. Upload index_r685.html as index.html. -->
-<!-- r686: Diagnostics modal consistency. Applies sticky header/X and scroll-safe premium-modal treatment to Build Version and Notification log modals only. No app logic, Home, Calendar, Chat, Songs, Setlists, Mates, Pay, flyers, assets, or data changed. Upload index_r686.html as index.html. -->
-<!-- r687: Settings modal consistency. Applies sticky header/X and scroll-safe premium-modal treatment to Home Display mode, Notifications, and Privacy & Data modals only. No settings logic, Home image/framing/gaps, Calendar, Chat, Songs, Setlists, Mates, Pay, flyers, assets, or data changed. Upload index_r687.html as index.html. -->
-<!-- r688: Arrange tabs modal consistency. Applies the premium sticky header/X treatment to the Home Arrange tabs modal only while preserving its static/no-bounce tab-order behavior and save logic. No Home image/framing/gaps, Calendar, Chat, Songs, Setlists, Mates, Pay, flyers, assets, or data changed. Upload index_r688.html as index.html. -->
-<!-- r689: Member activity modal consistency. Applies the premium sticky header/X and scroll-safe modal treatment to the Home Member activity modal only. No activity-tracking logic, Home image/framing/gaps/social buttons, Calendar, Chat, Songs, Setlists, Mates, Pay, flyers, assets, or app data changed. Upload index_r689.html as index.html. -->
-<!-- r720: Mates roster card polish. Applies subtle premium gold-accented styling only to Mates/Band top-level member roster cards; preserves roster expand/collapse, member photo lightbox, edit/delete/contact behavior, Home, Calendar, Chat, Songs, Setlists, Pay, flyers, assets, and app data. Upload index_r720.html as index.html after phone test. -->
-<!-- r719: Setlists expanded song-row polish. Applies premium gold-accented styling only to expanded Setlist song rows/panel; preserves Setlist expand/collapse, song taps, artwork/YouTube actions, Home, Calendar, Chat, Songs, Mates, Pay, flyers, assets, and app data. Upload index_r719.html as index.html after phone test. -->
-<!-- r718: Songs library list-card gold accent polish. Applies a subtle gold top accent and warmer premium border/glow only to Songs library rows; song list behavior, search, album-art taps/resources, Home, Calendar, Chat, Setlists, Mates, Pay, flyers, assets, and app data unchanged. Upload index_r718.html as index.html after phone test. -->
-<!-- r717: Calendar All events filter drawer premium polish. Applies gold-accented scroll-safe filter sheet styling only; filter logic, All events rows, Calendar layout/gaps/pills, Home, Chat, Songs, Setlists, Mates, Pay, flyers, assets, and app data unchanged. Upload index_r717.html as index.html. -->
-<!-- r814: Calendar header Next gig pill redesign. Replaces the compact header widget visual with a dynamic glossy blue/gold event pill modeled on the supplied Firefly reference. Data remains live and tapping still opens the Calendar Event Details drawer. -->
-<!-- r815: Calendar header Next gig pill compact fit. Shrinks only the r814 dynamic glossy header widget and drops it closer to the month panel/default gap. -->
-<!-- r818: Songs header logo size normalization. Matches the Songs header logo rendering to the other non-Home tab header logos by using the same contain fit, center position, dark circular backing, and padding; header size/layout and all other tabs unchanged. -->
-<!-- r819: Calendar header Next gig pill upward nudge. Keeps the compact pill width and fuller height from r817 but moves the pill slightly back up so it sits cleanly between the gold decorative line and the header bottom without clipping. Calendar body, lower sections, Songs logo normalization, and all other tabs unchanged. -->
-<!-- r820: Calendar header Next gig pill thickness reduction. Reduces only the Calendar header Next gig pill vertical thickness by 5px from r819 and keeps its placement/width/tap behavior so it fits the tight space below the gold decorative line. Calendar body, lower sections, Songs logo normalization, and all other tabs unchanged. -->
-<!-- r821: Calendar header Next gig pill right-edge width trim. Narrows only the right side of the Calendar header Next gig pill by about 5px; left edge, vertical placement, thickness, data, and tap behavior unchanged. -->
-<!-- r822: Calendar header Next gig pill visible right trim and caret removal. Removes the lingering caret pseudo-element and trims the right-side glow/width so the right-edge narrowing is visible while keeping the left edge fixed. -->
-<!-- r823: Home alert-to-Next-Gig gap correction. Expands only the Home logo/hero box downward in alert state, moves the alert pills with that box, and enforces the default thin gap to the Next gig/No Gig card in both alert and no-alert states. -->
-<!-- r824: Home logo-box backing behind alert pills. Leaves alert-pill position unchanged and paints a logo/hero-box bottom extension behind the alert row so the pills no longer sit over a dark seam. -->
-<!-- r825: Mates naming cleanup. Updates remaining visible tab/roster/member-management labels from Band to Mates where they refer to the renamed Mates tab, while preserving real Band Chat, Band image, Pay band-total, and internal data ids. -->
-<!-- r826: Pending-response reminder audit and test visibility. Adds a compact rehearsal-proposal reminder audit panel plus a safe Check Due Now control so the existing 24h/10h non-responder reminder engine can be verified before modularization. No backend scheduler or unrelated UI changes. -->
-<!-- r827: Rehearsal proposal workspace polish. Makes the expanded Rehearsal Proposals drawer use a taller page-like workspace, makes the Propose Rehearsal CTA smaller/premium, and makes the proposal modal full-screen/scroll-safe without changing reminder logic. -->
-<!-- r828: Rehearsal proposal workspace controls. Moves Propose Rehearsal inside the proposal workspace, adds a real X close button, hides the Calendar key while the workspace is open, compacts Notification log, and adds proposer/admin edit controls. -->
-<!-- r829: Rehearsal proposal premium polish. Removes the oversized empty workspace area, fully hides the Calendar key while proposals are open, standardizes proposal action pill sizes, and lightens the Reminder Audit panel for better contrast. -->
-<!-- r830: Rehearsal proposal full-workspace and compact actions. Extends the proposal workspace backing to cover the underlying Calendar lower stack, keeps the proposal card compact, and redesigns Notification log / Your Response / Change Response as smaller premium controls. -->
-<!-- r832: Emergency rollback from broken r831. Restores the last working r830 app state because r831 introduced a malformed What's new entry that stopped JavaScript initialization. -->
-<!-- r833: Safe Rehearsal Proposals polish after rollback. CSS/text-only cleanup: hides Calendar grid bleed-through, shortens subtitle, tightens proposal card bottom spacing, and refines small action controls without touching proposal/reminder logic. -->
-<!-- r834: Remove proposal workspace dead zone. Disables the full-height Calendar overlay pseudo-layer that was creating the large empty dark area and makes the Rehearsal Proposals workspace itself wrap content while still hiding the underlying Calendar controls. -->
-<!-- r835: Rehearsal proposal centered workspace and stacked action pills. Centers the proposal workspace vertically, hides the Calendar header while open, and stacks Your Response / Change Response / Notification log on the left with distinct colors. -->
-<!-- r836: Rehearsal proposal action-stack correction. Forces Your Response, Change Response, and Notification log into a true left-side vertical stack below Reminder Audit while keeping admin edit/delete controls on the right. -->
-<!-- r837: Rehearsal proposal vertical alignment tweak. Raises the left action-pill stack so Your Response aligns horizontally with the edit/delete icons while preserving the stacked pill order and centered workspace. -->
-<!-- r838: Rehearsal proposal in-app pending badge. Adds member-specific pending proposal cues without adding another Home pill: Calendar tab badge plus tiny Home micro-cue for members who still need to respond. -->
-<!-- r839: Calendar pending proposal explanation cue. Adds a small inline Calendar cue explaining the red Calendar tab badge and linking directly to Rehearsal Proposals. -->
-<!-- r840: Hide Calendar action-needed cue while Rehearsal Proposals page is open. Keeps the cue visible only on the normal Calendar view, not above the proposal workspace. -->
-<!-- r841: Restore Calendar action-needed cue after proposal close. Re-renders the Calendar cue when the Rehearsal Proposals workspace is closed so the cue appears immediately without needing to tap Calendar again. -->
-<!-- r842: Keyboard-safe first pass. Moves Songs Suggest and Setlists New setlist typing layouts higher above the Android keyboard and stabilizes Mates Contact Add/Edit keyboard viewport behavior. -->
-<!-- r843: Keyboard-safe positioning refinement. Softens r842's keyboard offsets: Suggest a Song and New setlist no longer jump too high, and Contact Add/Edit no longer auto-scrolls to the top on field focus. -->
-<!-- r844: Keyboard-safe midpoint refinement. Moves Setlists New setlist and Mates Contact Add/Edit to a measured middle-high position: above the keyboard, but not pinned to the top. -->
-<!-- r845: Remove redundant song-pill YouTube icons. Hides the red YouTube icon buttons from Songs and Setlists song pills while preserving album-art/row behavior and all song data/actions. -->
-<!-- r846: What’s-New-style Home utility modal pass. Applies the What’s new modal visual language to Home kebab utility pages: star badge, centered title, gold close X, and cleaner premium card treatment. -->
-<!-- r847: Band image page adopts What’s-New-style header. Applies the same star badge, centered title, premium card, and gold close X treatment to the Band image selector page. -->
-<!-- r848: What’s-New-style action sheets and share pages. Applies the same star badge, centered title, premium card, and gold close X treatment to Setlists/Pay action sheets and the unified share chooser. -->
-<!-- r849: Song resources adopts What’s-New-style header. Applies the star badge, centered gold title, premium card, and gold circular X to the song-options page opened from Songs and Setlists song taps. -->
-<!-- r850: Song resources option cleanup. Removes Practice Reference from the song-options page and makes Edit Song Links open the Song details page at the top instead of auto-scrolling to link fields. -->
-<!-- r851: Mates contact detail lighter surface. Lightens the expanded contact detail area with a premium blue surface while preserving Contacts drawer, edit/delete controls, and contact data behavior. -->
-<!-- r852: Persistent Chat/Mates image lightbox with share/copy. Removes the member/band image auto-close timer, adds a circular X close control, and adds Share / Copy / Download actions to the shared Chat/Mates image lightbox. -->
-<!-- r853: Chat/Mates image viewer adopts What’s-New-style header. Replaces the circular close/action row with a What’s-New-style header and a kebab that opens Share / Copy / Download options. -->
-<!-- r854: Band image selector share kebab. Adds a What’s-New-style header kebab to the Band image selector for Share / Copy / Download of the currently selected Home band image. -->
-<!-- r855: Song details modal adopts What’s-New-style header. Applies the star badge, centered gold title, premium card shell, and gold circular close button to the Add/Edit Song details modal. -->
-<!-- r856: Song resources external-return stale-restore fix. Cancels the short Android/PWA external-return restore lock when the user intentionally opens Song details from Song resources, preventing Lyrics/Discography return timers from reopening the options page over the edit modal. -->
-<!-- r857: Rehearsal Proposals workspace adopts What’s-New-style header. Applies the star badge, centered gold title, premium card shell, and gold close X to the Rehearsal Proposals page while preserving the + PROPOSE pill. -->
-<!-- r858: Song details sticky header restore. Restores sticky behavior for the Song details title/header after the What’s-New-style r855/r856 pass by making the full header a sticky in-flow header instead of an absolute header that scrolls away. -->
-<!-- r860: Song details sticky-header jitter stabilization. Stabilizes the What’s-New-style Song details sticky header during scroll, especially when opened from Setlists, by removing sticky threshold bump sources and adding compositor/overflow-anchor safeguards. -->
-<!-- r861: Jim one-time rehearsal response pill placement audit. Shows a disabled preview of the post-vote Your Response / Change Response pill stack only for Jim while he has not yet voted, so placement can be audited before he submits a real response. -->
-<!-- r862: Version-bump reload build. No functional changes from r861; forces phone/PWA update detection to pick up the r860 sticky-header stabilization and r861 Jim response-pill audit preview. -->
-<!-- r863: Version-marker correction. Corrects the runtime WHATS_NEW_VERSION value that was accidentally still set to r859 in r862, so phone/PWA update detection can actually load the r860/r861/r862 changes. -->
-<!-- r864: Rehearsal response pill placement + Song details no-jitter header. Moves Your Response next to Change Response below Reminder Audit and replaces sticky Song details header scrolling with a fixed modal header plus internal body scroll to remove header bump/jitter. -->
-<!-- r865: Propose Rehearsal modal adopts What’s-New-style header. Applies the star badge, centered gold title, premium card shell, and gold close button to the Propose/Edit Rehearsal Proposal modal while preserving + PROPOSE entry points and proposal save logic. -->
-<!-- r866: Contact Add/Edit modal adopts What’s-New-style header. Applies the star badge, centered gold title, premium card shell, and gold close button to Mates Contact Add/Edit while preserving contact fields, save/delete behavior, and keyboard handling. -->
-<!-- r867: Add member modal adopts What’s-New-style header. Applies the star badge, centered gold title, premium card shell, and gold close button to the Mates Add member modal while preserving member fields, add behavior, and keyboard handling. -->
-<!-- r868: Important Date modal adopts What’s-New-style header. Applies the star badge, centered gold title, premium card shell, and gold close button to Calendar Important Date while preserving date fields, save/delete behavior, all-day/recurring controls, and calendar data. -->
-<!-- r869: Rehearsal Agenda modal adopts What’s-New-style header. Applies the star badge, centered gold title, premium card shell, and gold close button to the Rehearsal Agenda modal while preserving agenda list/add behavior. -->
-<!-- r870: Actual Rehearsal Details page adopts What’s-New-style header. Applies the star badge, centered gold title, premium card shell, and gold close button to the real Calendar → Event Details → Rehearsal Details page. -->
-<!-- r871: Edit Rehearsal header/agenda/save polish. Extends the What’s-New-style treatment to the Edit Rehearsal page and Add Song to Agenda popout, expands agenda rows so text is readable, and introduces a cleaner universal save-check button treatment. -->
-<!-- r872: Edit Rehearsal Notes field height correction. Expands the Edit Rehearsal Notes textarea so two-plus lines are readable instead of clipped, without changing agenda rows, save behavior, rehearsal data, or modal structure. -->
-<!-- r873: Edit Rehearsal Notes default height increased. Makes the Notes textarea tall enough by default to show at least two full lines at once, not just scroll to them. -->
-<!-- r874: Edit Rehearsal Notes hard override. Fixes the failed Notes-height attempts by bypassing the older high-specificity .mi height rules with an inline !important height on the generated Notes textarea plus higher-specificity CSS. -->
-<!-- r877: Calendar form breathing + green save correction. Corrects r876 follow-up misses by restoring breathing room to New Gig/Blackout form fields, forcing Calendar Gig/Rehearsal/Blackout/Important Date save controls to the green circular checkmark despite older high-specificity yellow rules, and ensuring Edit Gig has a visible green save icon. -->
-<!-- r879: Home image 02/03 registry-yPct correction. Corrects r878 by using the established HOME_IMAGE_PRESENTATION yPct placement path instead of the newer yPx offset field, moving only Home images 2 and 3 upward by the 5px-equivalent visual amount inside the existing image frame. No Home container/gap/header/card/social-button layout, non-target Home images, Calendar, Songs, Setlists, Chat, Mates, Pay, data, assets, or notification logic changed. -->
-<!-- r876: Calendar modal header/save follow-up. Applies What's-New-style headers to Gig details/Edit Gig, New/Edit Blackout, and New Event chooser; hardens Important Date time/save controls so start/end time fields and green save check remain usable/visible. -->
-<!-- r875: Universal green save-circle standard. Makes the green save/check button the same round 38px size as the red delete/trash icon and applies that standard to the existing save-icon button family. -->
-<!-- r859: Rehearsal Proposals header collision and member log visibility fix. Moves + PROPOSE to the top-left of the What’s-New-style header and hides proposal Notification log from non-admin members. -->
-<!-- r817: Calendar header Next gig pill vertical-fit correction. Moves the glossy Calendar header next-gig pill down to sit cleanly below the gold decorative line, restores a fuller pill height so it uses the open space under it, and keeps the compact width/tap behavior without changing Calendar body or lower sections. -->
+﻿
 <!DOCTYPE html>
-<html>
-<!-- r445: Songs options drawer polish. Keeps Songs menu in a high, scroll-safe action window, makes the header/X sticky while scrolling, and restores Quick paste label without touching lifecycle/external-return. Upload as index.html after phone test. -->
-<!-- r444: Band Contacts collapse scroll reset. When Contacts auto-collapses after tab leave/reopen, Band scroll resets to the top so roster pills are visible and CONTACTS returns to its normal lower position. Upload index.html only after phone test. -->
-<!-- r443: Band Contacts auto-collapse reset. Collapses all open contact rows and closes the Contacts drawer when leaving Band or during normal app close/reopen lifecycle reset; preserves r442 icon asset and measured contact drawer behavior. Upload index.html only after phone test. -->
-<!-- r442: Band Contacts icon safe-asset filename. Uses contact_icon.png as the primary no-space Contacts icon asset, with legacy Contact Icon.png fallback; preserves r440/r441 measured Contacts drawer behavior and no contact-row carets. Upload index.html plus contact_icon.png after phone test. -->
-<!-- r441: Band Contacts icon img restore. Uses real <img src="Contact%20Icon.png" with CSS fallback, removes remaining contact carets, and preserves r440 measured contact visibility. Upload as index.html after phone test. -->
-<!-- r440: Band Contacts caret removal and measured contact detail visibility. Removes contact-card carets, restores the Contacts icon via CSS background asset path, and measures the open drawer/detail space so expanded contact info stays above Add Contact. Upload as index.html after phone test. -->
-<!-- r439: Restore Band Contacts custom icon. Restores the right-side Contacts icon from GitHub asset while preserving r438 sticky expanded drawer behavior. Upload as index.html after phone test. -->
-<!-- r430: External-return post-restore shield hardening. Late hidden/blur/pagehide noise after YouTube return can no longer trigger delayed Home override. Upload as index.html after phone test. -->
-<!-- r429: External-return post-restore shield. Prevents late blur/pagehide/hidden events after successful YouTube return from overriding restored source tab with Home. Upload as index.html after phone test. -->
-<!-- r432: Vote on Suggestions real artwork source. Vote-window artwork now prefers submitted YouTube thumbnail/library match before iTunes fallback. Upload as index.html after phone test. -->
-<!-- r460: Save-icon unification pass. Uses revised brighter save_icon_r461.png, replaces Songs Edit Song, existing Gig/Rehearsal edit save, Setlist reorder save, and Arrange tabs Save Order controls. Upload index.html plus save_icon_r461.png after phone test. -->
-<!-- r459: Calendar save icon right-align and 10% size increase. Save icon is 32px and right-aligned on Gig, Rehearsal, Blackout, and Custom forms. Upload index.html plus save_icon_r461.png after phone test. -->
-<!-- r458: Calendar save icon sizing/Important Date cleanup. Shrinks save icon 50%, removes old Important Date green-save underlay, and gives New Gig form safer bottom clearance. Upload index.html plus save_icon_r461.png after phone test. -->
-<!-- r457: Version-marker correction for external save icon build. Bumps WHATS_NEW_VERSION so phone auto-update detects the build. Upload index.html plus save_icon_r461.png after phone test. -->
-<!-- r482: Story Flyer 8 follow-up correction. Moves the boardwalk-story Location Stack lower/centered between the top decorative border and a lowered re-drawn bottom decorative rule. No other flyer templates or unrelated UI behavior changed. -->
-<!-- r483: Story Flyer 6 location-stack centering follow-up. Moves the comic-story venue/address/date stack downward within the lower frame only. No other flyer templates or unrelated UI changed. -->
-<!-- r484: Story Flyer 6 and Story Flyer 8 Location Stack centering. Moves only comic-story and boardwalk-story overlay stacks lower/centered within their lower frame/pill areas; boardwalk bottom rule lowered to match. -->
-<!-- r485: Story Flyer 9 date/address placement. Moves only oot09-story address/date pair upward/centered between decorative lines; no assets or unrelated UI changed. -->
-<!-- r486: Story Flyer 9 stack tightening. Moves only oot09-story address/date closer together while preserving the stack center between decorative lines; no assets or unrelated UI changed. -->
-<!-- r487: Story Flyer 9 stack tighter follow-up. Moves only oot09-story address/date closer together again while preserving the stack center between decorative lines; no assets or unrelated UI changed. -->
-<!-- r488: Story Flyer 9 slight loosen + Story Flyer 10 centering. Moves only oot09-story address/date slightly farther apart and centers oot10-story address/date within the decorative borders; no assets or unrelated UI changed. -->
-<!-- r489: Story Flyer 11 address/date stack centering. Moves only oot11-story address/date much closer together and centers the pair between decorative lines; no assets or unrelated UI changed. -->
-<!-- r490: Story Flyer 12 address/date stack centering. Moves only oot12-story address/date much closer together and keeps the pair centered between decorative lines; no assets or unrelated UI changed. -->
-<!-- r491: Story Flyer 11 stack raised/centered. Moves only oot11-story address/date stack upward while keeping the pair tight and horizontally centered between decorative lines; no assets or unrelated UI changed. -->
-<!-- r492: Story Flyer 13 full location-stack placement. Moves only oot13-story venue/address/date down into the decorative frame and spaces it as a balanced centered flyer stack; no assets or unrelated UI changed. -->
-<!-- r493: Story Flyer 12 address/date vertical recenter. Moves only oot12-story address/date down as a two-line stack so it is centered between the decorative borders; no assets or unrelated UI changed. -->
-<!-- r494: Story Flyer 12 stack lower follow-up. Moves only oot12-story address/date lower together so the two-line stack is centered between the decorative borders; no assets or unrelated UI changed. -->
-<!-- r495: Story Flyer 12 stack condense and recenter. Moves only oot12-story address/date closer together and slightly re-centers the two-line stack within the decorative border space; no assets or unrelated UI changed. -->
-<!-- r496: Story Flyer 12 address-only nudge. Moves only oot12-story address line up four nudges; date/time and all other elements unchanged. -->
-<!-- r497: Story Flyer 12 address-only upward follow-up. Moves only oot12-story address line up 5 more nudges; no other flyer zones, assets, or unrelated UI changed. -->
-<!-- r498: Story Flyer 13 lower decorative venue rule moved down. Adds per-template venue ruleY_frac support and applies it only to oot13-story so the decorative rule sits below the address/date stack; no assets changed. -->
-<!-- r499: Story Flyer 13 top detail rule relayout. Covers the baked-in top detail rule between address/date, redraws it above the address with matched spacing, leaves lower rule in place, and does not move text. -->
-<!-- r501: Story Flyer 13 corrected detail-rule cleanup. Restores the r499 upper rule above the address and strengthens the cleanup strip for the offending middle rule only; lower rule and text remain unchanged. -->
-<!-- r502: Story Flyer 13 middle-rule correction. Uses a solid panel-color cover for only the offending middle rule between address/date, preserving the upper rule above address and the lower rule below date; no text moved. -->
-<!-- r456: Externalized calendar save icon asset. Save controls now reference save_icon_r461.png instead of embedded base64. Upload index.html plus save_icon_r461.png after phone test. -->
-<!-- r455: Calendar event save controls used an embedded save icon; superseded by r456 external asset. -->
-<!-- r449: Edit Saved Flyer static/no-bounce + visible top actions. Removes saved flyer modal bounce and forces the top flyer actions menu above the editor. Upload as index.html after phone test. -->
-<!-- r452: Calendar event chooser caret cleanup + New Gig static fit. Removes chooser carets, keeps full pill tap targets, and condenses New Gig form to fit without scrolling. Upload as index.html after phone test. -->
-<!-- r453: Calendar form visual parity + Important Date action controls. Applies Rehearsal-style visual treatment to New Gig/Blackout/Custom forms and converts Important Date bottom actions to green Save + red trash icon. Upload as index.html after phone test. -->
-<!-- r451: Band Contacts edit control consistency. Converts expanded-contact Edit text pill to the Band-standard blue circular pencil icon while preserving r450 trashcan behavior. Upload as index.html after phone test. -->
-<!-- r450: Band Contacts delete control consistency. Converts expanded-contact delete pill to bottom-right red trashcan icon while preserving Edit pill position. Upload as index.html after phone test. -->
-<!-- r448: Edit Saved Flyer balance/actions. Fills static page better and moves flyer actions kebab to top standard color. Upload as index.html after phone test. -->
-<!-- r436: Armed external-return defer. Prevents early focus/pageshow/init noise after album-art tap from falling through to Home and deleting the pending YouTube return payload. Upload as index.html after phone test. -->
-<!-- r438: Band Contacts sticky expanded drawer. Keeps the CONTACTS pill sticky while open, scrolls it to the top of the Band tab, and gives the contact list a larger internal scroll area. Upload as index.html after phone test. -->
-<!-- r437: Band Contacts pill cleanup. Removes the right-side contact thumbnail from the Band CONTACTS expandable card so the whole card reads like the Calendar bottom pill pattern with no caret/icon dependency. Upload as index.html after phone test. -->
-<!-- r435: Explicit album-art return contexts. Setlists/Vote/Songs album-art launches now pass source-specific restore payloads and tolerate missing Android handoff events. Upload as index.html after phone test. -->
-<!-- r434: Context-aware external restore shield. Preserves r433 Songs resource quick-close fix while restoring Setlists/Vote artwork returns. Upload as index.html after phone test. -->
-<!-- r431: Vote on Suggestions artwork hydration. Vote-window suggestion album art now uses the shared artwork loader after rendering. Upload as index.html after phone test. -->
-<!-- r428: Album-art external-return handoff gate for Setlists, Songs, and Song suggestions. Prevents early focus/pageshow events from consuming context before the app actually leaves. Upload as index.html after phone test. -->
-<!-- r427: Setlists external-return handoff gate. Prevents early focus/pageshow events from consuming the YouTube return context before the app actually leaves. Upload as index.html after phone test. -->
-<!-- r426: Setlists external-return durable handoff. Stores app-launched YouTube return context in short-lived localStorage + sessionStorage so Android/PWA process resume cannot lose the open setlist. Upload as index.html after phone test. -->
-<!-- r425: Setlists external-return guard extended. Prevents late Android/PWA leaving events during YouTube handoff from clearing the captured open-setlist context. Upload as index.html after phone test. -->
-<!-- r424: Setlists album-art external return stabilizer. Keeps source setlist restored through Android/PWA multi-step YouTube back navigation. Upload as index.html after phone test. -->
-<!-- r464: Flyer template replacement. Replaces the visible flyer template set with 15 square + 15 story external PNG assets, preserving r463 flyer scroll/kebab fixes and existing flyer save/share/render workflows. Upload index.html plus oot_flyer_square_01_r473.png through oot_flyer_square_15_r473.png and oot_flyer_story_01_r464.png through oot_flyer_story_15_r464.png after phone test. -->
-<!-- r475: Square flyer Location Stack centering. Recalculates Square flyer venue/address/date y-coordinates so the rendered Location Stack sits vertically centered inside each lower Location Stack pill/zone. Coordinate-only patch from r473 base; no asset or unrelated UI changes. -->
-<!-- r478: Story Flyer 2 Location Stack single-template correction. Moves only neon-story venue/address/date down together so the Location Stack is centered within the lower decorative frame. No asset, square-flyer, or unrelated UI changes. -->
-<!-- r481: Story Flyer 6 Location Stack follow-up correction. Moves only comic-story venue/address/date down together so the Location Stack sits lower/centered within its lower event-info frame. No asset, square-flyer, or unrelated UI changes. -->
-<!-- r465: Make Flyer save-feedback and announcement persistence. User-tapped templates now show/save selection feedback even when re-tapping the default template; Make Flyer field saves are flushed before close so announcements persist into Edit Saved Flyer. Upload index.html only after phone test. -->
-<!-- r466: Make Flyer feedback hardening. Adds clear inline Saving/Saved status near the Announcement field and immediate template-tap feedback while preserving r465 announcement persistence. Upload index.html only after phone test. -->
-<!-- r467: Square flyer overlay tuning. Moves announcement placement for Square templates 1,2,3,11,13,14 away from the baked-in tagline and adds a code-rendered tagline only for Square template 9. Upload index.html only after phone test. -->
-<!-- r468: Square flyer overlay follow-up. Refines Square templates 1,2,3,9,11,13,14 based on phone test: targeted lower event-stack shifts, Square 2 spacing, Square 9 tagline/announcement/stack spacing. Baked-in taglines are not asset-edited. Upload index.html only after phone test. -->
+<html class="oot-accounts-on">
 <head>
-  <!-- r335: Calendar weekday band compressed and date grid proportionally expanded. Upload index.html only. -->
-  <!-- r334: Calendar Month/Year text changed to warm gold and increased by 5px. Upload index.html only; return_current_month_icon.png remains unchanged from r333. -->
-  <script src="js/oot-brand.js?v=aba1c5b"></script><!-- the product name, one place (PRODUCT-NAME) -->
-  <script src="js/oot-error-log.js?v=aba1c5b"></script><!-- app problems this phone noticed, offered in Send feedback (CRASH-CAPTURE) -->
-  <script src="js/oot-offline.js?v=aba1c5b"></script><!-- the gig with no signal: the band's data and the app kept on this device (SHOW-1) -->
-  <script src="js/oot-leave-band.js?v=aba1c5b"></script><!-- Privacy & data → Leave this band (LEAVE-BAND-SELF) -->
-  <script src="js/oot-delete-account.js?v=aba1c5b"></script><!-- Privacy & data → Delete my account (ACCOUNT-DELETE) -->
-  <script src="js/oot-account-login.js?v=aba1c5b"></script><!-- Privacy & data → Sign-in: change email or password (CHANGE-LOGIN) -->
-  <script src="js/oot-legal.js?v=aba1c5b"></script><!-- Terms and Privacy policy pages, and the agreement at sign-up (TERMS-AT-SIGNUP) -->
+<script src="js/oot-brand.js?v=0217ada"></script>
+  <script src="js/oot-error-log.js?v=0217ada"></script>
+  <script src="js/oot-offline.js?v=0217ada"></script>
+  <script src="js/oot-leave-band.js?v=0217ada"></script>
+  <script src="js/oot-delete-account.js?v=0217ada"></script>
+  <script src="js/oot-account-login.js?v=0217ada"></script>
+  <script src="js/oot-legal.js?v=0217ada"></script>
   <script>window.__ootLaunchSearch = location.search;   /* the address as opened (a phone alert's link), before start-up rewrites it */</script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>window.OOT_BAND_PUSH = {"url":"https://oot-push-live.rich-escarcega.workers.dev","appId":"e06e94e9-9159-4218-a2e0-50a9ea8d9138"}; // live alert relay (production/push.json)
@@ -304,141 +21,23 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
 <meta name="theme-color" content="#060e1c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<!-- r45: PWA support — manifest + iOS-specific meta tags for Add to Home Screen -->
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="GigLine">
-<!-- r512: Flyer 1 second cleanup. Uses corrected Square Flyer 1 asset with remaining internal divider removed and cleaner centered lower stack. Upload index.html plus oot_flyer_square_01_r512.png after phone test. -->
-<!-- r514: Story Flyer 1 overlay-centering fix. No asset change. Adjusts hollywood-story address/date y-fracs so the venue/city/date-time stack is visually centered among its three text lines and bumps force-refresh version for stale saved renders. Upload index.html only. -->
-<!-- r516: Story Flyer 1 premium venue hierarchy. Adds scoped premiumVenue rendering and applies it only to hollywood-story; no template asset, Calendar, headers, tabs, or app-shell changes. Upload index_r516.html as index.html after phone test. -->
-<!-- r517: Story Flyer 1 venue typography revised to user-selected mockup #2: one-line Cinzel-style gold serif headline, refined support/date hierarchy, and scoped decorative rules. Upload index_r517.html as index.html after phone test. -->
-<!-- r518: Story Flyer 2 venue typography/centering. Applies approved Cinzel-style gold serif Location Stack treatment to neon-story and adjusts its three-line stack for the lower frame. No asset, Calendar, headers, tabs, or app-shell changes. Upload index_r518.html as index.html after phone test. -->
-<!-- r519: Story Flyer 2 venue optical centering fix. Moves only the neon-story venue headline slightly right inside the lower frame; city/date lines and all non-target app sections remain unchanged. Upload index_r519.html as index.html after phone test. -->
-<!-- r520: Story Flyer 3 approved gold serif typography. Applies the approved Cinzel-style venue/city/date hierarchy to skyline-story only and keeps the lower Location Stack horizontally centered; no PNG, app-shell, Calendar, headers, tabs, or unrelated flyer changes. Upload index_r520.html as index.html after phone test. -->
-<!-- r521: Story Flyer 4 approved gold serif typography and line cleanup. Applies the approved gold serif Location Stack to deco-story, suppresses generated venue/date decorative rules, and covers the baked lower rule only for Story Flyer 4; no PNG, app-shell, Calendar, headers, tabs, or unrelated flyer changes. Upload index_r521.html as index.html after phone test. -->
-<!-- r522: Version-marker correction for Story Flyer 4 cleanup build. r521 contained the flyer changes but accidentally left WHATS_NEW_VERSION at r520, so the phone updater would not detect/load it. No flyer/app behavior changes beyond the version marker. Upload index_r522.html as index.html after phone test. -->
-<!-- r523: Story Flyer 4 cleanup refinement. Fixes Story Flyer 4 venue optical centering, tightens the venue headline slightly, and replaces the visible bottom-line cover bar with a sampled-texture remove-only patch. No PNG, app-shell, Calendar, headers, tabs, or unrelated flyer changes. Upload index_r523.html as index.html after phone test. -->
-<!-- r524: Story Flyer 5 gold serif typography and line cleanup. Applies the approved gold serif Location Stack to disco-story, removes generated decorative rules by using premium rendering without rules, and removes the baked lower decorative line with a sampled-texture patch. No PNG, app-shell, Calendar, headers, tabs, or unrelated flyer changes. Upload index_r524.html as index.html after phone test. -->
-<!-- r525: Story Flyer 5 refinement. Tightens and optically re-centers the venue headline, and lowers/refines the full three-line Location Stack for better balance in the lower panel. No PNG, Calendar, header, tab, app-shell, or unrelated flyer changes. Upload index_r525.html as index.html after phone test. -->
-<!-- r526: Story Flyer 6 approved gold serif typography and centering cleanup. Applies the approved gold serif venue/city/date hierarchy to comic-story only, removes the remaining lower decorative rule, and re-centers/rebalances the three-line Location Stack within the rounded lower frame. No PNG, Calendar, header, tab, app-shell, or unrelated flyer changes. Upload index_r526.html as index.html after phone test. -->
-<!-- r528: Story Flyer 6 venue-spacing and artifact cleanup. Tightens premium venue tracking to prevent broken word spacing, re-centers the comic-story venue headline, and replaces the narrow solid-color lower-rule cover with a wider sampled texture patch so the blue rectangle artifact is removed. No PNG, Calendar, header, tab, app-shell, or unrelated flyer changes. Upload index_r528.html as index.html after phone test. -->
-<!-- r529: Version-marker correction for r528 Story Flyer 6 cleanup. r528 contained the flyer changes but left WHATS_NEW_VERSION and comic-story force-refresh at r527, so the phone updater/saved-render refresh did not detect it. No new layout/app changes beyond version markers and log. Upload index_r529.html as index.html after phone test. -->
-<!-- r530: Story Flyer 7 approved gold serif typography and lower-rule cleanup. Applies premium venue/city/date hierarchy to metropolis-story only, removes the baked lower decorative separator with sampled texture, and updates version/refresh markers. No PNG, Calendar, header, tab, app-shell, or unrelated flyer changes. Upload index_r530.html as index.html after phone test. -->
-<!-- r531: Story Flyer 7 final venue-spacing and premium-stack cleanup. Tightens Story Flyer 7 venue rendering by disabling artificial per-character spacing, rebalances the three-line premium stack, keeps separator cleanup, and updates version/refresh markers. No PNG, Calendar, header, tab, app-shell, or unrelated flyer changes. Upload index_r531.html as index.html after phone test. -->
-<!-- r532: Story Flyer 6 premium spacing rebalance. Fixes the broken comic-story venue chunking (SAN TA / MON ICA / P IER) by disabling artificial venue tracking, raises and tightens the location stack so the date/time no longer crowds the lower frame, and updates version/refresh markers. No PNG, Calendar, header, tab, app-shell, or unrelated flyer changes. Upload index_r532.html as index.html after phone test. -->
-<!-- r533: Story Flyer 8 premium typography and artifact cleanup. Applies the approved gold serif stack to boardwalk-story, removes the old block venue treatment and visible blue city cover bar by replacing the flat line cover with sampled texture, and updates version/refresh markers. No PNG, Calendar, header, tab, app-shell, or unrelated flyer changes. Upload index_r533.html as index.html after phone test. -->
-<!-- r534: Story Flyer 9 premium typography and separator cleanup. Applies the approved gold serif stack to oot09-story, removes the old block venue treatment and lower separator clutter with sampled texture, rebalances the location stack, and updates version/refresh markers. No PNG, Calendar, header, tab, app-shell, or unrelated flyer changes. Upload index_r534.html as index.html after phone test. -->
-<!-- r535: Home Next Rehearsal card. Adds a premium Home-page upcoming rehearsal cue that shows only the next future rehearsal and opens its Calendar Event Details; no flyer/image/template changes. Upload index_r535.html as index.html after phone test. -->
-<!-- r561: Home band image 19 added. Adds exact supplied Home-only band_image_19.png to HOME_BAND_IMAGES with cache-bust v=r561; no Home layout/CSS, Band Chat/Band tab, flyer, Calendar, or unrelated app changes. Upload index_r561.html as index.html plus band_image_19.png after phone test. -->
-<!-- r562: Home band image 20 added. Adds exact supplied Home-only band_image_20.png to HOME_BAND_IMAGES with cache-bust v=r562; no Home layout/CSS, Band Chat/Band tab, flyer, Calendar, or unrelated app changes. Upload index_r562.html as index.html plus band_image_20.png after phone test. -->
-<!-- r563: Amy individual image replacement. Uses exact supplied full-scene Amy.png with cache-bust v=r563 for Band Chat/Band tab/member image placements; no Home images, Calendar, Songs, Setlists, Pay, flyer, service-worker, or notification changes. Upload index_r563.html as index.html plus Amy.png after phone test. -->
-<!-- r564: Member image replacements for Ed/Jim/Rachel/Rich/Zach. Uses exact supplied full-scene Ed.png, Jim.png, Rachel.png, Rich.png, and Zach.png with cache-bust v=r564 for Band Chat/Band tab/member image placements; Amy remains Amy.png?v=r563; no Home images, Calendar, Songs, Setlists, Pay, flyer, service-worker, or notification changes. Upload index_r564.html as index.html plus Ed.png, Jim.png, Rachel.png, Rich.png, and Zach.png after phone test. -->
-<!-- r626: Chat tab Band Chat image refresh. Replaces only the Chat-tab Band Chat group image with the exact supplied band_group_chat.png asset, bumps the two Band Chat image references to ?v=r626, and updates WHATS_NEW_VERSION so phones detect the build. No Home, Calendar, Songs, Setlists, Band member avatars, Pay, flyer, service-worker, or notification logic changes. Upload index_r626.html as index.html plus band_group_chat.png after phone test. -->
-<!-- r627: Chat tab Band Chat image replacement. Replaces only the GitHub asset band_group_chat.png with the exact newly supplied Band Chat image and bumps the two active Band Chat image cache markers to ?v=r627 plus WHATS_NEW_VERSION so phones load the replacement. No Home, Calendar, Songs, Setlists, Band member avatars, Pay, flyer, service-worker, or notification changes. Upload index_r627.html as index.html plus band_group_chat.png. -->
-<!-- r631: Songs tab light-blue canvas test. Changes only the deepest/furthest-back Songs tab background to the Calendar body-style blue gradient so the dark search/song elements sit on a lighter blue page canvas. No foreground Songs elements, no other tabs, no layout, no assets, and no logic changes. Upload index_r631.html as index.html after phone test. -->
-<!-- r632: Calendar-style blue canvas extended to Setlists, Chat, and Band tabs. Keeps the same approved Songs-tab background treatment and applies it only to the deepest/furthest-back background layer on Setlists, Chat, and Band. No foreground cards/pills/search/header elements, no Home/Calendar/Pay, no layout, no assets, and no logic changes. Upload index_r632.html as index.html after phone test. -->
-<!-- r633: Calendar gig-to-setlist linking. Adds linkedGigId support on setlists, shows linked gig metadata on Setlist cards/edit header, and adds equal-width Flyer + Setlist/Add setlist action pills to Calendar Event Details gig cards. No Home/Chat/Band/Pay/flyer rendering/assets/service-worker/notification changes. Upload index_r633.html as index.html after phone test. -->
-<!-- r634: Calendar Event Details saved-flyer action cleanup. Removes the duplicate yellow GIG FLYER pill when a saved flyer card exists, and presents the saved flyer thumbnail/action and Setlist action as matching side-by-side cards. No setlist data model, Home, Chat, Band, Songs, Pay, flyer rendering, assets, service-worker, or notification changes. Upload index_r634.html as index.html after phone test. -->
-<!-- r635: Calendar linked-setlist action polish + setlist delete. Calendar Event Details now labels linked Setlist actions with the actual setlist name and colors the Setlist action border/accent from that setlist's stripe color. Adds a red trash-can Delete Setlist action in the expanded Setlist actions sheet. No Home, Chat, Band, Songs library, Pay, flyer rendering/assets, service-worker, or notification changes. Upload index_r635.html as index.html after phone test. -->
-<!-- r639: Combined post-r635 setlist workflow test build. Carries forward r636 hybrid gig-to-setlist prompts, r637 Bandmates label, and r638 Calendar Setlist pill label; adds an empty linked-setlist action panel so newly created 0-song setlists immediately show Add Songs and Setlist Actions instead of a dead-looking blank page. No Home, Chat, Songs library, Pay, flyer, assets, service-worker, or notification changes. Upload index_r639.html as index.html after phone test. -->
-<!-- r640: Bandmates label refinement. Changes visible Bandmates tab label and Band tab hero title to Mates only, preserving the tab id/routes/data keys and all roster/contact behavior. No layout, Home, Calendar, Songs, Setlists, Chat, Pay, flyer, assets, service-worker, or notification changes. Upload index_r640.html as index.html after phone test. -->
-<!-- r641: Version-marker correction for r640. r640 contained the Bandmates-to-Mates label/header change but accidentally left WHATS_NEW_VERSION at r639, so phones already on r639 would not detect/load it. No behavior or visual changes beyond carrying forward r640 and bumping the version marker. Upload index_r641.html as index.html after phone test. -->
-<!-- r642: Pay tab blue canvas test. Adds the Calendar-style blue background treatment only to the deepest/furthest-back Pay tab canvas, using a light-dark-light vertical gradient variation. Foreground Pay cards/pills/header/text remain unchanged; Songs/Setlists/Chat/Mates blue canvases remain unchanged. Upload index_r642.html as index.html after phone test. -->
-<!-- r643: Light-dark-light blue canvas rollout. Applies the approved Pay-tab light/dark/light blue gradient to Songs, Setlists, Chat, Mates/Band, and Pay, and adds the same test gradient to the Home tab furthest-back canvas. Foreground cards/pills/search/header elements remain unchanged; Calendar is untouched. Upload index_r643.html as index.html after phone test. -->
-<!-- r644: Home logo/header overlay test. Keeps the r643 blue canvas but removes the visible blue strip above the Home logo by taking the Home header controls out of document flow and overlaying the menu/bell/name on top of the logo image. Logo image proportions, centering, and hero dimensions remain unchanged. Scope: Home tab CSS only. Upload index_r644.html as index.html after phone test. -->
-<!-- r636: Hybrid gig-to-setlist linking UX. Setlists tab now surfaces upcoming gigs without setlists, lets Add setlist choose an optional Linked Gig at creation time, and marks unlinked setlists so users can connect them later. Calendar drawer auto-link behavior from r633 remains. No Home/Chat/Band/Songs library/Pay/flyer/assets/service-worker/notification changes. Upload index_r636.html as index.html after phone test. -->
-<!-- r637: Band tab label/header rename. Changes the bottom tab label and Band tab hero title from Band to Bandmates, preserving the tab id/routes/data keys and all roster/contact behavior. No layout, Home, Calendar, Songs, Setlists, Chat, Pay, flyer, assets, service-worker, or notification changes. Upload index_r637.html as index.html after phone test. -->
-<!-- r566: Home scenic band image 01 full-resolution test. Updates only HOME_BAND_IMAGES[0] to band_image_01.png?v=r568 using the supplied 2400x2000 asset; preserves r565 Chat/Band/member images including band_group_chat.png?v=r565; no Calendar, Songs, Setlists, Chat, Band, Pay, flyer, notification, or service-worker logic changes. Upload index_r566.html as index.html plus band_image_01.png after phone test. -->
-<!-- r567: Home scenic band image framing zoom. Keeps the same 2400x2000 band_image_01.png asset, moderately enlarges/reframes the Home image app-side only, and uses a shorter-frame rehearsal-present override so the band stays visible when the Rehearsal on Deck pill is shown. No source artwork, Chat/Band/member images, flyers, Calendar, Songs, Setlists, Band, Pay, notification, or service-worker logic changes. Upload index_r567.html as index.html; band_image_01.png remains the same asset from r566. -->
-<!-- r568: Home scenic band image rehearsal-state tuning. Keeps the r567 no-rehearsal framing nearly unchanged, softens the Rehearsal On Deck override with slightly less zoom and a lower vertical anchor, and reduces rehearsal-state social-button intrusion. No source artwork, Chat/Band/member images, flyers, Calendar, Songs, Setlists, Band, Pay, notification, or service-worker logic changes. Upload index_r568.html as index.html; band_image_01.png remains the same asset. -->
-<!-- r569: Home scenic social-button polish. Keeps r568 scenic image zoom/framing intact and refines only the Home Facebook/Instagram button footprint/placement so the lower-right band/instrument area is less crowded, especially when Rehearsal On Deck is visible. No source artwork, Chat/Band/member images, flyers, Calendar, Songs, Setlists, Band, Pay, notification, or service-worker logic changes. Upload index_r569.html as index.html; band_image_01.png remains the same asset. -->
-<!-- r570: Home social-button clipping correction. Keeps r569 image framing and button size/right-side tuck, but raises the Facebook/Instagram buttons slightly so their circular bottoms are not clipped in either Rehearsal On Deck or no-rehearsal state. No source artwork, Chat/Band/member images, flyers, Calendar, Songs, Setlists, Band, Pay, notification, or service-worker logic changes. Upload index_r570.html as index.html; band_image_01.png remains the same asset. -->
-<!-- r571: Home band image 01 asset refresh. Keeps r570 Home layout/framing/social-button polish unchanged, replaces only the GitHub asset band_image_01.png with the newly supplied 2400x2000 PNG, and bumps HOME_BAND_IMAGES[0] cache-bust to v=r571 so phones load the new file. No Calendar, Songs, Setlists, Chat, Band, Pay, flyer, notification, or service-worker logic changes. Upload index_r571.html as index.html plus the new band_image_01.png. -->
-<!-- r572: Home image 01 no-rehearsal horizontal nudge. Changes only the no-Rehearsal-On-Deck Home image framing by shifting the displayed image slightly right so Ed's right foot is inside the frame while preserving the existing zoom, vertical framing, social-button placement, and Rehearsal On Deck mode. No source artwork, image asset, Calendar, Songs, Setlists, Chat, Band, Pay, flyer, notification, or service-worker logic changes. Upload index_r572.html as index.html. -->
-<!-- r573: Home image 01 horizontal centering refinement. Applies a tiny same-direction horizontal correction in both Home states: backs off the over-right no-Rehearsal nudge while adding a small matching Rehearsal On Deck nudge, preserving zoom, vertical framing, social buttons, source artwork, and all non-Home app sections. Upload index_r573.html as index.html. -->
-<!-- r575: Version-marker correction for r574 Home image 01 framing build. r574 contained the Home-only CSS horizontal framing override but accidentally left WHATS_NEW_VERSION at r573, so the phone updater would not detect/load the change. No new layout change beyond carrying forward the r574 CSS. Upload index_r575.html as index.html. -->
-<!-- r576: Home image 01 asset refresh. Replaces only the GitHub asset band_image_01.png with the newly supplied revised image and bumps HOME_BAND_IMAGES[0] cache-bust plus WHATS_NEW_VERSION to r576 so phones load it. No Home CSS/framing, Calendar, Songs, Setlists, Chat, Band, Pay, flyer, notification, or service-worker logic changes. Upload index_r576.html as index.html plus band_image_01.png. -->
-<!-- r577: Home image 02 asset refresh. Replaces only the GitHub asset band_image_02.png with the newly supplied revised image and bumps HOME_BAND_IMAGES[1] cache-bust plus WHATS_NEW_VERSION to r577 so phones load it. No Home CSS/framing, Calendar, Songs, Setlists, Chat, Band, Pay, flyer, notification, or service-worker logic changes. Upload index_r577.html as index.html plus band_image_02.png. -->
-<!-- r578: Home image 03 asset refresh. Replaces only the GitHub asset band_image_03.png with the newly supplied revised image and bumps HOME_BAND_IMAGES[2] cache-bust plus WHATS_NEW_VERSION to r578 so phones load it. No Home CSS/framing, Calendar, Songs, Setlists, Chat, Band, Pay, flyer, notification, or service-worker logic changes. Upload index_r578.html as index.html plus band_image_03.png. -->
-<!-- r579: Home image 04 asset refresh. Replaces only the GitHub asset band_image_04.png with the newly supplied revised image and bumps HOME_BAND_IMAGES[3] cache-bust plus WHATS_NEW_VERSION to r579 so phones load it. No Home CSS/framing, Calendar, Songs, Setlists, Chat, Band, Pay, flyer, notification, or service-worker logic changes. Upload index_r579.html as index.html plus band_image_04.png. -->
-<!-- r580: Home image-specific framing follow-up. Makes two narrow Home-only phone-test adjustments: (1) Image 01, no Rehearsal On Deck — shrink/tuck the Facebook and Instagram buttons deeper into the lower-right corner to reduce overlap; (2) Image 02, Rehearsal On Deck visible — ease the crop/zoom and recenter horizontally so the full band body reads better. No asset changes; upload index_r580.html only. -->
-<!-- r581: Image 02 Rehearsal On Deck framing correction. Replaces the incremental r580 Image 02 rehearsal crop with a stronger explicit per-image rule: full-width 100% image scale, deeper vertical anchor to recover lower bodies/feet, centered horizontally, and smaller/tucked social buttons for this state only. No asset changes; upload index_r581.html only. -->
-<!-- r582: Home Image Presentation Registry / QA framework. Centralizes all Home band-image framing/button values in one JS registry with normal/rehearsal modes for all 20 images, applies those values through final CSS variables, preserves existing tested defaults, carries forward Image 01 normal button and Image 02 rehearsal framing corrections, and adds an optional QA badge/console helper. No asset changes; upload index_r582.html only. -->
-<!-- r583: Image 02 normal-mode registry tune. Adds an Image 02 / normal-mode override to the Home Image Presentation Registry: slight zoom-out, slightly higher vertical anchor, near-centered horizontal placement, and smaller/tucked social buttons. No asset changes; upload index_r583.html only. -->
-<!-- r584: Image 03 registry tune. Adds Image 03 overrides to the Home Image Presentation Registry: normal mode gets smaller/tucked social buttons with framing left essentially intact; Rehearsal On Deck mode gets slightly reduced zoom, a slightly higher vertical anchor, and smaller/tucked social buttons. No asset changes; upload index_r584.html only. -->
-<!-- r585: Image 04 registry tune. Adds Image 04 overrides to the Home Image Presentation Registry: normal mode keeps framing mostly intact with smaller/tucked social buttons; Rehearsal On Deck mode slightly zooms out, lifts the vertical anchor, and shifts the crop left from the prior default so the keyboard edge and Ed right foot balance better. No asset changes; upload index_r585.html only. -->
-<!-- r586: Home image 05 asset refresh. Replaces only the GitHub asset band_image_05.png with the newly supplied revised image and bumps HOME_BAND_IMAGES[4] cache-bust plus WHATS_NEW_VERSION to r586 so phones load it. No Home registry/CSS changes, Calendar, Songs, Setlists, Chat, Band, Pay, flyer, notification, or service-worker logic changes. Upload index_r586.html as index.html plus band_image_05.png. -->
-<!-- r587: Image 05 rehearsal registry tune. Adds an Image 05 / Rehearsal On Deck override to the Home Image Presentation Registry: slight zoom-out, slightly higher vertical anchor, slight left shift for better horizontal balance, and smaller/tucked social buttons. Normal mode remains unchanged. No asset changes; upload index_r587.html only. -->
-<!-- r588: Home image 06 asset refresh. Replaces only the GitHub asset band_image_06.png with the newly supplied revised image and bumps HOME_BAND_IMAGES[5] cache-bust plus WHATS_NEW_VERSION to r588 so phones load it. No Home registry/CSS changes, Calendar, Songs, Setlists, Chat, Band, Pay, flyer, notification, or service-worker logic changes. Upload index_r588.html as index.html plus band_image_06.png. -->
-<!-- r589: Home presentation registry timing fix. Fixes the root cause where Rehearsal On Deck visibility was changed after the Home band image registry had already applied normal-mode values, so rehearsal-mode overrides could appear unchanged. Adds _refreshHomeImagePresentation(), calls it after every renderHomeRehearsalCue display-state change, and calls renderHomeRehearsalCue during rHome. No asset changes; upload index_r589.html only. -->
-<!-- r590: Home Image QA / Registry Reliability Guard. Adds a MutationObserver-backed reliability guard so Home image presentation is refreshed whenever the Rehearsal On Deck cue changes visibility/content/style/class, refreshes again after band image load, and enables a temporary Home image QA badge by default during this tuning workstream showing IMG / MODE / W / X / Y. No asset changes; upload index_r590.html only. -->
-<!-- r591: Image 05 rehearsal visual tune + QA badge default-off. Keeps the r590 registry reliability guard, disables the visible QA badge by default so diagnostics do not cover the artwork, and strengthens the Image 05 / Rehearsal On Deck registry override: smaller scale, slight left shift, higher vertical anchor, and smaller/tucked social buttons. No asset changes; upload index_r591.html only. -->
-<!-- r592: Image 05 rehearsal stronger visible tune. Keeps QA badge default-off and registry guard active. Applies a clearly stronger Image 05 / Rehearsal On Deck override: larger zoom-out, stronger left shift, balanced vertical anchor, and smaller/tucked social buttons so the result should visibly differ from r591. No asset changes; upload index_r592.html only. -->
-<!-- r594: Home image registry control-path repair. Removes the r593 visible QA badge/code overlay and makes the registry renderer write direct inline !important styles to the Home image/buttons so older high-specificity rehearsal CSS cannot override registry values. Keeps Image 05 rehearsal values from r592. Upload index_r594.html as index.html; no image assets changed. -->
-<!-- r596: Version-marker correction for r595. r595 contained the Image 01 rehearsal registry tune but left WHATS_NEW_VERSION at r594, so phones would not detect/load the build. No new visual/app behavior changes beyond carrying forward r595. Upload index_r596.html as index.html. -->
-<!-- r597: Image 05 rehearsal width/button correction. Fixes black side bars by widening only Image 05 rehearsal rendering while preserving its x/y band positioning, and repositions social buttons inward/up so they are not clipped. No asset or unrelated app changes. Upload index_r597.html as index.html. -->
-<!-- r598: Image 06 rehearsal button-size tune. Leaves Image 06 framing unchanged and makes only the social media buttons smaller so they fit cleanly without clipping. No other image or app changes. Upload index_r598.html as index.html. -->
-<!-- r599: Image 07 initial registry tune for both modes. Adds dedicated Image 07 Home-image presentation values for normal and Rehearsal On Deck states, using the source composition to keep the full band comfortably framed and the social buttons cleanly contained. No other image or app changes. Upload index_r599.html as index.html. -->
-<!-- r600: Image 07 rehearsal vertical correction. Moves only Image 07 in Rehearsal On Deck mode downward within the Home frame to stop clipping the top of the drummer's head. No horizontal, scale, or social-button changes. Upload index_r600.html as index.html. -->
-<!-- r601: Image 07 rehearsal extra downshift. Moves only Image 07 in Rehearsal On Deck mode farther down while preserving horizontal centering, scale, and social buttons. Intent is to lower the band without cutting off any members' feet. Upload index_r601.html as index.html. -->
-<!-- r602: Image 07 rehearsal further downshift. Moves only Image 07 in Rehearsal On Deck mode a little farther down while preserving horizontal centering, scale, and social buttons. Intent is to lower the band more without cutting off any members' feet. Upload index_r602.html as index.html. -->
-<!-- r603: Image 08 initial footline placement for both modes. Adds a dedicated Image 08 registry entry using Image 07's corrected feet placement as the baseline, so member feet sit at the same visual level in both normal and Rehearsal On Deck states. No other image or app changes. Upload index_r603.html as index.html. -->
-<!-- r604: Home image 07 and 08 asset refresh. Uses the newly supplied band_image_07.png and band_image_08.png by bumping their HOME_BAND_IMAGES cache markers to r604; preserves r603 registry placement/framing values. Upload index_r604.html as index.html plus band_image_07.png and band_image_08.png. -->
-<!-- r606: Hotfix for r605 syntax break plus Image 07 rehearsal vertical correction. Starts from clean r604, changes only Image 07 Rehearsal On Deck yPct from -46 to -60, updates version/log with safe string text, and preserves social media button settings. Upload index_r606.html as index.html. -->
-<!-- r607: Home image 08 footline alignment. Uses Image 07 as the foot-position reference and moves only Home image 08 upward in both normal and Rehearsal On Deck modes so the member feet sit at the same visual level. Social media button settings remain unchanged. Upload index_r607.html as index.html. -->
-<!-- r608: Home image 08 horizontal centering tune. Uses approved Image 07 as the horizontal reference and changes only Home image 08 x-offset in normal and Rehearsal On Deck modes so the band image sits better centered. No vertical, size, button, asset, or non-Home changes. Upload index_r608.html as index.html. -->
-<!-- r609: Home image 09 asset refresh + registry framing. Updates HOME_BAND_IMAGES[8] to band_image_09.png?v=r609 so phones load the newly supplied Image 09 asset, and adds a Home Image Presentation entry for image 09 using the approved footline and centering baseline from the prior image. Changes only Home image 09 framing in normal and Rehearsal On Deck modes; no social button, non-Home, or unrelated logic changes. Upload index_r609.html as index.html plus band_image_09.png. -->
-<!-- r610: Home image 10 asset refresh + registry framing. Updates HOME_BAND_IMAGES[9] to band_image_10.png?v=r610 so phones load the newly supplied Image 10 asset, and adds a Home Image Presentation entry for image 10 using the same approved footline and horizontal centering baseline as image 09. Changes only Home image 10 framing in normal and Rehearsal On Deck modes; no social button, non-Home, or unrelated logic changes. Upload index_r610.html as index.html plus band_image_10.png. -->
-<!-- r611: Home image 10 horizontal shift left. Changes only Home image 10 x-offset in normal and Rehearsal On Deck modes by moving the band image 10 pixels left. No vertical, size, button, asset, or non-Home changes. Upload index_r611.html as index.html. -->
-<!-- r612: Home image 11 asset refresh + registry framing. Updates HOME_BAND_IMAGES[10] to band_image_11.png?v=r612 so phones load the newly supplied Image 11 asset, and adds a Home Image Presentation entry for image 11 using the approved image 10 baseline: same feet level and the same horizontal centering/left shift in normal and Rehearsal On Deck modes. Changes only Home image 11 framing in normal and Rehearsal On Deck modes; no social button, non-Home, or unrelated logic changes. Upload index_r612.html as index.html plus band_image_11.png. -->
-<!-- r613: Home image 12 asset refresh + registry framing. Updates HOME_BAND_IMAGES[11] to band_image_12.png?v=r613 so phones load the newly supplied Image 12 asset, and adds a Home Image Presentation entry for image 12 using the approved image 10/11 baseline: same feet level and the same horizontal centering/left shift in normal and Rehearsal On Deck modes. Changes only Home image 12 framing in normal and Rehearsal On Deck modes; no social button, non-Home, or unrelated logic changes. Upload index_r613.html as index.html plus band_image_12.png. -->
-<!-- r614: Home image 13 asset refresh + registry framing. Updates HOME_BAND_IMAGES[12] to band_image_13.png?v=r614 so phones load the newly supplied Image 13 asset, and adds a Home Image Presentation entry for image 13 using the approved previous-image baseline: same feet level and horizontal centering/left shift in normal and Rehearsal On Deck modes. Changes only Home image 13 framing in normal and Rehearsal On Deck modes; no social button, non-Home, or unrelated logic changes. Upload index_r614.html as index.html plus band_image_13.png. -->
-<!-- r615: Home image 14 asset refresh + registry framing. Updates HOME_BAND_IMAGES[13] to band_image_14.png?v=r615 so phones load the newly supplied Image 14 asset, and adds a Home Image Presentation entry for image 14 using the approved image 10 baseline: same feet level and horizontal centering/left shift in normal and Rehearsal On Deck modes. Changes only Home image 14 framing in normal and Rehearsal On Deck modes; no social button, non-Home, or unrelated logic changes. Upload index_r615.html as index.html plus band_image_14.png. -->
-<!-- r616: Home image 15 asset refresh + registry framing. Updates HOME_BAND_IMAGES[14] to band_image_15.png?v=r616 so phones load the newly supplied Image 15 asset, and adds a Home Image Presentation entry for image 15 using the approved image 10 baseline: same feet level and horizontal centering/left shift in normal and Rehearsal On Deck modes. Changes only Home image 15 framing in normal and Rehearsal On Deck modes; no social button, non-Home, or unrelated logic changes. Upload index_r616.html as index.html plus band_image_15.png. -->
-<!-- r617: Home image 16 asset refresh + registry framing. Updates HOME_BAND_IMAGES[15] to band_image_16.png?v=r617 so phones load the newly supplied Image 16 asset, and adds a Home Image Presentation entry for image 16 using the approved image 10 baseline: same feet level and horizontal centering/left shift in normal and Rehearsal On Deck modes. Changes only Home image 16 framing in normal and Rehearsal On Deck modes; no social button, non-Home, or unrelated logic changes. Upload index_r617.html as index.html plus band_image_16.png. -->
-<!-- r618: Home image 17 asset refresh + registry framing. Updates HOME_BAND_IMAGES[16] to band_image_17.png?v=r618 so phones load the newly supplied Image 17 asset, and adds a Home Image Presentation entry for image 17 using the approved image 10 baseline: same feet level and horizontal centering/left shift in normal and Rehearsal On Deck modes. Changes only Home image 17 framing in normal and Rehearsal On Deck modes; no social button, non-Home, or unrelated logic changes. Upload index_r618.html as index.html plus band_image_17.png. -->
-<!-- r620: Home image 19 asset refresh + registry framing. Updates HOME_BAND_IMAGES[18] to band_image_19.png?v=r620 so phones load the newly supplied Image 19 asset, and adds Home Image Presentation entry for image 19 using the approved image 10 baseline: same feet level and horizontal centering/left shift in normal and Rehearsal On Deck modes. Changes only Home image 19 framing in normal and Rehearsal On Deck modes; no social button, non-Home, or unrelated logic changes. Upload index_r620.html as index.html plus band_image_19.png. -->
-<!-- r622: Home image 20 safe rebuild from r620. Updates only HOME_BAND_IMAGES[19] to band_image_20.png?v=r622, assigns Image 20 to the approved image 10 presentation baseline after the registry object, and bumps WHATS_NEW_VERSION. Built fresh because r621 produced a black screen on phone. Upload index_r622.html as index.html plus band_image_20.png. -->
-<!-- r623: Home image 06 normal-mode social-button tune. Locks the existing 20 Rehearsal On Deck image presentations unchanged and changes only Image 06 in normal mode: make the Home Facebook/Instagram buttons a bit smaller and nudge them to the right so they no longer crowd Jim's left foot. No asset, rehearsal-mode, or non-Home changes. Upload index_r623.html as index.html. -->
-<!-- r624: Amy avatar asset refresh for Chat/Band only. Uses the exact supplied Amy.png with cache-bust v=r624 for the existing amy-bass image key used by Chat and Band member image placements. No Home images, Calendar, Songs, Setlists, Pay, flyer, service-worker, notification, layout, or unrelated app changes. Upload index_r624.html as index.html plus Amy.png. -->
-<!-- r625: Individual member image asset refresh for Chat/Band only. Uses the exact supplied Amy.png, Ed.png, Jim.png, Rachel.png, Rich.png, and Zach.png files with cache-bust v=r625 for the existing member image keys used by Chat and Band member image placements. No Home images, Calendar, Songs, Setlists, Pay, flyer, service-worker, notification, layout, or unrelated app changes. Upload index_r625.html as index.html plus all six member PNG files. -->
-<!-- r619: Home image 18 asset refresh + registry framing. Updates HOME_BAND_IMAGES[17] to band_image_18.png?v=r619 so phones load the newly supplied Image 18 asset, and adds a Home Image Presentation entry for image 18 using the approved image 10 baseline: same feet level and horizontal centering/left shift in normal and Rehearsal On Deck modes. Changes only Home image 18 framing in normal and Rehearsal On Deck modes; no social button, non-Home, or unrelated logic changes. Upload index_r619.html as index.html plus band_image_18.png. -->
-<!-- r595: Image 01 rehearsal registry tune. Changes only Home image 01 in Rehearsal On Deck mode: nudges the scenic band image upward for less bottom-heavy framing and slightly tucks/reduces the social buttons to reduce lower-right artwork interference. No asset, Calendar, Songs, Setlists, Chat, Band, Pay, notification, or service-worker changes. Upload index_r595.html as index.html. -->
-<!-- r560: Home band image 18 added. Adds exact supplied Home-only band_image_18.png to HOME_BAND_IMAGES with cache-bust v=r560; no Home layout/CSS, Band Chat/Band tab, flyer, Calendar, or unrelated app changes. Upload index_r560.html as index.html plus band_image_18.png after phone test. -->
-<!-- r559: Home band image 17 added. Adds exact supplied Home-only band_image_17.png to HOME_BAND_IMAGES with cache-bust v=r559; no Home layout/CSS, Band Chat/Band tab, flyer, Calendar, or unrelated app changes. Upload index_r559.html as index.html plus band_image_17.png after phone test. -->
-<!-- r558: Home band image 16 added. Adds exact supplied Home-only band_image_16.png to HOME_BAND_IMAGES with cache-bust v=r558; no Home layout/CSS, Band Chat/Band tab, flyer, Calendar, or unrelated app changes. Upload index_r558.html as index.html plus band_image_16.png after phone test. -->
-<!-- r557: Home band image 15 added. Adds exact supplied Home-only band_image_15.png to HOME_BAND_IMAGES with cache-bust v=r557; no Home layout/CSS, Band Chat/Band tab, flyer, Calendar, or unrelated app changes. Upload index_r557.html as index.html plus band_image_15.png after phone test. -->
-<!-- r556: Home band image 14 added. Adds exact supplied Home-only band_image_14.png to HOME_BAND_IMAGES with cache-bust v=r556; no Home layout/CSS, Band Chat/Band tab, flyer, Calendar, or unrelated app changes. Upload index_r556.html as index.html plus band_image_14.png after phone test. -->
-<!-- r555: Home band image 13 added. Adds exact supplied Home-only band_image_13.png to HOME_BAND_IMAGES with cache-bust v=r555; no Home layout/CSS, Band Chat/Band tab, flyer, Calendar, or unrelated app changes. Upload index_r555.html as index.html plus band_image_13.png after phone test. -->
-<!-- r554: Home band image 12 added. Adds exact supplied Home-only band_image_12.png to HOME_BAND_IMAGES with cache-bust v=r554; no Home layout/CSS, Band Chat/Band tab, flyer, Calendar, or unrelated app changes. Upload index_r554.html as index.html plus band_image_12.png after phone test. -->
-<!-- r552: Home band image 11 added. Adds exact supplied Home-only band_image_11.png to HOME_BAND_IMAGES with cache-bust v=r552; no Home layout/CSS, Band Chat/Band tab, flyer, Calendar, or unrelated app changes. Upload index_r552.html as index.html plus band_image_11.png after phone test. -->
-<!-- r551: Home band image 10 added. Adds exact supplied Home-only band_image_10.png to HOME_BAND_IMAGES with cache-bust v=r551; no Home layout/CSS, Band Chat/Band tab, flyer, Calendar, or unrelated app changes. Upload index_r551.html as index.html plus band_image_10.png after phone test. -->
-<!-- r550: Home band image 09 added. Adds exact supplied Home-only band_image_09.png to HOME_BAND_IMAGES with cache-bust v=r550; no Home layout/CSS, Band Chat/Band tab, flyer, Calendar, or unrelated app changes. Upload index_r550.html as index.html plus band_image_09.png after phone test. -->
-<!-- r549: Home band image 08 added. Adds exact supplied Home-only band_image_08.png to HOME_BAND_IMAGES with cache-bust v=r549; no Home layout/CSS, Band Chat/Band tab, flyer, Calendar, or unrelated app changes. Upload index_r549.html as index.html plus band_image_08.png after phone test. -->
-<!-- r548: Home band image 07 added. Adds exact supplied Home-only band_image_07.png to HOME_BAND_IMAGES with cache-bust v=r548; no Home layout/CSS, Band Chat/Band tab, flyer, Calendar, or unrelated app changes. Upload index_r548.html as index.html plus band_image_07.png after phone test. -->
-<!-- r547: Home band image 06 added. Adds exact supplied Home-only band_image_06.png to HOME_BAND_IMAGES with cache-bust v=r547; no Home layout/CSS, Band Chat/Band tab, flyer, Calendar, or unrelated app changes. Upload index_r547.html as index.html plus band_image_06.png after phone test. -->
-<!-- r546: Home band image 05 added. Adds exact supplied Home-only band_image_05.png to HOME_BAND_IMAGES with cache-bust v=r546; no Home layout/CSS, Band Chat/Band tab, flyer, Calendar, or unrelated app changes. Upload index_r546.html as index.html plus band_image_05.png after phone test. -->
-<!-- r545: Home band image 04 added. Adds exact supplied Home-only band_image_04.png to HOME_BAND_IMAGES with cache-bust v=r545; no Home layout/CSS, Band Chat/Band tab, flyer, Calendar, or unrelated app changes. Upload index_r545.html as index.html plus band_image_04.png after phone test. -->
-<!-- r536: Home Rehearsal on Deck card caret removal. Removes only the right-side chevron from the Home rehearsal cue while keeping the full pill/card button tappable. Upload index_r536.html as index.html after phone test. -->
 <title>GigLine</title>
-<!-- r628: Home Band image default change. Sets DEFAULT_HOME_BAND_IMAGE_INDEX to 9 so the Home tab default band image is Band image 9 when no member-specific preference is saved. No Home image assets, Chat Band image, Band tab member avatars, Calendar, Songs, Setlists, Pay, flyer, service-worker, notification, or layout changes. Upload index_r628.html as index.html. -->
-<!-- r629: Chat composer multiline visibility fix. Replaces the Chat tab message composer input with an auto-growing textarea so long typed or dictated messages remain visible before sending. Scope is Chat tab composer only; no message rendering, Home, Band, Calendar, Songs, Setlists, Pay, flyer, asset, service-worker, or notification changes. Upload index_r629.html as index.html after phone test. -->
-<!-- r106-band-bottom-extended-assets: expects band1.png through band15.png with bottom-extended artwork -->
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Russo+One&family=Exo+2:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging-compat.js"></script> 
-<link rel="stylesheet" href="css/oot-app.css?v=aba1c5b">
-<link rel="stylesheet" href="css/oot-accounts.css?v=aba1c5b">
-<link rel="stylesheet" href="css/oot-sheets.css?v=aba1c5b">
-<link rel="stylesheet" href="css/oot-colour-e.css?v=aba1c5b"><link rel="stylesheet" href="css/oot-menu-consistency.css?v=aba1c5b"><link rel="stylesheet" href="css/oot-splash.css?v=aba1c5b">
-<link rel="stylesheet" href="css/oot-contacts-card.css?v=aba1c5b"><link rel="stylesheet" href="css/oot-tab-icons.css?v=aba1c5b"><link rel="stylesheet" href="css/oot-setlist-perms.css?v=aba1c5b"><link rel="stylesheet" href="css/oot-song-page.css?v=aba1c5b"><link rel="stylesheet" href="css/oot-sideways.css?v=aba1c5b">
-<meta name="oot-build" content="aba1c5b">
+<link rel="stylesheet" href="css/oot-app.css?v=0217ada">
+<link rel="stylesheet" href="css/oot-accounts.css?v=0217ada">
+<link rel="stylesheet" href="css/oot-sheets.css?v=0217ada">
+<link rel="stylesheet" href="css/oot-colour-e.css?v=0217ada"><link rel="stylesheet" href="css/oot-menu-consistency.css?v=0217ada"><link rel="stylesheet" href="css/oot-splash.css?v=0217ada">
+<link rel="stylesheet" href="css/oot-contacts-card.css?v=0217ada"><link rel="stylesheet" href="css/oot-tab-icons.css?v=0217ada"><link rel="stylesheet" href="css/oot-setlist-perms.css?v=0217ada"><link rel="stylesheet" href="css/oot-song-page.css?v=0217ada"><link rel="stylesheet" href="css/oot-sideways.css?v=0217ada">
+<meta name="oot-build" content="0217ada">
 </head>
 <body>
-<!-- Request 279: the opening screen (css/oot-splash.css). Filled from what this phone last showed: the band's logo and
-     name (localStorage oot_splash, written when Home draws the band's logo); the product mark alone until then. -->
 <div id="oot-splash" aria-hidden="true"><div class="sp-in"><img class="sp-band" alt="" hidden><div class="sp-name" hidden></div><div class="sp-part" hidden>PART OF</div><img class="sp-gl" alt="" src="brand/GigLine-stacked-gold-480.png"></div></div>
 <script>
 (function(){
@@ -464,16 +63,13 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
 })();
 </script>
 <div id="app">
-<!-- r49: tabs moved to bottom — see end of #app -->
 <div id="oot-band-bar" role="banner" aria-label="Current band"></div>
 <div id="cnt">
-
 <div id="sc-home" class="sc on">
   <div id="announce-card" style="display:none;"></div>
   <div class="hero home-hero-with-controls">
     <div id="home-header-row" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:10px;">
-      <!-- r48: hamburger removed; Arrange tabs is now in the Home ⋮ menu -->
-      <button id="home-menu-btn" type="button" title="App menu" aria-label="App menu" style="background:transparent;border:1px solid rgba(74,158,255,.4);border-radius:50%;width:30px;height:30px;color:#8aa8d6;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;font-size:16px;line-height:1;touch-action:manipulation;flex-shrink:0;" onclick="toggleHomeMenu(event)">&#8942;</button>
+<button id="home-menu-btn" type="button" title="App menu" aria-label="App menu" style="background:transparent;border:1px solid rgba(74,158,255,.4);border-radius:50%;width:30px;height:30px;color:#8aa8d6;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;font-size:16px;line-height:1;touch-action:manipulation;flex-shrink:0;" onclick="toggleHomeMenu(event)">&#8942;</button>
       <button id="ann-bell" onclick="openAnnouncementsModal()" title="Announcements" style="background:#f5c518;border:1px solid #c99a00;border-radius:18px;padding:4px 10px;color:#0d2050;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;position:relative;line-height:1;touch-action:manipulation;font-weight:700;">
         <span id="ann-bell-icon" style="display:inline-flex;align-items:center;line-height:1;"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 22a2 2 0 002-2h-4a2 2 0 002 2zm6-6V11a6 6 0 00-5-5.91V4a1 1 0 00-2 0v1.09A6 6 0 006 11v5l-2 2v1h16v-1l-2-2z"/></svg></span>
         <span id="ann-bell-count" style="font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;">0</span>
@@ -481,7 +77,7 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
       </button>
       <div id="who-am-i" onclick="whoAmITap()" style="font-size:11px;cursor:pointer;flex:1;text-align:right;"></div>
     </div>
-    <div class="hero-l"><img src="logo.jpg" alt="OOT"></div>
+    <div class="hero-l"><img loading="lazy" src="logo.jpg" alt="OOT"></div>
     <div class="hero-tagline">Where Rock &amp; Roll Meets the Dance Floor</div>
   </div>
   <div id="birthday-banner" style="display:none;"></div>
@@ -525,8 +121,7 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
     <div id="ngc-tonight" style="display:none;font-family:Russo One,sans-serif;font-size:20px;color:#f5c518;letter-spacing:3px;margin-top:8px;">TONIGHT! 🎸</div>
   </div>
   <div id="no-gigs-card" style="display:none;background:#060e1c;border-radius:12px;padding:7px 14px;margin-bottom:8px;text-align:center;border:2px solid rgba(245,197,24,1);box-shadow:0 0 30px rgba(245,197,24,.4),inset 0 0 30px rgba(10,22,40,.8);"></div>
-  <!-- r76: Home schedule cards removed; Calendar is the schedule source of truth. -->
-  <div id="home-social-row" style="position:relative;display:flex;flex-direction:row;justify-content:flex-end;align-items:flex-end;gap:12px;padding:4px 10px 2px 10px;min-height:0;height:auto;flex:1 1 auto;margin-top:-2px;margin-bottom:0;overflow:hidden;border-radius:8px;border:1px solid rgba(245,197,24,.28);box-shadow:0 0 24px rgba(74,158,255,.16),inset 0 1px 0 rgba(255,255,255,.04);">
+<div id="home-social-row" style="position:relative;display:flex;flex-direction:row;justify-content:flex-end;align-items:flex-end;gap:12px;padding:4px 10px 2px 10px;min-height:0;height:auto;flex:1 1 auto;margin-top:-2px;margin-bottom:0;overflow:hidden;border-radius:8px;border:1px solid rgba(245,197,24,.28);box-shadow:0 0 24px rgba(74,158,255,.16),inset 0 1px 0 rgba(255,255,255,.04);">
     <a href="https://www.facebook.com/profile.php?id=61565057075702" target="_blank" rel="noopener noreferrer" onclick="event.preventDefault();_ootOpenSocialLink(this.href,'facebook',{tab:'home',externalKind:'home-social',restoreAfterMs:1200});" title="Facebook" aria-label="Facebook" style="display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#1877f2;text-decoration:none;box-shadow:0 0 12px rgba(24,119,242,.3);">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M13.5 21v-7.5h2.55l.38-2.94h-2.93V8.7c0-.85.24-1.43 1.46-1.43h1.55V4.66c-.27-.04-1.19-.12-2.27-.12-2.24 0-3.78 1.37-3.78 3.88v2.16H7.92v2.94h2.54V21h3.04z" fill="#fff"/></svg>
     </a>
@@ -534,9 +129,7 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 2.2c3.2 0 3.6 0 4.85.07 1.17.05 1.8.25 2.23.42.56.22.96.48 1.38.9.42.42.68.82.9 1.38.17.42.37 1.06.42 2.23.06 1.25.07 1.65.07 4.85s0 3.6-.07 4.85c-.05 1.17-.25 1.8-.42 2.23a3.7 3.7 0 0 1-.9 1.38c-.42.42-.82.68-1.38.9-.42.17-1.06.37-2.23.42-1.25.06-1.65.07-4.85.07s-3.6 0-4.85-.07c-1.17-.05-1.8-.25-2.23-.42a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.17-.42-.37-1.06-.42-2.23-.06-1.25-.07-1.65-.07-4.85s0-3.6.07-4.85c.05-1.17.25-1.8.42-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.17 1.06-.37 2.23-.42C8.4 2.2 8.8 2.2 12 2.2zm0 1.95c-3.15 0-3.52 0-4.75.07-1.07.05-1.65.23-2.04.38-.51.2-.88.44-1.27.83-.39.39-.63.76-.83 1.27-.15.39-.33.97-.38 2.04-.07 1.23-.07 1.6-.07 4.75s0 3.52.07 4.75c.05 1.07.23 1.65.38 2.04.2.51.44.88.83 1.27.39.39.76.63 1.27.83.39.15.97.33 2.04.38 1.23.07 1.6.07 4.75.07s3.52 0 4.75-.07c1.07-.05 1.65-.23 2.04-.38.51-.2.88-.44 1.27-.83.39-.39.63-.76.83-1.27.15-.39.33-.97.38-2.04.07-1.23.07-1.6.07-4.75s0-3.52-.07-4.75c-.05-1.07-.23-1.65-.38-2.04a3.4 3.4 0 0 0-.83-1.27 3.4 3.4 0 0 0-1.27-.83c-.39-.15-.97-.33-2.04-.38-1.23-.07-1.6-.07-4.75-.07zm0 3.32a4.53 4.53 0 1 1 0 9.06 4.53 4.53 0 0 1 0-9.06zm0 1.95a2.58 2.58 0 1 0 0 5.16 2.58 2.58 0 0 0 0-5.16zm5.78-2.16a1.06 1.06 0 1 1-2.12 0 1.06 1.06 0 0 1 2.12 0z" fill="#fff"/></svg>
     </a>
   </div>
-
 </div>
-
 <div id="sc-cal" class="sc cal-header-fit">
   <div id="calendar-hero" class="oot-hero-tab cal-hero-tab" aria-label="Calendar header">
     <div class="oot-hero-actions">
@@ -544,7 +137,7 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
     </div>
     <button id="calendar-hero-today" type="button" title="Return to current month" aria-label="Return to current month" onclick="jumpToCurrentMonth()"><img src="return_current_month_icon.png?v=r333" class="calendar-return-img" alt="" aria-hidden="true"></button>
     <div class="oot-hero-inner">
-      <img src="Logo-display.png?v=r142" class="oot-hero-logo" alt="Out of Time">
+      <img loading="lazy" src="Logo-display.png?v=r142" class="oot-hero-logo" alt="Out of Time">
       <div class="oot-hero-copy">
         <div class="oot-hero-title">Calendar</div>
         <div class="oot-hero-sub">GIGS &bull; REHEARSALS &bull; EVENTS</div>
@@ -579,8 +172,7 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
     <span class="cal-legend-item"><span class="icon-cake" aria-hidden="true"></span>Birthday</span>
   </div>
   <div id="cal-this-week"></div>
-
-  <div id="calendar-hero-date-row">
+<div id="calendar-hero-date-row">
     <div id="calendar-hero-date-nav" class="cnav">
       <span class="cnav-icon calendar-hero-arrow" id="cnav-left" style="cursor:pointer;user-select:none;" title="Previous month" onclick="navMonth(-1)">&#8249;</span>
       <span class="calendar-hero-month-stack">
@@ -603,8 +195,7 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
   </div>
   <div id="evl-filter-row" style="display:none;margin:6px 0 8px;"></div>
   <div id="evl"></div>
-
-  <div class="cal-accordion-head proposals-head" style="margin-top:14px;" onclick="toggleCard('proposals-list')">
+<div class="cal-accordion-head proposals-head" style="margin-top:14px;" onclick="toggleCard('proposals-list')">
     <div class="cal-accordion-main">
       <div class="cal-accordion-title">REHEARSAL PROPOSALS <span id="proposals-count" style="font-size:10px;color:#4a9eff;font-family:'Exo 2',sans-serif;"></span></div>
       <div class="cal-accordion-sub">Propose dates · review responses · coordinate rehearsals</div>
@@ -612,9 +203,7 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
   </div>
   <div id="proposals-list" style="display:none;"></div>
   <button class="ab" onclick="openNewProposalModal()" id="propose-btn" style="display:none;margin-top:6px;">+ Propose Rehearsal</button>
-
 </div>
-
 <div id="sc-sets" class="sc">
   <div id="si">
     <div id="sets-hero" class="oot-hero-tab">
@@ -622,7 +211,7 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
         <button id="setlists-menu-btn" type="button" title="Setlist options" aria-label="Setlist options" onclick="toggleSetlistsMenu(event)">&#8942;</button>
       </div>
       <div class="oot-hero-inner">
-        <img src="Logo-display.png?v=r142" class="oot-hero-logo" alt="Out of Time">
+        <img loading="lazy" src="Logo-display.png?v=r142" class="oot-hero-logo" alt="Out of Time">
         <div class="oot-hero-copy">
           <div class="oot-hero-title">Setlists</div>
           <div class="oot-hero-sub">PERFORMANCE RUNS</div>
@@ -648,14 +237,12 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
     <button class="sb" onclick="addPickedSongs()" style="margin-top:12px;width:100%;">Add selected songs</button>
   </div>
 </div>
-
 <div id="sc-chat" class="sc" style="padding:12px;display:flex;flex-direction:column;overflow:hidden;">
-  <!-- Screen 1: Conversations List -->
-  <div id="chat-list-screen" style="flex:1;display:flex;flex-direction:column;min-height:0;">
+<div id="chat-list-screen" style="flex:1;display:flex;flex-direction:column;min-height:0;">
     <div id="chat-hero" class="oot-hero-tab">
       <div class="oot-hero-actions"><button id="chat-menu-btn" type="button" title="Chat options" aria-label="Chat options" onclick="toggleChatMenu(event)" hidden>&#8942;</button></div>
       <div class="oot-hero-inner">
-        <img src="Logo-display.png?v=r142" class="oot-hero-logo" alt="Out of Time">
+        <img loading="lazy" src="Logo-display.png?v=r142" class="oot-hero-logo" alt="Out of Time">
         <div class="oot-hero-copy">
           <div class="oot-hero-title">Chat</div>
           <div class="oot-hero-sub">BAND MESSAGES</div>
@@ -666,10 +253,8 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
     </div>
     <div id="chat-threads" style="flex:1;overflow-y:auto;"></div>
   </div>
-  <!-- Screen 2: Thread View -->
-  <div id="chat-thread-screen" style="flex:1;display:none;flex-direction:column;min-height:0;">
-    <!-- Thread header -->
-    <div class="chat-thread-header" style="padding:11px 12px;background:#080f1e;border-bottom:1px solid #0d1f3a;display:flex;align-items:center;gap:10px;flex-shrink:0;">
+<div id="chat-thread-screen" style="flex:1;display:none;flex-direction:column;min-height:0;">
+<div class="chat-thread-header" style="padding:11px 12px;background:#080f1e;border-bottom:1px solid #0d1f3a;display:flex;align-items:center;gap:10px;flex-shrink:0;">
       <button class="chat-back-btn" onclick="showChatList()" aria-label="Back to chats"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg><span>Chats</span></button>
       <div id="thread-av" style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#000;flex-shrink:0;box-shadow:0 0 12px rgba(74,158,255,.2);"></div>
       <div style="flex:1;min-width:0;" id="thread-title-tap">
@@ -677,10 +262,8 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
         <div id="thread-sub" style="font-size:11px;color:#4a6a9a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
       </div>
     </div>
-    <!-- Messages -->
-    <div id="cmsgs" style="flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;"></div>
-    <!-- Input -->
-    <div class="chat-input-bar" style="padding:10px 12px;background:#080f1e;border-top:1px solid #0d1f3a;display:flex;gap:10px;align-items:center;flex-shrink:0;">
+<div id="cmsgs" style="flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;"></div>
+<div class="chat-input-bar" style="padding:10px 12px;background:#080f1e;border-top:1px solid #0d1f3a;display:flex;gap:10px;align-items:center;flex-shrink:0;">
       <textarea id="cin" placeholder="Message..." rows="1" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sMsg();}" oninput="updateChatComposer(this);updateSendBtn();" style="flex:1;background:#0d1f3a;border:1px solid #1a3a8a;border-radius:22px;padding:10px 16px;color:#e8f0ff;font-size:14px;font-family:'Exo 2',sans-serif;outline:none;resize:none;min-height:42px;max-height:108px;line-height:1.35;overflow-y:auto;white-space:pre-wrap;"></textarea>
       <button id="send-btn" onclick="sMsg()" aria-label="Send" title="Send" style="background:radial-gradient(circle at 30% 25%,#ff8ab8 0%,#ff4d8a 55%,#c2185b 100%);border:1px solid #ffb6cf;border-radius:50%;width:42px;height:42px;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;touch-action:manipulation;transition:all .2s;box-shadow:0 0 18px rgba(255,77,138,.6), 0 2px 8px rgba(0,0,0,.4), inset 0 -2px 6px rgba(0,0,0,.22);">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M2 12l20-9-9 20-2-9-9-2z" fill="currentColor"/></svg>
@@ -688,14 +271,13 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
     </div>
   </div>
 </div>
-
 <div id="sc-band" class="sc">
   <div id="band-hero" class="oot-hero-tab">
     <div class="oot-hero-actions">
       <button id="band-roster-menu-btn" type="button" title="Roster options" aria-label="Roster options" onclick="toggleBandRosterMenu(event)">&#8942;</button>
     </div>
     <div class="oot-hero-inner">
-      <img src="Logo-display.png?v=r142" class="oot-hero-logo" alt="Out of Time">
+      <img loading="lazy" src="Logo-display.png?v=r142" class="oot-hero-logo" alt="Out of Time">
       <div class="oot-hero-copy">
         <div class="oot-hero-title">Mates</div>
         <div class="oot-hero-sub">ROSTER & CONTACTS</div>
@@ -726,7 +308,6 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
   <div id="contacts-add-btn"><button class="ab" onclick="openAddContactModal()">+ Add contact</button></div>
   </div>
 </div>
-
 <div id="sc-songs" class="sc">
   <div id="songs-hero">
     <div id="songs-hero-actions">
@@ -734,7 +315,7 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
       <button id="songs-menu-btn" type="button" title="Library options" aria-label="Library options" onclick="toggleSongsMenu(event)">&#8942;<span id="songs-menu-dot" style="display:none;position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#ff4757;border:1.5px solid #060e1c;"></span></button>
     </div>
     <div id="songs-hero-inner">
-      <img src="Logo-display.png?v=r142" id="songs-hero-logo" alt="Out of Time">
+      <img loading="lazy" src="Logo-display.png?v=r142" id="songs-hero-logo" alt="Out of Time">
       <div id="songs-hero-copy">
         <div id="songs-hero-title">Songs</div>
         <div id="songs-hero-sub">DANCEABLE CLASSIC ROCK</div>
@@ -753,16 +334,14 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
   </div>
   <button id="songs-find-missing" type="button" hidden onclick="_ootOpenBulkMissing(true, true)">Find missing details</button>
   <div id="library-list"></div>
-
 </div>
-
 <div id="sc-pay" class="sc">
   <div id="pay-hero" class="oot-hero-tab">
     <div class="oot-hero-actions">
       <button id="pay-menu-btn" type="button" title="Pay options" aria-label="Pay options" onclick="togglePayMenu(event)">&#8942;</button>
     </div>
     <div class="oot-hero-inner">
-      <img src="Logo-display.png?v=r142" class="oot-hero-logo" alt="Out of Time">
+      <img loading="lazy" src="Logo-display.png?v=r142" class="oot-hero-logo" alt="Out of Time">
       <div class="oot-hero-copy">
         <div class="oot-hero-title">Pay</div>
         <div class="oot-hero-sub">GIG PAYOUTS</div>
@@ -772,18 +351,14 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
     </div>
   </div>
   <div id="pay-body" class="oot-tab-body">
-  <!-- PAY-REWORK (Dec 26, the bandleader's pick: P1 option A, one button): + New transaction asks what kind (Split gig pay,
-       Reimbursement); one calm summary card; a slim "bandmates to pay" notice opens Who's owed. Pay log, Who sees the
-       band's money and the rest are in Pay ⋮ (js/oot-pay.js). -->
-  <div id="pay-actions"><button class="ab" type="button" aria-haspopup="dialog" onclick="window.OOT_PAY_UI ? OOT_PAY_UI.toggleNew() : (typeof _ootPayOpenForm === 'function' && _ootPayOpenForm())">+ New transaction</button></div>
+<div id="pay-actions"><button class="ab" type="button" aria-haspopup="dialog" onclick="window.OOT_PAY_UI ? OOT_PAY_UI.toggleNew() : (typeof _ootPayOpenForm === 'function' && _ootPayOpenForm())">+ New transaction</button></div>
   <div id="pay-sum" class="pay-sum">
     <div class="pay-sum-row">
       <div class="pay-sum-cell pay-sum-band"><div class="fcl">Band this year</div><div class="fca" id="bt">$0</div><div class="fcs" id="bts"></div></div>
       <div class="pay-sum-cell pay-sum-mine"><div class="fcl">Your pay this year</div><div class="fca" id="mc2">$0</div><div class="fcs" id="cs"></div></div>
     </div>
   </div>
-  <!-- Split gig pay: js/oot-pay.js moves this form into a Pay sheet while it is open (PAY-CONSISTENCY, Dec 11). -->
-  <div id="pf" style="display:none" class="pay-form">
+<div id="pf" style="display:none" class="pay-form">
     <label class="onb-label pay-gig-label" for="pgig">Which gig?</label>
     <select class="fi2 onb-input" id="pgig" onchange="_ootPayPickGig()"></select>
     <input class="fi2 onb-input" id="pv" placeholder="Venue *">
@@ -791,15 +366,9 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
     <input class="fi2 onb-input" id="pe" placeholder="Expenses ($)" type="number">
     <div class="r2 ps-actions"><button class="sb onb-primary" onclick="adPay()">Add</button></div>
   </div>
-  <!-- The Pay log: Pay ⋮ → Pay log opens it as a sheet (js/oot-pay.js openLogSheet); it waits here, hidden. -->
-  <div id="pl"></div>
-
-  <!-- Dec 10 (Rich): the collapsed Gig history section under the pay log didn't open where he could see it. Past gigs
-       (with their notes and pay) are Pay ⋮ → Past gigs now: rGigHistory(target). -->
-  </div>
-
+<div id="pl"></div>
 </div>
-
+</div>
 </div>
 <div id="tabs">
   <button class="tb on" id="tb-home" onclick="go('home',this)" data-sc="home"><span class="i">&#127968;</span><span>Home</span></button>
@@ -811,8 +380,6 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
   <button class="tb" id="tb-pay" onclick="go('pay',this)" data-sc="pay"><span class="i">&#128176;</span><span>Pay</span></button>
 </div>
 </div>
-
-<!-- MODALS -->
 <div class="ov" id="evm">
   <div class="mo">
     <div class="moh"><span class="mot" id="emtit">Add event</span><button style="background:none;border:none;color:#8aa8d6;font-size:18px;cursor:pointer;padding:2px 6px;line-height:1;" onclick="clM('evm')">&#10005;</button></div>
@@ -842,14 +409,12 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
     <button class="sb" onclick="adEv()" style="width:100%">Add to Calendar</button>
   </div>
 </div>
-
 <div class="ov" id="gig-detail-modal">
   <div class="mo">
     <div class="moh" style="position:sticky;top:-18px;background:var(--n2);z-index:5;margin:-18px -14px 12px -14px;padding:14px 14px 10px 14px;border-bottom:1px solid var(--n3);"><span class="mot" id="gd-title">Gig details</span><button style="background:none;border:none;color:#8aa8d6;font-size:18px;cursor:pointer;padding:2px 6px;line-height:1;" onclick="clM('gig-detail-modal')">&#10005;</button></div>
     <div id="gd-body"></div>
   </div>
 </div>
-
 <div class="ov" id="song-info-modal">
   <div class="mo">
     <div class="moh" style="position:sticky;top:-18px;background:var(--n2);z-index:5;margin:-18px -14px 12px -14px;padding:14px 14px 10px 14px;border-bottom:1px solid var(--n3);align-items:flex-start;">
@@ -862,9 +427,7 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
       <button style="background:none;border:none;color:#8aa8d6;font-size:18px;cursor:pointer;padding:2px 6px;flex-shrink:0;line-height:1;" onclick="try{_cancelSongResourcesExternalRestore('song-details-closed');}catch(e){}clM('song-info-modal')" aria-label="Close song details">&#10005;</button>
     </div>
     <div id="si-body"></div>
-    <!-- SONG-PAGE (Dec 27): the song first (name and artist in the header), then its facts, its notes and its links.
-         Everything you do with a song is in its ⋮ (js/oot-song-page.js). -->
-    <div id="si-names">
+<div id="si-names">
       <div class="si-f"><label class="si-flabel" for="si-title-edit">Title</label>
         <input id="si-title-edit" class="mi" placeholder="Song title" autocapitalize="words" oninput="_ootTitleCaseLater(this)" onblur="_ootSuggestTitleCommit(this)"></div>
       <div class="si-f"><label class="si-flabel" for="si-artist-edit">Artist</label>
@@ -930,7 +493,6 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
     </div>
   </div>
 </div>
-
 <div class="ov" id="song-resources-modal">
   <div class="song-resources-card" onclick="event.stopPropagation();">
     <div class="song-resources-head">
@@ -941,8 +503,6 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
     <div class="song-resources-body" id="sr-body"></div>
   </div>
 </div>
-
-
 <div class="ov" id="agenda-modal">
   <div class="mo">
     <div class="moh"><span class="mot" id="agenda-title">Rehearsal agenda</span><button style="background:none;border:none;color:#8aa8d6;font-size:18px;cursor:pointer;padding:2px 6px;line-height:1;" onclick="clM('agenda-modal')">&#10005;</button></div>
@@ -954,7 +514,6 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
     </div>
   </div>
 </div>
-
 <div class="ov" id="votes-modal">
   <div class="mo" id="votes-modal-card" style="max-height:85vh;overflow-y:auto;-webkit-overflow-scrolling:touch;">
     <div class="moh">
@@ -983,7 +542,6 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
     <button class="ab" id="votes-modal-suggest-inline" onclick="openSongSuggestModal()">+ Suggest a Song</button>
   </div>
 </div>
-
 <div class="ov" id="announce-modal">
   <div class="mo" style="max-height:85vh;display:flex;flex-direction:column;">
     <div class="moh" style="flex-shrink:0;position:sticky;top:0;background:var(--n2);z-index:5;padding-bottom:8px;"><span class="mot" style="color:#f5c518;">Announcements</span><button style="background:none;border:none;color:#8aa8d6;font-size:18px;cursor:pointer;padding:2px 6px;line-height:1;" onclick="clM('announce-modal')">&#10005;</button></div>
@@ -998,7 +556,6 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
     </div>
   </div>
 </div>
-
 <div class="ov" id="mm">
   <div class="mo">
     <div class="moh"><span class="mot">Add member</span><button style="background:none;border:none;color:#8aa8d6;font-size:18px;cursor:pointer;padding:2px 6px;line-height:1;" onclick="clM('mm')">&#10005;</button></div>
@@ -1009,7 +566,6 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
     </div>
   </div>
 </div>
-
 <div class="ov r453-idate-visual" id="idate-modal">
   <div class="mo">
     <div class="moh"><span class="mot" id="idate-title">New custom date</span><button style="background:none;border:none;color:#8aa8d6;font-size:18px;cursor:pointer;padding:2px 6px;line-height:1;" onclick="clM('idate-modal')">&#10005;</button></div>
@@ -1059,36 +615,26 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
     </div>
   </div>
 </div>
-
-<!-- REHEARSAL PROPOSAL MODAL -->
 <div class="ov" id="proposal-modal">
   <div class="mo" style="max-height:90vh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:14px;">
     <div class="moh" style="flex-shrink:0;"><span class="mot" id="proposal-modal-title">Propose rehearsal</span><button style="background:none;border:none;color:#8aa8d6;font-size:18px;cursor:pointer;padding:2px 6px;line-height:1;" onclick="clM('proposal-modal')">&#10005;</button></div>
     <div id="proposal-body" style="overflow-y:auto;flex:1;min-height:0;">
-      <!-- Body rendered by openNewProposalModal() — uses _renderRehearsalForm() shared helper -->
-    </div>
+</div>
   </div>
 </div>
-
-<!-- WHAT'S NEW MODAL -->
 <div id="whats-new-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:9300;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;opacity:0;transition:opacity .18s ease-out;overflow-y:auto;cursor:pointer;">
   <div id="whats-new-card" style="background:var(--n2);border:1px solid #4a9eff;border-radius:8px;padding:18px 20px 16px;max-width:440px;width:100%;margin:auto;box-shadow:0 24px 80px rgba(0,0,0,.7),0 0 0 1px rgba(74,158,255,.18);transform:scale(.92);opacity:0;transition:transform .2s ease-out,opacity .2s ease-out;position:relative;cursor:default;">
-    <!-- r220: standard close-control cleanup — compact top-right X, no bottom close pill. -->
-    <button id="whats-new-skip-pill" onclick="dismissWhatsNew()" aria-label="Close What\'s New" style="position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.26);color:#8aa8d6;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.06);">
+<button id="whats-new-skip-pill" onclick="dismissWhatsNew()" aria-label="Close What\'s New" style="position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.26);color:#8aa8d6;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.06);">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
     </button>
     <div id="whats-new-title" style="font-family:Russo One,sans-serif;font-size:17px;color:#f5c518;letter-spacing:1.5px;margin-bottom:4px;text-align:center;">WHAT'S NEW</div>
     <div id="whats-new-version-line" style="font-size:11px;color:#8aa8d6;text-align:center;margin-bottom:14px;font-style:italic;"></div>
     <div id="whats-new-list" style="margin-bottom:12px;"></div>
-
-  </div>
 </div>
-
-<!-- FLYER GENERATOR MODAL -->
+</div>
 <div class="ov" id="flyer-modal">
   <div class="mo" style="max-width:520px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:14px;position:relative;">
-    <!-- r57: S2 save banner — full-width slide-down confirmation, overlays header briefly -->
-    <div id="flyer-save-banner" style="position:absolute;top:0;left:0;right:0;background:linear-gradient(135deg,#06d6a0 0%,#04a87f 100%);color:#0a1628;font-family:Russo One,sans-serif;padding:14px 16px;display:flex;align-items:center;gap:12px;transform:translateY(-110%);transition:transform .28s cubic-bezier(.2,.8,.2,1);z-index:20;box-shadow:0 6px 20px rgba(6,214,160,.35);pointer-events:none;border-radius:16px 16px 0 0;">
+<div id="flyer-save-banner" style="position:absolute;top:0;left:0;right:0;background:linear-gradient(135deg,#06d6a0 0%,#04a87f 100%);color:#0a1628;font-family:Russo One,sans-serif;padding:14px 16px;display:flex;align-items:center;gap:12px;transform:translateY(-110%);transition:transform .28s cubic-bezier(.2,.8,.2,1);z-index:20;box-shadow:0 6px 20px rgba(6,214,160,.35);pointer-events:none;border-radius:16px 16px 0 0;">
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="flex-shrink:0;"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" fill="#0a1628"/></svg>
       <div style="flex:1;min-width:0;">
         <div style="font-size:13px;letter-spacing:2px;line-height:1;">SAVED</div>
@@ -1096,9 +642,7 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
       </div>
     </div>
     <div class="moh" style="flex-shrink:0;display:flex;align-items:center;gap:10px;"><span class="mot" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Make flyer</span><span id="flyer-save-status" style="font-size:11px;color:#8aa8d6;letter-spacing:.5px;opacity:0;transition:opacity .2s ease-out;flex-shrink:0;display:none;"></span><button id="flyer-more-btn" onclick="_flyerToggleMore(event)" aria-label="More flyer actions" title="More flyer actions">&#8942;</button><button style="background:none;border:none;color:#8aa8d6;font-size:18px;cursor:pointer;padding:2px 6px;line-height:1;flex-shrink:0;" onclick="_flyerCloseModal()">&#10005;</button></div>
-
-    <!-- PINNED TOP: summary bar (only visible when editing a saved flyer) -->
-    <div id="flyer-summary-bar" style="display:none;flex-shrink:0;background:rgba(6,214,160,.08);border:1px solid rgba(6,214,160,.35);border-radius:10px;padding:10px 12px;margin-bottom:12px;cursor:pointer;align-items:center;gap:10px;touch-action:manipulation;">
+<div id="flyer-summary-bar" style="display:none;flex-shrink:0;background:rgba(6,214,160,.08);border:1px solid rgba(6,214,160,.35);border-radius:10px;padding:10px 12px;margin-bottom:12px;cursor:pointer;align-items:center;gap:10px;touch-action:manipulation;">
       <div style="flex-shrink:0;width:32px;height:32px;border-radius:7px;background:rgba(6,214,160,.18);color:#06d6a0;display:inline-flex;align-items:center;justify-content:center;">
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM5 5h14v9.59l-3.29-3.3a1 1 0 0 0-1.42 0L10 15.59l-2.29-2.3a1 1 0 0 0-1.42 0L5 14.59V5z" fill="currentColor"/></svg>
       </div>
@@ -1108,12 +652,8 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
       </div>
       <div style="flex-shrink:0;color:#8aa8d6;font-size:11px;font-family:Russo One,sans-serif;letter-spacing:1px;">CHANGE</div>
     </div>
-
-    <!-- SCROLLABLE MIDDLE: format / template / fields / preview -->
-    <div id="flyer-body" style="overflow-y:auto;flex:1;min-height:0;">
-
-      <!-- Step 1: Format chooser -->
-      <div id="flyer-step-format">
+<div id="flyer-body" style="overflow-y:auto;flex:1;min-height:0;">
+<div id="flyer-step-format">
         <div style="font-size:11px;color:#aaa;letter-spacing:2px;font-family:Russo One,sans-serif;margin-bottom:8px;">FORMAT</div>
         <div style="display:flex;gap:8px;margin-bottom:14px;">
           <button id="fmt-square" onclick="_flyerSetFormat('square')" style="flex:1;background:rgba(74,158,255,.12);border:1px solid #4a9eff;border-radius:10px;padding:14px;color:#fff;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1px;cursor:pointer;text-align:left;touch-action:manipulation;">
@@ -1126,15 +666,11 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
           </button>
         </div>
       </div>
-
-      <!-- Step 2: Template chooser -->
-      <div id="flyer-step-template">
+<div id="flyer-step-template">
         <div style="font-size:11px;color:#aaa;letter-spacing:2px;font-family:Russo One,sans-serif;margin-bottom:8px;">TEMPLATE</div>
         <div id="flyer-template-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px;"></div>
       </div>
-
-      <!-- Editable text fields — shown FIRST when editing a saved flyer -->
-      <div id="flyer-step-fields">
+<div id="flyer-step-fields">
         <div style="font-size:11px;color:#aaa;letter-spacing:2px;font-family:Russo One,sans-serif;margin-bottom:8px;">DETAILS</div>
         <div style="margin-bottom:8px;">
           <label style="display:block;font-size:10px;color:#8aa8d6;margin-bottom:3px;">Venue name</label>
@@ -1161,23 +697,17 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
           <input id="flyer-announce" class="mi" style="width:100%;margin:0;" placeholder='e.g. "John&apos;s birthday show" or "Park in back"'>
         </div>
       </div>
-
-      <!-- Preview canvas — small in-modal thumbnail. Tap to expand to full lightbox. -->
-      <div id="flyer-preview-wrap" style="margin-bottom:6px;background:#000;border-radius:10px;overflow:hidden;border:1px solid #1a3a8a;max-height:32vh;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;touch-action:manipulation;" onclick="_flyerExpandPreview()" role="button" aria-label="Tap to expand flyer preview" tabindex="0">
+<div id="flyer-preview-wrap" style="margin-bottom:6px;background:#000;border-radius:10px;overflow:hidden;border:1px solid #1a3a8a;max-height:32vh;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;touch-action:manipulation;" onclick="_flyerExpandPreview()" role="button" aria-label="Tap to expand flyer preview" tabindex="0">
         <canvas id="flyer-canvas" style="max-width:100%;max-height:32vh;width:auto;height:auto;display:block;pointer-events:none;"></canvas>
         <div id="flyer-preview-hint" style="position:absolute;top:6px;right:8px;background:rgba(6,14,28,.78);color:#f5c518;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1.2px;padding:5px 9px;border-radius:6px;border:1px solid rgba(245,197,24,.35);pointer-events:none;opacity:1;transition:opacity .35s ease-out;">TAP TO EXPAND</div>
       </div>
     </div>
-
-    <!-- r967: Pinned completion bar — persistent auto-save status + DONE (flush + close). X remains a secondary close path. -->
-    <div id="flyer-action-row">
+<div id="flyer-action-row">
       <span id="flyer-persist-status" aria-live="polite">Auto-saves to gig</span>
       <button id="flyer-done-btn" type="button" onclick="_flyerCloseModal()" aria-label="Done — save and close flyer editor">DONE</button>
     </div>
   </div>
 </div>
-
-<!-- FLYER MORE-ACTIONS BOTTOM SHEET -->
 <div id="flyer-more-sheet" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:99960;align-items:flex-start;justify-content:center;padding:calc(58px + env(safe-area-inset-top)) 12px 0;box-sizing:border-box;opacity:0;transition:opacity .15s ease-out;" onclick="_flyerCloseMore(event)">
   <div id="flyer-more-card" style="position:relative;background:var(--n2);border:1px solid #1a3a8a;border-radius:14px;padding:14px 16px 18px;max-width:440px;width:100%;box-shadow:0 14px 44px rgba(0,0,0,.68),0 0 0 1px rgba(74,158,255,.12);transform:translateY(-10px);transition:transform .2s ease-out;" onclick="event.stopPropagation()">
     <button type="button" aria-label="Close flyer actions" onclick="_flyerCloseMore()" style="position:absolute;top:12px;right:14px;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 12px rgba(0,0,0,.22);">×</button>
@@ -1185,8 +715,6 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
     <div id="flyer-more-options"></div>
   </div>
 </div>
-
-<!-- IMAGE LIGHTBOX (chat / flyer images) -->
 <div id="img-lightbox" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9500;align-items:center;justify-content:center;flex-direction:column;padding:20px;box-sizing:border-box;" onclick="_closeImageLightbox()">
   <button type="button" aria-label="Close image preview" onclick="event.stopPropagation();_closeImageLightbox()" style="position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.34);background:rgba(6,14,28,.70);color:#fff;font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;box-shadow:0 8px 22px rgba(0,0,0,.40),inset 0 1px 0 rgba(255,255,255,.10);z-index:2;">×</button>
   <img id="img-lightbox-img" src="" style="max-width:100%;max-height:calc(100vh - 180px);width:auto;height:auto;border-radius:8px;box-shadow:0 8px 40px rgba(0,0,0,.6);object-fit:contain;flex-shrink:0;">
@@ -1196,74 +724,71 @@ OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: 
     <button id="img-lightbox-download" onclick="event.stopPropagation();_lightboxDownload()" style="background:transparent;border:1px solid #4a9eff;border-radius:8px;padding:10px 18px;color:#4a9eff;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1.5px;cursor:pointer;touch-action:manipulation;">DOWNLOAD</button>
   </div>
 </div>
-
-<!-- NAME PICKER -->
 <div id="name-picker-overlay" style="display:none;position:fixed;inset:0;background:#060e1c;z-index:99999;flex-direction:column;align-items:center;justify-content:center;padding:30px;">
-  <img src="logo.jpg" style="width:140px;margin-bottom:20px;filter:drop-shadow(0 0 20px rgba(245,197,24,.5));">
+  <img loading="lazy" src="logo.jpg" style="width:140px;margin-bottom:20px;filter:drop-shadow(0 0 20px rgba(245,197,24,.5));">
   <div style="font-family:Russo One,sans-serif;font-size:22px;color:#f5c518;letter-spacing:2px;margin-bottom:8px;">OUT OF TIME</div>
   <div style="font-size:14px;color:#4a6a9a;margin-bottom:30px;text-align:center;">Band management app</div>
   <div style="font-family:Russo One,sans-serif;font-size:11px;color:#fff;letter-spacing:3px;margin-bottom:16px;">WHO ARE YOU?</div>
   <div id="name-picker-list" style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px;"></div>
 </div>
-
-<script src="js/flyer-template-manifest.js?v=aba1c5b"></script>
-<script src="js/flyer-template-adapter.js?v=aba1c5b"></script>
-<script src="js/flyer-layer-helpers.js?v=aba1c5b"></script>
-<script src="js/calendar-date-helpers.js?v=aba1c5b"></script><script src="js/oot-event-types.js?v=aba1c5b"></script><script src="js/oot-busy-mark.js?v=aba1c5b"></script><script src="js/oot-cal-month.js?v=aba1c5b"></script>
-<script src="js/oot-toast-time.js?v=aba1c5b"></script><script src="js/oot-money.js?v=aba1c5b"></script><script src="js/oot-pay-ledger.js?v=aba1c5b"></script><script src="js/oot-pay.js?v=aba1c5b"></script><script src="js/oot-pay-edit.js?v=aba1c5b"></script><script src="js/oot-pay-terms.js?v=aba1c5b"></script><script src="js/oot-pay-open.js?v=aba1c5b"></script>
-<script src="js/oot-band-setup.js?v=aba1c5b"></script>
-<script src="js/oot-media.js?v=aba1c5b"></script>
-<script src="js/vendor/qrcode-generator.js?v=aba1c5b"></script>
-<script src="js/oot-band-flyer.js?v=aba1c5b"></script>
-<script src="js/oot-practice-art.js?v=aba1c5b"></script>
-<script src="js/oot-drafts.js?v=aba1c5b"></script>
-<script src="js/oot-gig-change.js?v=aba1c5b"></script>
-<script src="js/oot-assist.js?v=aba1c5b"></script><!-- ASSIST-P0: any form opens filled in from a prefill (no AI here) -->
-<script src="js/oot-assist-parse.js?v=aba1c5b"></script><script src="js/oot-assist-schema.js?v=aba1c5b"></script><script src="js/oot-assist-ui.js?v=aba1c5b"></script><!-- ASSIST-P2: the Assistant box (staging builds only, window.OOT_STAGING) -->
-<script src="js/oot-ics.js?v=aba1c5b"></script>
-<script src="js/oot-setlist-publish.js?v=aba1c5b"></script>
-  <script src="js/oot-stage-mode.js?v=aba1c5b"></script><!-- Setlists → a setlist → Stage mode: one song at a time, big text, screen stays on (STAGE-MODE) -->
-  <script src="js/oot-lyrics.js?v=aba1c5b"></script><script src="js/oot-chordpro.js?v=aba1c5b"></script><script src="js/oot-lyrics-ui.js?v=aba1c5b"></script><script src="js/oot-lyrics-files.js?v=aba1c5b"></script><script src="js/oot-lyrics-import.js?v=aba1c5b"></script><script src="js/oot-lyrics-play.js?v=aba1c5b"></script><script src="js/oot-stage-voice.js?v=aba1c5b"></script><script src="js/oot-stage-click.js?v=aba1c5b"></script><script src="js/oot-stage-settings.js?v=aba1c5b"></script><script src="js/oot-stage-tempo.js?v=aba1c5b"></script><script src="js/oot-stage-lyrics.js?v=aba1c5b"></script><!-- The band's lyrics: paste in Song details, line by line in Stage mode, Set the timing, the click (STAGE-LYRICS) -->
-<script src="js/oot-availability.js?v=aba1c5b"></script>
-<script src="js/oot-asks.js?v=aba1c5b"></script>
-<script src="js/oot-rehearsal.js?v=aba1c5b"></script>
-<script src="js/oot-gig-offer.js?v=aba1c5b"></script><script src="js/oot-gig-offer-ui.js?v=aba1c5b"></script><!-- GIG-OFFER: a venue's date the band answers In / Maybe / Out before it's booked -->
-<script src="js/oot-rehvote-card.js?v=aba1c5b"></script><!-- REH-VOTE-HOME-CARD: Home's blue rehearsal vote card, under the gig offer card -->
-<script src="js/oot-band-access.js?v=aba1c5b"></script><script src="js/oot-setlist-perms.js?v=aba1c5b"></script>
-<script src="js/oot-setlist-store.js?v=aba1c5b"></script>
-<script src="js/oot-gig-store.js?v=aba1c5b"></script><script src="js/oot-setlist-plan.js?v=aba1c5b"></script><script src="js/oot-find-times.js?v=aba1c5b"></script>
-<script src="js/oot-song-store.js?v=aba1c5b"></script>
-<script src="js/oot-suggestions.js?v=aba1c5b"></script><script src="js/oot-alert-tag.js?v=aba1c5b"></script>
-<script src="js/oot-text-case.js?v=aba1c5b"></script><script src="js/oot-song-lookup.js?v=aba1c5b"></script><script src="js/oot-song-panel.js?v=aba1c5b"></script><script src="js/oot-song-fixes.js?v=aba1c5b"></script><script src="js/oot-song-page.js?v=aba1c5b"></script><script src="js/oot-setlist-stage.js?v=aba1c5b"></script>
-<script src="js/oot-chat-search.js?v=aba1c5b"></script><script src="js/oot-profile-photo.js?v=aba1c5b"></script><script src="js/oot-bandview.js?v=aba1c5b"></script>
-<script src="js/oot-chat-store.js?v=aba1c5b"></script>
-<script src="js/oot-beta-study.js?v=aba1c5b"></script>
-<script src="js/oot-beta-feedback.js?v=aba1c5b"></script>
-<script src="js/oot-beta-dashboard.js?v=aba1c5b"></script>
-<script src="js/oot-release-notes.js?v=aba1c5b"></script><script src="js/oot-home-fit.js?v=aba1c5b"></script>
-<script src="js/oot-contact-format.js?v=aba1c5b"></script>
-<script src="js/oot-photo-choices.js?v=aba1c5b"></script>
-<script src="js/oot-brand-sheet.js?v=aba1c5b"></script>
-<script src="js/oot-find.js?v=aba1c5b"></script><!-- FIND-ANYTHING: one box finds features, lessons, songs, setlists, gigs and mates -->
-<script src="js/oot-contacts.js?v=aba1c5b"></script><script src="js/oot-guide.js?v=aba1c5b"></script><!-- Show me walkthroughs (js/guides/*.js): one script tag each, below -->
-<script src="js/guides/profile-photo.js?v=aba1c5b"></script>
-<script src="js/guides/second-band.js?v=aba1c5b"></script>
-<script src="js/guides/feedback.js?v=aba1c5b"></script>
-<script src="js/guides/phone-setup.js?v=aba1c5b"></script>
-<script src="js/guides/quick-start.js?v=aba1c5b"></script>
-<script src="js/guides/unavailable.js?v=aba1c5b"></script>
-<script src="js/guides/phone-calendar.js?v=aba1c5b"></script>
-<script src="js/guides/book-gig.js?v=aba1c5b"></script>
-<script src="js/guides/propose-rehearsal.js?v=aba1c5b"></script>
-<script src="js/guides/chat.js?v=aba1c5b"></script>
-<script src="js/guides/pay-me.js?v=aba1c5b"></script><script src="js/guides/pay-open.js?v=aba1c5b"></script>
-<script src="js/guides/build-setlist.js?v=aba1c5b"></script>
-<script src="js/guides/gig-day.js?v=aba1c5b"></script>
-<script src="js/guides/fill-details.js?v=aba1c5b"></script>
-<script src="js/oot-help.js?v=aba1c5b"></script><script src="js/oot-newhere.js?v=aba1c5b"></script><script src="js/oot-ios-install.js?v=aba1c5b"></script><script src="js/oot-home-needs.js?v=aba1c5b"></script><script src="js/oot-welcome-tutorials.js?v=aba1c5b"></script><script src="js/oot-invite-followup.js?v=aba1c5b"></script>
-<script src="js/oot-close.js?v=aba1c5b"></script><script src="js/oot-back.js?v=aba1c5b"></script><!-- CLOSE-BACK-ALL: one history entry per open level; Back closes exactly one --><script src="js/oot-fixed-heads.js?v=aba1c5b"></script><script src="js/oot-switch-account.js?v=aba1c5b"></script>
-<script src="js/oot-event-cancel.js?v=aba1c5b"></script>
-<script src="js/oot-pickers.js?v=aba1c5b"></script><script src="js/oot-menu-consistency.js?v=aba1c5b"></script>
+<script src="js/flyer-template-manifest.js?v=0217ada"></script>
+<script src="js/flyer-template-adapter.js?v=0217ada"></script>
+<script src="js/flyer-layer-helpers.js?v=0217ada"></script>
+<script src="js/calendar-date-helpers.js?v=0217ada"></script><script src="js/oot-event-types.js?v=0217ada"></script><script src="js/oot-busy-mark.js?v=0217ada"></script><script src="js/oot-cal-month.js?v=0217ada"></script>
+<script src="js/oot-toast-time.js?v=0217ada"></script><script src="js/oot-money.js?v=0217ada"></script><script src="js/oot-pay-ledger.js?v=0217ada"></script><script src="js/oot-pay.js?v=0217ada"></script><script src="js/oot-pay-edit.js?v=0217ada"></script><script src="js/oot-pay-terms.js?v=0217ada"></script><script src="js/oot-pay-open.js?v=0217ada"></script>
+<script src="js/oot-band-setup.js?v=0217ada"></script>
+<script src="js/oot-media.js?v=0217ada"></script>
+<script type="oot/later" src="js/vendor/qrcode-generator.js?v=0217ada"></script>
+<script src="js/oot-band-flyer.js?v=0217ada"></script>
+<script src="js/oot-practice-art.js?v=0217ada"></script>
+<script src="js/oot-drafts.js?v=0217ada"></script>
+<script src="js/oot-gig-change.js?v=0217ada"></script>
+<script src="js/oot-assist.js?v=0217ada"></script>
+<script type="oot/later" src="js/oot-assist-parse.js?v=0217ada"></script><script type="oot/later" src="js/oot-assist-schema.js?v=0217ada"></script><script type="oot/later" src="js/oot-assist-ui.js?v=0217ada"></script>
+<script src="js/oot-ics.js?v=0217ada"></script>
+<script src="js/oot-setlist-publish.js?v=0217ada"></script>
+  <script src="js/oot-stage-mode.js?v=0217ada"></script>
+  <script src="js/oot-lyrics.js?v=0217ada"></script><script src="js/oot-chordpro.js?v=0217ada"></script><script src="js/oot-lyrics-ui.js?v=0217ada"></script><script src="js/oot-lyrics-files.js?v=0217ada"></script><script src="js/oot-lyrics-import.js?v=0217ada"></script><script src="js/oot-lyrics-play.js?v=0217ada"></script><script type="oot/later" src="js/oot-stage-voice.js?v=0217ada"></script><script src="js/oot-stage-click.js?v=0217ada"></script><script src="js/oot-stage-settings.js?v=0217ada"></script><script src="js/oot-stage-tempo.js?v=0217ada"></script><script src="js/oot-stage-lyrics.js?v=0217ada"></script>
+<script src="js/oot-availability.js?v=0217ada"></script>
+<script src="js/oot-asks.js?v=0217ada"></script>
+<script src="js/oot-rehearsal.js?v=0217ada"></script>
+<script src="js/oot-gig-offer.js?v=0217ada"></script><script src="js/oot-gig-offer-ui.js?v=0217ada"></script>
+<script src="js/oot-rehvote-card.js?v=0217ada"></script>
+<script src="js/oot-band-access.js?v=0217ada"></script><script src="js/oot-setlist-perms.js?v=0217ada"></script>
+<script src="js/oot-setlist-store.js?v=0217ada"></script>
+<script src="js/oot-gig-store.js?v=0217ada"></script><script src="js/oot-setlist-plan.js?v=0217ada"></script><script src="js/oot-find-times.js?v=0217ada"></script>
+<script src="js/oot-song-store.js?v=0217ada"></script>
+<script src="js/oot-suggestions.js?v=0217ada"></script><script src="js/oot-alert-tag.js?v=0217ada"></script>
+<script src="js/oot-text-case.js?v=0217ada"></script><script src="js/oot-song-lookup.js?v=0217ada"></script><script src="js/oot-song-panel.js?v=0217ada"></script><script src="js/oot-song-fixes.js?v=0217ada"></script><script src="js/oot-song-page.js?v=0217ada"></script><script src="js/oot-setlist-stage.js?v=0217ada"></script>
+<script src="js/oot-chat-search.js?v=0217ada"></script><script src="js/oot-profile-photo.js?v=0217ada"></script><script src="js/oot-bandview.js?v=0217ada"></script>
+<script src="js/oot-chat-store.js?v=0217ada"></script>
+<script src="js/oot-beta-study.js?v=0217ada"></script>
+<script src="js/oot-beta-feedback.js?v=0217ada"></script>
+<script type="oot/later" src="js/oot-beta-dashboard.js?v=0217ada"></script>
+<script src="js/oot-release-notes.js?v=0217ada"></script><script src="js/oot-home-fit.js?v=0217ada"></script>
+<script src="js/oot-contact-format.js?v=0217ada"></script>
+<script src="js/oot-photo-choices.js?v=0217ada"></script>
+<script src="js/oot-brand-sheet.js?v=0217ada"></script>
+<script src="js/oot-find.js?v=0217ada"></script>
+<script src="js/oot-contacts.js?v=0217ada"></script><script src="js/oot-guide.js?v=0217ada"></script>
+<script src="js/guides/profile-photo.js?v=0217ada"></script>
+<script src="js/guides/second-band.js?v=0217ada"></script>
+<script src="js/guides/feedback.js?v=0217ada"></script>
+<script src="js/guides/phone-setup.js?v=0217ada"></script>
+<script src="js/guides/quick-start.js?v=0217ada"></script>
+<script src="js/guides/unavailable.js?v=0217ada"></script>
+<script src="js/guides/phone-calendar.js?v=0217ada"></script>
+<script src="js/guides/book-gig.js?v=0217ada"></script>
+<script src="js/guides/propose-rehearsal.js?v=0217ada"></script>
+<script src="js/guides/chat.js?v=0217ada"></script>
+<script src="js/guides/pay-me.js?v=0217ada"></script><script src="js/guides/pay-open.js?v=0217ada"></script>
+<script src="js/guides/build-setlist.js?v=0217ada"></script>
+<script src="js/guides/gig-day.js?v=0217ada"></script>
+<script src="js/guides/fill-details.js?v=0217ada"></script>
+<script src="js/oot-help.js?v=0217ada"></script><script src="js/oot-newhere.js?v=0217ada"></script><script src="js/oot-ios-install.js?v=0217ada"></script><script src="js/oot-home-needs.js?v=0217ada"></script><script src="js/oot-welcome-tutorials.js?v=0217ada"></script><script src="js/oot-invite-followup.js?v=0217ada"></script>
+<script src="js/oot-close.js?v=0217ada"></script><script src="js/oot-back.js?v=0217ada"></script><script src="js/oot-fixed-heads.js?v=0217ada"></script><script src="js/oot-switch-account.js?v=0217ada"></script>
+<script src="js/oot-event-cancel.js?v=0217ada"></script>
+<script src="js/oot-pickers.js?v=0217ada"></script><script src="js/oot-menu-consistency.js?v=0217ada"></script>
 <script>
 "use strict";
 // ── KNOWN DEAD CODE (future cleanup) ──────────────────────────────────
@@ -1331,26 +856,27 @@ firebase.initializeApp(firebaseConfig);
 // console → Authentication → Sign-in method → Google, Dec 21); set false to offer email only.
 window.OOT_GOOGLE_SIGNIN = true;
 var db = firebase.firestore();
-// PUBLISHED BUILD aba1c5b — accounts on (production/build-live.mjs).
+// PUBLISHED BUILD 0217ada — accounts on (production/build-live.mjs).
 window.OOT_ACCOUNTS = true;
-window.OOT_APP_VERSION = {"n":1019,"at":"2026-12-29T02:31:55.713Z"}; // production/app-version.mjs
+window.OOT_APP_VERSION = {"n":1020,"at":"2026-12-29T05:24:56.116Z"}; // production/app-version.mjs
 window.OOT_YT_SEARCH_KEY = "AIzaSyAIFDBZ12kTIUwuspecli2cw8IZDR8ddC0"; // Song suggestions search (production/youtube.json)
 window.OOT_LYRICS_URL = "https://oot-lyrics.rich-escarcega.workers.dev"; // Lyrics helper, Genius (production/lyrics.json)
 window.OOT_ASSIST_LIVE = true; window.OOT_ASSIST_URL = "https://oot-assist-live.rich-escarcega.workers.dev"; window.OOT_ASSIST_CONFIRM = true; // band assistant (production/assist.json), confirm card on
 if(window.OOT_OFFLINE) OOT_OFFLINE.start(db);   // SHOW-1: keep what was loaded on this device (before any read), and the app's own files
 
 // Bump WHATS_NEW_VERSION when shipping a change (see js/oot-app.js, "What's New"). It stays here: phones read it from index.html to spot an update.
-var WHATS_NEW_VERSION = '2026-07-17-r968-flyer-template-pack-seam-baba1c5b';
+var WHATS_NEW_VERSION = '2026-07-17-r968-flyer-template-pack-seam-b0217ada';
 window.__ootSetupDone = true;   // js/oot-app.js starts only after this setup ran to the end (as when it was one script)
 </script>
-<script src="js/oot-app.js?v=aba1c5b"></script>
-  <script src="oot_home_band_image.js?v=aba1c5b"></script>
-  <script src="oot_home_alert_rail.js?v=aba1c5b"></script>
-  <script src="oot_home_cue_renderer.js?v=aba1c5b"></script>
-  <script src="oot_home_gig_slot.js?v=aba1c5b"></script>
-  <script src="oot_home_layout_engine.js?v=aba1c5b"></script>
-  <link rel="stylesheet" href="oot_home_layout_engine.css?v=aba1c5b">
-  <script src="oot_home_diag.js?v=aba1c5b"></script>
+<script>if(!window.OOT_ACCOUNTS) document.write('<script src="js/oot-r968-notes.js?v=0217ada"><\/script>');   // the original app only: its release notes</script>
+<script src="js/oot-app.js?v=0217ada"></script>
+  <script src="oot_home_band_image.js?v=0217ada"></script>
+  <script src="oot_home_alert_rail.js?v=0217ada"></script>
+  <script src="oot_home_cue_renderer.js?v=0217ada"></script>
+  <script src="oot_home_gig_slot.js?v=0217ada"></script>
+  <script src="oot_home_layout_engine.js?v=0217ada"></script>
+  <link rel="stylesheet" href="oot_home_layout_engine.css?v=0217ada">
+  <script src="oot_home_diag.js?v=0217ada"></script>
   <script>
   // Phase 1: Thin guard for Home diagnostics module (oot_home_diag.js).
   // External module owns implementation; no inline fallback.
@@ -1366,8 +892,8 @@ window.__ootSetupDone = true;   // js/oot-app.js starts only after this setup ra
     } catch(e){}
   })(window);
   </script>
-  <script src="oot_home_controller.js?v=aba1c5b"></script>
-  <script src="oot_compat_home.js?v=aba1c5b"></script>
+  <script src="oot_home_controller.js?v=0217ada"></script>
+  <script src="oot_compat_home.js?v=0217ada"></script>
 <script>
 
 var savedName=localStorage.getItem('oot_me');
@@ -1504,7 +1030,6 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
   window.addEventListener('pagehide', function(){ closeCalendarDrawerForLifecycle('pagehide'); });
 })();
 </script>
-
 <div class="ov" id="reorder-modal">
   <div class="mo">
     <div class="moh" style="position:sticky;top:0;background:var(--n2);z-index:5;padding-bottom:8px;">
@@ -1519,9 +1044,6 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
     </div>
   </div>
 </div>
-
-<!-- r48: dedicated modals for items previously in the reorder kebab -->
-
 <div class="ov" id="display-mode-modal">
   <div class="mo" style="max-width:380px;">
     <div class="moh">
@@ -1535,8 +1057,6 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
     <p style="font-size:11px;color:#4a6a9a;margin-top:6px;line-height:1.5;">Choose between dark mode (default) and light mode. Affects this device only.</p>
   </div>
 </div>
-
-
 <div class="ov" id="band-image-modal">
   <div class="mo band-image-modal-card">
     <div class="moh band-image-modal-head">
@@ -1553,7 +1073,6 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
     </div>
   </div>
 </div>
-
 <div class="ov" id="notifications-modal">
   <div class="mo">
     <div class="moh">
@@ -1563,7 +1082,6 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
     <div id="notif-settings-body"></div>
   </div>
 </div>
-
 <div class="ov" id="privacy-modal">
   <div class="mo">
     <div class="moh">
@@ -1573,7 +1091,6 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
     <div id="privacy-settings-body"></div>
   </div>
 </div>
-
 <div class="ov" id="member-activity-modal">
   <div class="mo" style="max-height:92vh;display:flex;flex-direction:column;">
     <div class="moh" style="flex-shrink:0;">
@@ -1583,9 +1100,6 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
     <div id="reorder-activity-view" style="overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0;flex:1;padding-bottom:8px;"></div>
   </div>
 </div>
-
-<!-- CUSTOM CONFIRM DIALOG -->
-<!-- Confirm/prompt dialogs and the toast sit above action sheets (z-index 9998) so a confirm opened from a sheet is visible. -->
 <div id="app-confirm" style="position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;background:rgba(0,0,0,.82);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:10000;display:none;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;">
   <div id="app-confirm-card" style="background:var(--n2);border:1px solid #4a9eff;border-radius:8px;padding:26px 24px;max-width:420px;width:100%;margin:auto;box-shadow:0 24px 80px rgba(0,0,0,.75),0 0 0 1px rgba(74,158,255,.18);transform:scale(.92);opacity:0;transition:transform .2s ease-out,opacity .2s ease-out;">
     <div id="app-confirm-icon" style="display:flex;align-items:center;justify-content:center;width:60px;height:60px;border-radius:50%;background:rgba(255,71,87,.16);margin-bottom:18px;box-shadow:0 0 24px rgba(255,71,87,.25);">
@@ -1599,8 +1113,6 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
     </div>
   </div>
 </div>
-
-<!-- CUSTOM PROMPT DIALOG -->
 <div id="app-prompt" style="position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:10001;display:none;align-items:center;justify-content:center;padding:20px;">
   <div id="app-prompt-card" style="background:var(--n2);border:1px solid var(--n3);border-radius:14px;padding:20px;max-width:380px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.6);transform:scale(.95);opacity:0;transition:transform .18s ease-out,opacity .18s ease-out;">
     <div id="app-prompt-icon" style="display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:rgba(74,158,255,.12);margin-bottom:14px;">
@@ -1615,8 +1127,6 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
     </div>
   </div>
 </div>
-
-<!-- IN-APP NOTIFICATION BANNER -->
 <div id="app-banner" style="position:fixed;left:50%;top:8px;transform:translateX(-50%) translateY(-140%);z-index:9200;display:none;width:calc(100% - 16px);max-width:440px;background:linear-gradient(135deg,#101e34 0%,#0d1f3a 100%);border:1px solid #1a3a8a;border-radius:14px;padding:10px 14px;box-shadow:0 12px 36px rgba(0,0,0,.55), 0 0 0 1px rgba(74,158,255,.15) inset;color:#e8f0ff;font-family:'Exo 2',sans-serif;cursor:pointer;transition:transform .35s cubic-bezier(.2,.8,.3,1.1),opacity .25s;opacity:0;-webkit-tap-highlight-color:rgba(245,197,24,.2);">
   <div style="display:flex;align-items:center;gap:10px;">
     <div id="app-banner-av" style="width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#4a9eff66 0%,#4a9eff 55%,#4a9effaa 100%);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;color:#fff;font-family:Russo One,sans-serif;box-shadow:0 0 12px rgba(74,158,255,.45),inset 0 -2px 6px rgba(0,0,0,.18);">🔔</div>
@@ -1627,11 +1137,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
     <button id="app-banner-close" type="button" style="background:transparent;border:none;color:#8aa8d6;font-size:18px;line-height:1;cursor:pointer;padding:4px 6px;flex-shrink:0;">&#10005;</button>
   </div>
 </div>
-
-<!-- TOAST -->
 <div id="app-toast" style="position:fixed;left:50%;bottom:132px;transform:translateX(-50%) translateY(8px);z-index:10002;display:none;background:#101e34;border:1px solid #1a3a8a;border-radius:24px;padding:12px 20px;box-shadow:0 8px 30px rgba(0,0,0,.5);font-family:'Exo 2',sans-serif;font-size:15px;font-weight:700;color:#e8f0ff;max-width:86vw;text-align:center;opacity:0;transition:opacity .25s ease-out,transform .25s ease-out;pointer-events:none;"></div>
-
-
 <script>
 /* r311: keep the Calendar lower pill stack locked to the tab row and keep All events close to Rehearsal Proposals. */
 (function(){
@@ -1655,9 +1161,6 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
   window.addEventListener('orientationchange', function(){ setTimeout(syncCalendarBottomStack, 250); }, {passive:true});
 })();
 </script>
-
-
-
 <script>
 /* r314: keep Calendar viewport locked and pin the lower pill stack directly under the blue date panel. */
 (function(){
@@ -1778,9 +1281,6 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
   setTimeout(_scheduleCalendarStackLock, 900);
 })();
 </script>
-
-
-
 <script>
 /* r316: when a lower Calendar drawer opens, shift the All events/Rehearsal stack up
    and deploy the drawer content DOWN from its pill. */
@@ -1967,8 +1467,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
   }, true);
 })();
 </script>
-
-  <script src="oot_version_r941.js?v=aba1c5b"></script>
+<script src="oot_version_r941.js?v=0217ada"></script>
 <script>
 // r938: Safety bridge for Build Version module.
 // If the external module fails to load or attach its globals, define the legacy
@@ -2076,7 +1575,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
   window._copyVersionFallback = window._copyVersionFallback || _copyVersionFallback;
 })(window, document);
 </script>
-  <script src="oot_compat_r941.js?v=aba1c5b"></script>
-
+  <script src="oot_compat_r941.js?v=0217ada"></script>
+  <script src="js/oot-later.js?v=0217ada"></script>
 </body>
 </html>

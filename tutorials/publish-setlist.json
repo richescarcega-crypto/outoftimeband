@@ -1,26 +1,58 @@
 {
- "seconds": 87.8,
+ "seconds": 89.7,
  "voices": [
   "af_bella"
  ],
- "len": "1:27",
- "rev": "75aa0f74",
+ "len": "1:29",
+ "rev": "c19b4db0",
  "logo": "786adb65",
  "photo": "ae908326",
- "cues": 16,
+ "cues": 17,
  "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 51.5,
+   "len": 10.4,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 10.4,
+   "len": 35.6,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 46,
+   "len": 5.4,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 51.5,
-   "len": 36.3,
+   "off": 51.3,
+   "len": 27.1,
+   "zooms": 0
+  },
+  {
+   "who": "sam",
+   "off": 78.4,
+   "len": 11.2,
    "zooms": 0
   }
+ ],
+ "labels": [
+  "Agenda",
+  "Bands",
+  "Got it",
+  "Mates",
+  "Month",
+  "Musician",
+  "Open in Maps",
+  "Owner",
+  "Sam Okafor",
+  "Select all",
+  "Select none",
+  "Stage"
  ]
 }
