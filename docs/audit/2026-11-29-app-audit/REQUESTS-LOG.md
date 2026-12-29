@@ -1893,3 +1893,7 @@ it in other places too: sentence structure and word choice.
 - Pricing: three independent views and a second opinion compared in SUBSCRIPTIONS-NEXT.md. Decided Dec 29: "Let's go with your pricing" ($9 a month, $3 each extra band).
 - Calendar: each band's calendar should also show the person their other bands' dates and personal events, and catch conflicts across them.
   Plan in CHECKLIST ALL-BANDS-CAL; pictures before any build.
+
+## 509 — Dec 29: how does Bandlio's website and merch feature work?
+- Answered from what its public listing says; how the merch is sold isn't stated. Idea to weigh later, not built: a public band page made from
+  what the app already holds (photo, public gigs, links, a booking form), with a link to the band's existing merch shop. Pictures first.
