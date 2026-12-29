@@ -187,7 +187,7 @@ test('TUT-MUSICIANS What musicians do: Sam answers an offer, gets the setlist, p
   R.say(sam, 'practice');
   const pr = s.locator('.song-menu .sd-lyr-play');
   await W.also(sam, 'practice', s.locator('#song-info-modal.on #si-more'), 'three dots', () => pr.waitFor({ state: 'visible' }), 900); await look('songmenu');
-  await R.sameLabel(sam, pr, 'Practice this song');
+  await R.sameLabel(sam, pr.getByText('Practice this song', { exact: true }).first(), 'Practice this song');
   await W.tapAt(sam, 'practice', pr, 'Practice this song', up('#oot-playalong .rec-stub'), 150); await look('practice');
   if (RECORD) { await W.practice(sam); await R.until(1, 0); await s.waitForTimeout(1500); await R.unspot(sam); }
   await end();

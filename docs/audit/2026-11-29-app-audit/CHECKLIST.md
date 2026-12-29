@@ -7417,3 +7417,6 @@ pictures caught the opening logo, so those two screens still need looking at.
   booked gig by the name typed at booking ("Pier Street Social"). *Who gets stuck:* a musician who answered one name and then sees another under Next gig, and wonders
   if it's a second gig. *Fix to propose:* an optional gig name on the offer, carried into New gig by Book it. *Proof:* a browser test sends a named offer, books it, and
   reads the same name on the offer, the Calendar and Home on both phones.
+- [ ] **TONIGHT-STAGESET-PLAIN** (seen filming the overview, Dec 29) On Tonight's page "⚙ Stage settings: click, text size, pedal" has no colours of its own (`.sv-stageset`, js/oot-app.js),
+  so in dark mode the phone draws it as a plain white button among the blue cards. *Who notices:* every musician, on gig night, on the page they look at most. *Fix to propose*
+  (a visual change: pictures and a yes first): the same outlined look as Directions on that page. *Proof:* side-by-side pictures in dark and light.
