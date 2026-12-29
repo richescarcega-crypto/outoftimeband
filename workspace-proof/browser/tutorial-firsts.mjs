@@ -2,7 +2,7 @@
 // Harbor Lights' stand-in recording and lyrics (the same fictional song, words and stand-in as the Practice and Stage
 // mode lessons), a tap on one word of a line, and a phone clock that can be moved between scenes, off camera.
 import assert from 'node:assert/strict';
-import { songMenu } from './journeys.mjs';
+import { songMenu, closeSongPage } from './journeys.mjs';
 import { waitForToast } from './app-page.mjs';
 import { RECORD, CTX2, flat, imagesReady, freshenInvites } from './tutorial-kit.mjs';
 import { CAST, PIER, historyDocs, myPhoto, setInstruments } from './lesson-band.mjs';
@@ -59,9 +59,8 @@ export async function songReady(J, p) {
   await p.locator('#library-list .song-lib-card', { hasText: SONG }).first().click();
   await p.waitForSelector('#song-info-modal.on #si-yt', { state: 'attached' });
   await p.locator('#si-yt').fill(YT);
-  await p.click('#si-save-btn');
-  await waitForToast(p, (t) => /saved|updated/i.test(t.text));
-  if (await p.locator('#song-info-modal.on').count()) await p.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();
+  await p.click('#si-save-btn');   // no note: the song's box closes once it's saved
+  await p.waitForFunction(() => !document.querySelector('#song-info-modal.on'), null, { timeout: 15000 });
   await J.openTab(p, 'songs', '#library-list');
   await p.locator('#library-list .song-lib-card', { hasText: SONG }).first().click();
   await p.waitForSelector('#song-info-modal.on #si-more');
@@ -77,7 +76,8 @@ export async function songReady(J, p) {
   await next.click(); await p.waitForFunction(() => /Song starts/.test(document.querySelector('#oot-lyrtime .lt-next').textContent));
   for (const t of [BEAT, ...SUNG]) { await p.evaluate((x) => window.__recSet(x), t); await next.click(); await p.waitForTimeout(180); }
   await p.click(T + ' .lt-save'); await p.waitForSelector(T, { state: 'detached' });
-  await J.closeOverlays(p);
+  await closeSongPage(p);
+  await p.waitForFunction(() => !document.querySelector('#song-info-modal.on'), null, { timeout: 15000 });
 }
 
 /** Taps and rings on the words of a line (their measured times), for lines that name more than one thing. */
