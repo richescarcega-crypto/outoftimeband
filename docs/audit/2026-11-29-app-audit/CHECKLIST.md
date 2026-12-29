@@ -7472,7 +7472,7 @@ pictures caught the opening logo, so those two screens still need looking at.
   no banner, kept in Chat, and the words say so.
 - [ ] **NOTIF-QUIETLY** (Dec 29, found while filming the alerts lesson) In My notifications, Quietly still pops up a message while the app is open, exactly like Alert me; only Mute or Just keep a
   record stops it. A closed phone is right: the alert service holds it. *Who gets stuck:* a musician who picks Quietly for band chat or messages and is interrupted anyway. *Fix:* one condition in
-  `_ootNotifAllows`, built and kept on the side (local branch notif-quietly), not in the app. *Proof:* NP1 sets both rows to Quietly, sends a band message from a second phone: no pop-up, the message is in
+  `_ootNotifAllows`, built and kept on the side (local branch notif-quietly). *Dec 29: approved by the bandleader and in the branch; it goes live with the first group of lessons. Tick it then.* *Proof:* NP1 sets both rows to Quietly, sends a band message from a second phone: no pop-up, the message is in
   Chat. It fails on the old code and passes on the fix. The direct-message row is proven only through Test my alerts, not with a real direct message. Goes out only with the bandleader's yes (feature freeze).
 - [ ] **MENU-LOGO-LATE** (Dec 29, seen frame by frame in the films) The first time Home ⋮ opens, the GigLine logo in it shows a moment after the menu (`icon-192.png` and the gold wordmark aren't loaded before
   then). *Who notices:* every member, once per opening of the app; longer on a slow signal. *Fix to propose:* load both once Home is quiet. *Proof:* on a slowed connection the logo is there in the menu's first frame, and

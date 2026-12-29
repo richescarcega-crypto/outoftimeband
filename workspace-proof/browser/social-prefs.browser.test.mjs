@@ -226,7 +226,17 @@ test('NP1 a musician mutes routine chat and goes on stage in one band: chatter s
   await avery.page.click('#send-btn');
   await dana.page.waitForTimeout(2500);
   assert.deepEqual(await dana.page.evaluate(() => window.__banners.filter((b) => /spare strings/.test(b))), [], 'Quietly does not pop up');
+  // The same for a real direct message: no pop-up, and it's in Dana's own conversation with Avery.
+  await J.closeOverlays(avery.page);
+  await J.openDm(avery.page, 'Dana Both');
+  await avery.page.fill('#cin', 'just you: the van key is with me');
+  await avery.page.click('#send-btn');
+  await dana.page.waitForTimeout(2500);
+  assert.deepEqual(await dana.page.evaluate(() => window.__banners.filter((b) => /van key/.test(b))), [], 'Quietly does not pop up a direct message');
   await J.openBandChat(dana.page);
   await dana.page.waitForFunction(() => /spare strings/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
+  await J.closeOverlays(dana.page);
+  await J.openDm(dana.page, 'Avery Alpha');
+  await dana.page.waitForFunction(() => /van key/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
   for (const s of [avery, dana]) await s.ctx.close();
 });

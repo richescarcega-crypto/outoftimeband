@@ -1981,3 +1981,8 @@ it in other places too: sentence structure and word choice.
   font to license. Made with AI, so it may not be protectable by copyright: the name and logo need a trademark search before launch. Production files received and checked the same day: colours exact, true vector,
   clear backgrounds, simplified mark good at 24 px. Before launch: the lettering in the wide logo needs a clean redraw (the trace left lumpy curves and leaning edges when large),
   and the navy app icon needs an edge in dark mode, where it nearly disappears.
+
+## 524 — Dec 29: "Yes, include the Quietly fix, keep working"
+
+- Quietly in My notifications keeps a message in the app with no pop-up, for band chat and for messages and requests to me. Schedule changes still pop up. A closed phone was already right.
+- Goes out with the first group of lessons. Proof: NP1 (two phones, a real band message and a real direct message).
