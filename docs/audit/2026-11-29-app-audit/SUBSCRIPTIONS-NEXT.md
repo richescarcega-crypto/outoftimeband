@@ -7,7 +7,7 @@ Price, payer, cancellation and pilot were decided Dec 6 in [band-subscriptions-p
 |---|---|---|---|---|
 | 0 | A new leader's setup | Walked from sign-up to a sent setlist; Home setup line, song import, Pay wording (Dec 29) | The open NL- items in CHECKLIST | Any new look |
 | 1 | Faster first opening | Repeat openings are fast (saved on the phone) | FIRST-OPEN-SPEED, below | Nothing |
-| 2 | Own address and hosting | Test site already runs on Firebase Hosting | A moving plan: old links, installed apps, sign-in, alerts, song links | The address, its cost, the move |
+| 2 | Own address and hosting | Test site already runs on Firebase Hosting | **Plan drafted Dec 29:** [MOVING-PLAN.md](MOVING-PLAN.md). Next: a rehearsal between two local addresses | The address, its cost, the move |
 | 3 | Sales page | Lessons, overview, competitor notes | A draft with a fictional band | The words, the look, putting it online |
 | 4 | Payments | Dec 6 decisions, draft terms | Test-mode only: paid, ending, read-only and hidden states against local emulators | Payment account, sales tax, terms, database permissions, any spending |
 | 5 | Support and restore | Feedback inbox; one-command backup; put back one record; delete account; leave or hand over a band | A timed practice restore of a whole fictional band; a support page | First real backup run (on the bandleader's PC) |
