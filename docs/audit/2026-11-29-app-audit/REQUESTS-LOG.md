@@ -1938,3 +1938,9 @@ it in other places too: sentence structure and word choice.
 - The all-bands calendar and the approved lessons are the last updates to the live app. After them, only a fix for something broken or unsafe goes live, with a yes.
 - Work for selling (payments, sales page, hosting move, music services, terms, support) is built and tested on the test site or local emulators, away from the live app.
 - New feature ideas are written down, not built.
+
+## 518 — Dec 29: album covers stay: "I say we just use the album art and if somebody wants to complain they" (message ended there)
+
+- Decision: keep album covers beside songs, in the paid version too. Told first: the source's terms don't clearly allow it and the covers could be cut off.
+- Proposed, not approved: our own square only when no cover is found, which would also be the fallback if covers ever stop. Design not picked.
+- Still on the music lawyer's list before charging (SONG-SERVICES-TERMS in CHECKLIST).
