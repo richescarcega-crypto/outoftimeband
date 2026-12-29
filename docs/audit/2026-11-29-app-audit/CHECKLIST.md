@@ -7323,3 +7323,17 @@ theme and to show the import toast, the reminder banner and the suggestion notic
   overview stays until these pass both reviews. Scripts first; filming follows the current lessons.
 - [ ] **PHOTO-SETLIST-NEXT-FILM** (lesson reviews, Dec 29; polish only) Profile photo: say "tap these three dots, then My profile photo" with the menu
   open, light the photo with the Zoom slider, and lift the ring before the note fades. Send the setlist: ring songs 1 to 5 before gliding to Set 2.
+
+## NEW-LEADER walk (Dec 29): a brand-new bandleader, blank phone to a bandmate joining
+Walked with no seeded users, bands or records, and the first-time cards shown. Account, band, all seven tabs, invitation and a second
+phone joining all worked with no page errors. Shortcuts: the invitation link was passed between test phones, not sent by text, and
+email sign-up was used, not Google. Not walked yet: adding songs, a first gig, a first setlist, sending it. The welcome and invitation
+pictures caught the opening logo, so those two screens still need looking at.
+- [ ] **NL-SONGS-IMPORT** An empty Songs tab offers only + Add new song, one at a time. Import or paste songs is in Songs ⋮, where a new
+  person hasn't looked. *Who gets stuck:* a bandleader with 60 songs in a list. *Proposal (changes the look, pictures first):* a second
+  button, Import or paste songs, on the empty screen. **Proof:** a new leader gets a pasted list in without opening ⋮.
+- [ ] **NL-NEXT-STEP** After Create my band, Home suggests a logo, a photo, a rehearsal, a gig, social links and the overview, but not
+  songs or inviting the band. The ordered steps are only in Help. *Who gets stuck:* a leader who dresses up Home and never gets anyone in.
+  *Proposal (pictures first):* one short "Set up your band" line on Home that names the next step and goes away when done.
+- [ ] **NL-PAY-WORDS** The empty Pay tab talks about splitting what the band was paid, but its button says + New transaction.
+  *Proposal:* a button that says what the sentence says.

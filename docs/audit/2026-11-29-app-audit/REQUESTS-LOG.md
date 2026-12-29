@@ -1884,3 +1884,5 @@ it in other places too: sentence structure and word choice.
   Stage mode too. Whoever edits songs. Proof: lyricsstory LST1, unit SCROLL-SHIFT.
 - **496 (YOUR-BANDS, Dec 28)** The band bar says Bands but Home ⋮ said "Switch band" for the same list: "It doesn't say switch band ...
   it just says band". Then: "Yes, change it to Your bands". Home ⋮ and the Help search path read Your bands. Not published yet.
+- **506 (SHORT-OVERVIEWS, Dec 29)** The 9-minute overview may be too long: "maybe we should have a heading called videos to get started".
+  Four specialists compared; then "Yes start those short videos". Four short films; scripts being written. See SHORT-OVERVIEWS in CHECKLIST.
