@@ -214,3 +214,27 @@ test('SN1 a gig\'s setlist button reads View setlist for leader and musician; th
   await page.click('#r636-create-x');
   await rich.ctx.close(); await dana.ctx.close();
 });
+
+// SN2 (CREATE-NAME-SELECT, Dec 29): a busy phone. The full test caught "NYE Countdown Set" saved as "n Set": the sheet's
+// own late "select the offered name" ran while the name was being typed. SHORTCUT: the page's 60 ms timers are held for
+// 700 ms, to stand in for a slow phone at the same moment every run.
+test('SN2 on a slow phone, typing a new setlist\'s name at once keeps every letter; left alone, the offered name is still selected', { timeout: 240000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('SN2-pat', [], null, CTX), p = pat.page;
+  await J.startBand(pat, 'Pat', 'pat@example.test', BAND);
+  await J.addGig(p, { months: 1, day: 14, name: 'Harbor Night', venue: 'Pier Room', city: 'Bayview', settime: '8:00 PM' });
+  await J.openTab(p, 'sets', '#sll');
+  await p.evaluate(() => { const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 60 ? 700 : ms, ...a); });
+  const box = p.locator('#r636-setlist-name'), add = p.locator('#sll .oot-needsl .nsl-row .nsl-add').first();
+  await add.click();
+  await box.selectText();
+  await box.pressSequentially('NYE Count', { delay: 20 });
+  await p.waitForTimeout(900);   // the late timer runs in the middle of the name
+  await box.pressSequentially('down Set', { delay: 20 });
+  assert.equal(await box.inputValue(), 'NYE Countdown Set', 'no letters lost');
+  // Nobody typing: the offered name is selected, so the first letter replaces it.
+  await p.click('#r636-create-x');
+  await add.click();
+  await p.waitForTimeout(900);
+  assert.deepEqual(await box.evaluate((e) => [document.activeElement === e, e.selectionStart, e.selectionEnd === e.value.length, e.value]), [true, 0, true, 'Harbor Night']);
+});

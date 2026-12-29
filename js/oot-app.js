@@ -28425,7 +28425,10 @@ function _r636CreateSetlistModal(prefillGigId){
     });
     });
   };
-  setTimeout(function(){ try { nameInput.focus(); nameInput.select(); if(typeof _r842SetlistCreateKeyboardActive === 'function') _r842SetlistCreateKeyboardActive(); } catch(e){} }, 60);
+  // CREATE-NAME-SELECT (full test, Dec 29): on a busy phone this ran after typing had begun, selected the new letters, and
+  // the next letter replaced them ("NYE Countdown Set" became "n Set"). A box already in use is left alone.
+  var offeredName = nameInput.value;
+  setTimeout(function(){ try { if(document.activeElement !== nameInput && nameInput.value === offeredName){ nameInput.focus(); nameInput.select(); } if(typeof _r842SetlistCreateKeyboardActive === 'function') _r842SetlistCreateKeyboardActive(); } catch(e){} }, 60);
 }
 function _r636RenderSetlistGigPrompt(container){
   if(!container) return;

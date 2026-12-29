@@ -20,6 +20,7 @@
   var RELEASES = [
     { date: 'unreleased', notes: [
       'On a new phone, the sign-in screen shows straight away instead of a long opening picture.',
+      'Naming a new setlist: start typing straight away and no letters go missing.',
       'In Help, the Print or share a setlist lesson is newly filmed.'
     ] },
     { date: '2026-12-29-3', notes: [

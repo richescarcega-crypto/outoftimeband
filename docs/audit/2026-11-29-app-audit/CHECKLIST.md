@@ -7410,3 +7410,6 @@ pictures caught the opening logo, so those two screens still need looking at.
   sees two notices, one hard to read. *Proof:* a light-mode picture and a contrast check; dropping one of the two needs the bandleader's yes.
 - [ ] **ARCHIVE-BAND (request 508, with the payment work)** A leader whose project stops playing can only hand it over or delete it. *Fix to propose:* archive it: records
   stay readable, no reminders, and it doesn't count toward the bill.
+- [x] **CREATE-NAME-SELECT** (caught by the full test, Dec 29; fixed the same day) On a busy phone, letters typed straight after New setlist opened could vanish: the
+  sheet selected its offered name late, so the next letter replaced them ("NYE Countdown Set" saved as "n Set"). *Who got stuck:* a bandleader typing fast on a slow
+  phone. A box already in use is now left alone; Find's search box had the same pattern. *Proof:* SN2 fails on the old code and passes on the new; TUT-S; FIND1 to 4.

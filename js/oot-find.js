@@ -878,7 +878,8 @@
       setTimeout(function () { try { box.focus({ preventScroll: true }); } catch (e) {} }, 30);
       return box;
     }
-    setTimeout(function () { try { inp.focus({ preventScroll: true }); if (start) inp.select(); } catch (e) {} }, 30);
+    // CREATE-NAME-SELECT: a box the person is already typing in is never selected under them.
+    setTimeout(function () { try { if (document.activeElement === inp || inp.value !== start) return; inp.focus({ preventScroll: true }); if (start) inp.select(); } catch (e) {} }, 30);
     return box;
   }
   /** The entry for a ⋮ sheet: looks like the search box it opens. */
