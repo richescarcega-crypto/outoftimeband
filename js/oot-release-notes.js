@@ -19,6 +19,8 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'In Help, the Print or share a setlist lesson is made again: clearer steps, and a sharper look at the printed page.'] },
+    { date: '2026-12-29-6', notes: [
       'In My notifications, Quietly now does what it says: messages stay in the app without popping up over what you\'re doing.',
       'When you change the amount before opening Venmo, Cash App or PayPal, the new amount now goes with it.',
       'Closing an announcement now keeps it closed: it no longer drops back down by itself. Tap 📣 at the top to see it again.'] },
