@@ -252,3 +252,65 @@ test('STAGE1 Stage mode: a musician plays the sent setlist one song at a time: N
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
   await kit.ctx.close(); await rue.ctx.close();
 });
+
+test('STAGE2 Stage mode asks a bandleader whose later changes the band never got: play the sent version, or send them first and both phones have the new song', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const F = friday(), kit = await J.phone('STAGE2-kit'), k = kit.page;
+  await J.startBand(kit, 'Kit Lane', 'kit@copperlane.example.test', 'Copper Lane');
+  const rue = await J.phone('STAGE2-rue'), p = rue.page;
+  await J.join(rue, await J.inviteLink(k), 'Rue Park', 'rue@copperlane.example.test', 'Copper Lane');
+  await J.openTab(k, 'songs', '#library-list');
+  await addSong(k, 'Harbor Lights', 'Mira Holt', 'G'); await addSong(k, 'Salt and Rain', 'The Fictionals', 'Em');
+  await J.addGig(k, { months: F.months, day: F.day, name: 'Dockside Friday', venue: 'The Copper Kettle', loadin: '6', settime: '8' });
+  await J.openTab(k, 'sets', '#setlists-menu-btn');
+  await k.click('#setlists-menu-btn');
+  await k.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
+  await k.fill('#r636-setlist-name', 'Dockside Set');
+  await k.selectOption('#r636-setlist-gig', (await k.$$eval('#r636-setlist-gig option', (os) => os.map((o) => [o.value, o.textContent]).find((x) => /Dockside Friday/.test(x[1]))))[0]);
+  await k.click('#r636-create-save');
+  await k.click('#r639-empty-add-songs');
+  await pick(k, ['Harbor Lights']);
+  await k.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 1, null, { timeout: 15000 });
+  await k.click('.setlist-edit-x-r886');
+  await setlistMenu(k, 'Dockside Set', 'Publish for the gig');
+  await k.click('#oot-pub .pub-save');
+  await waitForToast(k, (t) => /^Published revision 1/.test(t.text));
+  // Nothing changed since: Stage mode opens straight away.
+  await setlistMenu(k, 'Dockside Set', 'Stage mode'); await k.waitForSelector('#oot-stagemode');
+  assert.equal(await k.locator('#app-confirm').isVisible(), false, 'no question when the band has it all');
+  await k.click('#oot-stagemode .sm-x');
+  // Kit adds a song from the song's own page, as a leader would before a show.
+  await J.openTab(k, 'songs', '#library-list');
+  await k.locator('#library-list').getByText('Salt and Rain', { exact: true }).first().click();
+  await k.locator('#song-info-modal .sd-adds button', { hasText: '+ Setlist' }).click(); await k.waitForSelector('#oot-song-pick');
+  await k.locator('#oot-song-pick').getByText('Dockside Set').first().click();
+  await k.click('#oot-song-pick .sp-add');
+  await waitForToast(k, (t) => /^Added to Dockside Set/.test(t.text));
+  await J.closeOverlays(k);
+  await J.openTab(k, 'sets', '#setlists-menu-btn');
+  await setlistMenu(k, 'Dockside Set', 'Stage mode');
+  await k.waitForSelector('#app-confirm', { state: 'visible' });
+  assert.equal(await k.innerText('#app-confirm-title'), 'The band doesn\'t have your changes');
+  assert.equal(await k.locator('#oot-stagemode').count(), 0, 'asked before Stage mode opens');
+  await themeShots(k, 'stage-unsent');
+  await k.click('#app-confirm-cancel');   // Play the sent version
+  await k.waitForSelector('#oot-stagemode');
+  assert.equal(await where(k), 'Set 1 · Song 1 of 1', 'the version the band has');
+  await k.click('#oot-stagemode .sm-x');
+  // Send changes first: the usual Publish sheet, then Stage mode opens by itself with the new song.
+  await setlistMenu(k, 'Dockside Set', 'Stage mode');
+  await k.waitForSelector('#app-confirm', { state: 'visible' });
+  await k.click('#app-confirm-ok');
+  await k.click('#oot-pub .pub-save');
+  await k.waitForSelector('#oot-stagemode', { timeout: 15000 });
+  assert.equal(await where(k), 'Set 1 · Song 1 of 2');
+  await k.click('#oot-stagemode .sm-x');
+  // Rue, never asked anything, has it too.
+  await J.openTab(p, 'sets', '#setlists-menu-btn');
+  await p.waitForFunction(() => (_ootPubs[String(sets[0].id)] || [])[0].rev === 2, null, { timeout: 15000 });   // read-only: the new version reached this phone
+  await setlistMenu(p, 'Dockside Set', 'Stage mode'); await p.waitForSelector('#oot-stagemode');
+  assert.equal(await p.locator('#app-confirm').isVisible(), false);
+  assert.equal(await where(p), 'Set 1 · Song 1 of 2');
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+  await kit.ctx.close(); await rue.ctx.close();
+});

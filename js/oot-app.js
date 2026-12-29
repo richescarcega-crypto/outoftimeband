@@ -16110,7 +16110,7 @@ function _ootAddDivider(s, title){
   Promise.resolve(saveSet(s)).then(function(ok){ if(ok !== false) toast(title + ' added at the end — use Reorder to place it', {tone:'success', duration:4000}); });
 }
 /** Publish for the gig: summary of what changed since the last published version, who's told, then one write. */
-function _ootOpenPublish(s){
+function _ootOpenPublish(s, after){
   if(!s.linkedGigId){ toast('Link this setlist to a gig first (Link to Gig), then publish it for that show.', {tone:'info', duration:5000}); return; }
   var ev = (events || []).find(function(e){ return String(e.id) === String(s.linkedGigId); });
   if(!ev){ toast('The linked gig isn\'t on the band\'s Calendar.', {tone:'error'}); return; }
@@ -16158,7 +16158,7 @@ function _ootOpenPublish(s){
         if(res.conflict){ var e = ov.querySelector('.pub-err'); e.style.display = 'block'; e.textContent = 'The gig changed a moment ago. Nothing was published — close this and publish again.'; return; }
         ov.remove(); toast('Published revision ' + rev + (recipients.length ? ' — sent to ' + recipients.length : ''), {tone:'success'});
         if(recipients.length) _ootPushEvent('setlist-published', 'changeId', changeId);   // Setlist updates: Alert me
-        _ootLoadPubs(s.id).then(function(){ try { rSets(); } catch(e){} try { _ootRenderShow(); } catch(e){} });
+        _ootLoadPubs(s.id).then(function(){ try { rSets(); } catch(e){} try { _ootRenderShow(); } catch(e){} if(after) after(); });
       }, function(err){ btn.disabled = false; _ootBandWriteFailed(err, 'setlist'); });
     };
   }, function(err){ _ootBandWriteFailed(err, 'setlist'); });
@@ -16169,6 +16169,21 @@ function _ootStageLyricsLoad(songs){
   var ids = (songs || []).map(function(x){ return x && x.libId != null && !x.divider ? String(x.libId) : ''; }).filter(Boolean);
   if(!window.OOT_LYRICS || !OOT_LYRICS.many || !ids.length) return Promise.resolve(_ootStageLyr = {});
   return OOT_LYRICS.many(ids, 3000).then(function(m){ _ootStageLyr = m || {}; return _ootStageLyr; }, function(){ return (_ootStageLyr = {}); });
+}
+/** STAGE-UNSENT-CHANGES: true = open Stage mode now; false = the changes are being sent first. Only owners and admins can
+ *  send, for a gig that's on the calendar; anyone else who changed the setlist is told what they'll see. */
+function _ootStageUnsent(s, pub){
+  if(!pub || !_ootIsBandMode() || SP().sameSongs(pub.songs, _ootPlaySongs(s.songs))) return Promise.resolve(true);
+  var gig = s.linkedGigId && (events || []).some(function(e){ return String(e.id) === String(s.linkedGigId); });
+  var can = _ootIsBandAdmin() && gig;
+  return appConfirm({ title: 'The band doesn\'t have your changes', infoOnly: !can, destructive: false, icon: false,
+    message: can ? 'You changed this setlist after it was sent. Stage mode plays the sent version, on every phone.'
+      : 'You changed this setlist after it was sent. Stage mode plays the sent version. An owner or admin can send your changes.',
+    okLabel: can ? 'Send changes first' : 'OK', cancelLabel: 'Play the sent version' }).then(function(send){
+    if(!can || !send) return true;
+    _ootOpenPublish(s, function(){ _ootOpenStageMode(s); });
+    return false;
+  });
 }
 /** STAGE-MODE: the setlist one song at a time in big type (js/oot-stage-mode.js). The same version the Stage setlist
  *  uses: the published one when there is one (a musician only ever gets that, or the draft before the first send),
@@ -16181,8 +16196,12 @@ function _ootOpenStageMode(s){
   // STAGE-LYRICS: each song's lyrics come along (at most 3 s; what's on the device answers with no signal). Its songs now
   // matter for the no-tempo line (js/oot-stage-tempo.js).
   try { if(window.OOT_STAGE_TEMPO) OOT_STAGE_TEMPO.markOpened(s.id); } catch(e){}
-  load = load.then(function(pubs){ return _ootStageLyricsLoad((pubs && pubs[0]) ? pubs[0].songs : _ootPlaySongs(s.songs)).then(function(){ return pubs; }); });
+  // STAGE-UNSENT-CHANGES (the bandleader's yes, Dec 29): Stage mode plays the version the band was sent, so someone whose later
+  // changes aren't in it is asked first. false = they chose to send them; Stage mode opens itself once they're sent.
+  load = load.then(function(pubs){ return editor ? _ootStageUnsent(s, pubs && pubs[0]).then(function(on){ return on ? pubs : false; }) : pubs; });
+  load = load.then(function(pubs){ if(!pubs) return pubs; return _ootStageLyricsLoad(pubs[0] ? pubs[0].songs : _ootPlaySongs(s.songs)).then(function(){ return pubs; }); });
   return load.then(function(pubs){
+    if(!pubs) return;
     var pub = pubs[0] || null;
     var ev = s.linkedGigId ? (events || []).find(function(e){ return String(e.id) === String(s.linkedGigId); }) : null;
     var ok = window.OOT_STAGE_MODE.open({

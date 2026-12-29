@@ -1619,3 +1619,8 @@ Rich: "build the AI integration to staging… the beta is going to be delayed an
   gpt-oss-120b at low reasoning; the live build shows the confirm card before any form is filled; the privacy line
   shows only in builds with the Assistant. The soak watches invented values and the daily limits (25 a person, 60 a
   band, 250 in all, 6,000 Neurons). Next: a blind set at the gate, then Rich decides whether the confirm card stays.
+
+- **Dec 29 (request 522, not approved for building): a conversational Assistant.** Today each request stands alone and seven kinds of question are answered. Proposed order,
+  each needing its own yes: (1) name clearance, wording and icon ideas; (2) follow-up questions, read-only: the model picks the lookup and our code gives the answer;
+  (3) changing a draft by talking, starting with setlists; (4) several steps in a row. After hosting, billing, backups, music licensing, subs' access and the paid pilot;
+  before merchandise and website extras. It needs a paid AI allowance, because today's free one covers about 60 requests a day for every band together.

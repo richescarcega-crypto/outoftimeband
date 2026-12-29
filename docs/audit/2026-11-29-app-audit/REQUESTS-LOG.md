@@ -1957,3 +1957,14 @@ it in other places too: sentence structure and word choice.
 - Songs rows stay as they are.
 - Lessons: standing yes to publish each group once every film has two passing independent reviews and the full test is green. How to get paid still waits for a yes to its Pay menu wording, because the film shows it.
 - Pay menu line: "Yes, change the Pay line" (Dec 29). A musician sees "Your pay log, your report and how to pay you"; owners and admins keep today's line. Goes out with the first lessons group, after the calendar.
+
+## 521 — Dec 29: "Yes, add the Stage warning"
+
+- An owner or admin who taps Stage with changes the band hasn't been sent is asked first: Send changes first, or Play the sent version. After sending, Stage mode opens by itself.
+- A member who changed the setlist but can't send it is told Stage mode plays the sent version. Nobody else sees anything new.
+- Goes out with the first lessons group, after the calendar. Proof: STAGE2 (two phones).
+
+## 522 — Dec 29: a plan for a more conversational Assistant, with its own name
+
+- An outside plan was reviewed against the code and answered in chat. The chosen name stays out of this public repository until it has been cleared.
+- On the roadmap only. Nothing is built, bought or renamed until the bandleader approves each phase.
