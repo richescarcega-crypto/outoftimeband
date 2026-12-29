@@ -173,7 +173,7 @@
     // ── Mates ──
     { id: 'invite', name: 'Invite a musician', where: 'Mates → ⋮ → Invitations', tab: 'band', who: 'leader', lesson: 'invite',
       words: 'invite invitation add member join link bandmate new musician player', go: { menu: 'band', item: 'Invitations' } },
-    { id: 'cancel-invite', name: 'Cancel a pending invitation', where: 'Mates → ⋮ → Invitations → Pending', tab: 'band', who: 'leader', lesson: 'cancel-invite',
+    { id: 'cancel-invite', name: 'Cancel an invitation', where: 'Mates → ⋮ → Invitations → Pending', tab: 'band', who: 'leader', lesson: 'cancel-invite',
       words: 'cancel revoke invite invitation link pending undo', go: { menu: 'band', item: 'Invitations' } },
     { id: 'roles', name: 'Roles: admin, musician or sub', where: 'Mates → ⋮ → Roles', tab: 'band', who: 'leader', lesson: 'change-role',
       words: 'role roles admin owner permission promote leader musician sub guest', go: { menu: 'band', item: 'Roles' } },

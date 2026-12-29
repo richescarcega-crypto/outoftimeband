@@ -26,12 +26,12 @@
   {
    "id": "role",
    "who": "pat",
-   "text": "No label by the name means Eli is a Musician."
+   "text": "With no label next to the name, Eli is a Musician."
   },
   {
    "id": "dots",
    "who": "pat",
-   "text": "Let's make Eli an admin. Tap the three dots next to Eli's name."
+   "text": "Let's make Eli an admin. Next to the name, tap the three dots."
   },
   {
    "id": "role2",
@@ -50,6 +50,11 @@
    "id": "roleshere",
    "who": "pat",
    "text": "Each role is explained here, whenever you want to check."
+  },
+  {
+   "id": "adminpow",
+   "who": "pat",
+   "text": "Admins can invite or remove bandmates, and see everyone's pay."
   },
   {
    "id": "role3",
@@ -72,7 +77,7 @@
   {
    "id": "edmates",
    "who": "eli",
-   "text": "As an admin, Eli can now invite people. To check, Eli taps Mates.",
+   "text": "Admins can invite people. To check, Eli taps Mates.",
    "taps": [
     "Mates"
    ]

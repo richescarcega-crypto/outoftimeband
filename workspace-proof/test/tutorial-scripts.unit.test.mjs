@@ -271,10 +271,6 @@ const NAME2_KEEP = new Set(['roles:oops']);
 const NAME2_PENDING = new Map([
   ["sub-gig:open", "On Rosa's phone, Rosa has opened the link and made an account."],
   ["sub-gig:pay", "Rosa doesn't see Pay. To add Rosa's fee, watch Split the gig pay."],
-  ["cancel-invite:lee", "Say you invited Lee Park, but Lee isn't joining after all."],
-  ["change-role:role", "Eli has no label by the name, so Eli is a Musician."],
-  ["change-role:dots", "Let's make Eli an admin. Tap the three dots next to Eli's name."],
-  ["change-role:edmates", "As an admin, Eli can now invite people. To check, Eli taps Mates."],
   ["chat:dmname", "To message Pat alone, Sam taps Pat Rivera."],
   ["chat:replyopen", "Sam's chat has a red 1: a new message from Sam."],
   ["chat:replyopen2", "To read Sam's message, tap Sam Okafor."],

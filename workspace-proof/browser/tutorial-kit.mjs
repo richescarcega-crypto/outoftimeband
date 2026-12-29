@@ -377,6 +377,8 @@ export function recorder(L) {
   const SAVE_WORDS = /^(Choose from phone|Save|Add (gig|contact|song|rehearsal|entry|it)\b|Send\b|Publish|Update|Create|Confirm|Book it|Done$)/i;
   const saveCheck = (label) => {
     if (RECORD && SAVE_WORDS.test(label)) { if (!saveOk) unsaved.push(`${cur && cur.id}: "${label}"`); else if (saveOk !== 'cut') console.log(`# SAVE-NO-CUT ${L.slug} ${cur && cur.id} "${label}": ${saveOk}`); }
+    // Plain runs (Dec 29): the same S fault is listed (not failed), so it's found before a take.
+    else if (!RECORD && SAVE_WORDS.test(label) && !saveOk) console.log(`# PLAIN-S SAVE-LABEL ${L.slug} ${cur && cur.id}: "${label}" (a take fails this: saveCut or R.noSaveCut(why))`);
     saveOk = null;
   };
   let plainNext = null;

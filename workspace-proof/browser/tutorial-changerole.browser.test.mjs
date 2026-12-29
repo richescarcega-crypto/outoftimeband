@@ -26,6 +26,7 @@ import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, returnedMenu, saveCut } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { homeHasArt, keepCut } from './tutorial-recut.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -51,7 +52,7 @@ const mate = (page, name) => page.locator('#ml [data-mid]', { hasText: name }).f
 
 test('TUT-CHANGEROLE Pat makes Eli an admin (What can each role do? opened); Eli\'s phone says Admin, and Invite a musician opens for Eli', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const pat = await J.phone('TUTCR-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
   const p = pat.page;
@@ -80,7 +81,9 @@ test('TUT-CHANGEROLE Pat makes Eli an admin (What can each role do? opened); Eli
   R.say(pat, 'hook');   // review (Dec 24): an opening line that names no control rings nothing
   await P.settle(pat);
   R.say(pat, 'lead');   // review (Dec 24): a leader-only step says so
-  await P.settle(pat);
+  // Check Z (Dec 29, cancel-invite take: 5.0 s unringed): Pat's own role in the bar, Owner, is ringed as owners are named.
+  assert.equal(flat(await p.innerText('#oot-band-bar .bb-role')), 'Owner');
+  await RR.along(pat, 'lead', [[p.locator('#oot-band-bar .bb-role'), 'owners']]);
   R.say(pat, 'hook2');
   await P.tap(pat, '#tb-band', 'Mates');
   await mate(p, ELI).waitFor({ timeout: 20000 });
@@ -116,6 +119,10 @@ test('TUT-CHANGEROLE Pat makes Eli an admin (What can each role do? opened); Eli
   R.say(pat, 'roleshere');
   await P.show(pat, body);
   await P.settle(pat);
+  // Word check (Dec 28): what an admin can do, as the explainer says it (invitations; remove bandmates; everyone's pay).
+  assert.match(said, /Admins run the band with the owner: gigs, setlists, flyers, invitations and roles\. They can remove bandmates and see everyone’s pay\./);
+  R.say(pat, 'adminpow');
+  await RR.along(pat, 'adminpow', [[body, 'Admins']]);
   R.say(pat, 'role3');
   // Review (Dec 28, rule 9 and S): the Roles sheet with Eli still Musician stayed 1.2 s after the tap. The film cuts
   // from the tap to Mates with Eli's Admin label, and Eli's row is ringed as the result is said (the note is over the

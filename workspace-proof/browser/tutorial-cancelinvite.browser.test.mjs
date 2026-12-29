@@ -94,7 +94,9 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   R.say(pat, 'hook');   // review (Dec 24): an opening line that names no control rings nothing
   await P.settle(pat);
   R.say(pat, 'lead');   // review (Dec 24): a leader-only step says so
-  await P.settle(pat);
+  // Check Z (Dec 29, cancel-invite take: 5.0 s unringed): Pat's own role in the bar, Owner, is ringed as owners are named.
+  assert.equal(flat(await p.innerText('#oot-band-bar .bb-role')), 'Owner');
+  await RR.along(pat, 'lead', [[p.locator('#oot-band-bar .bb-role'), 'owners']]);
   R.say(pat, 'hook2');   // review Dec 14: one line on Home, then straight to Mates (no 16 s on Home)
   await P.tap(pat, '#tb-band', 'Mates');
   await p.waitForSelector('#band-roster-menu-btn', { state: 'visible' });
@@ -137,7 +139,12 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   // Dec 24 wording pass (say it = show it): the story is told over Lee Park's row, so the name is on screen as it's
   // said. The sheet glides to the row first if it must (no one-frame jump), under the held dim. The ring stays up from
   // the row to its Pending to Cancel invitation, so the dim doesn't pulse between the lines (take-21 pattern).
-  console.log('[TUT-CANCELINV glide px]', await glide(p, lee, { margin: 120, ms: RECORD ? 600 : 100 }));
+  // Word check (Dec 29): Sent invitations is ringed as it's named (the sheet doesn't scroll: it's all in view).
+  const sentHead = p.locator('#oot-invite .inv-sent-head');
+  // Review (Dec 29): the whole sheet is already in view, so nothing scrolls; the line points under the heading.
+  R.say(pat, 'scrolldown');
+  assert.ok(await inView(sentHead), 'Sent invitations is in view as it is ringed');
+  if (RECORD) { await R.spot(pat, sentHead); await R.until(1, 0); }
   await glideStep(p, RECORD, 'TUT-CANCELINV', 'Lee Park');
   const badge = lee.locator('.inv-st-pending'), revoke = lee.locator('.inv-revoke');
   await badge.waitFor({ state: 'visible' });

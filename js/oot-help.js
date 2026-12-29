@@ -122,7 +122,7 @@
     flyer: 'A poster made from the gig, ready for socials.',
     announcement: 'A notice at the top of everyone\'s Home.',
     'band-look': 'Your logo and band photo, across the app.',
-    'change-role': 'Make someone an admin, or change them back.',
+    'change-role': 'Make someone an admin, so they can help run the band.',
     'remove-member': 'Take someone off the band\'s list.',
     'cancel-invite': 'Stop an invitation link nobody has used.',
     'sub-gig': 'A sub sees the gig, not the band\'s pay or contacts.',
@@ -191,9 +191,9 @@
         { id: 'invite', title: 'Invite your musicians', aud: LEADER, file: 'tutorials/invite', len: '2:43', rev: '31220d00', burned: false },
         { id: 'invite-again', title: 'Send an invitation again', aud: LEADER },   // INVITE-FOLLOWUP
         // Dec 14: photos and mates retired, Dec 13: roles became three lessons (their old ids open these: ALIASES).
-        { id: 'change-role', title: 'Make someone an admin', aud: LEADER, file: 'tutorials/change-role', len: '1:27', rev: 'bffc1f18', burned: false },
+        { id: 'change-role', title: 'Make someone an admin', aud: LEADER, file: 'tutorials/change-role', len: '1:32', rev: 'f7b2f6b8', burned: false },
         { id: 'remove-member', title: 'Remove someone from the band', aud: LEADER, file: 'tutorials/remove-member', len: '1:49', rev: '300c9c73', burned: false },
-        { id: 'cancel-invite', title: 'Cancel an invitation', aud: LEADER, file: 'tutorials/cancel-invite', len: '1:12', rev: 'b084a4db', burned: false },
+        { id: 'cancel-invite', title: 'Cancel an invitation', aud: LEADER, file: 'tutorials/cancel-invite', len: '1:18', rev: '879c8a7c', burned: false },
         { id: 'setlist-permission', title: 'Choose who can edit setlists', aud: LEADER },
         { id: 'contacts', title: 'Call, text or email from band contacts', aud: ALL, file: 'tutorials/contacts', len: '2:26', rev: '9e6343e0', burned: false }
       ] },

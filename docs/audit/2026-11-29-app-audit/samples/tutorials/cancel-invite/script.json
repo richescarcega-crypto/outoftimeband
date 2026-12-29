@@ -1,5 +1,5 @@
 {
- "title": "Cancel a pending invitation",
+ "title": "Cancel an invitation",
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
@@ -26,7 +26,7 @@
   {
    "id": "dots",
    "who": "pat",
-   "text": "To see them, tap the three dots at the top right."
+   "text": "To see the invitations, tap the three dots at the top right."
   },
   {
    "id": "invite",
@@ -37,14 +37,19 @@
    ]
   },
   {
+   "id": "scrolldown",
+   "who": "pat",
+   "text": "Look under Sent invitations."
+  },
+  {
    "id": "lee",
    "who": "pat",
-   "text": "Say you invited Lee Park, but Lee isn't joining after all."
+   "text": "Say you invited Lee Park, who can't join after all."
   },
   {
    "id": "pending",
    "who": "pat",
-   "text": "It says Pending: nobody has used it yet."
+   "text": "Pending means nobody has joined with the link yet."
   },
   {
    "id": "cancel",

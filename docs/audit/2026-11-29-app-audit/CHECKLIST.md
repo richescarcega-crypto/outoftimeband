@@ -4074,7 +4074,7 @@ Open, recorded here:
 - [x] **KIT-CLEARTAPRING** (fixed on integ-g) — the overview and book-gig recorders from recut-e import `clearTapRing`, which the merged kit lacked, so both files failed to load. The kit now exports it, and it clears the ripple (`.__ripple`) as well as the old ring. **Proof:** both recorders pass plain.
 - [x] **HELP1-OVERVIEW-REV** (fixed on integ-g) — HELP1 hard-coded the old overview's cache-buster and waited for one of its captions ("Where's the setlist?"). It now reads the rev from js/oot-help.js and waits for the new overview's second line, "Home is where you start."
 - [x] **ROLES-RECORDER-MENU** (fixed on integ-g) — the retired roles recorder (Help sends roles to change-role) listed Mates ⋮ without the new "Who can change setlists" row. Its list now matches the app.
-- [ ] **CHANGE-ROLE-SHEET-TEXT** — **who'd notice:** a musician comparing the change-role lesson with their phone. The lesson shows the role sheet's old line "Musicians play, vote and chat."; the app now adds "(and change setlists if Mates ⋮ → Who can change setlists says Everyone)". The narration is still true. **Fix:** re-film change-role at the next lesson pass. **Proof:** the lesson's frame of the open explainer matches the app's text.
+- [x] **CHANGE-ROLE-SHEET-TEXT** — **who'd notice:** a musician comparing the change-role lesson with their phone. The lesson shows the role sheet's old line "Musicians play, vote and chat."; the app now adds "(and change setlists if Mates ⋮ → Who can change setlists says Everyone)". The narration is still true. **Fix:** re-film change-role at the next lesson pass. **Proof:** the lesson's frame of the open explainer matches the app's text.
 - [ ] **SECOND-BAND-SILENCE** (accepted) — second-band (4:01, a07408b5) has one 3.7 s silence at 74.5–78.3 s, over the 3.5 s gate, while "Show the whole photo" shows its result. Accepted rather than re-filmed; tighten it at the next re-take.
 - [ ] **SUB-GIG-RING** — sub-gig's line "Choose Musician or Sub. Tap Sub." rings only Sub. **Fix:** ring the two-choice control first, then Sub. **Proof:** frames show both rings, in order.
 - [ ] **STAGE-SETLIST-PICTURES-RING** — stage-setlist's "Save as pictures" ring may show only briefly. **Proof:** a frame strip holds the ring for at least 1.8 s, like every other tap.
@@ -7342,7 +7342,7 @@ pictures caught the opening logo, so those two screens still need looking at.
   Show, performance. **Open:** + Plan a rehearsal needs the same; it's on screen in a lesson, so change both together.
 - [x] **NEW-LEADER walk, second half** (Dec 29, emulator, fictional band): paste four songs, book a gig, build its setlist, publish it; the
   bandmate's Home shows the new gig and then the setlist notice. No page errors. Shortcut: the invitation link was opened directly.
-- [~] **NL-PROPOSALS** Approved by the bandleader on Dec 29, all three: (1) Home line "Set up your band · N of 4 done / Next: …" (songs, gig,
+- [x] **NL-PROPOSALS** Approved by the bandleader on Dec 29, all three: (1) Home line "Set up your band · N of 4 done / Next: …" (songs, gig,
   setlist, invite) for a new band's owner or admin, for 30 days or until done; (2) Import or paste songs on the empty Songs page; (3) the empty
   Pay card says to tap + New transaction, then Split gig pay. *Proof:* newleader NL1 taps all four steps on two phone sizes; the bandmate never
   sees the line. Renaming the Pay button was ruled out: it opens a list of kinds, and Help and the pay lessons name it.
@@ -7354,3 +7354,11 @@ pictures caught the opening logo, so those two screens still need looking at.
   video, because some have only Show me.
 - [ ] **FILL-DETAILS-SUB** Fill in the missing details is listed for subs, who can't do it. *Who gets stuck:* a sub looking for a button that isn't
   there. *Proof:* a sub's Help doesn't list it.
+- [x] **NL-STORE-EARLY** Building the Home setup line, its first draft asked which band this is before one was open, and a brand-new leader's Home
+  stayed on "your band" with nothing in it. Caught by newleader NL1 before it was pushed; the line now waits for a band. NL1 is in the full suite.
+- [ ] **NL-WELCOME-WORDS** The welcome note says to start with your logo and band photo while the setup line says to add your songs. *Who gets
+  mixed up:* a leader in the first minute. The note is on screen in the second-band lesson, so change both together.
+- [ ] **NL-SMALL-PHONE** On a small phone (360 by 640) New here covers + Social links on an empty Home until it's closed; seen before this change
+  too. *Proof:* no control on Home is covered at that size.
+- [ ] **ROLE-NOT-TOLD** Nobody tells a member that their role changed, even an admin who can now see everyone's pay. *Who gets stuck:* a new admin
+  who doesn't know. *Proof:* the member sees a note on their own phone.

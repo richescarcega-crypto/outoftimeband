@@ -19,6 +19,14 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'Starting a new band? Home now shows the next step, from adding your songs to inviting your band, and it goes away once you\'re set up.',
+      'An empty Songs page now has Import or paste songs, so you can add your whole list at once.',
+      'After you tap + Book a gig on Home, a note tells you to tap the day of the gig.',
+      'Before your first payout, Pay tells you what to tap to split a gig\'s pay.',
+      'Subs are no longer asked to add a profile photo, which they can\'t save.',
+      'New lessons in Help: Send the setlist to the band, Add your profile photo, Make someone an admin, and Cancel an invitation, made again to match the app today.'
+    ] },
+    { date: '2026-12-29-2', notes: [
       '“Watch the overview” on the welcome card now plays the video right away.',
       'In Calendar, the outline around the day you pick is no longer cut off at the edges.',
       'New lessons in Help: Change a setlist and send it again, Call, text or email from band contacts, and Send a gig offer, then book it, made again to match the app today.'

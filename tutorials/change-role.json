@@ -1,26 +1,44 @@
 {
- "seconds": 87.9,
+ "seconds": 92.7,
  "voices": [
   "af_bella"
  ],
- "len": "1:27",
- "rev": "bffc1f18",
+ "len": "1:32",
+ "rev": "f7b2f6b8",
  "logo": "786adb65",
  "photo": "ae908326",
- "cues": 17,
+ "cues": 19,
  "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 52.6,
+   "len": 47.2,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 47.2,
+   "len": 3.7,
    "zooms": 0
   },
   {
    "who": "eli",
-   "off": 52.6,
-   "len": 35.2,
+   "off": 50.9,
+   "len": 41.8,
    "zooms": 0
   }
+ ],
+ "labels": [
+  "Admin",
+  "Bands",
+  "Create invitation link",
+  "Guest",
+  "Hand over the band…",
+  "Mates",
+  "Musician",
+  "Owner",
+  "Sub",
+  "Who is it for? (optional)"
  ]
 }

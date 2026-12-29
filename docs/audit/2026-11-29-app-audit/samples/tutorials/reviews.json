@@ -65,13 +65,21 @@
    "rev": "a7d863d5",
    "timing": "2026-12-29",
    "truth": "2026-12-29"
+  },
+  "change-role": {
+   "rev": "f7b2f6b8",
+   "timing": "2026-12-29",
+   "truth": "2026-12-29"
+  },
+  "cancel-invite": {
+   "rev": "879c8a7c",
+   "timing": "2026-12-29",
+   "truth": "2026-12-29"
   }
  },
  "earlier": {
   "overview": "5edb8405",
   "pay-me": "c5f28cf3",
-  "change-role": "bffc1f18",
-  "cancel-invite": "b084a4db",
   "phone-calendar": "e17bba48",
   "propose-rehearsal": "b1d035d9",
   "share-rehearsal": "c04b2f6a",
