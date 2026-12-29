@@ -1,6 +1,6 @@
 // Browser story TUT-MUSICIANS (Dec 29, first films): "What musicians do in GigLine", in template 2, all on Sam's phone (a
-// bass player in Pat's band): one gig, Pier Street Social, from its offer to Sam's pay. Tue Dec 8: the offer on Home → In
-// (it doesn't book the gig) → the answer changed from the Calendar → the booked gig on Home → a day marked Blackout. Thu
+// bass player in Pat's band): one gig, Pier Street Social, from its offer to Sam's pay. Tue Dec 8: the offer on Home →
+// Maybe (an answer doesn't book the gig) → changed to In from the Calendar → the booked gig on Home → a day marked Blackout. Thu
 // Dec 10: Pat's setlist, its banner, Got it → a song and Practice. Sat Dec 19: Tonight, then the setlist's Stage. Mon
 // Dec 21: Pay, who sees it, How to pay me, and the note that Pat marked Sam paid.
 //
@@ -14,8 +14,8 @@
 //   - the invitation links are handed between phones by the test, off camera; Eli, Jo, Dana and Rosa join on phones closed
 //     when they're done; the art and profile photos go to the app's pickers with setInputFiles;
 //   - off camera, through the app's own screens: Pat gives Harbor Lights its recording, lyrics and scroll times, sends and
-//     books the offer, sends the setlist, splits the pay and marks Sam paid; Jo, Dana and Eli answer the offer; Sam's
-//     answer goes back from Maybe to In, Pier Street Set is closed, Stage mode's first-time lesson notice is closed; the
+//     books the offer, sends the setlist, splits the pay and marks Sam paid; Jo, Dana and Eli answer the offer;
+//     Pier Street Set is closed, Stage mode's first-time lesson notice is closed; the
 //     offer's and the gig's fields are typed with fill();
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples (page.evaluate), badges in the cut.
@@ -95,12 +95,12 @@ test('TUT-MUSICIANS What musicians do: Sam answers an offer, gets the setlist, p
   R.say(sam, 'offer');
   await RR.along(sam, 'offer', [[card, 'A new gig offer']]);
   R.say(sam, 'answer');
-  const yes = card.locator('.gof-ans[data-answer="in"]');
-  await R.sameLabel(sam, yes, 'In');
+  const first = card.locator('.gof-ans[data-answer="maybe"]');
+  await R.sameLabel(sam, first, 'Maybe');
   if (RECORD) await R.spot(sam, card.locator('.gof-what'));
-  R.noSaveCut('In answers with its note over the same Home');
-  const ansd = s.locator('#app-toast').filter({ hasText: /^Answer sent: In\. It isn’t booked until Pat books it\.$/ });
-  await W.tapAt(sam, 'answer', yes, 'tap In', () => ansd.waitFor({ state: 'visible', timeout: 10000 }).catch(fail)); await look('in');
+  R.noSaveCut('Maybe answers with its note over the same Home');
+  const ansd = s.locator('#app-toast').filter({ hasText: /^Answer sent: Maybe\./ });
+  await W.tapAt(sam, 'answer', first, 'Maybe', () => ansd.waitFor({ state: 'visible', timeout: 10000 }).catch(fail)); await look('answered');
   R.say(sam, 'notbooked');
   await RR.along(sam, 'notbooked', [[ansd, "doesn't book"]], 100);
   R.say(sam, 'calopen');
@@ -112,8 +112,8 @@ test('TUT-MUSICIANS What musicians do: Sam answers an offer, gets the setlist, p
   const chg = s.locator('#reh-sheet .gof-answer-btn');
   await R.sameLabel(sam, chg, 'Change my answer');
   await W.also(sam, 'change', chg, 'Change my answer', up('#reh-sheet .gof-vote-row'), 100); await look('change');
-  const maybe = s.locator('#reh-sheet .gof-pick[data-answer="maybe"]');
-  await W.also(sam, 'change', maybe, 'choose again', async () => assert.equal(await maybe.getAttribute('aria-pressed'), 'true'), 100);
+  const yes = s.locator('#reh-sheet .gof-pick[data-answer="in"]');
+  await W.also(sam, 'change', yes, 'choose again', async () => assert.equal(await yes.getAttribute('aria-pressed'), 'true'), 100);
   const sentAgain = s.locator('#app-toast').filter({ hasText: /^Answer sent\. It isn’t booked until Pat books it\.$/ });
   R.noSaveCut('Send my answer closes the sheet, and its note says the answer was sent');
   if (RECORD) R.afterNextTap(async () => { await sentAgain.waitFor({ state: 'visible', timeout: 10000 }); await s.waitForTimeout(150); });
@@ -121,11 +121,8 @@ test('TUT-MUSICIANS What musicians do: Sam answers an offer, gets the setlist, p
   await sentAgain.waitFor({ state: 'visible', timeout: 10000 }).catch(fail); await look('sent');
   if (RECORD) { await R.spot(sam, sentAgain); await s.waitForTimeout(1200); await R.unspot(sam); }
   await end();
-  // Off camera, Sam changes it back: In. Then Pat books the gig and names it.
-  await sheetGone(s);
-  await pip.click(); await s.locator('#reh-sheet .gof-answer-btn').click();
-  await s.locator('#reh-sheet .gof-pick[data-answer="in"]').click(); await s.locator('#reh-sheet .gof-save-answer').click(); await sheetGone(s);
-  await p.waitForTimeout(500);
+  // Off camera, Pat books the gig and names it.
+  await sheetGone(s); await p.waitForTimeout(500);
   await openBooking(J, p); await nameGig(p); await addGigBtn(p).click();
   await p.waitForFunction(() => !document.querySelector('#gig-detail-modal.on'), null, { timeout: 15000 }).catch(fail);
   await p.waitForTimeout(800);
@@ -142,11 +139,13 @@ test('TUT-MUSICIANS What musicians do: Sam answers an offer, gets the setlist, p
   R.say(sam, 'busy');
   const bo = s.locator('#evm button[data-type="blackout"]');
   await W.also(sam, 'busy', day(s, 23), "tap a day you can't play", up('#evm.on button[data-type="blackout"]'), 700); await look('day');
-  if (RECORD) R.afterNextTap(async () => { await up('#gd-body .av-save')(); await s.waitForTimeout(700); });
-  await P.tap(sam, bo, 'Blackout', bo.getByText('Blackout', { exact: true }).first());
-  await up('#gd-body .av-save')(); await look('blackout');
+  await R.sameLabel(sam, bo.getByText('Blackout', { exact: true }).first(), 'Blackout');
+  await W.also(sam, 'busy', bo, 'tap Blackout', up('#gd-body .av-save'), 300); await look('blackout');
   R.noSaveCut('Mark unavailable closes the form onto the Calendar, where the day has its mark');
-  await W.move(sam, s.locator('#gd-body .av-save'), () => s.waitForFunction(() => !document.querySelector('#gig-detail-modal.on'), null, { timeout: 10000 }), 200); await look('marked');
+  const mark = s.locator('#gd-body .av-save');
+  await R.sameLabel(sam, mark, 'Mark unavailable');
+  if (RECORD) R.afterNextTap(async () => { await s.waitForFunction(() => !document.querySelector('#gig-detail-modal.on'), null, { timeout: 10000 }); await s.waitForTimeout(200); });
+  await P.quick(sam, mark); await s.waitForFunction(() => !document.querySelector('#gig-detail-modal.on'), null, { timeout: 10000 }); await look('marked');
   if (RECORD) { await R.spot(sam, day(s, 23)); await s.waitForTimeout(900); await R.unspot(sam); }
   await end();
 
@@ -163,6 +162,7 @@ test('TUT-MUSICIANS What musicians do: Sam answers an offer, gets the setlist, p
   await s.waitForFunction(() => /New setlist: Pier Street Set/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 }).catch(fail);
   await quiet();
   await scene(); await look('banner');
+  console.log('[TUT-MUSICIANS banner]', flat(await banner.innerText()));
   R.say(sam, 'banner');
   await RR.along(sam, 'banner', [[banner, 'a banner']]);
   R.say(sam, 'gotit');
@@ -187,9 +187,9 @@ test('TUT-MUSICIANS What musicians do: Sam answers an offer, gets the setlist, p
   R.say(sam, 'practice');
   const pr = s.locator('.song-menu .sd-lyr-play');
   await W.also(sam, 'practice', s.locator('#song-info-modal.on #si-more'), 'three dots', () => pr.waitFor({ state: 'visible' }), 900); await look('songmenu');
-  await R.sameLabel(sam, pr, 'Practice this song');
+  await R.sameLabel(sam, pr.getByText('Practice this song', { exact: true }).first(), 'Practice this song');
   await W.tapAt(sam, 'practice', pr, 'Practice this song', up('#oot-playalong .rec-stub'), 150); await look('practice');
-  if (RECORD) { await W.practice(sam); await R.until(1, 0); await s.waitForTimeout(1500); await R.unspot(sam); }
+  await W.practice(sam, 'practice', 'to hear it', 'the lyrics', 1500);
   await end();
 
   // ── Saturday night: Tonight. ──
@@ -207,12 +207,20 @@ test('TUT-MUSICIANS What musicians do: Sam answers an offer, gets the setlist, p
   await imagesReady(s);
   await J.openTab(s, 'home', '#home-menu-btn'); await quiet();
   await scene(); await look('tonight');
+  console.log('[TUT-MUSICIANS card]', flat(await gig.innerText()), await gig.evaluate((e) => e.tagName + ' ' + (e.getAttribute('aria-label') || '')));
   R.say(sam, 'tonight');
-  await W.tapAt(sam, 'tonight', gig, 'tap Tonight', async () => { await up('#oot-show .sv-loadin')(); if (RECORD) { await s.waitForTimeout(300); await glide(s, s.locator('#oot-show .sv-maps'), { margin: 16, ms: 500 }); } else await s.locator('#oot-show .sv-maps').scrollIntoViewIfNeeded(); }, 200); await look('show');
+  await W.tapAt(sam, 'tonight', gig, 'tap the gig', async () => { await up('#oot-show .sv-loadin')(); if (RECORD) { await s.waitForTimeout(300); await glide(s, s.locator('#oot-show .sv-maps'), { margin: 16, ms: 500 }); } else await s.locator('#oot-show .sv-maps').scrollIntoViewIfNeeded(); }, 200); await look('show');
+  console.log('[TUT-MUSICIANS page]', flat(await s.locator('#oot-show .sv-grid').innerText()), '|', flat(await s.locator('#oot-show .sv-maps').innerText()), '|', flat(await s.locator('#oot-show .sv-saved').innerText()));
   R.say(sam, 'page');
-  await RR.along(sam, 'page', [[s.locator('#oot-show .sv-grid'), 'the times'], [s.locator('#oot-show .sv-maps'), 'directions'], [s.locator('#oot-show .sv-saved'), 'Saved for tonight']]);
-  await W.off(sam);   // the page goes back to its top with nothing ringed, then the X is ringed
-  if (RECORD) await glide(s, s.locator('#oot-show .sv-loadin'), { to: 0, ms: 400 });
+  if (RECORD) {
+    const at = (t) => R.until(t / L.dur('page'), 0);
+    await at(W.start('page', 'the times')); await R.spot(sam, s.locator('#oot-show .sv-grid'));
+    await at(W.start('page', 'directions')); await R.spot(sam, s.locator('#oot-show .sv-maps'));
+    await at(W.end('page', 'directions') + 0.35); await W.off(sam);   // the page goes back to its top with nothing ringed
+    await glide(s, s.locator('#oot-show .sv-saved'), { to: 0, ms: 400 });
+    await at(W.start('page', 'Saved for tonight')); await R.spot(sam, s.locator('#oot-show .sv-saved'));
+    await R.until(1, 0); await s.waitForTimeout(400); await W.off(sam);
+  }
   await W.move(sam, s.locator('#oot-show .sv-close'), up('#oot-twin .oot-pill-gig'), 150);
   await W.move(sam, tab('sets'), () => sc.waitFor({ state: 'visible' }), 200); await look('sets');
   R.say(sam, 'stage');
@@ -236,6 +244,7 @@ test('TUT-MUSICIANS What musicians do: Sam answers an offer, gets the setlist, p
   await W.tapAt(sam, 'owed', tab('pay'), 'Pay', up('#pay-owe')); await look('pay');
   await W.ring(sam, 'owed', [[s.locator('#pay-owe'), 'what the band']]);
   const lock = s.locator('.pay-vis-t', { hasText: 'Only you and your bandleaders see your pay' }).first().locator('xpath=..');   // the row, its lock included
+  console.log('[TUT-MUSICIANS pay]', flat(await s.locator('#pay-owe').innerText()), '|', flat(await lock.innerText()));
   R.say(sam, 'private');
   await RR.along(sam, 'private', [[lock, 'Only you']]);
   R.say(sam, 'payme');
@@ -254,7 +263,8 @@ test('TUT-MUSICIANS What musicians do: Sam answers an offer, gets the setlist, p
 
   // Off camera: Pat pays Sam and records it.
   await J.closeOverlays(s); await J.openTab(s, 'home', '#home-menu-btn');
-  await openMarkPaid(p); await p.click('#oot-pay-mark .pm-go');
+  await openMarkPaid(p, 'venmo');   // the way Sam just gave
+  await p.click('#oot-pay-mark .pm-go');
   await waitForToast(p, (t) => /^Paid: Sam Okafor \$300\.00/.test(t.text));
   await s.waitForFunction(() => /marked you paid \$300\.00/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 }).catch(fail);
   await quiet();

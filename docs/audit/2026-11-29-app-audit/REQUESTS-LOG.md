@@ -1932,3 +1932,9 @@ it in other places too: sentence structure and word choice.
 
 - Pictures only: before and after on several screen sizes, and several original tile ideas. Nothing in the app changes from them.
 - Recommended in answer: stop adding features once the calendar and lessons are out, and do only what selling needs. Waiting for the bandleader's answer.
+
+## 517 — Dec 29: feature freeze: "I don't want to update the app anymore and upset that but we can continue to work on the side on some of these future items ... for commercialization"
+
+- The all-bands calendar and the approved lessons are the last updates to the live app. After them, only a fix for something broken or unsafe goes live, with a yes.
+- Work for selling (payments, sales page, hosting move, music services, terms, support) is built and tested on the test site or local emulators, away from the live app.
+- New feature ideas are written down, not built.

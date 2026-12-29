@@ -2,7 +2,7 @@
 // Harbor Lights' stand-in recording and lyrics (the same fictional song, words and stand-in as the Practice and Stage
 // mode lessons), a tap on one word of a line, and a phone clock that can be moved between scenes, off camera.
 import assert from 'node:assert/strict';
-import { songMenu } from './journeys.mjs';
+import { songMenu, closeSongPage } from './journeys.mjs';
 import { waitForToast } from './app-page.mjs';
 import { RECORD, CTX2, flat, imagesReady, freshenInvites } from './tutorial-kit.mjs';
 import { CAST, PIER, historyDocs, myPhoto, setInstruments } from './lesson-band.mjs';
@@ -59,9 +59,8 @@ export async function songReady(J, p) {
   await p.locator('#library-list .song-lib-card', { hasText: SONG }).first().click();
   await p.waitForSelector('#song-info-modal.on #si-yt', { state: 'attached' });
   await p.locator('#si-yt').fill(YT);
-  await p.click('#si-save-btn');
-  await waitForToast(p, (t) => /saved|updated/i.test(t.text));
-  if (await p.locator('#song-info-modal.on').count()) await p.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();
+  await p.click('#si-save-btn');   // no note: the song's box closes once it's saved
+  await p.waitForFunction(() => !document.querySelector('#song-info-modal.on'), null, { timeout: 15000 });
   await J.openTab(p, 'songs', '#library-list');
   await p.locator('#library-list .song-lib-card', { hasText: SONG }).first().click();
   await p.waitForSelector('#song-info-modal.on #si-more');
@@ -77,7 +76,8 @@ export async function songReady(J, p) {
   await next.click(); await p.waitForFunction(() => /Song starts/.test(document.querySelector('#oot-lyrtime .lt-next').textContent));
   for (const t of [BEAT, ...SUNG]) { await p.evaluate((x) => window.__recSet(x), t); await next.click(); await p.waitForTimeout(180); }
   await p.click(T + ' .lt-save'); await p.waitForSelector(T, { state: 'detached' });
-  await J.closeOverlays(p);
+  await closeSongPage(p);
+  await p.waitForFunction(() => !document.querySelector('#song-info-modal.on'), null, { timeout: 15000 });
 }
 
 /** Taps and rings on the words of a line (their measured times), for lines that name more than one thing. */
@@ -117,15 +117,21 @@ export function byWord(R, P, L) {
   const also = (s, id, loc, word, ready, beat) => tapAt(s, id, loc, word, ready, beat, R.closeTap);
   /** The ring comes off at once, with nothing after it (before a glide: a ring never stays up on a page that moves). */
   const off = async (s) => { if (RECORD) await s.page.evaluate(() => window.__spot(null, true)); };
-  /** Practice's recording and the lyric lines wholly on the screen, in one ring. */
-  const practice = async (s) => {
+  /** Practice: the recording ringed at `rec`, then the lyric lines wholly on the screen at `lyr`, held `hold` ms past
+   *  the line. One ring round both ran over the lyrics' own scrolling box (QA rule D). */
+  const practice = async (s, id, rec, lyr, hold) => {
+    start(id, rec); start(id, lyr);
     if (!RECORD) return;
+    await R.until(start(id, rec) / L.dur(id), 0); await R.spot(s, s.page.locator('#oot-playalong .pa-player'));
+    await R.until(start(id, lyr) / L.dur(id), 0);
     const b = await s.page.evaluate(() => {
-      const a = document.querySelector('#oot-playalong .pa-player').getBoundingClientRect();
-      const ls = [...document.querySelectorAll('#oot-playalong .pa-line')].map((e) => e.getBoundingClientRect()).filter((r) => r.height && r.bottom < innerHeight - 14);
-      return { x: a.x, y: a.y, width: a.width, height: Math.max(...ls.map((r) => r.bottom)) + 4 - a.y };
+      const box = document.querySelector('#oot-playalong .pa-list').getBoundingClientRect();
+      const ls = [...document.querySelectorAll('#oot-playalong .pa-line')].map((e) => e.getBoundingClientRect()).filter((r) => r.height && r.top >= box.top && r.bottom < innerHeight - 14);
+      const x = Math.min(...ls.map((r) => r.left)), y = Math.min(...ls.map((r) => r.top));
+      return { x, y, width: Math.max(...ls.map((r) => r.right)) - x, height: Math.max(...ls.map((r) => r.bottom)) - y };
     });
     await s.page.evaluate((x) => window.__spot(x), b); R.commit(true);
+    await R.until(1, 0); await s.page.waitForTimeout(hold); await R.unspot(s);
   };
   return { tapAt, also, around, ring, move, off, practice, start, end };
 }
@@ -262,12 +268,13 @@ export async function addPayout(p) {
   await waitForToast(p, (t) => t.text.startsWith(PIER.venue + ' logged'));
   await p.waitForSelector('#oot-pay-new', { state: 'detached' });
 }
-/** Who's owed → Sam → Settle up: the Mark paid sheet, $300.00. */
-export async function openMarkPaid(p) {
+/** Who's owed → Sam → Settle up: the Mark paid sheet, $300.00 (paid by `how`, e.g. 'venmo'). */
+export async function openMarkPaid(p, how) {
   await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed');
   await p.click('#pay-balances .pb-toggle');
   await p.locator('#oot-pay-owed .po-row', { hasText: 'Sam Okafor' }).click();
   await p.click('#oot-pay-person .pp-settle');
   await p.waitForSelector('#oot-pay-mark .pm-go');
   assert.equal(await p.inputValue('#oot-pay-mark .pm-amt'), '300.00');
+  if (how) await p.click(`#oot-pay-mark .pm-how button[data-m="${how}"]`);
 }

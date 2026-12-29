@@ -7446,3 +7446,6 @@ pictures caught the opening logo, so those two screens still need looking at.
   and Genius are unconfirmed. *Who gets stuck:* every band, if a service cuts the app off. *Fix to propose:* ask each one, replace the artwork, keep typing and tapping as the fallback.
   *Proof:* a written answer or a replacement for each, and adding a song with every service refused.
 - [ ] **SUB-PACKET** (Dec 29, proposed, needs the bandleader's yes and a permissions change) A sub reads one packet per gig they play, not the band's records. Replaces SUB-STAYS's "Later".
+- [ ] **TONIGHT-STAGESET-PLAIN** (seen filming the overview, Dec 29) On Tonight's page "⚙ Stage settings: click, text size, pedal" has no colours of its own (`.sv-stageset`, js/oot-app.js),
+  so in dark mode the phone draws it as a plain white button among the blue cards. *Who notices:* every musician, on gig night, on the page they look at most. *Fix to propose*
+  (a visual change: pictures and a yes first): the same outlined look as Directions on that page. *Proof:* side-by-side pictures in dark and light.

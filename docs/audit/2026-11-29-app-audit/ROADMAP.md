@@ -18,6 +18,8 @@
 
 - **Scope:** planning only. No production, billing or live-data changes were made.
 
+**FEATURE FREEZE (the bandleader, Dec 29, request 517):** the all-bands calendar and the approved lessons are the last updates to the live app. After that, only a fix for something broken or unsafe goes live, with a yes. Work for selling carries on away from the live app: [SUBSCRIPTIONS-NEXT.md](SUBSCRIPTIONS-NEXT.md). New ideas are written down, not built.
+
 **Main goal (the bandleader, Dec 12):** build a premium, polished band management app that is so good that bands and bandleaders will be willing to pay a subscription to use it. The test for every decision: **does this make the app better?** Nothing is built or added for its own sake; a change that doesn't make the app better for the band doesn't ship.
 
 What that requires: any band can discover, try, set up, personalise and run the app at rehearsals and gigs, and manage its own subscription, without help from the developer.
