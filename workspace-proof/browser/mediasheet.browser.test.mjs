@@ -71,10 +71,12 @@ async function homeMatches(page, want, n, tol, label) {
   }
 }
 const inset = (r, k) => ({ x: r.x + k, y: r.y + k, w: r.w - 2 * k, h: r.h - 2 * k });
-async function homePhotoRect(page) { await dismissNewHere(page); return rect(page, '#oot-home-photo'); }
+async function homePhotoRect(page) { await dismissNewHere(page); await dismissSetup(page); return rect(page, '#oot-home-photo'); }
 async function previewRect(page) { return inset(await rect(page, '#oot-media .med2-frame'), 2); }
 /** Home's "New here?" line sits over the band photo: tap its ✕ (Not now), as a bandleader would, so Home's photo can be compared. */
 async function dismissNewHere(page) { const x = page.locator('#oot-newhere .nh-x'); if (await x.count()) { await x.click(); await page.waitForSelector('#oot-newhere', { state: 'detached' }); await page.waitForTimeout(300); } }
+/** "Set up your band" sits along the photo's bottom edge while a new leader sets up: its ✕ clears it too. */
+async function dismissSetup(page) { const x = page.locator('#oot-setup .su-x'); if (await page.locator('#oot-setup').count()) { await x.waitFor({ state: 'visible' }); await x.click(); await page.waitForSelector('#oot-setup', { state: 'detached' }); await page.waitForTimeout(300); } }
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');

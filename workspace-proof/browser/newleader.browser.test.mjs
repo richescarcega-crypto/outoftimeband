@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, homeMenuImage } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -92,5 +92,29 @@ for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['small'
     await J.join(sam, link, 'Sam Okafor', 'sam@example.test', 'Harbor Street Band'); await sam.page.waitForTimeout(4000);
     assert.equal(await line(sam.page).count(), 0, 'a musician is not asked to set up the band');
     await pat.ctx.close(); await sam.ctx.close();
+  });
+}
+
+for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['small', { width: 360, height: 640 }]]) {
+  test('NL2 ' + name + ': over the band\'s own photo the line stays along the bottom, and its ✕ closes it for good', { timeout: 240000 }, async () => {
+    await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+    const pat = await J.phone('NL2-pat', [], null, { ...PHONE, viewport }), p = pat.page;
+    await J.startBand(pat, 'Pat Rivera', 'pat2@example.test', 'Harbor Street Band');
+    await says(p, 0, 'add your songs');
+    assert.equal(await p.locator('#oot-setup .su-x').isVisible(), false, 'no photo yet: nothing to uncover');
+    // SHORTCUT: setInputFiles stands in for the phone's photo picker.
+    await homeMenuImage(p, 'home'); await p.click('#oot-media .med2-change'); await p.waitForSelector('#oot-media .med2-menu:not([hidden])');
+    await p.setInputFiles('#oot-media .med-file-any', path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'media', 'group-six-landscape.jpg'));
+    await p.waitForSelector('#oot-media[data-ready]:not([data-loading])');
+    await p.click('#oot-media .med-save'); await p.waitForSelector('#oot-media', { state: 'detached' });
+    await p.waitForSelector('#oot-home-photo .oot-home-photo-img');
+    await p.locator('#oot-setup .su-x').waitFor({ state: 'visible' }); await says(p, 0, 'add your songs');
+    const at = await p.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), a = r('#oot-setup'), b = r('#home-social-row'); return (a.top - b.top) / b.height; });
+    assert.ok(at > 0.5, 'in the lower half of the photo: ' + at.toFixed(2));
+    await snap(p, name + '-5-photo');
+    await p.click('#oot-setup .su-x'); await line(p).waitFor({ state: 'detached' });
+    await p.reload(); await J.homeShows(p, 'Harbor Street Band'); await p.waitForTimeout(4000);
+    assert.equal(await line(p).count(), 0, 'stays closed after reopening');
+    await pat.ctx.close();
   });
 }

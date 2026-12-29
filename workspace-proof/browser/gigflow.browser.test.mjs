@@ -281,7 +281,8 @@ test('GF2 two gigs on one day (one with a long name), dark and light: each card 
   await shot(dana.page, 'gf2-dana-home-after-cancel');
   // IMG-5: Home photo → the picture screen: two plain choices, no AI or permission boxes (light theme here).
   await J.openTab(page, 'home', '#home-menu-btn');
-  await page.click('#oot-home-photo');
+  await shot(page, 'gf2-home-add-photo');
+  await page.click('#oot-home-photo .oot-home-photo-add');   // the button itself: a new band's setup line shares this panel
   await page.waitForSelector('#oot-media[data-slot="home"]');
   await mediaMenu(page);   // MEDIA-SHEET-SIMPLE: the ways to add a picture are under Change photo
   assert.equal(await page.locator('#oot-media input[type=checkbox]').count(), 0, 'no checkboxes');

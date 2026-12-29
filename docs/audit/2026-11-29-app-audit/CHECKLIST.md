@@ -7362,3 +7362,6 @@ pictures caught the opening logo, so those two screens still need looking at.
   too. *Proof:* no control on Home is covered at that size.
 - [ ] **ROLE-NOT-TOLD** Nobody tells a member that their role changed, even an admin who can now see everyone's pay. *Who gets stuck:* a new admin
   who doesn't know. *Proof:* the member sees a note on their own phone.
+- [x] **NL-SETUP-PHOTO** Home's "Set up your band" line sat across the top of the band's own photo and couldn't be closed. *Who gets stuck:* a new
+  leader whose photo's faces were covered until all four steps were done. Now, over a photo, it goes along the bottom and has a ✕ (kept on that
+  phone, for that band); with no photo it is unchanged. Found by MS4 and GF2 in the full run. *Proof:* newleader NL2 on two phone sizes, MS4, GF2.

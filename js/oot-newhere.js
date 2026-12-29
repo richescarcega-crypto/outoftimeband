@@ -75,6 +75,7 @@
   // 30 days ago; it goes once the four steps are done (_ootSetupSteps, from the band's own records). Never over another
   // control on the panel: the empty "Add a band photo" box moves down to make room.
   var SETUP_SHIPPED = Date.UTC(2026, 11, 29, 0, 0, 0), DAYS30 = 30 * 24 * 3600 * 1000;
+  var SETUP_OFF = 'oot_setup_off_';
   function setupSteps(now) {
     now = now || Date.now();
     // Band mode first: asking which band this is before one is open would fix the app's store on "none" (NL1 caught it).
@@ -82,7 +83,19 @@
     var id = String(window._ootBandIdNow ? window._ootBandIdNow() : '');
     var b = ((window.OOT_ONB && OOT_ONB.bands) || []).filter(function (x) { return String(x.bandId) === id; })[0];
     var j = b ? Number(b.joinedAt || 0) : 0;
+    if (get(SETUP_OFF + id) === '1') return null;   // its ✕, on this phone
     return j > SETUP_SHIPPED && now - j < DAYS30 ? window._ootSetupSteps() : null;
+  }
+  function setupClose(el, on) {
+    var x = el.querySelector('.su-x');
+    if (!on) { if (x) x.remove(); return; }
+    if (x) return;
+    x = document.createElement('button'); x.type = 'button'; x.className = 'nh-x su-x';
+    x.setAttribute('aria-label', 'Close the setup reminder'); x.textContent = '✕';
+    x.onclick = function (e) {
+      e.stopPropagation(); set(SETUP_OFF + String(window._ootBandIdNow ? window._ootBandIdNow() : ''), '1'); renderSetup();
+    };
+    el.appendChild(x);
   }
   function placeSetup(row, el) {
     var box = row.querySelector('.oot-home-photo-add'), nh = document.getElementById('oot-newhere');
@@ -95,6 +108,10 @@
     var bx = box && box.getBoundingClientRect();
     var tops = [8, 48, rb.height - h - 8, rb.height - h - 64];
     if (nh) tops.unshift(nh.getBoundingClientRect().bottom - rb.top + 8);
+    // NL-SETUP-PHOTO: over the band's own photo it goes along the bottom, below the faces, and has a ✕.
+    var photo = !!row.querySelector('.oot-home-photo-img');
+    setupClose(el, photo);
+    if (photo) tops = [rb.height - h - 8, rb.height - h - 64].concat(tops);
     for (var i = 0; i < tops.length; i++) {
       var t = rb.top + tops[i], b = t + h, shift = 0;
       if (tops[i] < 0 || b > rb.bottom) continue;
@@ -118,8 +135,8 @@
       return;
     }
     if (!el) {
-      el = document.createElement('button'); el.type = 'button'; el.id = 'oot-setup';
-      el.innerHTML = '<span class="su-t"><span class="su-n"></span><span class="su-next"></span></span><span class="su-go" aria-hidden="true">›</span>';
+      el = document.createElement('div'); el.id = 'oot-setup';
+      el.innerHTML = '<button type="button" class="su-main"><span class="su-t"><span class="su-n"></span><span class="su-next"></span></span><span class="su-go" aria-hidden="true">›</span></button>';
       row.appendChild(el);
     }
     var next = steps.filter(function (s) { return !s.done; })[0];
@@ -127,7 +144,7 @@
     if (el.querySelector('.su-n').textContent !== n) el.querySelector('.su-n').textContent = n;
     if (el.querySelector('.su-next').textContent !== t) el.querySelector('.su-next').textContent = t;
     el.setAttribute('data-step', next.id);
-    el.onclick = function (e) { e.stopPropagation(); next.go(); };
+    el.querySelector('.su-main').onclick = function (e) { e.stopPropagation(); next.go(); };
     if (row.getClientRects().length) placeSetup(row, el);
   }
   window.addEventListener('oot-steps', function () { try { renderSetup(); } catch (e) {} });
@@ -141,9 +158,11 @@
     '#oot-newhere .nh-x{flex:0 0 44px;min-height:44px;border-radius:12px;border:1px solid rgba(74,158,255,.55);background:rgba(6,14,28,.86);color:#e8f0ff;font-size:15px;cursor:pointer;}' +
     // NEWHERE-CLOSE-DARK (Dec 25 audit): the shared close (js/oot-close.js) is see-through in dark mode, which over the
     // band photo read faint (about 3:1). Over a photo it is solid, as in light mode: the dark sheets' quiet colour, opaque.
-    ':root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12):not(#_13) body:not(.light) #oot-newhere button.oot-close{background:#2b3c58 !important;box-shadow:0 4px 14px rgba(0,0,0,.35) !important;}' +
-    '#oot-newhere button.oot-close{align-self:center;}' +
-    '#oot-setup{position:absolute;left:8px;right:8px;z-index:6;display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;box-sizing:border-box;border:1px solid #f5c518;border-radius:10px;background:#0d1e3c;color:#fff;-webkit-text-fill-color:currentColor;text-align:left;font:600 14px "Exo 2",sans-serif;cursor:pointer;}' +
+    ':root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12):not(#_13) body:not(.light) :is(#oot-newhere,#oot-setup) button.oot-close{background:#2b3c58 !important;box-shadow:0 4px 14px rgba(0,0,0,.35) !important;}' +
+    ':is(#oot-newhere,#oot-setup) button.oot-close{align-self:center;}' +
+    '#oot-setup{position:absolute;left:8px;right:8px;z-index:6;display:flex;gap:6px;align-items:stretch;}' +
+    '#oot-setup .su-main{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;box-sizing:border-box;border:1px solid #f5c518;border-radius:10px;background:#0d1e3c;color:#fff;-webkit-text-fill-color:currentColor;text-align:left;font:600 14px "Exo 2",sans-serif;cursor:pointer;}' +
+    '#oot-setup .su-x{flex:0 0 44px;min-height:44px;border-radius:12px;border:1px solid rgba(74,158,255,.55);background:rgba(6,14,28,.86);color:#e8f0ff;font-size:15px;cursor:pointer;}' +
     '#oot-setup .su-t{flex:1 1 auto;min-width:0;}#oot-setup .su-n{display:block;color:#f5c518;font-size:13px;}#oot-setup .su-next{display:block;}#oot-setup .su-go{font-size:20px;}';
   document.head.appendChild(css);
   setInterval(function () { try { render(); } catch (e) {} try { renderSetup(); } catch (e) {} }, 1500);
