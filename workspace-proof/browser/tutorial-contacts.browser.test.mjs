@@ -27,7 +27,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, toastsGone, returnedMenu, trimNextTap, saveCut } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, toastsGone, returnedMenu, trimNextTap, saveCut, imagesReady } from './tutorial-kit.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { homeHasArt, keepCut, toastTap, toastLine } from './tutorial-recut.mjs';
@@ -90,7 +90,8 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   R.say(pat, 'hook');   // review Dec 14: the purpose first, then the tab
   await P.settle(pat);
   R.say(pat, 'hook2');
-  await P.tap(pat, '#tb-band', 'Mates');
+  { const h = { g }; trimNextTap(R, pat, h, async () => { await p.waitForSelector('#contacts-pill', { state: 'visible' }); await imagesReady(p); await p.waitForTimeout(150); });
+    await P.tap(pat, '#tb-band', 'Mates'); g = h.g; }
   await p.waitForSelector('#contacts-pill', { state: 'visible' });
   R.say(pat, 'list');
   assert.equal(flat(await p.textContent('#contacts-pill .oot-expand-pill-title')), 'Contacts');   // request 272: the card is CONTACTS (capitals by CSS)
@@ -105,16 +106,16 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   // Contacts take-1 review (Dec 23): the name is typed as it's said and the role is the form's own chip, tapped as
   // "sound engineer" is said (typing it flashed Other); each ringed until the next is named.
   R.say(pat, 'fill');
-  // Take-3 review: "name" and "role" were said over an untouched form; each is ringed as it's named.
-  if (RECORD) { await R.spot(pat, p.locator('#ct-name')); await RR.untilWord(pat, 'fill', ' and role'); await R.spot(pat, p.locator('#contact-modal .ct-chips').first()); }
-  // Take-4 review: the chips' ring lasted 0.3 s and the name was typed before it was said; the chips stay ringed
-  // through the pause, and the name is typed as "Marco" is said (30 ms a key ends before "Ruiz" does).
-  await RR.untilWord(pat, 'fill', ' Ruiz');
+  // The name box is ringed from the line's start and typed as the name is said; the role's chip is ringed as "For their
+  // role" starts, well over a second before its tap.
   if (RECORD) await R.spot(pat, p.locator('#ct-name'));
-  await R.type(pat, '#ct-name', CONTACT, 30);
+  await RR.untilWord(pat, 'fill', ' Marco');
+  await R.type(pat, '#ct-name', CONTACT, 45);
   // Take-2 review: the chip's tap landed 1.4 s after "engineer" (the kit rings a tap 1.8 s first) and the name box's
   // own focus outline read as a second ring. The chip's ring now starts as the name is typed, and the box lets go.
   await p.locator('#ct-name').blur();
+  await R.until(1, 0.2);
+  R.say(pat, 'role');
   await P.quick(pat, p.locator('#contact-modal .ct-chip[data-role="Sound engineer"]'));
   assert.equal(await p.inputValue('#ct-role'), 'Sound engineer');
   await R.until(1, 0.2);   // take-4 review: no ring put back on the chip after its tap (it showed as a leftover)   // take-3 review: no unspot here, so the dim doesn't lift and fall between lines
@@ -130,7 +131,10 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
     if (RECORD) await p.waitForTimeout(350);
   };
   await fillOne('#ct-org', VENUE);
+  await R.until(1, 0.2);
+  R.say(pat, 'fill3');   // its own line: one line for three fields left 4.9 s of typing without words
   await fillOne('#ct-ph', CT.ph);   // PHONE-FORMAT-FLIP fixed: "555-0142" never shows as "(555) 014-2"
+  if (RECORD) await RR.untilWord(pat, 'fill3', ' their email');   // Email's ring comes as it's named
   await fillOne('#ct-em', CT.em);
   if (RECORD) await R.unspot(pat);
   await P.settle(pat);
@@ -151,7 +155,7 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   const opts = await prefSel.locator('option').allInnerTexts();
   assert.ok(opts.map(flat).includes('Text'), 'Text is one of the options: ' + opts.join(' | '));
   await prefSel.evaluate((el) => el.addEventListener('mousedown', (e) => e.preventDefault(), { once: true }));
-  R.afterNextTap(async () => { if (RECORD) { await prefSel.evaluate((el) => { el.size = el.options.length; }); await p.waitForTimeout(400); } });
+  R.afterNextTap(async () => { if (RECORD) { await p.addStyleTag({ content: '#ct-pref[size]:not([size="0"]){height:auto !important;padding:6px !important}#ct-pref option{padding:7px 8px;border-radius:6px}#ct-pref option:checked{background:#f5c518 linear-gradient(0deg,#f5c518 0,#f5c518 100%);color:#061018 !important;-webkit-text-fill-color:#061018 !important}' }); await prefSel.evaluate((el) => { el.size = el.options.length; }); await p.waitForTimeout(400); } });
   await P.quick(pat, prefSel);
   R.say(pat, 'pref3');
   if (RECORD) await R.spot(pat, prefSel);
@@ -159,13 +163,14 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   await prefSel.selectOption('text');   // SHORTCUT: selectOption
   assert.equal(flat(await prefSel.locator('option:checked').innerText()), 'Text');
   await R.until(1, 0.5);
+  // The list closes on Text and the ring closes with it (it was left round the open list's place for half a second).
+  if (RECORD) { await prefSel.evaluate((el) => { el.size = 0; el.blur(); }); await R.spot(pat, prefSel); await p.waitForTimeout(900); } else await prefSel.blur();
   await R.unspot(pat);
-  if (RECORD) { await prefSel.evaluate((el) => { el.size = 0; el.blur(); }); await p.waitForTimeout(500); } else await prefSel.blur();
   R.say(pat, 'save');   // Rich: before saving, ring what's about to be added and hold it
   // Review: the 1.8 s hold pushed the tap 0.8 s past the line; the ring now gives way in time for the tap.
   // Take-2 review: still 1.6 s late. The kit rings a tap at least 1.8 s, so the sheet's ring gives way once "To save
   // Marco" is said and the button's ring carries the rest of the line.
-  if (RECORD) { await R.spot(pat, p.locator('#contact-save-btn').locator('xpath=ancestor::*[.//*[@id="ct-em"]][1]')); await RR.untilWord(pat, 'save', " to the band's"); }
+  // Timing review (42.0 s): the whole form was ringed, then the ring jumped to Add contact; only the button is ringed now.
   // The green note ("Marco added to band contacts.") is said while it's up, ringed (TOAST-HELD).
   // TAKE-QA S (Dec 27): the save is cut from the tap to the list with Marco on it and the green note up (no frame of the
   // form closing over the list without Marco).
@@ -178,7 +183,7 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
     }, [CONTACT, '^Marco added to band contacts\\.$']);
     await P.tap(pat, '#contact-save-btn', 'Add contact');
     g = h.g;
-    await toastLine(R, P, pat, 'added', /^Marco added to band contacts\.$/); }
+    await toastLine(R, P, pat, 'added', /^Marco added to band contacts\.$/, null, { within: true }); }
   await p.waitForFunction((n) => document.getElementById('contacts-list').innerText.includes(n), CONTACT, { timeout: 15000 });
   // Review Dec 14: the toast covered Marco's new card; it fades on its own (never hidden), then the card is seen.
   await toastsGone(p);
@@ -196,7 +201,8 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 800);   // silence gate (Dec 14 take: 4.1 s at the phone change)
   R.say(sam, 'sam');
-  await P.quick(sam, sp.locator('#tb-band'));
+  { const h = { g }; trimNextTap(R, sam, h, async () => { await sp.waitForSelector('#contacts-pill', { state: 'visible' }); await imagesReady(sp); await sp.waitForTimeout(150); });
+    await P.quick(sam, sp.locator('#tb-band')); g = h.g; }
   await sp.waitForSelector('#contacts-pill', { state: 'visible' });
   R.say(sam, 'sam2');
   await P.quick(sam, sp.locator('#contacts-pill'));
@@ -232,14 +238,14 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   assert.ok(order.every(([, x], i) => i === 0 || x > order[i - 1][1]), 'left to right');
   assert.match(order[0][0], /is-pref/, 'Text is the preferred one');
   // Review r1 (Dec 17): one ring round all three buttons while "Text, call or email" is said (footage only).
-  if (RECORD) {
+  const actsRing = async () => {
     // Request 480 (R2, 1:14): the ring cut through the "Preferred" tag under Text; the tag is inside the ring now.
     const bs = await Promise.all([...['text', 'call', 'email'].map((k) => row.locator('.ct-act-' + k)), row.locator('.ct-pref-tag')].map((l) => l.boundingBox()));
     const x = Math.min(...bs.map((b) => b.x)), y = Math.min(...bs.map((b) => b.y));
     await sp.evaluate((r) => window.__spot(r), { x, y, width: Math.max(...bs.map((b) => b.x + b.width)) - x, height: Math.max(...bs.map((b) => b.y + b.height)) - y });
-    await sp.waitForTimeout(1500); await R.until(1, 0.2);
-    await R.unspot(sam);
-  }
+    R.commit(true);
+  };
+  if (RECORD) { await actsRing(); await sp.waitForTimeout(1500); await R.until(1, 0.2); await R.unspot(sam); }
   // No settle here (review Dec 14: 5.8 s of quiet); showEach already holds past the line's end.
   // Rich (requests 93, 95): the preferred one is highlighted (a gold border) and labelled Preferred: Text ringed as it's said.
   const pref = row.locator('.ct-act-text');
@@ -249,14 +255,9 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   assert.equal(flat(await pref.locator('.ct-pref-tag').innerText()), 'Preferred');
   assert.equal(await row.locator('.ct-pref-tag').count(), 1, 'only the preferred button is labelled');
   R.say(sam, 'reachpref');
-  // The "Preferred" tag hangs just below the button, outside its box: the ring is drawn round both (footage only).
-  if (RECORD) {
-    const [b, t] = [await pref.boundingBox(), await pref.locator('.ct-pref-tag').boundingBox()];
-    const x = Math.min(b.x, t.x), y = Math.min(b.y, t.y);
-    await sp.evaluate((r) => window.__spot(r), { x, y, width: Math.max(b.x + b.width, t.x + t.width) - x, height: Math.max(b.y + b.height, t.y + t.height) - y });
-    await R.until(1, 0.2);   // review: the ring dropped 2.7 s before "labelled Preferred" was said
-    await R.unspot(sam);
-  }
+  // The "Preferred" tag fills the gap beside the next button, so a ring round Text alone cut its last letter: the row of
+  // three is ringed, as "listed first" needs.
+  if (RECORD) { await actsRing(); await R.until(1, 0.2); await R.unspot(sam); }
   await P.settle(sam);
   // Rich (request 94): the open card, top to bottom, each part ringed briefly as it's named.
   const phLine = row.locator('.ct-ph-line'), emLine = row.locator('.ct-em-line'), orgLine = row.locator('.ct-org-line'), prefLine = row.locator('.ct-pref-line');
@@ -269,12 +270,15 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   const callBtn = row.locator('.ct-act-call');
   assert.match(String(await callBtn.getAttribute('href') || await callBtn.evaluate((e) => (e.closest('a') || e).getAttribute('href') || e.getAttribute('onclick') || '')), /tel:|call/i, 'the Call button calls');
   R.say(sam, 'cardph');
-  await R.showEach(sam, [phLine.locator('a'), callBtn], 1000);
+  // The ring round the phone button keeps its foot clear of the circle (it was pulled up over it by the tag beside it).
+  if (RECORD) { const b = await callBtn.boundingBox(); console.log('[TUT-CON call box]', JSON.stringify(b)); await sp.evaluate((y) => { window.__ringSetFor = [{ bottom: y, b: 5 }]; }, b.y + b.height); }
+  await RR.along(sam, 'cardph', [[phLine, 'the number'], [callBtn, 'the phone button']]);
   await P.settle(sam);
   assert.equal(flat(await emLine.locator('.ct-copy-em').innerText()), 'Copy');
   // Review: Copy is tapped and its green note quoted, not just described.
   R.say(sam, 'cardem');
   // Take-2 review: Copy landed 0.8 s late; its ring now carries the whole line (Copy sits beside the address).
+  R.noSaveCut('the app answers Copy with its note over the same card: nothing else changes');
   await toastTap(R, P, sam, '#contacts-list .ct-copy-em', 'Copy', 'copied', /^Email address copied$/);
   assert.equal(await sp.evaluate(() => navigator.clipboard.readText()), CT.em, 'the address is on the clipboard (page.evaluate: a check only)');
   assert.equal(flat(await orgLine.innerText()).replace(/^\S+\s*/, ''), VENUE);

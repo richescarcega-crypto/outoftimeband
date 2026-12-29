@@ -278,7 +278,6 @@ const NAME2_PENDING = new Map([
   ["chat:dmname", "To message Pat alone, Sam taps Pat Rivera."],
   ["chat:replyopen", "Sam's chat has a red 1: a new message from Sam."],
   ["chat:replyopen2", "To read Sam's message, tap Sam Okafor."],
-  ["contacts:sam", "On Sam's phone, Sam taps Mates."],
   ["create-band:list", "Underneath, Dana's invitation shows Pending until Dana joins."],
   ["flyer:sam1", "Now on Sam's phone. To see the flyer, Sam taps Chat."],
   ["gig-offer:in", "Sam's free that night, so Sam taps In."],

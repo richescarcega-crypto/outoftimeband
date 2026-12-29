@@ -45,6 +45,11 @@
    "rev": "c8079cec",
    "timing": "2026-12-29",
    "truth": "2026-12-29"
+  },
+  "contacts": {
+   "rev": "9e6343e0",
+   "timing": "2026-12-29",
+   "truth": "2026-12-29"
   }
  },
  "earlier": {
@@ -53,7 +58,6 @@
   "pay-me": "c5f28cf3",
   "change-role": "bffc1f18",
   "cancel-invite": "b084a4db",
-  "contacts": "24e2301f",
   "phone-calendar": "e17bba48",
   "propose-rehearsal": "b1d035d9",
   "share-rehearsal": "c04b2f6a",

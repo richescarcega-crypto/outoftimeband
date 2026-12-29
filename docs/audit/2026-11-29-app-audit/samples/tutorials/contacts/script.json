@@ -4,11 +4,17 @@
   "voice": "af_bella (voice two, TUT-RECUT rule 5)",
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
   "note": "TUT-RECUT lesson 7, contacts (all of it), moved to template 2. The contact is Marco Ruiz (fictional), the sound engineer at Pier Street Hall.",
+  "keep": [
+    "Add contact",
+    "Preferred way to reach them",
+    "Sound engineer",
+    "Edit contact"
+  ],
   "lines": [
     {
       "id": "hook",
       "who": "pat",
-      "text": "Keep contact information for venues, sound techs and promoters, in one place."
+      "text": "Keep contact information for venues, sound techs and promoters in one place."
     },
     {
       "id": "hook2",
@@ -29,27 +35,37 @@
       "taps": [
         "Add contact"
       ],
-      "text": "To add someone new, tap Add contact."
+      "text": "Any musician can add a contact. To add someone new, tap Add contact."
     },
     {
       "id": "fill",
       "who": "pat",
-      "text": "Enter their name and role: Marco Ruiz, sound engineer."
+      "text": "Type their name: Marco Ruiz."
+    },
+    {
+      "id": "role",
+      "who": "pat",
+      "text": "For their role, tap Sound engineer."
     },
     {
       "id": "fill2",
       "who": "pat",
-      "text": "Add the venue, then their phone and email."
+      "text": "Add their venue, Pier Street Hall."
+    },
+    {
+      "id": "fill3",
+      "who": "pat",
+      "text": "Then type their phone number and their email address."
     },
     {
       "id": "pref",
       "who": "pat",
-      "text": "Pick their preferred way if you know it. Otherwise, leave No preference."
+      "text": "If you know how they like to be reached, you can save that too."
     },
     {
       "id": "pref2",
       "who": "pat",
-      "text": "Marco likes texts, so tap this box."
+      "text": "Marco likes texts, so tap Preferred way to reach them."
     },
     {
       "id": "pref3",
@@ -67,7 +83,7 @@
     {
       "id": "added",
       "who": "pat",
-      "text": "A green note says Marco added to band contacts."
+      "text": "A green note says Marco was added."
     },
     {
       "id": "everyone",
@@ -77,7 +93,7 @@
     {
       "id": "sam",
       "who": "sam",
-      "text": "On Sam's phone, Sam taps Mates."
+      "text": "On Sam's phone, the band's contacts are under Mates."
     },
     {
       "id": "sam2",
@@ -97,12 +113,12 @@
     {
       "id": "reach",
       "who": "sam",
-      "text": "Text, call or email them with one tap."
+      "text": "Sam can text, call or email Marco with one tap."
     },
     {
       "id": "reachpref",
       "who": "sam",
-      "text": "Marco's preferred way is Text, so it's listed first and labelled Preferred."
+      "text": "Marco likes a text, so Text is listed first and labeled Preferred."
     },
     {
       "id": "cardph",
@@ -133,7 +149,7 @@
     {
       "id": "cardedit",
       "who": "sam",
-      "text": "Musicians get Edit contact. Only owners and admins can delete a contact."
+      "text": "Any musician can edit a contact. Only owners and admins can delete one."
     },
     {
       "id": "cardopen",

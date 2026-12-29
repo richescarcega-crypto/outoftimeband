@@ -1,26 +1,77 @@
 {
- "seconds": 130.9,
+ "seconds": 146.6,
  "voices": [
   "af_bella"
  ],
- "len": "2:10",
- "rev": "24e2301f",
+ "len": "2:26",
+ "rev": "9e6343e0",
  "logo": "786adb65",
  "photo": "ae908326",
- "cues": 27,
+ "cues": 31,
  "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 53.9,
+   "len": 9.7,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 9.7,
+   "len": 43.8,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 53.4,
+   "len": 9.4,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 53.9,
-   "len": 77,
+   "off": 62.9,
+   "len": 3.5,
+   "zooms": 0
+  },
+  {
+   "who": "sam",
+   "off": 66.4,
+   "len": 13.9,
+   "zooms": 0
+  },
+  {
+   "who": "sam",
+   "off": 80.3,
+   "len": 66.2,
    "zooms": 0
   }
+ ],
+ "labels": [
+  "+ Add contact",
+  "Add contact",
+  "Bands",
+  "Booker / agent",
+  "Copy",
+  "Email",
+  "Lighting",
+  "Mates",
+  "Musician",
+  "Name",
+  "Notes",
+  "Other",
+  "Owner",
+  "Phone",
+  "Photo / video",
+  "Preferred",
+  "Promoter",
+  "Role in your words",
+  "Save changes",
+  "Sound engineer",
+  "Stage manager",
+  "Venue / talent buyer",
+  "Venue or company (optional)",
+  "Website / social (optional)",
+  "✎ Edit contact"
  ]
 }
