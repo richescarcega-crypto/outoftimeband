@@ -195,7 +195,7 @@
         { id: 'remove-member', title: 'Remove someone from the band', aud: LEADER, file: 'tutorials/remove-member', len: '1:49', rev: '300c9c73', burned: false },
         { id: 'cancel-invite', title: 'Cancel an invitation', aud: LEADER, file: 'tutorials/cancel-invite', len: '1:12', rev: 'b084a4db', burned: false },
         { id: 'setlist-permission', title: 'Choose who can edit setlists', aud: LEADER },
-        { id: 'contacts', title: 'Call, text or email from band contacts', aud: ALL, file: 'tutorials/contacts', len: '2:10', rev: '24e2301f', burned: false }
+        { id: 'contacts', title: 'Call, text or email from band contacts', aud: ALL, file: 'tutorials/contacts', len: '2:26', rev: '9e6343e0', burned: false }
       ] },
       { id: 'cal', title: 'Calendar & rehearsals', lessons: [
         { id: 'phone-calendar', title: 'Put band dates in your phone\'s calendar', aud: ALL, file: 'tutorials/phone-calendar', len: '2:21', rev: 'e17bba48', burned: false },
@@ -207,7 +207,7 @@
       ] },
       { id: 'gigs', title: 'Gigs', lessons: [
         // TUT-OFFER (Dec 25): GIG-OFFER is live. Send the offer, read the answers, book it (or delete it).
-        { id: 'gig-offer', title: 'Send a gig offer, then book it', aud: ALL, file: 'tutorials/gig-offer', len: '1:49', rev: '33735d29', burned: false },
+        { id: 'gig-offer', title: 'Send a gig offer, then book it', aud: ALL, file: 'tutorials/gig-offer', len: '2:01', rev: '61df8ce3', burned: false },
         { id: 'answer-offer', title: 'Answer a gig offer', aud: ALL },
         { id: 'book-gig', title: 'Book a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:11', rev: 'a4407b6c', burned: false },
         // Request 307 (tutorial proposal, approved Dec 17): the change-and-cancel video, filmed Dec 14.
@@ -227,7 +227,7 @@
         { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '2:24', rev: 'eaf0c78d', burned: false },
         // Dec 14: the old "Share your setlist" became three lessons (TUT-RECUT). 'share-setlist' opens the first (ALIASES).
         { id: 'publish-setlist', title: 'Send the setlist to the band', aud: LEADER, file: 'tutorials/publish-setlist', len: '1:27', rev: '75aa0f74', burned: false },
-        { id: 'republish-setlist', title: 'Change a setlist and send it again', aud: LEADER, file: 'tutorials/republish-setlist', len: '2:29', rev: 'c9465ebc', burned: false }
+        { id: 'republish-setlist', title: 'Change a setlist and send it again', aud: LEADER, file: 'tutorials/republish-setlist', len: '2:27', rev: 'c8079cec', burned: false }
       ] },
       { id: 'night', title: 'Gig night', lessons: [
         { id: 'gig-day', title: 'Find everything for tonight\'s gig', aud: ALL, file: 'tutorials/gig-day', len: '0:50', rev: '38651dd2', burned: false },

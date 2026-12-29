@@ -18,6 +18,11 @@
   'use strict';
 
   var RELEASES = [
+    { date: '2026-12-29-2', notes: [
+      '“Watch the overview” on the welcome card now plays the video right away.',
+      'In Calendar, the outline around the day you pick is no longer cut off at the edges.',
+      'New lessons in Help: Change a setlist and send it again, Call, text or email from band contacts, and Send a gig offer, then book it, made again to match the app today.'
+    ] },
     { date: '2026-12-29', notes: [
       'Leaving a band, or removing someone, now says plainly what stays: messages and setlists do; votes on rehearsal and gig dates no longer count.',
       'Search for “move a gig” or “reschedule” and it now takes you to Edit gig, where you change the date.',
