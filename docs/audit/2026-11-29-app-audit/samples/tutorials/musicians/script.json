@@ -21,15 +21,15 @@
     {
       "id": "answer",
       "who": "sam",
-      "text": "Check the date and times. If you can play, tap In.",
+      "text": "Check the date and times, then tap your answer: In, Maybe or Out.",
       "taps": [
-        "In"
+        "Maybe"
       ]
     },
     {
       "id": "notbooked",
       "who": "sam",
-      "text": "Answering In doesn't book the gig. Pat still has to book it."
+      "text": "Answering doesn't book the gig. Pat still has to book it."
     },
     {
       "id": "calopen",
@@ -63,14 +63,19 @@
     {
       "id": "busy",
       "who": "sam",
-      "text": "On the Calendar tab, tap a day you can't play, then tap Blackout.",
+      "text": "On the Calendar tab, tap a day you can't play, tap Blackout, then Mark unavailable.",
       "taps": [
-        "Blackout"
+        "Blackout",
+        "Mark unavailable"
       ],
       "pause": [
         [
           "can't play",
           0.5
+        ],
+        [
+          "tap Blackout",
+          0.6
         ]
       ]
     },
@@ -105,7 +110,7 @@
     {
       "id": "practice",
       "who": "sam",
-      "text": "Tap a song's three dots, then Practice this song, for its recording and lyrics.",
+      "text": "Then tap its three dots and Practice this song, to hear it with the lyrics.",
       "taps": [
         "Practice this song"
       ],
@@ -119,7 +124,7 @@
     {
       "id": "tonight",
       "who": "sam",
-      "text": "On the day of the gig, tap Tonight on Home."
+      "text": "On the day of the gig, tap the gig on Home."
     },
     {
       "id": "page",
