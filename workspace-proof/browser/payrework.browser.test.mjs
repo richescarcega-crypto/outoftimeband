@@ -187,6 +187,8 @@ test('Pay rework: one button, a calm summary, the owed notice, the log in ⋮, t
   await sp.click('#pay-menu-btn');
   await sp.waitForSelector('#pay-action-sheet .pay-menu-log');
   assert.doesNotMatch(flat(await sp.innerText('#pay-action-sheet')), /Split gig pay|Other income|Record reimbursement/);
+  assert.match(flat(await sp.innerText('#pay-action-sheet')), /Your pay log, your report and how to pay you/);
+  assert.doesNotMatch(flat(await sp.innerText('#pay-action-sheet')), /who sees the money/i, 'a leader’s choice isn’t promised to a musician');
   await sp.click('#pay-action-sheet .songs-sheet-x');
   await sp.waitForSelector('#pay-action-backdrop', { state: 'detached' });
   await sp.click('#pay-owe');

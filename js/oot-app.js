@@ -26021,7 +26021,7 @@ function togglePayMenu(ev){
       '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Pay options</div>' +
-        '<div class="songs-sheet-sub">The pay log, reports and who sees the money</div>' +
+        '<div class="songs-sheet-sub">' + (_ootIsBandMode() && !_isAdmin() ? 'Your pay log, your report and how to pay you' : 'The pay log, reports and who sees the money') + '</div>' +
       '</div>' +
     '</div>';
   try { (window.OOT_PAY_UI && OOT_PAY_UI.menuItems ? OOT_PAY_UI.menuItems() : []).forEach(function(it){ var b = btn(it.label, it.sub, it.ico, it.action); if(it.cls) b.classList.add(it.cls); sheet.appendChild(b); }); } catch(e){}   // cls: a handle for the Show me walkthroughs
