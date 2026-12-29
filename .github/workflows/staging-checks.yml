@@ -85,6 +85,8 @@ jobs:
           node scripts/browser-shard.mjs "${PART#browser-}" 8 --run 2>&1 | tee "$RUNNER_TEMP/browser-tests.log"
         env:
           PART: ${{ matrix.part }}
+          # The scripts and styles as the published copy has them (production/trim.mjs).
+          OOT_TRIM: '1'
       - name: List the failed browser tests at the top of this run
         if: failure()
         shell: bash

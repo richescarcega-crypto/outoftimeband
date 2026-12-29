@@ -17,6 +17,8 @@ GitHub Pages' terms don't allow paid software, so piece 2 comes before the first
 ## FIRST-OPEN-SPEED, measured Dec 29 on this branch
 - Code and styles in the first download: 1,730 KB compressed in 133 files; js/oot-app.js alone is 707 KB.
 - Taking out comments and spare spaces when the app is built (names and logic untouched): **1,248 KB, 28% less.** All 133 files
-  still parsed. Measured on the files only: no phone has opened a trimmed build yet.
+  still parsed. **Built Dec 29** (production/trim.mjs, unit TRIM1 to
+  TRIM3); 25 browser tests pass on the trimmed copy, the published build and updating included. The full suite runs on it
+  from the next push. Not timed on a real phone yet.
 - Order: (1) trim in both builds, with the full browser suite run on the *trimmed* copy; (2) load seldom-used parts (flyers,
   Assistant, Stage mode, Help) when first opened; (3) ARCH-INDEX-SPLIT. Measure an empty phone before and after each.
