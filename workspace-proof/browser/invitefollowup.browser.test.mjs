@@ -186,7 +186,8 @@ test('IF1 invitations nobody accepted: Home reminds the leader; Send again, Invi
   await p.context().setOffline(true);
   await sam.locator('.inv-quiet').click();
   await p.waitForFunction(() => [...document.querySelectorAll('#oot-invite .inv-row')].some((r) => /for Sam/.test(r.innerText) && /✓ Reminders off/.test(r.innerText)), null, { timeout: 500 });
-  const note = await p.locator('#app-toast').boundingBox(), card = await p.locator('#oot-invite .inv-sent-head').boundingBox();
+  // Read in one go: the list redraws itself right after the tap, so two separate reads can land on a row being replaced.
+  const [note, card] = await p.evaluate(() => ['#app-toast', '#oot-invite .inv-sent-head'].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return { y: b.y, height: b.height }; }));
   assert.match(await p.innerText('#app-toast'), /Home won.t remind you about this one/);
   assert.ok(note.y < 80 && note.y + note.height < card.y, 'the note is at the top, not over the list: ' + JSON.stringify([note, card]));
   await p.context().setOffline(false);
