@@ -34,17 +34,23 @@ GitHub Pages' terms don't allow paid software, so piece 2 comes before the first
 - **Timed** (simulated phone, 4x slower processor, average of 3; empty phone to the sign-in screen, before the last logo came out):
   slow connection 13.7 s before, 10.5 s after; ordinary 4G 3.9 s before, 3.5 s after.
 
-## A leader with several bands: what others charge (searched Dec 29; search listings, not yet checked on each price page)
-| App | Price | Several bands |
-|---|---|---|
-| [Back On Stage](https://www.capterra.com/p/218297/Back-On-Stage/) | leader $29/mo, or $26/mo paid yearly; musicians free | not stated |
-| [Band Mule](https://apps.apple.com/us/app/band-mule-band-calendar/id761447162) | about $9.99/mo, one person pays for the whole band | per band |
-| [BANDZONE](https://the.band.zone/en/info/pricing) | $9.50 to $23/mo by band size | each band pays its own plan |
-| [GigFrame](https://gigframe-landing.pages.dev/pricing) | per band, not per musician | each band has its own tier |
-| [BandHelper](https://bandhelper.com/main/pricing.html) | by number of users and features (one listing: $5 to $9/mo for 2 to 5 users) | one account can hold several; separate accounts if you'd rather pay per band |
-| [Your Music Tools](https://yourmusictools.freshdesk.com/support/solutions/articles/203000053449-subscription-plans) | not in the listing | an Agent plan covers up to 5 bands |
+## Pricing: three independent views (Dec 29; a recommendation, not decided)
+Prices below are from search extracts of each maker's own pages; the pages couldn't be opened here, so look at each before quoting it.
 
-- **What it says:** $9 a band sits at the low end. Paying per band is the norm, and a fair plan for one leader with several bands is rare.
-- **Recommendation to bring to the bandleader (not decided):** keep $9/mo or $90/yr a band, and add one leader plan at $19/mo or
-  $190/yr for up to 5 bands. Two bands cost $18 either way, so it pays off from the third. A leader with two bands is the common
-  case: consider the second band at half price instead. Check each price page before deciding.
+| App | Price a month | Several bands |
+|---|---|---|
+| [BandHelper](https://www.bandhelper.com/main/pricing.html) | Pro $8 (2 to 5 users), $12 (6 to 20) | included; the user limit is for the whole account |
+| [Band Mule](https://www.bandmule.com/register.html) | $9.99, 30-day trial | included: all the bands the owner creates |
+| [Back On Stage](https://backonstageapp.com/pages/pricing-plans) | $29 / $49 / $79 ($19 / $40 / $63 paid yearly); musicians free | its pages conflict |
+| [BandSlate](https://www.bandslate.com/) | $9 / $19 / $39 for 1 / 2 / 3 bands ($7 and $15 paid yearly; three bands $31 or $39) | priced by band; small free tier |
+| [Band Pencil](https://bandpencil.com/pricing) | $29 / $49 / $99 ($24 / $40 / $80 paid yearly) | reports disagree on what the first plan allows |
+| [Gigwell](https://www.gigwell.com/pricing) | artists $49, agencies from $99, paid yearly | a booking tool, not a direct rival |
+
+*Correction:* an earlier version of this note said paying per band is the norm. It isn't: BandHelper and Band Mule include several bands.
+
+- **All three agree:** $9 or $90 for one band; every feature in every plan; no free tier for leaders; musicians and subs free; no card for the
+  trial; founding bands get a promise of the price for two years, not a discount; the owner can download everything free for the full
+  12 months after stopping (the Dec 6 plan hides records from day 91; that has to change).
+- **They differ on several bands:** $15 or $150 for up to five bands you own (two of three), or $5 for each extra band (one).
+- **Trial:** 30 days, plus 30 more if the band hasn't played a gig yet (two of three); 60 days (one).
+- **Biggest risk, all three:** leaders like it and don't pay. Test with about ten outside bands and a hand-sent payment link before building billing.
