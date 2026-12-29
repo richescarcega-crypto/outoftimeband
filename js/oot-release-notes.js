@@ -18,7 +18,7 @@
   'use strict';
 
   var RELEASES = [
-    { date: 'unreleased', notes: [
+    { date: '2026-12-29-7', notes: [
       'In Help, the Print or share a setlist lesson is made again: clearer steps, and a sharper look at the printed page.'] },
     { date: '2026-12-29-6', notes: [
       'In My notifications, Quietly now does what it says: messages stay in the app without popping up over what you\'re doing.',
