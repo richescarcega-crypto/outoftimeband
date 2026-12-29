@@ -340,6 +340,15 @@ test('TK-SOFT a blurred frame between two sharp ones is left out; a real change 
   assert.equal(withoutSoft([5.12, 40], 0, 10), "select='not(between(t,5.101,5.139))',");
   assert.equal(withoutSoft([5.12], 5.1, 10), '', 'a section keeps its first frame');
 });
+test('NOTE-CLEAR a tap may be made while the app\'s note shows only when its target is well clear of it', async () => {
+  const { clearOfNote, NOTE_GAP } = await import('../browser/tutorial-kit.mjs'), note = { y: 8, height: 60 };
+  assert.ok(clearOfNote({ y: 68 + NOTE_GAP, height: 40 }, note));
+  assert.ok(!clearOfNote({ y: 67 + NOTE_GAP, height: 40 }, note), 'too near under it');
+  assert.ok(!clearOfNote({ y: 20, height: 20 }, note), 'behind it');
+  assert.ok(clearOfNote({ y: 700, height: 20 }, { y: 744, height: 60 }), 'above a note at the bottom');
+  assert.ok(!clearOfNote({ y: 730, height: 20 }, { y: 744, height: 60 }));
+  assert.ok(!clearOfNote(null, note));
+});
 test('TK-SOFT the cut keeps its length, and every other picture its place, so the sound stays in step', async () => {
   const { withoutSoft } = await import('../browser/tutorial-soft.mjs');
   const { execFileSync } = await import('node:child_process'), fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');

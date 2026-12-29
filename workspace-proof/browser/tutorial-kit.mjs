@@ -187,6 +187,9 @@ export async function clearTapRing(page) {
   await page.evaluate(() => document.querySelectorAll('.__tapring, .__ripple').forEach((d) => d.remove()));
 }
 /** Rich, Dec 13: a toast is never hidden by the kit; a tap waits for the app's toast to fade on its own. */
+/** NOTE-CLEAR: a target (its ring included) clear of the app's note, above it or below. */
+export const NOTE_GAP = 24;
+export const clearOfNote = (b, n) => !!b && !!n && (b.y >= n.y + n.height + NOTE_GAP || b.y + b.height + NOTE_GAP <= n.y);
 export async function toastsGone(page) {
   if (!RECORD) return;
   await page.waitForFunction(() => { const t = document.getElementById('app-toast'); const c = t && getComputedStyle(t); return !t || c.display === 'none' || c.visibility === 'hidden' || c.opacity === '0' || !t.isConnected; }, null, { timeout: 12000 }).catch(() => {});
@@ -377,6 +380,19 @@ export function recorder(L) {
   // time being longer than the words. The next tap's line starts `sec` after its ring goes up (one tap only).
   let nextLead = 0;
   const leadNextTap = (sec) => { nextLead = Math.max(0, sec); };
+  // NOTE-CLEAR (short films, Dec 29): a tap waits for the app's note to fade first, 3 to 6 s of silence when the line after
+  // a save goes straight on. The next tap (one only) may be made while a note shows, if it's well clear of the note.
+  let nextClear = false;
+  const clearOfNoteNextTap = () => { nextClear = true; };
+  const noteAway = async (s, el) => {
+    const asked = nextClear; nextClear = false;
+    if (asked && RECORD) {
+      const n = await s.page.evaluate(() => { const t = document.getElementById('app-toast'), c = t && getComputedStyle(t); if (!t || c.display === 'none' || c.visibility === 'hidden' || c.opacity === '0') return null; const r = t.getBoundingClientRect(); return { y: r.y, height: r.height }; });
+      if (n) { const b = await el.boundingBox(); assert.ok(clearOfNote(b, n), `NOTE-CLEAR ${cur && cur.id}: the tap's target is at least ${NOTE_GAP} px from the app's note`); }
+      return;
+    }
+    await toastsGone(s.page);
+  };
   let badgeAtTap = null;
   const pressed = async (s, el) => {
     const settleFn = nextSettle; nextSettle = null;
@@ -396,7 +412,7 @@ export function recorder(L) {
     const rung = () => commit(true, lead);
     // Lesson review (Dec 23): the press lands on the line's last words, not after them (it ran 0.5–1 s past the voice).
     if (!L.v2) return t(await performLessonTap(s.page, el, finish, settleFn, rung));
-    await toastsGone(s.page);
+    await noteAway(s, el);
     await intoView(s.page, el, glide);   // TAKE-QA D: wholly in view in its sheet before it's ringed
     const b = await el.boundingBox();
     const small = b && Math.min(b.width, b.height) < 32;
@@ -533,7 +549,7 @@ export function recorder(L) {
     , (e) => { if (RECORD) keepFailed(L, vidPaths, { cues, segs, tapRaw: L.__tapRaw || [], tapTimes }, e); });
   /** TAKE-QA: read every phone's fault log now (await it before a phone is closed early). */
   const qaDrain = (s) => (RECORD ? qa.drain(s) : Promise.resolve());
-  return { at, say, commit, closing, until, untilWords, untilPause, sameLabel, spot, unspot, tap, quick, closeTap, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap, earlyNextTap, leadNextTap, freeNextTap, qaDrain, saveArmed, noSaveCut, noResultRing, saveCheck, plainNextTap };
+  return { clearOfNoteNextTap, at, say, commit, closing, until, untilWords, untilPause, sameLabel, spot, unspot, tap, quick, closeTap, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap, earlyNextTap, leadNextTap, freeNextTap, qaDrain, saveArmed, noSaveCut, noResultRing, saveCheck, plainNextTap };
 }
 
 // ── Cutting the clip (footage only): phone segments in story order, a name label when the phone changes, a closing
