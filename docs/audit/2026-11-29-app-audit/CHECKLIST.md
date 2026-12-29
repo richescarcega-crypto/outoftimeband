@@ -7466,3 +7466,7 @@ pictures caught the opening logo, so those two screens still need looking at.
 - [ ] **CAL-DAY-BEFORE-LOADED** (Dec 29, read in the code, not run) Tap a day in Calendar before the band's dates have arrived (first second or two, or a weak signal) and the app
   treats it as empty: the add-event form opens instead of the day. *Who gets stuck:* a musician on a bad connection who thinks the night is free. *Fix to propose:* until the
   dates have loaded, say they're still loading instead of opening the form. *Proof:* hold the band's dates back three seconds, tap a gig's day, see the loading line, then the gig.
+- [ ] **ONSTAGE-ROUTINE-WORDING** (Dec 29, read in the code) My notifications → On stage says "routine alerts are silent", but only changes and cancellations get through: direct messages,
+  announcements, rehearsal and song votes and setlist updates are held too (`_ootNotifAllows`, js/oot-app.js). *Who gets stuck:* a musician who misses a direct message, thinking only band chat
+  was quiet. *Fix to propose:* "only schedule changes come through until 11:30 PM", in the state line and both short notes. *Proof:* turn On stage on, send a direct message from a second phone:
+  no banner, kept in Chat, and the words say so.
