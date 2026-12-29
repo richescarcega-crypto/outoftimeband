@@ -7470,3 +7470,7 @@ pictures caught the opening logo, so those two screens still need looking at.
   announcements, rehearsal and song votes and setlist updates are held too (`_ootNotifAllows`, js/oot-app.js). *Who gets stuck:* a musician who misses a direct message, thinking only band chat
   was quiet. *Fix to propose:* "only schedule changes come through until 11:30 PM", in the state line and both short notes. *Proof:* turn On stage on, send a direct message from a second phone:
   no banner, kept in Chat, and the words say so.
+- [ ] **NOTIF-QUIETLY** (Dec 29, found while filming the alerts lesson) In My notifications, Quietly still pops up a message while the app is open, exactly like Alert me; only Mute or Just keep a
+  record stops it. A closed phone is right: the alert service holds it. *Who gets stuck:* a musician who picks Quietly for band chat or messages and is interrupted anyway. *Fix:* one condition in
+  `_ootNotifAllows`, built and kept on the side (local branch notif-quietly), not in the app. *Proof:* NP1 sets both rows to Quietly, sends a band message from a second phone: no pop-up, the message is in
+  Chat. It fails on the old code and passes on the fix. The direct-message row is proven only through Test my alerts, not with a real direct message. Goes out only with the bandleader's yes (feature freeze).
