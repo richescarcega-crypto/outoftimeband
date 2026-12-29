@@ -18,6 +18,8 @@
   'use strict';
 
   var RELEASES = [
+    { date: 'unreleased', notes: [
+      'My notifications is simpler: for Band chat you now choose Alert me or Mute. If you had picked Quietly, it shows as Mute and works the same.'] },
     { date: '2026-12-29-7', notes: [
       'In Help, the Print or share a setlist lesson is made again: clearer steps, and a sharper look at the printed page.'] },
     { date: '2026-12-29-6', notes: [

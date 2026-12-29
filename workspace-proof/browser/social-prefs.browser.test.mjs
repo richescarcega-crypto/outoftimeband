@@ -215,7 +215,15 @@ test('NP1 a musician mutes routine chat and goes on stage in one band: chatter s
   await J.openTab(dana.page, 'home', '#home-menu-btn');
   await dana.page.click('#home-menu-btn');
   await dana.page.locator('button', { hasText: 'My notifications' }).click();
-  for (const c of ['chatter', 'direct']) await dana.page.locator(`#oot-prefs .np-row[data-cat="${c}"] .np-opt[data-v="quiet"]`).click();
+  // CHAT-QUIETLY-MUTE: Band chat offers Alert me and Mute. Shortcut a customer can't take: Dana's earlier Quietly is written
+  // straight to her own settings, because the sheet no longer offers it. It shows as Mute, and still keeps chat from popping up.
+  assert.deepEqual(await dana.page.locator('#oot-prefs .np-row[data-cat="chatter"] .np-opt').allInnerTexts(), ['Alert me', 'Mute']);
+  await dana.page.click('#oot-prefs .np-close');
+  await dana.page.evaluate(() => _ootPrefsRef().update({ chatter: 'quiet' }).then(() => { _ootPrefs = { bandId: '', v: null }; }));
+  await dana.page.click('#home-menu-btn');
+  await dana.page.locator('button', { hasText: 'My notifications' }).click();
+  assert.equal(await dana.page.locator('#oot-prefs .np-row[data-cat="chatter"] .np-opt[aria-pressed="true"]').innerText(), 'Mute', 'an earlier Quietly shows as Mute');
+  await dana.page.locator('#oot-prefs .np-row[data-cat="direct"] .np-opt[data-v="quiet"]').click();
   await dana.page.click('#oot-prefs .np-test');
   const quietOut = await dana.page.innerText('#oot-prefs .np-test-out');
   assert.match(quietOut, /Direct message: kept quietly in Chat/); assert.match(quietOut, /Band chat: kept quietly in Chat/);

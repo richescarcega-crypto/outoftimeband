@@ -1999,3 +1999,9 @@ it in other places too: sentence structure and word choice.
 
 - "Post without waiting for lesson for venmo." A yes to publish PAY-LINK-AMOUNT as soon as the full test passes. The Quietly fix (524) and the closed-announcement change (525) are in the same version and go with it.
 - Asked which model to use: stay on the current one. A separate check of the whole app on the strongest model before selling is a proposal only (CHECKLIST PRESALE-REVIEW).
+
+## 527 — Dec 29: Band chat shows Alert me and Mute only
+
+- Asked whether Band chat should keep Quietly beside Mute, with "a yes is your OK to put it live after its full test", the bandleader said: "Do what you think is best."
+- Built: Band chat offers Alert me and Mute; an earlier Quietly shows as Mute and works the same. Messages and requests to me keeps Alert me and Quietly.
+- This also frees the notifications lesson to be filmed.

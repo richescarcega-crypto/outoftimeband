@@ -16608,6 +16608,7 @@ function _ootMaybeOfferPhoneAlerts(checked){
 function _ootOpenNotifPrefs(){
   _ootLoadPrefs().then(function(p){
     var ov = document.getElementById('oot-prefs'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-prefs'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
+    if(p.chatter === 'quiet') p.chatter = 'mute';   // CHAT-QUIETLY-MUTE: Band chat had both, and they did the same thing; an earlier Quietly shows as Mute
     var onStage = p.onStageUntil && p.onStageUntil > Date.now();
     var row = function(key, label, opts, help){ return '<div class="np-row" data-cat="' + key + '"><b>' + label + '</b><div class="onb-muted" style="margin:2px 0 4px">' + help + '</div><div class="fly-seg">' + opts.map(function(o){ return '<button type="button" class="np-opt" data-v="' + o[0] + '" aria-pressed="' + (p[key] === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div>'; };
     ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Notifications · ' + _ootE(_ootBandName()) + '</div>' + _ootCloseBtn('inv-close np-close') + '</div>' +
@@ -16615,7 +16616,7 @@ function _ootOpenNotifPrefs(){
       row('schedule', 'Schedule changes and cancellations', [['alert', 'Alert me'], ['record', 'Just keep a record']], 'Always kept in Needs my attention, even when muted or on stage.') +
       row('setlist', 'Setlist updates', [['alert', 'Alert me'], ['record', 'Just keep a record']], 'Published setlist changes. Always kept in Needs my attention.') +
       row('direct', 'Messages and requests to me', [['alert', 'Alert me'], ['quiet', 'Quietly']], 'Direct messages, announcements, rehearsal votes and nudges, song votes, and pay marked for you.') +
-      row('chatter', 'Band chat (routine)', [['alert', 'Alert me'], ['quiet', 'Quietly'], ['mute', 'Mute']], 'Muting chat never hides a gig change.') +
+      row('chatter', 'Band chat (routine)', [['alert', 'Alert me'], ['mute', 'Mute']], 'Muting chat never hides a gig change.') +
       '<div class="np-row"><b>Quiet hours</b><label class="med-check"><input type="checkbox" class="np-quiet"' + (p.quiet.on ? ' checked' : '') + '> Only schedule changes interrupt between</label><div class="fly-row"><input class="onb-input np-from" type="time" value="' + _ootE(p.quiet.from) + '" style="margin:0"><input class="onb-input np-to" type="time" value="' + _ootE(p.quiet.to) + '" style="margin:0"></div></div>' +
       '<div class="np-row"><b>On stage</b><div class="onb-muted np-stage-state">' + (onStage ? 'On — routine alerts are silent until ' + new Date(p.onStageUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.' : 'Off.') + '</div>' +
         (onStage ? '<button type="button" class="onb-secondary np-stage-off">I\'m off stage</button>' : '<button type="button" class="onb-secondary np-stage-on">On stage for 3 hours</button>') + '</div>' +
