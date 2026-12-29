@@ -7480,8 +7480,8 @@ pictures caught the opening logo, so those two screens still need looking at.
 - [ ] **GOTIT-TOAST-QUIET** (Dec 29, same review) "… is waiting for your Got it" pops up while the app is open whatever the musician chose: quiet hours, On stage and Just keep a record are all skipped (js/oot-app.js, the notice
   listener's reminder line has no `_ootNotifAllows`). A closed phone does wait. *Who gets stuck:* a musician on stage with the app open. *Proof:* two phones; the leader reminds while the member is On stage: no pop-up for a
   setlist notice, still listed in Needs my attention.
-- [ ] **ANN-PEEK-TOO-OFTEN** (Dec 29, the bandleader: "I see it all the time and I usually just click the X") A tucked-away announcement drops back onto Home about every 12 hours (ANN-TUCK, request 257, on purpose). *Proposed:*
-  after X it stays in the gold megaphone and drops down once more, on its last day only. *Proof:* anntuck test with the clock moved on. Waiting for the bandleader's yes.
+- [ ] **ANN-PEEK-TOO-OFTEN** (Dec 29, the bandleader: "I see it all the time and I usually just click the X") A tucked-away announcement drops back onto Home about every 12 hours (ANN-TUCK, request 257, on purpose).
+  *Decided by the bandleader, Dec 29 (525):* after X it never comes back by itself; it stays available from the megaphone, for as long as the design team decides. *Proof:* anntuck test with the clock moved on.
 - [ ] **STAGE-PREVIEW-RAGGED** (Dec 29, frame review of the setlist lesson) Printable setlist's page preview loses strokes in its small print when shown at 2x: a 3:48 song reads as 2:48. The full-size page is squeezed by CSS. *Who gets
   stuck:* anyone checking song times or the version line there on a lower-resolution phone. The printed page and saved images come from the full-size page. *Being measured at 2x, 2.625x and 3x before a fix.* *Proof:* crops at each scale.
 - [ ] **MENU-LOGO-LATE** (Dec 29, seen frame by frame in the films) The first time Home ⋮ opens, the GigLine logo in it shows a moment after the menu (`icon-192.png` and the gold wordmark aren't loaded before

@@ -1986,3 +1986,9 @@ it in other places too: sentence structure and word choice.
 
 - Quietly in My notifications keeps a message in the app with no pop-up, for band chat and for messages and requests to me. Schedule changes still pop up. A closed phone was already right.
 - Goes out with the first group of lessons. Proof: NP1 (two phones, a real band message and a real direct message).
+
+## 525 — Dec 29: a closed announcement stays closed; opening the app is slow and comes in sections
+
+- "The announcement at the top fires every time I open it … I usually just click the X." Decision: after X it stays hidden, but available from the announcement icon. The design team decides what's best and for how long;
+  the bandleader goes with their pick. Three designers, each covering everything, then one recommendation. CHECKLIST ANN-PEEK-TOO-OFTEN.
+- "It took a long time to open, like 3 seconds, and it opened in sections … not real fast nor smooth." Being measured, then fixed, on the side (local branch open-smooth).
