@@ -7474,6 +7474,14 @@ pictures caught the opening logo, so those two screens still need looking at.
   record stops it. A closed phone is right: the alert service holds it. *Who gets stuck:* a musician who picks Quietly for band chat or messages and is interrupted anyway. *Fix:* one condition in
   `_ootNotifAllows`, built and kept on the side (local branch notif-quietly). *Dec 29: approved by the bandleader and in the branch; it goes live with the first group of lessons. Tick it then.* *Proof:* NP1 sets both rows to Quietly, sends a band message from a second phone: no pop-up, the message is in
   Chat. It fails on the old code and passes on the fix. The direct-message row is proven only through Test my alerts, not with a real direct message. Goes out only with the bandleader's yes (feature freeze).
+- [ ] **CHAT-QUIETLY-MUTE** (Dec 29, truth review of the alerts lesson) With NOTIF-QUIETLY fixed, Quietly and Mute do the same thing for Band chat, in the app and on a closed phone: two buttons, one result. *Who gets
+  stuck:* a musician wondering which to pick. *Proposed:* Band chat offers Alert me and Mute; a saved Quietly shows as Mute. Messages and requests to me keeps Alert me and Quietly. Ship with the Quietly fix or before the
+  alerts lesson is filmed. *Proof:* a member who had picked Quietly for chat opens the sheet, sees Mute chosen, and still gets no chat pop-up. Waiting for the bandleader's yes.
+- [ ] **GOTIT-TOAST-QUIET** (Dec 29, same review) "… is waiting for your Got it" pops up while the app is open whatever the musician chose: quiet hours, On stage and Just keep a record are all skipped (js/oot-app.js, the notice
+  listener's reminder line has no `_ootNotifAllows`). A closed phone does wait. *Who gets stuck:* a musician on stage with the app open. *Proof:* two phones; the leader reminds while the member is On stage: no pop-up for a
+  setlist notice, still listed in Needs my attention.
+- [ ] **ANN-PEEK-TOO-OFTEN** (Dec 29, the bandleader: "I see it all the time and I usually just click the X") A tucked-away announcement drops back onto Home about every 12 hours (ANN-TUCK, request 257, on purpose). *Proposed:*
+  after X it stays in the gold megaphone and drops down once more, on its last day only. *Proof:* anntuck test with the clock moved on. Waiting for the bandleader's yes.
 - [ ] **MENU-LOGO-LATE** (Dec 29, seen frame by frame in the films) The first time Home ⋮ opens, the GigLine logo in it shows a moment after the menu (`icon-192.png` and the gold wordmark aren't loaded before
   then). *Who notices:* every member, once per opening of the app; longer on a slow signal. *Fix to propose:* load both once Home is quiet. *Proof:* on a slowed connection the logo is there in the menu's first frame, and
   the first screen isn't slower.
