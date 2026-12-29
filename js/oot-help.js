@@ -241,7 +241,7 @@
       ] },
       { id: 'night', title: 'Gig night', lessons: [
         { id: 'gig-day', title: 'Find everything for tonight\'s gig', aud: ALL, file: 'tutorials/gig-day', len: '0:50', rev: '38651dd2', burned: false },
-        { id: 'stage-setlist', title: 'Print or share a setlist', aud: ALL, file: 'tutorials/stage-setlist', len: '1:34', rev: 'f79c8acf', burned: false },
+        { id: 'stage-setlist', title: 'Print or share a setlist', aud: ALL, file: 'tutorials/stage-setlist', len: '1:47', rev: '7b3db6dc', burned: false },
         { id: 'offline-show', title: 'Play the show with no signal', aud: ALL }
       ] },
       { id: 'talk', title: 'Chat & announcements', lessons: [

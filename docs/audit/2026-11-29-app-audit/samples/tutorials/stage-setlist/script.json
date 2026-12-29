@@ -16,7 +16,7 @@
   {
    "id": "open",
    "who": "pat",
-   "text": "This gig's setlist has 12 songs. To open it, tap Pier Street Set."
+   "text": "The next gig's setlist has 12 songs. To open it, tap Pier Street Set."
   },
   {
    "id": "dots",
@@ -26,7 +26,7 @@
   {
    "id": "stage",
    "who": "pat",
-   "text": "For big-print pages to play from on stage, tap Printable setlist.",
+   "text": "For big-print pages you can read on stage, tap Printable setlist.",
    "taps": [
     "Printable setlist"
    ]
@@ -34,7 +34,12 @@
   {
    "id": "version",
    "who": "pat",
-   "text": "Published revision 2 is chosen. Working draft shows changes you haven't sent."
+   "text": "Published revision 2 is chosen: that's the version you last sent the band."
+  },
+  {
+   "id": "version2",
+   "who": "pat",
+   "text": "Working draft shows changes you haven't sent."
   },
   {
    "id": "layout",
@@ -59,7 +64,7 @@
   {
    "id": "save",
    "who": "pat",
-   "text": "Or download the pages: Save as images, Text, or Spreadsheet.",
+   "text": "To save the setlist on your phone, tap Save as images, Text, or Spreadsheet.",
    "speed": 0.94
   },
   {
@@ -71,14 +76,19 @@
    ]
   },
   {
+   "id": "fits",
+   "who": "pat",
+   "text": "Now the page fits a phone."
+  },
+  {
    "id": "close",
    "who": "pat",
-   "text": "Now the page fits a phone. To close this screen, tap the X."
+   "text": "To close this screen, tap the X."
   },
   {
    "id": "dots2",
    "who": "pat",
-   "text": "To share it another way, tap the three dots again.",
+   "text": "To share the setlist, tap the three dots again.",
    "menuAgain": true
   },
   {
@@ -90,24 +100,39 @@
    ]
   },
   {
+   "id": "latest",
+   "who": "pat",
+   "text": "The shared setlist includes your latest changes, even ones you haven't sent the band."
+  },
+  {
    "id": "message",
    "who": "pat",
-   "text": "Here's the message it sends. It lists all 12 songs in order."
+   "text": "Here's the message it sends. Scroll down in the box to see all 12 songs."
   },
   {
    "id": "ways2",
    "who": "pat",
-   "text": "Send as a message: Text message, Email, Other apps on your phone, or Copy text."
+   "text": "Text message and Email open with the setlist already written."
+  },
+  {
+   "id": "other",
+   "who": "pat",
+   "text": "Other apps opens your phone's share menu."
+  },
+  {
+   "id": "copy",
+   "who": "pat",
+   "text": "Copy text lets you paste it anywhere."
   },
   {
    "id": "ways",
    "who": "pat",
-   "text": "In the band app, send it to the band's chat, or to one member."
+   "text": "To send it inside GigLine, choose the band's chat or one member."
   },
   {
    "id": "ways3",
    "who": "pat",
-   "text": "Or as a file: Spreadsheet, Word document or Text file."
+   "text": "The last three buttons make a spreadsheet, a Word document or a text file."
   },
   {
    "id": "next",
