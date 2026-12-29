@@ -12876,7 +12876,7 @@ function _ootOpenInviteSheet(tries, first){
   }, 1000);
   function render(created, keep){
     var mine = ++turn; shown = created;
-    Promise.all([window.OOT_BAND_SETUP.listInvitesWithJoins(db, bandId), FU ? window.OOT_BAND_SETUP.listR968Links(db, bandId).catch(function(){ return []; }) : []]).then(function(r){
+    Promise.all([window.OOT_BAND_SETUP.listInvitesWithJoins(db, bandId), FU ? window.OOT_BAND_SETUP.listR968Links(db, bandId).catch(function(){ return []; }) : [], FU ? FU.loaded() : null]).then(function(r){
       if(mine !== turn) return;   // a newer drawing is on its way
       var list = r[0], now = Date.now();
       // Drawn again by itself: the name being typed and the place on the page stay.
@@ -12890,7 +12890,7 @@ function _ootOpenInviteSheet(tries, first){
         (created ? '' : '<div class="onb-brand inv-head" style="margin-top:14px">Invite a musician</div>') +
         '<p class="onb-muted">Send a link by text or email. Whoever opens it can sign in and join <b>' + _ootOnbEsc(_ootBandName()) + '</b> <span class="inv-as">' + (role === 'guest' ? 'as a sub' : 'as a musician') + '</span>.</p>' +
         (created ? '<label class="onb-label">' + (created.forName ? 'Invitation link for ' + _ootOnbEsc(FU ? FU.shortName(created.forName) : created.forName) : 'Invitation link') + '<input class="onb-input inv-link" readonly value="' + _ootOnbEsc(created.link) + '"></label>' +
-          '<div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="onb-primary inv-copy" style="flex:1;margin-top:0">Copy link</button>' +
+          '<div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="onb-primary inv-copy" style="flex:1;margin-top:0">' + (created.copiedAt && now - created.copiedAt < 3000 ? '✓ Copied' : 'Copy link') + '</button>' +
           // INVITE-TEXT-IT: straight into Messages with the invitation written and the link in it (sms:?&body= opens on Android and iOS).
           '<a class="onb-secondary inv-text" style="flex:1;margin-top:0;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;box-sizing:border-box" href="' + _ootOnbEsc(_ootInviteSmsHref(created.link)) + '">Text it</a>' + (navigator.share ? '<button type="button" class="onb-secondary inv-share" style="flex:1;margin-top:0">Share…</button>' : '') + '</div>' +
           '<div class="onb-muted inv-works" style="margin-top:6px">' + (created.again ? 'The same link you sent before. ' : created.renewed ? 'A new link. ' : '') + 'Works until ' + _ootOnbEsc(whenDay(created.expiresAt)) + '. It works once, for one person, so send it only to the bandmate it\'s for.</div>' +
@@ -12904,10 +12904,10 @@ function _ootOpenInviteSheet(tries, first){
             '<button type="button" class="onb-primary inv-create">Create invitation link</button>') +
         (fu.standIns.length ? '<div class="onb-brand inv-nj-head" style="margin-top:14px">Not joined yet</div>' + fu.standIns.map(function(x){
           return '<div class="inv-row inv-nj" data-r968="' + x.r968Id + '"><span><b class="inv-st inv-st-pending">Not joined yet</b> · ' + _ootOnbEsc(x.name) + '<span class="inv-sent">Moved from the original app · no invitation waiting</span></span>' +
-            '<span class="inv-acts"><button type="button" class="onb-link inv-nj-send">Send an invitation</button>' + (x.reminded ? '<button type="button" class="onb-link inv-quiet" data-key="' + _ootOnbEsc(x.key) + '">Stop reminding me</button>' : '') + '</span></div>';
+            '<span class="inv-acts"><button type="button" class="onb-link inv-nj-send">Send an invitation</button>' + (x.reminded ? '<button type="button" class="onb-link inv-quiet" data-key="' + _ootOnbEsc(x.key) + '">Stop reminding me</button>' : (FU && FU.isQuiet(x.key) ? '<span class="inv-off">✓ Reminders off</span><button type="button" class="onb-link inv-unquiet" data-key="' + _ootOnbEsc(x.key) + '">Turn back on</button>' : '')) + '</span></div>';
         }).join('') : '') +
         '<div class="onb-brand inv-sent-head" style="margin-top:14px">Sent invitations</div>' +
-        (list.length ? list.map(function(i){
+        (list.length ? list.filter(function(i){ return !(FU && FU.replaced(i, list, now)); }).map(function(i){
           var state = window.OOT_BAND_SETUP.inviteState(i, now), status = window.OOT_BAND_SETUP.invitationStatus(i, now);
           var who = (i.role === 'guest' ? ' · <span class="inv-sub">Sub</span>' : '') + (i.forName ? ' · for ' + _ootOnbEsc(i.forName) : '');
           var day = function(ms){ return new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
@@ -12917,11 +12917,13 @@ function _ootOpenInviteSheet(tries, first){
           // INVITE-FOLLOWUP: when it went out (the app doesn't know whether it was opened, so it doesn't say), and what to do.
           var key = FU ? FU.keyOf(i) : '', reminded = !!fu.byKey[key] && fu.byKey[key].token === i.token;
           var again = (status === 'expired' || status === 'canceled') && !newer(i);
-          if(status === 'pending' || again) label += '<span class="inv-sent">' + (FU ? FU.sentLine(i) : '') + (status === 'pending' ? ' · not accepted yet' : '') + '</span>';
+          if(status === 'pending' || again) label += '<span class="inv-sent">' + (FU ? FU.sentLineFor(i) : '') + (status === 'pending' ? ' · not accepted yet' : '') + '</span>';
           var acts = (status === 'pending' ? '<button type="button" class="onb-link inv-again">Send again</button>' : '') +
             (again ? '<button type="button" class="onb-link inv-renew">Invite again</button>' : '') +
             (state === 'active' ? '<button type="button" class="onb-link inv-revoke">Cancel invitation</button>' : '') +
-            (reminded ? '<button type="button" class="onb-link inv-quiet" data-key="' + _ootOnbEsc(key) + '">Stop reminding me</button>' : '');
+            (reminded ? '<button type="button" class="onb-link inv-quiet" data-key="' + _ootOnbEsc(key) + '">Stop reminding me</button>'
+              // TAP-SEEN: the row itself says reminders are off, where the finger was, with the way back.
+              : (FU && FU.isQuiet(key) && (status === 'pending' || again) && !newer(i) ? '<span class="inv-off">✓ Reminders off</span><button type="button" class="onb-link inv-unquiet" data-key="' + _ootOnbEsc(key) + '">Turn back on</button>' : ''));
           return '<div class="inv-row" data-token="' + _ootOnbEsc(i.token) + '" data-state="' + state + '" data-status="' + status + '" data-role="' + (i.role === 'guest' ? 'guest' : 'member') + '"' + (reminded ? ' data-reminded="1"' : '') + '><span>' + label + '</span>' +
             (acts ? '<span class="inv-acts">' + acts + '</span>' : '') + '</div>';
         }).join('') : '<div class="onb-muted">None yet.</div>') +
@@ -12944,10 +12946,14 @@ function _ootOpenInviteSheet(tries, first){
         window.OOT_BAND_SETUP.createInvite(db, { bandId: bandId, bandName: _ootBandName(), inviterName: myName, memberId: ME, href: window.location.href, forName: forEl ? forEl.value : '', role: role })
           .then(function(res){ _ootBeta('invite.created'); render(res); }, function(err){ c.disabled = false; toast('Not created — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
       };
+      // INVITE-SENT-AGAIN: Send again shows the same link; copying, texting or sharing it is what sends it, so that's when the row's date moves.
+      var sentAgain = function(){ if(created && created.again && created.token && FU){ FU.markSent(created.token); render(created, true); } };
       var cp = ov.querySelector('.inv-copy');
       if(cp) cp.onclick = function(){
         var inp = ov.querySelector('.inv-link');
-        var done = function(){ toast('Link copied — paste it into a text or email to your bandmate.', {tone:'success'}); };
+        var done = function(){ toast('Link copied — paste it into a text or email to your bandmate.', {tone:'success'});
+          created.copiedAt = Date.now(); cp.textContent = '✓ Copied'; setTimeout(function(){ var x = ov.querySelector('.inv-copy'); if(x) x.textContent = 'Copy link'; }, 3000);
+          sentAgain(); };
         if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(done, function(){ inp.select(); try { document.execCommand('copy'); done(); } catch(e){} });
         else { inp.select(); try { document.execCommand('copy'); done(); } catch(e){} }
       };
@@ -12955,9 +12961,9 @@ function _ootOpenInviteSheet(tries, first){
       if(an) an.onclick = function(){ render(null); };
       try { if(FU) FU.refresh(); } catch(e){}
       var tx = ov.querySelector('.inv-text');
-      if(tx) tx.addEventListener('click', function(){ _ootBeta('invite.texted'); });
+      if(tx) tx.addEventListener('click', function(){ _ootBeta('invite.texted'); sentAgain(); });
       var sh = ov.querySelector('.inv-share');
-      if(sh) sh.onclick = function(){ _ootShareSheetOpen(); navigator.share({ title: 'Join ' + _ootBandName(), text: myName + ' invited you to join ' + _ootBandName() + '.', url: ov.querySelector('.inv-link').value }).then(_ootShareSheetClosed, _ootShareSheetClosed); };
+      if(sh) sh.onclick = function(){ _ootShareSheetOpen(); navigator.share({ title: 'Join ' + _ootBandName(), text: myName + ' invited you to join ' + _ootBandName() + '.', url: ov.querySelector('.inv-link').value }).then(function(){ _ootShareSheetClosed(); sentAgain(); }, _ootShareSheetClosed); };
       ov.querySelectorAll('.inv-revoke').forEach(function(b){
         b.onclick = function(){
           var token = b.closest('.inv-row').getAttribute('data-token');
@@ -12966,7 +12972,8 @@ function _ootOpenInviteSheet(tries, first){
           var forName = String(inv.forName || '').trim();
           appConfirm({ title: 'Cancel this invitation?', message: 'Nobody will be able to join with ' + (forName ? 'the link for “' + forName + '”' : 'this link') + '. People who already joined stay in the band.', okLabel: 'Cancel invitation', cancelLabel: 'Keep it', destructive: true }).then(function(ok){
             if(!ok) return;
-            window.OOT_BAND_SETUP.revokeInvite(db, bandId, token, ME).then(function(){ toast('Invitation canceled', {tone:'success'}); render(null); }, function(err){ toast('Not canceled — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
+            b.disabled = true; b.textContent = 'Canceling…';
+            window.OOT_BAND_SETUP.revokeInvite(db, bandId, token, ME).then(function(){ toast('Invitation canceled', {tone:'success'}); render(null); }, function(err){ b.disabled = false; b.textContent = 'Cancel invitation'; toast('Not canceled — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
           });
         };
       });
@@ -12975,29 +12982,41 @@ function _ootOpenInviteSheet(tries, first){
       ov.querySelectorAll('.inv-again').forEach(function(b){
         b.onclick = function(){
           var inv = rowInv(b); if(!inv) return;
-          render({ link: window.OOT_BAND_SETUP.inviteLink(window.location.href, bandId, inv.token), expiresAt: inv.expiresAt, forName: inv.forName || '', again: true, r968: !!inv.forR968 });
+          b.disabled = true; b.textContent = 'Opening…';   // TAP-SEEN: the list is read again before the link shows
+          render({ link: window.OOT_BAND_SETUP.inviteLink(window.location.href, bandId, inv.token), token: inv.token, expiresAt: inv.expiresAt, forName: inv.forName || '', again: true, r968: !!inv.forR968 });
           ov.querySelector('.inv-card').scrollTop = 0;
         };
       });
       ov.querySelectorAll('.inv-renew').forEach(function(b){
         b.onclick = function(){
           var inv = rowInv(b); if(!inv) return;
-          b.disabled = true;
-          _ootInviteRenew(inv).then(function(res){ render(res); ov.querySelector('.inv-card').scrollTop = 0; }, function(err){ b.disabled = false; toast('Not created — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
+          b.disabled = true; b.textContent = 'Making a new link…';
+          _ootInviteRenew(inv).then(function(res){ render(res); ov.querySelector('.inv-card').scrollTop = 0; }, function(err){ b.disabled = false; b.textContent = 'Invite again'; toast('Not created — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
         };
       });
       ov.querySelectorAll('.inv-nj-send').forEach(function(b){
         b.onclick = function(){
           var n = Number(b.closest('.inv-row').getAttribute('data-r968'));
           var x = fu.standIns.find(function(s){ return s.r968Id === n; }); if(!x) return;
-          b.disabled = true;
-          _ootInviteRenew({ forName: x.name, forR968: n, role: 'member' }).then(function(res){ render(res); ov.querySelector('.inv-card').scrollTop = 0; }, function(err){ b.disabled = false; toast('Not created — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
+          b.disabled = true; b.textContent = 'Making a link…';
+          _ootInviteRenew({ forName: x.name, forR968: n, role: 'member' }).then(function(res){ render(res); ov.querySelector('.inv-card').scrollTop = 0; }, function(err){ b.disabled = false; b.textContent = 'Send an invitation'; toast('Not created — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
         };
       });
       ov.querySelectorAll('.inv-quiet').forEach(function(b){
         b.onclick = function(){
-          b.disabled = true;
-          FU.quiet(b.getAttribute('data-key')).then(function(){ toast('Home won\'t remind you about this one. The invitation stays as it is.', {tone:'success'}); render(created); }, function(){ b.disabled = false; toast('Not saved. Check your connection and try again.', {tone:'error'}); });
+          // TAP-SEEN (the bandleader, Dec 29): the tap answers at once, on the row, instead of waiting for the server; a failed save puts it back.
+          var key = b.getAttribute('data-key'), ok = document.createElement('span'); ok.className = 'inv-off'; ok.textContent = '✓ Reminders off';
+          var saved = FU.quiet(key); b.replaceWith(ok);
+          toast('Home won\'t remind you about this one. The invitation stays as it is.', {tone:'success'}); render(created, true);
+          saved.catch(function(){ FU.unsaved(key, false); render(created, true); toast('Not saved. Check your connection and try again.', {tone:'error'}); });
+        };
+      });
+      ov.querySelectorAll('.inv-unquiet').forEach(function(b){
+        b.onclick = function(){
+          var key = b.getAttribute('data-key'), saved = FU.quiet(key, false);
+          var ok = document.createElement('span'); ok.className = 'inv-off'; ok.textContent = '✓ Reminders on'; b.previousElementSibling.remove(); b.replaceWith(ok);
+          toast('Home will remind you about this one again.', {tone:'success'}); render(created, true);
+          saved.catch(function(){ FU.unsaved(key, true); render(created, true); toast('Not saved. Check your connection and try again.', {tone:'error'}); });
         };
       });
     }, function(err){ if(keep) return; toast('Couldn\'t load invitations — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
@@ -13024,7 +13043,7 @@ function _ootInviteStandIn(m){
   var S = window.OOT_BAND_SETUP, bandId = _ootBandIdNow(), now = Date.now();
   S.listInvitesWithJoins(db, bandId).then(function(list){
     var live = list.filter(function(i){ return Number(i.forR968) === Number(m.r968Id) && S.invitationStatus(i, now) === 'pending'; })[0];
-    if(live) return { link: S.inviteLink(window.location.href, bandId, live.token), expiresAt: live.expiresAt, forName: live.forName || m.name, again: true, r968: true };
+    if(live) return { link: S.inviteLink(window.location.href, bandId, live.token), token: live.token, expiresAt: live.expiresAt, forName: live.forName || m.name, again: true, r968: true };
     return _ootInviteRenew({ forName: m.name, forR968: m.r968Id, role: 'member' });
   }).then(function(res){ _ootOpenInviteSheet(0, res); }, function(err){ toast('Not created — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
 }
@@ -13037,12 +13056,13 @@ function _ootOpenR968Links(focusN, pre){
   var ov = document.getElementById('oot-r968-links');
   if(!ov){ ov = document.createElement('div'); ov.id = 'oot-r968-links'; ov.className = 'oot-r968-ov'; ov.onclick = function(e){ if(e.target === ov) ov.remove(); }; document.body.appendChild(ov); }
   var created = {};   // r968 number -> link just made
+  var FU = window.OOT_INVITE_FOLLOWUP;
   var forAcct = {};   // r968 number -> the account (already in the band) the link is for (DUPE-H path c)
   if(pre && focusN != null && pre.link){ created[focusN] = pre.link; if(pre.forAcct) forAcct[focusN] = pre.forAcct; }
   function render(){
     // The whole roster, former members included (the screen's list shows only current ones).
     var roster = db.collection('bands/' + bandId + '/members').get().then(function(qs){ var a = []; qs.forEach(function(d){ a.push(Object.assign({ id: d.id }, d.data())); }); return a; }, function(){ return _ootR968Roster(); });
-    return Promise.all([S.listR968Links(db, bandId).catch(function(){ return []; }), S.listInvitesWithJoins(db, bandId).catch(function(){ return []; }), roster]).then(function(r){
+    return Promise.all([S.listR968Links(db, bandId).catch(function(){ return []; }), S.listInvitesWithJoins(db, bandId).catch(function(){ return []; }), roster, FU ? FU.loaded() : null]).then(function(r){
       var rows = S.r968LinkReport(r[2], r[0], r[1], Date.now());
       _ootR968NoteRows(bandId, r[0]);
       var n = function(st){ return rows.filter(function(x){ return x.state === st; }).length; };
@@ -13060,7 +13080,7 @@ function _ootOpenR968Links(focusN, pre){
           if(forAcct[x.r968Id]) link += '<div class="onb-muted r968-for-acct">Send it to <b>' + _ootE(forAcct[x.r968Id]) + '</b>. They open it on their phone, signed in as themselves, and tap <b>Yes, I\'m ' + _ootE(x.name.split(' ')[0]) + '</b>; then you confirm on Mates.</div>';
           if(!forAcct[x.r968Id] && (x.state === 'invited' || x.state === 'not-invited' || created[x.r968Id])) link += '<div class="onb-muted r968-history">When ' + _ootE(x.name.split(' ')[0]) + ' joins and you confirm it\'s them, ' + _ootE(x.name.split(' ')[0]) + '\'s band history from the original app moves to their account at the band\'s next copy.</div>';
           return '<div class="r968-row" data-n="' + x.r968Id + '" data-state="' + x.state + '"><div class="r968-name"><b>' + _ootE(x.name) + '</b>' + (x.inst ? ' · ' + _ootE(x.inst) : '') + '</div>' +
-            '<div class="r968-detail">' + _ootE(x.detail) + (x.claim && x.claim.uid && x.state === 'claimed' ? ' <span class="onb-muted">(account: ' + _ootE(x.claim.name || '') + ')</span>' : '') + '</div>' +
+            '<div class="r968-detail">' + _ootE(x.detail) + (x.state === 'invited' && FU ? '<span class="inv-sent r968-sent" style="display:block">' + _ootE(FU.sentLineFor(x.invite) + ' · works until ' + FU.day(x.invite.expiresAt)) + '</span>' : '') + (x.claim && x.claim.uid && x.state === 'claimed' ? ' <span class="onb-muted">(account: ' + _ootE(x.claim.name || '') + ')</span>' : '') + '</div>' +
             x.attention.map(function(a){ return '<div class="r968-attn">⚠ ' + _ootE(a) + '</div>'; }).join('') + link + act + '</div>';
         }).join('') +
         _ootOnbHelp('How linking works', 'Send each musician their own link. When they join they\'re asked <b>Are you …?</b>; you confirm here. Nothing of their earlier direct messages or private notes is shown to anyone until you confirm and the band\'s copy from the original app runs again (MIGRATION-R968.md). <b>Not them</b> removes a mistaken claim; that person stays in the band as themselves.') + '</div>';
@@ -13073,8 +13093,8 @@ function _ootOpenR968Links(focusN, pre){
           S.createInvite(db, { bandId: bandId, bandName: _ootBandName(), inviterName: myName, memberId: ME, href: window.location.href, forName: x.name, forR968: x.r968Id })
             .then(function(res){ created[x.r968Id] = res.link; _ootR968CopyLink(res.link, x.name); render(); }, function(err){ b.disabled = false; toast('Not created — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
         });
-        on('.r968-share', function(){ _ootShareSheetOpen(); navigator.share({ title: 'Join ' + _ootBandName(), text: myName + ' invited you to join ' + _ootBandName() + ', as ' + x.name + '.', url: created[x.r968Id] }).then(_ootShareSheetClosed, _ootShareSheetClosed); });
-        on('.r968-copy', function(){ var l = S.inviteLink(window.location.href, bandId, x.invite.token); created[x.r968Id] = l; _ootR968CopyLink(l, x.name); render(); });
+        on('.r968-share', function(){ _ootShareSheetOpen(); navigator.share({ title: 'Join ' + _ootBandName(), text: myName + ' invited you to join ' + _ootBandName() + ', as ' + x.name + '.', url: created[x.r968Id] }).then(function(){ _ootShareSheetClosed(); if(FU && x.invite){ FU.markSentLater(x.invite); render(); } }, _ootShareSheetClosed); });
+        on('.r968-copy', function(){ var l = S.inviteLink(window.location.href, bandId, x.invite.token); created[x.r968Id] = l; _ootR968CopyLink(l, x.name, function(){ if(FU) FU.markSentLater(x.invite); render(); }); render(); });
         on('.r968-confirm', function(){ _ootR968Confirm(x.r968Id, x.name, x.inst, x.claim.name, x.claim.uid).then(function(ok){ if(ok) render(); }); });
         on('.r968-reject', function(){ _ootR968Reject(x.r968Id, x.claim.name).then(function(ok){ if(ok) render(); }); });
       });
@@ -13083,9 +13103,10 @@ function _ootOpenR968Links(focusN, pre){
   }
   return render();
 }
-function _ootR968CopyLink(link, name){
-  var done = function(){ toast('Link for ' + name + ' copied — send it to them by text or email.', {tone:'success'}); };
-  try { if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, function(){}); } catch(e){}
+function _ootR968CopyLink(link, name, then){
+  var no = function(){ toast('Not copied. Press and hold the link to copy it.', {tone:'error'}); };
+  var done = function(){ if(then) then(); toast('Link for ' + name + ' copied — send it to them by text or email.', {tone:'success'}); };
+  try { if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, no); else no(); } catch(e){ no(); }
 }
 
 /** Private bands: neutral look (no Out of Time logo, photo, tagline, social links). */
@@ -16636,6 +16657,7 @@ function _ootOpenNotifPrefs(){
     var save = function(extra){
       var doc = { schedule: p.schedule, setlist: p.setlist, direct: p.direct, chatter: p.chatter, quiet: { on: q('.np-quiet').checked, from: q('.np-from').value || '22:00', to: q('.np-to').value || '08:00' }, onStageUntil: p.onStageUntil || 0, updatedAt: Date.now() };
       if(p.inviteQuiet && typeof p.inviteQuiet === 'object') doc.inviteQuiet = p.inviteQuiet;   // INVITE-FOLLOWUP: "Stop reminding me" lives in this record too
+      if(p.inviteSent && typeof p.inviteSent === 'object') doc.inviteSent = p.inviteSent;   // INVITE-SENT-AGAIN: so do the dates links were sent again
       Object.assign(doc, extra || {});
       return _ootBandWrite(function(){ return _ootPrefsRef().set(doc); }, 'notification settings').then(function(){ _ootPrefs = { bandId: _ootBandIdNow(), v: Object.assign({}, OOT_NOTIF_DEFAULTS, doc) }; _ootSyncAlertTag(); });
     };

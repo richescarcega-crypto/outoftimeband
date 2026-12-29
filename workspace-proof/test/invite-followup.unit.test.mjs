@@ -76,3 +76,16 @@ test('IFU-U4 Stop reminding me hides one person or link; the words', () => {
   assert.equal(F.sentLine({}), '');
   assert.doesNotMatch(JSON.stringify(F.followups({ now: NOW, invites })), /opened/, 'nothing about whether a link was opened (the app can\'t know)');
 });
+
+test('IFU INVITE-SENT-AGAIN: the line says when a link was sent again, the reminder starts afresh, and a replaced expired link is not listed', () => {
+  const z = inv('z', { forName: 'Zeke' }), sent = { z: NOW - D };
+  assert.equal(F.sentLine(z), 'Sent ' + F.day(NOW - 4 * D));
+  assert.equal(F.sentLine(z, sent), 'Sent ' + F.day(NOW - 4 * D) + ' · sent again ' + F.day(NOW - D));
+  assert.deepEqual(keys(F.followups({ now: NOW, invites: [z] })), ['i:z']);
+  assert.deepEqual(keys(F.followups({ now: NOW, invites: [z], sent })), []);
+  assert.deepEqual(keys(F.followups({ now: NOW + 3 * D - 1, invites: [z], sent })), ['i:z'], 'reminded again three days later');
+  const old = inv('o', { forName: 'zeke (keys)', createdAt: NOW - 12 * D, expiresAt: NOW - 5 * D });
+  assert.equal(F.replaced(old, [z, old], NOW), true);
+  assert.equal(F.replaced(old, [old], NOW), false, 'the only link for a person stays, with Invite again');
+  assert.equal(F.replaced(z, [z, old], NOW), false);
+});

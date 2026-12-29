@@ -181,6 +181,25 @@ test('IF1 invitations nobody accepted: Home reminds the leader; Send again, Invi
 
   // ── Sam: Stop reminding me. Kept in Pat's own settings, so a reload (or his other phone) agrees. ──
   await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#oot-home-notices');
+  // TAP-SEEN: the answer is on the row at once (before the server can reply), the note shows at the top, clear of the
+  // list, and it can be turned back on. The slow phone is a shortcut: the network is cut, then restored.
+  await p.context().setOffline(true);
+  await sam.locator('.inv-quiet').click();
+  await p.waitForFunction(() => [...document.querySelectorAll('#oot-invite .inv-row')].some((r) => /for Sam/.test(r.innerText) && /✓ Reminders off/.test(r.innerText)), null, { timeout: 500 });
+  const note = await p.locator('#app-toast').boundingBox(), card = await p.locator('#oot-invite .inv-sent-head').boundingBox();
+  assert.match(await p.innerText('#app-toast'), /Home won.t remind you about this one/);
+  assert.ok(note.y < 80 && note.y + note.height < card.y, 'the note is at the top, not over the list: ' + JSON.stringify([note, card]));
+  await p.context().setOffline(false);
+  await p.click('#oot-invite .inv-close');
+  await J.openTab(p, 'band', '#band-roster-menu-btn'); await openInvite(p);
+  await sam.locator('.inv-unquiet').waitFor({ timeout: 20000 });
+  for (const t of ['light', 'dark']) {
+    await p.click('#oot-invite .inv-close'); await theme(p, t);
+    await J.openTab(p, 'band', '#band-roster-menu-btn'); await openInvite(p);
+    await sam.locator('.inv-unquiet').waitFor({ timeout: 20000 });
+    await sam.scrollIntoViewIfNeeded(); await shot(p, `if1-reminders-off-${t}`);
+  }
+  await sam.locator('.inv-unquiet').click();
   await sam.locator('.inv-quiet').click();
   await p.waitForFunction(() => !document.querySelector('#oot-invite .inv-row[data-reminded="1"] .inv-quiet') || ![...document.querySelectorAll('#oot-invite .inv-row')].some((r) => /for Sam/.test(r.innerText) && r.querySelector('.inv-quiet')));
   assert.equal(await sam.locator('.inv-again').count(), 1, 'the invitation itself is unchanged: still Send again');
@@ -200,6 +219,19 @@ test('IF1 invitations nobody accepted: Home reminds the leader; Send again, Invi
   assert.match(flat(await p.innerText('#oot-invite .inv-works')), /^The same link you sent before\. Works until \w+, \w+ \d+\. It works once/);
   assert.equal(await p.locator('#oot-invite .inv-text').getAttribute('href').then((h) => decodeURIComponent(h).includes(zekeLink)), true, 'Text it carries the link');
   await shot(p, 'if1-send-again');
+  // INVITE-SENT-AGAIN: only looking at the link changes nothing; copying it to send does, and it stays after a reload.
+  assert.doesNotMatch(flat(await zeke.innerText()), /sent again/);
+  await p.click('#oot-invite .inv-copy');
+  const sentRow = () => p.waitForFunction(() => [...document.querySelectorAll('#oot-invite .inv-row')].some((r) => /for Zeke/.test(r.innerText) && /Sent \w+ \d+ · sent again \w+ \d+ · not accepted yet/.test(r.innerText)), null, { timeout: 15000 });
+  await sentRow();
+  assert.equal(await zeke.locator('.inv-quiet').count(), 0, 'just sent again, so Home stops reminding for now');
+  await p.click('#oot-invite .inv-close');
+  await waitHome(p, /1 invitation not accepted yet/);
+  await p.reload(); await J.homeShows(p, BAND);
+  await J.openTab(p, 'band', '#band-roster-menu-btn'); await openInvite(p);
+  await sentRow();
+  for (const t of ['dark', 'light']) { await theme(p, t); await zeke.scrollIntoViewIfNeeded(); await shot(p, `if1-sent-again-${t}`); }
+  await theme(p, 'dark');
   await p.click('#oot-invite .inv-close');
   const zk = await J.phone('IF-zeke', [], null, CTX);
   await J.join(zk, zekeLink, 'Zeke Lane', 'zeke.if@example.test', BAND);
@@ -228,7 +260,7 @@ test('IF1 invitations nobody accepted: Home reminds the leader; Send again, Invi
   await p.waitForFunction(() => !/invitation/i.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
   await J.openTab(p, 'band', '#band-roster-menu-btn'); await openInvite(p);
   await p.waitForFunction(() => document.querySelectorAll('#oot-invite .inv-row[data-status="accepted"]').length === 3, null, { timeout: 15000 });
-  assert.equal(await p.locator('#oot-invite .inv-row[data-status="expired"] .inv-renew').count(), 0, 'Riley\'s old link was sent again, so it offers no second Invite again');
+  assert.equal(await p.locator('#oot-invite .inv-row[data-status="expired"]').count(), 0, 'Riley\'s old expired link was replaced, so it isn\'t listed');
   assert.equal(await p.locator('#oot-invite .inv-row[data-reminded="1"]').count(), 0);
   await p.click('#oot-invite .inv-close');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');

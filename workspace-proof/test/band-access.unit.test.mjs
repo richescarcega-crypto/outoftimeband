@@ -242,7 +242,9 @@ test('LINK-U1 who is linked and who needs attention: similar names, an invitatio
   assert.equal(r6.state, 'not-invited', 'a used link is not live: the owner can invite again');
   assert.equal(r6.invite, null);
   assert.match(r6.detail, /Their link was used by Ed Moss · send a new one/);
-  assert.match(by[6].detail, /Not invited yet/, 'never invited (or only an expired link) keeps the plain wording');
+  assert.match(by[6].detail, /^Their link expired \w+ \d+ · send a new one$/, 'only an expired link: says when it ended');
+  const never = SETUP.r968LinkReport(roster, links, [], now).find((r) => r.r968Id === 6);
+  assert.equal(never.detail, 'Not invited yet', 'never invited keeps the plain wording');
 });
 
 test('JOIN-1 joining works on every day: the new musician’s colour is always one of the palette', () => {

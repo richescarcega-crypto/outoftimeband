@@ -19,7 +19,9 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
-      'My notifications is simpler: for Band chat you now choose Alert me or Mute. If you had picked Quietly, it shows as Mute and works the same.'] },
+      'My notifications is simpler: for Band chat you now choose Alert me or Mute. If you had picked Quietly, it shows as Mute and works the same.',
+      'Invitations now show when you send a link again: “Sent Dec 25 · sent again Dec 29”. Musicians from the original app shows it too, with the day the link works until. Old expired links that a newer one replaced no longer clutter the list.',
+      'Stop reminding me now answers right where you tapped: “✓ Reminders off”, with Turn back on beside it. Copy link says “✓ Copied”.'] },
     { date: '2026-12-29-7', notes: [
       'In Help, the Print or share a setlist lesson is made again: clearer steps, and a sharper look at the printed page.'] },
     { date: '2026-12-29-6', notes: [

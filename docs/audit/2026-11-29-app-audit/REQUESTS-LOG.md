@@ -2005,3 +2005,29 @@ it in other places too: sentence structure and word choice.
 - Asked whether Band chat should keep Quietly beside Mute, with "a yes is your OK to put it live after its full test", the bandleader said: "Do what you think is best."
 - Built: Band chat offers Alert me and Mute; an earlier Quietly shows as Mute and works the same. Messages and requests to me keeps Alert me and Quietly.
 - This also frees the notifications lesson to be filmed.
+
+## 528 — Dec 29: Send again didn't update the invitation's date
+
+- The bandleader sent two invitations again by copying the link into a text. The rows still said "Sent Dec 25", and they also saw "Expired" beside the same names.
+- Cause: Send again showed the same link and recorded nothing. The Expired rows were older links, already replaced; the ones sent work until Jan 1.
+- Also: Home still said the invitations weren't accepted after they were sent again. Same cause, same fix: the reminder rests for 3 days.
+- Built (INVITE-SENT-AGAIN). "Yes, publish the invitation fix when it passes."
+
+## 529 — Dec 29: check everything else that is sent, resent or expires
+
+- "Have your agents look into similar type activity in the app and whether things expire and when… or resend anything similar like subs."
+- Two independent read-only checks are running, each over the whole app: one from the code, one following each person. Findings go in the CHECKLIST; fixes are proposed, not built, until the bandleader says yes.
+
+## 530 — Dec 29: every tap should show it was registered
+
+- "There needs to be something that lets you know that your tap was registered", after Stop reminding me worked with no sign of it. "Have your team look into that" for the whole app.
+- Built for Invitations (TAP-SEEN), with the invitation fix. The two checks from 529 now cover every other tap too.
+
+## 531 — Dec 29: the bell's page sits too low
+
+- "It sits way too low on the screen; you need to move it up." Built: it opens mid-screen (BELL-SHEET-LOW). Picture sent before it goes live.
+
+## 532 — Dec 29: no window sits at the bottom of the screen
+
+- Band photo and logo also open too low, "the third one I've seen": "they should be centered or even a little higher than center." App-wide rule (WINDOWS-CENTRED); a test keeps it.
+- Also asked: the status of Android and Apple tablets. Answer: works in both directions as a phone-width column, Stage mode uses the whole screen; tested on simulated tablets only (TABLETS, TABLET-REAL-DEVICE, TABLET-LAYOUT-APP).

@@ -352,7 +352,12 @@
       else if (live.length) { row.state = 'invited'; row.detail = 'Invited · not joined yet'; }
       // INVITE-ONCE: after "Not them", their link is used up (by the wrong person); say so, so the leader sends a new one.
       else if (joined.length) { row.state = 'not-invited'; row.detail = 'Their link was used by ' + joined.join(', ') + ' · send a new one'; }
-      else { row.state = 'not-invited'; row.detail = 'Not invited yet'; }
+      // INVITE-SENT-AGAIN: a link that ran out was still an invitation; it used to read "Not invited yet".
+      else {
+        var ended = mine.filter(function (i) { return inviteState(i, nowMs) === 'expired'; }).sort(function (a, b) { return Number(b.expiresAt || 0) - Number(a.expiresAt || 0); })[0];
+        row.state = 'not-invited';
+        row.detail = ended ? 'Their link expired ' + new Date(Number(ended.expiresAt)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' · send a new one' : 'Not invited yet';
+      }
       if (link && claimsByUid[link.uid] > 1) row.attention.push('The same account says it is ' + claimsByUid[link.uid] + ' different musicians');
       if (joined.length > 1) row.attention.push('Their invitation was used by ' + joined.length + ' accounts: ' + joined.join(', '));
       if (row.state === 'claimed' && link && link.name && m.name && link.name.split(' ')[0].toLowerCase() !== m.name.split(' ')[0].toLowerCase()) row.attention.push('Names differ: ' + link.name + ' / ' + m.name);

@@ -219,8 +219,7 @@ test('NP1 a musician mutes routine chat and goes on stage in one band: chatter s
   // straight to her own settings, because the sheet no longer offers it. It shows as Mute, and still keeps chat from popping up.
   assert.deepEqual(await dana.page.locator('#oot-prefs .np-row[data-cat="chatter"] .np-opt').allInnerTexts(), ['Alert me', 'Mute']);
   await dana.page.click('#oot-prefs .np-close');
-  await dana.page.evaluate(() => _ootPrefsRef().update({ chatter: 'quiet' }).then(() => { _ootPrefs = { bandId: '', v: null }; }));
-  await dana.page.click('#home-menu-btn');
+  await dana.page.evaluate(() => _ootPrefsRef().update({ chatter: 'quiet' }).then(() => { _ootPrefs = { bandId: '', v: null }; }));   // closing it brought the Home menu back
   await dana.page.locator('button', { hasText: 'My notifications' }).click();
   assert.equal(await dana.page.locator('#oot-prefs .np-row[data-cat="chatter"] .np-opt[aria-pressed="true"]').innerText(), 'Mute', 'an earlier Quietly shows as Mute');
   await dana.page.locator('#oot-prefs .np-row[data-cat="direct"] .np-opt[data-v="quiet"]').click();

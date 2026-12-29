@@ -82,7 +82,7 @@
    */
   function followups(opts) {
     opts = opts || {};
-    var now = Number(opts.now || Date.now()), quiet = opts.quiet || {};
+    var now = Number(opts.now || Date.now()), quiet = opts.quiet || {}, sent = opts.sent || {};
     var done = settledR968(opts.roster, opts.links);
     var out = [], covered = {};
     newestEach(opts.invites).forEach(function (i) {
@@ -90,7 +90,7 @@
       if (n) covered[n] = i;
       if (n && done[n]) return;
       var st = statusOf(i, now);
-      var due = (st === 'pending' && now - Number(i.createdAt || 0) >= REMIND_DAYS * DAY) ||
+      var due = (st === 'pending' && now - lastSent(i, sent) >= REMIND_DAYS * DAY) ||
         (st === 'expired' && now - Number(i.expiresAt || 0) <= EXPIRED_KEEP_DAYS * DAY);
       if (!due) return;
       out.push({ key: keyOf(i), kind: 'invite', name: shortName(i.forName), token: str(i.token), r968Id: n || null, status: st,
@@ -122,11 +122,22 @@
     if (unnamed) named.push(unnamed === 1 ? 'a link with no name' : unnamed + ' links with no name');
     return { title: title, names: named.join(', ') };
   }
-  /** The short line under an invitation: "Sent Dec 12". */
-  function sentLine(i) { return i && i.createdAt ? 'Sent ' + day(i.createdAt) : ''; }
+  /** When a link last went out: made, or sent again since (INVITE-SENT-AGAIN; sent = { token: ms }). */
+  function lastSent(i, sent) { return Math.max(Number(i && i.createdAt || 0), Number(i && sent && sent[str(i.token)] || 0)); }
+  /** The short line under an invitation: "Sent Dec 12", then "Sent Dec 12 · sent again Dec 16". */
+  function sentLine(i, sent) {
+    if (!i || !i.createdAt) return '';
+    var again = Number(sent && sent[str(i.token)] || 0);   // the same day counts too: the row answers the tap
+    return 'Sent ' + day(i.createdAt) + (again > Number(i.createdAt) ? ' · sent again ' + day(again) : '');
+  }
+  /** An expired link that a newer one for the same person replaced: nothing to do with it, so it isn't listed. */
+  function replaced(i, all, now) {
+    var id = identity(i);
+    return !!id && statusOf(i, now) === 'expired' && (all || []).some(function (j) { return j !== i && identity(j) === id && Number(j.createdAt || 0) > Number(i.createdAt || 0); });
+  }
 
   var api = { REMIND_DAYS: REMIND_DAYS, EXPIRED_KEEP_DAYS: EXPIRED_KEEP_DAYS, followups: followups, summary: summary, shortName: shortName,
-    statusOf: statusOf, identity: identity, keyOf: keyOf, waitingStandIns: waitingStandIns, sentLine: sentLine, day: day };
+    statusOf: statusOf, identity: identity, keyOf: keyOf, waitingStandIns: waitingStandIns, sentLine: sentLine, lastSent: lastSent, replaced: replaced, day: day };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   if (!root || !root.document) return;
   root.OOT_INVITE_FOLLOWUP = api;
@@ -144,17 +155,21 @@
     try { call('_ootRenderNoticeBadges'); } catch (e) {}
   }
 
-  var S = { key: '', unsub: null, invites: [], links: [], quiet: {}, ready: false, seq: 0 };
+  var S = { key: '', unsub: null, invites: [], links: [], quiet: {}, sent: {}, prefs: null, ready: false, seq: 0 };
   function settingsRef(b) { return db.doc('bands/' + b + '/members/' + me() + '/settings/notifications'); }
   /** Keep the band's invitations (leaders may list them), who joined with each, and my "Stop reminding me" choices. */
   function watch() {
     var b = bandId(), k = leader() && b && me() ? b + '/' + me() : '';
     if (k === S.key) return;
     if (S.unsub) { try { S.unsub(); } catch (e) {} }
-    S = { key: k, unsub: null, invites: [], links: [], quiet: {}, ready: false, seq: S.seq + 1 };
+    S = { key: k, unsub: null, invites: [], links: [], quiet: {}, sent: {}, prefs: null, ready: false, seq: S.seq + 1 };
     if (!k || typeof db === 'undefined' || !W.OOT_BAND_SETUP) return;
     var mine = S;
-    settingsRef(b).get().then(function (s) { if (S !== mine) return; var q = s.exists ? (s.data() || {}).inviteQuiet : null; S.quiet = q && typeof q === 'object' ? q : {}; redraw(); }, function () {});
+    mine.prefs = settingsRef(b).get().then(function (s) {
+      if (S !== mine) return;
+      var d = s.exists ? (s.data() || {}) : {}, obj = function (v) { return v && typeof v === 'object' ? v : {}; };
+      S.quiet = Object.assign({}, obj(d.inviteQuiet), S.quiet); S.sent = Object.assign({}, obj(d.inviteSent), S.sent); redraw();
+    }, function () {});
     try {
       S.unsub = db.collection('bands/' + b + '/invites').onSnapshot(function () {
         // Who joined with each link (the memberships carry the token), and the original-app claims: read again on each change.
@@ -177,13 +192,13 @@
   function items() {
     watch();
     if (!S.ready || !leader()) return [];
-    return followups({ invites: S.invites, roster: roster(), links: S.links, now: Date.now(), quiet: S.quiet });
+    return followups({ invites: S.invites, roster: roster(), links: S.links, now: Date.now(), quiet: S.quiet, sent: S.sent });
   }
   /** For Invite a musician: { byKey: { key: item }, standIns: [items for not-joined musicians with no reminded link] }. */
   function forSheet(list, links) {
     watch();
     var now = Date.now();
-    var all = followups({ invites: list, roster: roster(), links: links || S.links, now: now, quiet: S.quiet });
+    var all = followups({ invites: list, roster: roster(), links: links || S.links, now: now, quiet: S.quiet, sent: S.sent });
     var byKey = {}; all.forEach(function (x) { byKey[x.key] = x; });
     // Not-joined musicians from the original app with no link waiting: listed in the sheet whether reminded or not.
     var everyone = followups({ invites: list, roster: roster(), links: links || S.links, now: now, quiet: {} });
@@ -199,11 +214,32 @@
     try { if (W._ootPrefs && W._ootPrefs.v && W._ootPrefs.bandId === b) W._ootPrefs.v.inviteQuiet = next; } catch (e) {}
     redraw();
     var ref = settingsRef(b);
-    if (on_ === false) return ref.update(new firebase.firestore.FieldPath('inviteQuiet', key), firebase.firestore.FieldValue.delete()).catch(function () {});
+    if (on_ === false) return ref.update(new firebase.firestore.FieldPath('inviteQuiet', key), firebase.firestore.FieldValue.delete());
     var add = {}; add[key] = next[key];
     return ref.set({ inviteQuiet: add }, { merge: true });
   }
   function isQuiet(key) { return !!S.quiet[key]; }
+  /** A save that failed: what the screen shows goes back to how it was (quiet or not). */
+  function unsaved(key, wasQuiet) {
+    var next = Object.assign({}, S.quiet); if (wasQuiet) next[key] = Date.now(); else delete next[key];
+    S.quiet = next;
+    try { if (W._ootPrefs && W._ootPrefs.v && W._ootPrefs.bandId === bandId()) W._ootPrefs.v.inviteQuiet = next; } catch (e) {}
+    redraw();
+  }
+  /** My own settings are read (the sheet waits for this, so its dates are right the first time it opens). */
+  function loaded() { watch(); return S.prefs || Promise.resolve(); }
+  /** INVITE-SENT-AGAIN: the same link went out again (copied, texted or shared). Kept with my own notification settings,
+   *  since the rules let a leader only cancel an invitation, not change it. Home's reminder starts afresh. */
+  /** From the original-app list, where Copy and Share also send a link the first time: only a later day is "again". */
+  function markSentLater(i) { if (i && i.token && day(i.createdAt) !== day(Date.now())) markSent(i.token); }
+  function markSent(token) {
+    var b = bandId(), t = str(token); if (!b || !t) return;
+    var add = {}; add[t] = Date.now();
+    S.sent = Object.assign({}, S.sent, add);
+    try { if (W._ootPrefs && W._ootPrefs.v && W._ootPrefs.bandId === b) W._ootPrefs.v.inviteSent = S.sent; } catch (e) {}
+    redraw();
+    settingsRef(b).set({ inviteSent: add }, { merge: true }).catch(function () {});
+  }
 
   // ── Needs my attention (leaders) ──
   /** LEADER-CLAIM-CUE: a musician from the original app joined and said it's them; their history waits for a leader's Yes on
@@ -252,5 +288,5 @@
     });
   }
 
-  Object.assign(api, { attention: attentionItems, attentionHtml: attentionHtml, wireAttention: wireAttention, forSheet: forSheet, quiet: quiet, isQuiet: isQuiet, refresh: refresh, open: openList });
+  Object.assign(api, { attention: attentionItems, attentionHtml: attentionHtml, wireAttention: wireAttention, forSheet: forSheet, quiet: quiet, isQuiet: isQuiet, unsaved: unsaved, loaded: loaded, markSent: markSent, markSentLater: markSentLater, sentLineFor: function (i) { return sentLine(i, S.sent); }, refresh: refresh, open: openList });
 })(typeof self !== 'undefined' ? self : this);

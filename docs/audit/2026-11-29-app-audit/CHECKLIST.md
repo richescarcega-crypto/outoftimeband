@@ -5593,6 +5593,58 @@ about it: resend, cancel, etc."
 - [ ] **INVITE-EXTEND** A link that expires tomorrow can only be sent again as it is; to give more time the leader
   cancels it and taps Invite again (two taps and a new link). An "extend" would need the rules to allow a leader to
   move `expiresAt`. *Proof:* Send again on a link with less than 2 days left offers "Send a fresh link instead".
+- [ ] **INVITE-SENT-AGAIN** (Dec 29, the bandleader, request 528) After Send again and a text, the row still said "Sent Dec 25", and older expired links
+  for the same two people made it look as if the new one had expired. *Built:* copying, texting or sharing the link again
+  shows "sent again Dec 29" and restarts Home's reminder; an expired link that a newer one replaced isn't listed. The same
+  in Musicians from the original app (Copy their link, Share…), which also says when a link works until and when it expired. *Limit:*
+  the date is kept in that leader's own settings, so another leader doesn't see it (sharing it needs a rules change). The bandleader's
+  yes to publish: Dec 29. *Proof:* IF1 and the unit test.
+- [ ] **TAP-SEEN** (Dec 29, the bandleader, request 530) Stop reminding me worked but looked as if nothing happened. *Causes:* the note
+  sat at the bottom over the list (#oot-invite wasn't in the "sheet open: note at the top" rule), and the row changed only
+  after the server answered. *Built for Invitations:* the row says "✓ Reminders off" at once, with Turn back on; Copy link
+  says "✓ Copied"; Send again, Invite again and Cancel show they're working. *Rest of the app:* being checked (request 530).
+- [ ] **PAY-DOUBLE-TAP** (Dec 29, check for requests 529/530; code read twice, not reproduced yet) Mark paid and Request reimbursement wake their button after
+  4 seconds even when the save is still waiting, and each tap makes a new record (js/oot-pay.js go(), .rq-go). *Who gets stuck:* a leader
+  on weak signal who taps again and records the payment twice. *Fix:* one id per opened sheet; the button wakes only on a failed save.
+  *Proof:* offline, tap, wait 5 s, tap again, reconnect: one record.
+- [ ] **CANCEL-SKIPS-NEW** (Dec 29, same check) Cancel gig copies the last change's recipients over its everyone-ticked list (js/oot-app.js, "Prefill
+  recipients"), so a sub or new bandmate left off a setlist update is unticked for the cancellation. *Fix:* no prefill when canceling.
+- [ ] **EDIT-GIG-OFFLINE-LOCK** (Dec 29, same check) Save turns off every button, × included, until the server answers. *Fix:* × keeps working, "Saving…" shows.
+- [ ] **PRACTICE-VIDEO-BLOCKED** (Dec 29, read from the code) Practice this song has no message when a video's owner blocks playing it in other
+  apps: Play would probably do nothing. *Who gets stuck:* a musician whose song links to such a video. *Proof of a fix:* a player stand-in that
+  reports the blocked error; the page says so and offers Open in YouTube or another link.
+- [ ] **STAGE-OPEN-SLIDE** (Dec 29, seen on film frames) As Stage mode opens, the lyrics can slide into place for under 0.2 s with the first line cut off
+  at the top. *Who notices:* anyone opening Stage on a song with lyrics. *Proof of a fix:* frames from the tap on, first line whole in each.
+- [ ] **RESEND-AUDIT** (Dec 29, requests 529/530) Two independent read-only checks (one from the code, one following each person) agree on the items
+  below. Read from the code, not yet reproduced; none needs a rules change unless it says so. Waiting for the bandleader's yes.
+  - **GOT-IT-STUCK** The gig shows only its newest notice, so an earlier unanswered one (load-in change, then a setlist) can't be cleared by
+    the musician or chased by the leader. A deleted gig leaves its notice for good. Edit gig → Save and tell still replaces the wrong
+    notice (NOTICE-REPLACE-WRONG was fixed only in Send a gig change).
+  - **FOLLOWUP-FALSE-ACK** A reminder that fails to save is reported as "acknowledged just now".
+  - **REMINDED-BY** Follow up on a gig change, and nudges on gig offers and song suggestions, leave no trace for other leaders.
+  - **SAVING-SAID** With a slow or missing signal most saves say nothing: "Saving…", then "Not sent yet", in the shared save, and a
+    busy state on Follow up, Roles, On stage, alert settings, Turn on phone alerts, venue notes and deleting a personal event.
+  - **NOTE-BEHIND-SHEET** Notes land behind Mark paid, Record reimbursement, Report a problem and Edit payment (higher layers), and
+    several sheets are missing from the "note at the top" rule; detect open layers instead of a list.
+  - **ADD-SAYS-ADDED** Add gig and Add rehearsal close without a word; a failed second save (load-in, times) is silent.
+  - **COPY-SAYS-COPIED** Zelle says "Copied" even when it wasn't; Share my schedule says nothing when copying fails.
+  - **VOTE-BY-PASSED** Rehearsal reminders go on after the vote-by day, naming a day that has passed. Gig offers stop correctly.
+  - **DECLINE-WORDS** "The band was told" after declining a gig offer is only true for people with the app open; the note isn't shown.
+    A leader who is the only one left to answer reads that both reminders went out when none did.
+  - **REH-MOVED-NO-NOTICE** A booked rehearsal that moves only offers a chat message: no Got it, nothing in Needs my attention.
+  - **EMAIL-SENT-LINE** Confirm email, password reset and email change keep no "Sent 3:42 PM" on screen.
+  - **MUTED-TAG** The "muted" phone status is refused by the rules, so leaders never see it. **Needs a rules change.**
+  - Smaller: a declined suggestion doesn't say who or when; an announcement tied to a gig keeps its old end day when the gig moves;
+    contact edits close before saving and lose the typing if refused; an unchanged setlist can't be sent to someone who joined later.
+  - Not traced: every ⋮ item, chat message menu, flyer editor switches, drag reordering on a slow phone.
+- [ ] **WINDOWS-CENTRED** (Dec 29, the bandleader, requests 531 and 532; was BELL-SHEET-LOW) Windows opened at the bottom, on the tab bar; the ⋮ menus were
+  already mid-screen. *Built:* every window now opens mid-screen (the shared sheet, invitations, band photo and logo, flyers, venue, rehearsal
+  sheets, Contacts, the Calendar filter, feedback, Stage settings). WIN1 fails on any new window placed at the bottom. *Still to
+  check in the running app:* each window in dark and light, short, long and with the keyboard up. Live lessons still show windows lower down;
+  the steps are the same, so refilm only when a lesson is redone.
+- [ ] **BELL-LIGHT-CARDS** (Dec 29, found with it) In light mode the bell's cards stay near-black (.ns-item has no light colours), so "Open the gig"
+  and the venue line are navy on black. *Who gets stuck:* anyone in light mode with a gig change waiting. Seen in a mock-up built
+  from the app's own styles; confirm in the running app, then propose with pictures.
 - [ ] **BELL-LABEL-WORDS** *(found Dec 25)* The 🔔's spoken label always says "N gig changes need your attention",
   also when the items are pay or invitations. *Who gets stuck:* a leader using a screen reader. *Proof:* the label
   names the kinds ("1 gig change and 3 invitations…").
