@@ -269,6 +269,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
+      # The build trims the app's files with the pinned esbuild (production/trim.mjs). Before the secrets are written, and
+      # without the packages' own install scripts, so nothing installed here runs beside them. A rollback needs no build.
+      - name: Install the pinned build tool
+        if: needs.plan.outputs.action != 'rollback'
+        working-directory: workspace-proof
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Write the private build inputs from the environment's secrets
         if: needs.plan.outputs.action != 'rollback'
         env:

@@ -159,6 +159,13 @@ test('ASSIST-LIVE-SOAK the live assistant worker: gpt-oss-120b at low reasoning 
   assert.doesNotMatch(deploy, /llama/i);
 });
 
+test('PUB-TOOLS the publishing job installs the build tools before it writes the secrets and builds (Dec 29: it had none, so a tested version could not be published)', () => {
+  const yml = fs.readFileSync(path.join(REPO, '.github/workflows/publish-live.yml'), 'utf8');
+  const job = yml.slice(yml.indexOf('name: Publish the app to the band'));
+  const install = job.indexOf('run: npm ci --ignore-scripts'), secrets = job.indexOf('Write the private build inputs'), build = job.indexOf('name: Publish (production/publish-live.mjs)');
+  assert.ok(install > 0 && install < secrets && secrets < build, 'install, then secrets, then build');
+});
+
 test('no two tracked files differ only in capital letters (a Windows checkout would always look modified and the preview build would refuse)', async () => {
   const { caseCollisions } = await import('../../production/build-live.mjs');
   assert.deepEqual(caseCollisions(), []);
