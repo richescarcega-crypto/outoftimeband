@@ -7482,6 +7482,8 @@ pictures caught the opening logo, so those two screens still need looking at.
   setlist notice, still listed in Needs my attention.
 - [ ] **ANN-PEEK-TOO-OFTEN** (Dec 29, the bandleader: "I see it all the time and I usually just click the X") A tucked-away announcement drops back onto Home about every 12 hours (ANN-TUCK, request 257, on purpose). *Proposed:*
   after X it stays in the gold megaphone and drops down once more, on its last day only. *Proof:* anntuck test with the clock moved on. Waiting for the bandleader's yes.
+- [ ] **STAGE-PREVIEW-RAGGED** (Dec 29, frame review of the setlist lesson) Printable setlist's page preview loses strokes in its small print when shown at 2x: a 3:48 song reads as 2:48. The full-size page is squeezed by CSS. *Who gets
+  stuck:* anyone checking song times or the version line there on a lower-resolution phone. The printed page and saved images come from the full-size page. *Being measured at 2x, 2.625x and 3x before a fix.* *Proof:* crops at each scale.
 - [ ] **MENU-LOGO-LATE** (Dec 29, seen frame by frame in the films) The first time Home ⋮ opens, the GigLine logo in it shows a moment after the menu (`icon-192.png` and the gold wordmark aren't loaded before
   then). *Who notices:* every member, once per opening of the app; longer on a slow signal. *Fix to propose:* load both once Home is quiet. *Proof:* on a slowed connection the logo is there in the menu's first frame, and
   the first screen isn't slower.
