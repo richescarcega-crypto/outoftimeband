@@ -77,7 +77,9 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   await rollCamera(sam);   // its clock starts at its first frame (tutorial-roll.mjs)
   const sp = sam.page;
   // Off camera: the lesson band, without the gig this lesson books (and what hangs off it).
-  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { without: ['pier', 'set-pier', 'reh-dec15'] });
+  // ALL-BANDS-CAL: also without Pat's other band's Dec 19 gig (Winter Market). The calendar shows it now, so a tap on the
+  // 19th would open that day (with + Add event) instead of "What kind of event?", which is what a free day opens.
+  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { without: ['pier', 'set-pier', 'reh-dec15', 'market', 'set-market'] });
   await J.openTab(sp, 'home', '#home-menu-btn');
   await J.openTab(p, 'home', '#home-menu-btn');
   // Rule 7: every Home on camera has the band's logo and photo.
@@ -110,6 +112,7 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   assert.equal(await busyPip.getAttribute('aria-label'), 'Sam (bass) busy', 'TRUTH: the 18th\'s silver mark is a bandmate\'s busy time');
   assert.equal(await p.locator('#sc-cal .dc.has-busy').count(), 1, 'TRUTH: the 18th is the only day with a busy mark');
   assert.equal(await day19.locator('.cal-pip-busy').count(), 0, 'TRUTH: nobody is busy on the 19th');
+  assert.equal(await day19.locator('.oab-pip').count(), 0, 'TRUTH: Pat\'s other band has nothing on the 19th');
   R.say(pat, 'busy');
   assert.ok(L.LINE.busy.text.includes('18th'), 'the busy line names the 18th');
   if (RECORD) await R.spot(pat, day18);

@@ -152,9 +152,10 @@
   var LINE = 'They see only that you\u2019re busy and when. The app never shows them which band, what it is or where.';
   function calendarFree() {
     var sc = doc.getElementById('sc-cal'); if (!sc || !sc.classList.contains('on')) return false;
-    return !Array.prototype.some.call(doc.querySelectorAll('.oot-sheet-ov,.ov.on,.oot-action-backdrop,#reh-sheet,#app-confirm,#oot-onboard'), function (x) { return x.getClientRects().length > 0; });
+    return !Array.prototype.some.call(doc.querySelectorAll('.oot-sheet-ov,.ov.on,.oot-action-backdrop,#reh-sheet,#app-confirm,#oot-onboard,#cal-drawer'), function (x) { return x.getClientRects().length > 0; });
   }
-  /** On the Calendar, once, for each band I'm a member of that would learn something. Never a band I only sub in. */
+  /** On the Calendar with nothing open on it (a day included), once, for each band I'm a member of that would learn something.
+   *  Never a band I only sub in. */
   function maybeAsk() {
     if (S.asking || S.laterAsk || !on() || !S.prefsIn || !calendarFree() || !sure(myBands())) return;
     var full = myBands().filter(function (b) { return b.role !== 'guest'; }), open = full.filter(function (b) { return S.asked.indexOf(String(b.bandId)) < 0; });
@@ -168,6 +169,8 @@
       if (open.length && calendarFree()) ask(open);
     }, function () { S.asking = false; });
   }
+  /** Calendar was just opened: everything may have loaded while another tab was up, so nothing else would ask. */
+  function opened() { later('ask', 900, maybeAsk); }
   function ask(list) {
     var one = list.length === 1;
     S.laterAsk = true;
@@ -357,6 +360,6 @@
   style();
   ['online', 'offline'].forEach(function (t) { W.addEventListener(t, function () { if (S.uid) changed(); }); });
 
-  W.OOT_ALL_BANDS_UI = { start: start, stop: stop, pref: pref, prefsLoaded: prefsLoaded, rows: rows, ownClash: ownClash, clashTag: clashTag, dayItems: dayItems, card: card, pip: pip, key: key, mark: mark,
+  W.OOT_ALL_BANDS_UI = { start: start, stop: stop, pref: pref, prefsLoaded: prefsLoaded, opened: opened, rows: rows, ownClash: ownClash, clashTag: clashTag, dayItems: dayItems, card: card, pip: pip, key: key, mark: mark,
     menuItem: menuItem, settings: settings, openSheet: openSheet, form: form, under: under, check: check };
 })(window);

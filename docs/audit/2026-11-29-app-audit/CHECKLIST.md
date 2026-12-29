@@ -7458,3 +7458,7 @@ pictures caught the opening logo, so those two screens still need looking at.
   setlist by mistake. *Fix to propose:* upcoming ones first, past ones apart. *Proof:* a browser test with one of each.
 - [ ] **STAGE-LESSON-FIND-AGAIN** (Dec 29) The Stage mode lesson leaves out "where to find it again", because the link in Stage settings shows only once the lesson is in Help. *Who
   gets stuck:* a member who wants to see it again; the Stage mode notice covers the first two times. *Proof:* open Stage settings after the lesson is listed and play it.
+- [ ] **ALL-BANDS-ASK-TIMING** (caught before going live, Dec 29) The one-time "Busy with another band" question was asked only when a band's dates loaded or changed with
+  Calendar on screen. *Who got stuck:* a musician who opens the app on Home and goes to Calendar later, usually never asked; and one who had just opened a day, with the
+  question landing on top of it. Now opening Calendar asks, and never over an open day. *Proof:* AB2 waits on Home, then is asked on Calendar; it opens a day first, isn't
+  asked for 5 s, and is asked on the next visit.

@@ -265,6 +265,9 @@ test('AB2 Rich leads two bands: booking the same Saturday twice is caught before
   await p.click('#oot-onboard .onb-create-band');
   await J.waitOnb(p, 'none');
   await J.homeShows(p, 'Silver Street');
+  // ASK-ON-OPEN: everything loads while Rich is on Home; opening Calendar later is what asks.
+  await p.waitForTimeout(6000);
+  assert.equal(await p.locator('#oab-ask').count(), 0, 'never asked on Home');
   await month(p);
   await p.waitForSelector('#oab-ask', { timeout: 15000 });
   assert.match(flat(await p.innerText('#oab-ask .oab-q')), /^Let Silver Street see when you’re booked with another band\?$/, 'only the band that would learn something');
@@ -304,7 +307,22 @@ test('AB2 Rich leads two bands: booking the same Saturday twice is caught before
   assert.deepEqual((await busyIn(silver)).map((b) => [b.date, b.start]), [[ymd(day(16)), '5:00 PM'], [ymd(day(20)), 'TBD']]);
 
   // Light mode, the same screens.
-  await light(p, true); await openIn(p, 'Silver Street'); await month(p);
+  await light(p, true); await openIn(p, 'Silver Street');
+  // ASK-NOT-OVER-A-DAY: Silver Street now has a gig Fictional Fridays would learn of, so the app has a question. Rich opens a day
+  // straight away (a script picks the month and taps, quicker than a hand, so the day is always first): the question waits.
+  await p.evaluate((n) => {
+    document.getElementById('tb-cal').click(); const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + 1); CY = d.getFullYear(); CM = d.getMonth(); rCal();
+    Array.from(document.querySelectorAll('#sc-cal .dc')).find((d) => d.querySelector('.dn') && d.querySelector('.dn').textContent === String(n)).click();
+  }, 16);
+  await p.waitForSelector('#cal-drawer .oab-day', { timeout: 15000 });
+  await p.waitForTimeout(5000);
+  assert.equal(await p.locator('#oab-ask').count(), 0, 'no question over the day that is open');
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await month(p);
+  await p.waitForSelector('#oab-ask', { timeout: 15000 });
+  assert.match(flat(await p.innerText('#oab-ask .oab-q')), /^Let Fictional Fridays see when you’re booked with another band\?$/);
+  await p.click('#oab-ask .oab-no');
+  await waitForToast(p, (t) => /^Not shared\./.test(t.text));
   await p.waitForSelector('#sc-cal .oab-pip'); await shot(p, 'ab2-month-light');
   await tile(p, 16).click(); await p.waitForSelector('#cal-drawer .oab-day'); await shot(p, 'ab2-day-light');
   await p.click('#cal-drawer .oab-day'); await p.waitForSelector('#oab-date'); await shot(p, 'ab2-sheet-light');

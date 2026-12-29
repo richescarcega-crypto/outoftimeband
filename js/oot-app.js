@@ -6975,6 +6975,7 @@ function go(id, btn) {
   }
   else if (id === 'cal') {
     rCal();
+    if(window.OOT_ALL_BANDS_UI) OOT_ALL_BANDS_UI.opened();   // ALL-BANDS-CAL: the one-time busy question
     // r123: normal Calendar tab navigation should always land at the top so the calendar grid is fully visible.
     // Deep-links set _calendarSkipTopResetOnce so they can intentionally scroll to a proposal/backstage card.
     if(_calendarSkipTopResetOnce){
