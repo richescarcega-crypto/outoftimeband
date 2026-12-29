@@ -50,7 +50,8 @@ jobs:
           # nothing here comes from it.
           sudo grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
           npm ci
-          npm install --prefix ../functions --no-audit --no-fund --package-lock=false
+          # From the lock file: the newest version of a package can be listed before it can be downloaded (node-forge, Dec 29).
+          npm ci --prefix ../functions --no-audit --no-fund
           npm install --prefix "$RUNNER_TEMP/oot-browser" --no-audit --no-fund playwright@1.65.2
           echo "NODE_PATH=$RUNNER_TEMP/oot-browser/node_modules" >> "$GITHUB_ENV"
           "$RUNNER_TEMP/oot-browser/node_modules/.bin/playwright" install --with-deps chromium
