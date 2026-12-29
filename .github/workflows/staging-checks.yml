@@ -57,7 +57,13 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/oot-browser" --no-audit --no-fund playwright@1.65.2
           echo "NODE_PATH=$RUNNER_TEMP/oot-browser/node_modules" >> "$GITHUB_ENV"
           "$RUNNER_TEMP/oot-browser/node_modules/.bin/playwright" install --with-deps chromium
-          sudo apt-get install -y ffmpeg python3-pil
+          # The runner's nearby Ubuntu mirror crawled twice on Dec 29. After 3 minutes, take the packages from Ubuntu's own server.
+          sudo timeout 180 apt-get install -y ffmpeg python3-pil || {
+            sudo dpkg --configure -a
+            grep -rl azure.archive.ubuntu.com /etc/apt | xargs -r sudo sed -i 's|azure.archive.ubuntu.com|archive.ubuntu.com|g'
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg python3-pil
+          }
           python3 -c 'from PIL import Image' || python3 -m pip install --user Pillow
       - name: Keep index.html from growing
         if: matrix.part == 'checks'
