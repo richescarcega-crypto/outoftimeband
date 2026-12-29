@@ -84,6 +84,7 @@ test('PV1 Rich’s private Thursday: only he sees the 2 PM appointment; Dana see
   const rich = await J.phone('PV1-rich', [], null, CTX);
   const dana = await J.phone('PV1-dana', [], null, CTX);
   const sam = await J.phone('PV1-sam', [], null, CTX);
+  for (const x of [rich.page, dana.page, sam.page]) await J.keepsOtherBandsPrivate(x);
   await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
   await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
   await J.startBand(sam, 'Sam', 'sam@example.test', 'Second Set');

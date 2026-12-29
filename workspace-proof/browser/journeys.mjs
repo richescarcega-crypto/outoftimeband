@@ -96,6 +96,10 @@ export async function mediaMenuItem(page, cls) { await mediaMenu(page); await pa
 
 export function journeys(getServer) {
   const appUrl = () => getServer().origin + '/?accounts=1';
+  /** ALL-BANDS-CAL: a musician in two bands is asked once, on Calendar, whether to share busy times. This one taps "Don't share". */
+  async function keepsOtherBandsPrivate(page) {
+    await page.addLocatorHandler(page.locator('#oab-ask .oab-no'), async (no) => { await no.click(); });
+  }
   async function phone(label, forbid = [], init, ctxOpts) {
     const s = await startWatchedPage(label, [...OOT_ROSTER, ...forbid], getServer().origin, Object.assign({ permissions: ['clipboard-read', 'clipboard-write'] }, ctxOpts || {}));
     if (init) await s.page.addInitScript(init);
@@ -354,7 +358,7 @@ export function journeys(getServer) {
     }
     await page.click('#oot-sl-perms .slp-close');
   }
-  return { appUrl, phone, waitOnb, createAccount, homeShows, startBand, closeOverlays, openTab, inviteLink, join, betaGate, switchBand, openBandChat, openDm, toMonth, addGig, addRehearsal, openGig, openHomeMenu, closeSheet, homeMenuLabels, openPayLog, closePayLog, setlistEdit };
+  return { keepsOtherBandsPrivate, appUrl, phone, waitOnb, createAccount, homeShows, startBand, closeOverlays, openTab, inviteLink, join, betaGate, switchBand, openBandChat, openDm, toMonth, addGig, addRehearsal, openGig, openHomeMenu, closeSheet, homeMenuLabels, openPayLog, closePayLog, setlistEdit };
 }
 
 /** Mates → Invite a musician: the "Invite your first bandmate" panel while it's showing (first-time setup), otherwise

@@ -1911,3 +1911,19 @@ it in other places too: sentence structure and word choice.
 ## 512 — Dec 29: "Build the calendar as picture showed it"
 
 - Built from the written design (the pictures were lost with the disk). Real screens go to the bandleader before it goes live. CHECKLIST ALL-BANDS-CAL.
+
+## 513 — Dec 29: yes to publishing the all-bands calendar and the two Help headings when the full test passes
+
+- "Videos to get started" stays hidden until its first video is ready; "Your first steps" shows at once.
+- The Pay menu wording found the same day is held for the next yes.
+
+## 514 — Dec 29: the consolidated music services response, with twelve questions
+
+- Answered in chat with copyable text. Findings: CHECKLIST SONG-SERVICES-TERMS. Nothing is built, bought, switched on or sent.
+
+## 515 — Dec 29: "Yes, build the tempo trial on the test site", and the final music services review
+
+- Built as a test-site page and its own helper; the app and the live build are untouched, and Find still uses Deezer. 50 songs, tempo, key, misses,
+  wrong matches and response time beside the musician's own taps. Waiting for the GetSongBPM key (staging/README.md).
+- Rule kept from the review: changing a music provider must not take away anything the app does today.
+- Separate approvals still needed: provider inquiries, YouTube layout and song-tile pictures, a music lawyer, switching Find off Deezer.

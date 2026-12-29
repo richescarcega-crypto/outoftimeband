@@ -239,7 +239,7 @@ test('HT2 today: two gigs (one canceled) — the active one leads, the other is 
   await page.click('.cal-ev-menu .cal-ev-cancelgig');
   await page.waitForSelector('#oot-gc .gc-save');
   await page.click('#oot-gc .gc-save');
-  await page.waitForTimeout(1500);
+  await page.waitForSelector('#oot-gc', { state: 'detached' });   // it closes itself once the cancel is saved
   await J.closeOverlays(page);
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.waitForFunction(() => /^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || '') && !!document.querySelector('#oot-tonight-other .tn-other'), null, { timeout: 20000 });

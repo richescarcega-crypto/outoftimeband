@@ -374,6 +374,7 @@ test('HB6 switching band clears return points: a pending YouTube return and a Ba
   const { rich } = await band();
   const page = rich.page;
   const sam = await J.phone('HB6-sam', [], null, GALAXY_CTX);
+  await J.keepsOtherBandsPrivate(page);
   await J.startBand(sam, 'Sam', 'sam@example.test', 'Second Set');
   await J.join(rich, await J.inviteLink(sam.page), 'Rich', 'rich@example.test', 'Second Set');
   await J.switchBand(page, 'Fictional Fridays');

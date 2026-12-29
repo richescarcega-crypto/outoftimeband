@@ -99,6 +99,7 @@ test('BM1 Sam shares only “busy” with Fictional Fridays (on by default; he u
   const rich = await J.phone('BM1-rich', [], null, CTX);
   const dana = await J.phone('BM1-dana', [], null, CTX);
   const sam = await J.phone('BM1-sam', [], null, CTX);
+  for (const p of [dana.page, sam.page]) await J.keepsOtherBandsPrivate(p);
   await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
   await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
   await J.join(sam, await J.inviteLink(rich.page), 'Sam Okafor', 'sam@example.test', 'Fictional Fridays');   // one link per person
@@ -278,10 +279,12 @@ test('BM1 Sam shares only “busy” with Fictional Fridays (on by default; he u
   await openIn(dana.page, 'Second Set');
   await toMonthOf(dana.page, thu);
   assert.equal(await dana.page.locator('#sc-cal .has-busy, #sc-cal .cal-pip-busy').count(), 0, 'no marker in Second Set');
-  assert.deepEqual(await agendaDay(dana.page, thu), [], 'nothing in Second Set’s Agenda');
+  // ALL-BANDS-CAL (Dec 29): Dana plays in both bands, so her own Fictional Fridays gig shows here, on her phone only; Sam's time doesn't.
+  assert.deepEqual(await agendaDay(dana.page, thu), ['Time TBD Harbor Night FF Fictional Fridays Gig'], 'only Dana’s own other gig; nothing about Sam in Second Set’s Agenda');
   await toMonthOf(dana.page, thu);
   await dayTile(dana.page, thu).click();
-  await dana.page.waitForSelector('#evm.on');
+  await dana.page.waitForSelector('#evm.on, #cal-drawer .cal-drawer-add-btn');
+  if (!(await dana.page.locator('#evm.on').count())) { await dana.page.locator('#cal-drawer .cal-drawer-add-btn').first().click(); await dana.page.waitForSelector('#evm.on'); }
   assert.equal(await dana.page.locator('#evm .cal-busy-card').count(), 0);
   await dana.page.locator('#evm button', { hasText: 'Show, performance' }).click();
   await dana.page.waitForSelector('#gd-name');
