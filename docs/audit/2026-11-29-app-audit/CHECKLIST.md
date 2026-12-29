@@ -7337,3 +7337,6 @@ pictures caught the opening logo, so those two screens still need looking at.
   *Proposal (pictures first):* one short "Set up your band" line on Home that names the next step and goes away when done.
 - [ ] **NL-PAY-WORDS** The empty Pay tab talks about splitting what the band was paid, but its button says + New transaction.
   *Proposal:* a button that says what the sentence says.
+- [x] **NL-BOOK-HINT** + Book a gig on Home opened a bare calendar with nothing saying what to do. *Who got stuck:* a leader booking a
+  first gig. Now a note says "Tap the day of the gig to book it." *Proof:* homegaps HG1 taps the card, reads the note, taps a day and gets
+  Show, performance. **Open:** + Plan a rehearsal needs the same; it's on screen in a lesson, so change both together.

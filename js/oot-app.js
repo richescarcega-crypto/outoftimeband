@@ -6203,7 +6203,12 @@ function _ootTwinOpen(x){
 }
 function _ootTwinTap(b){
   var st = b.getAttribute('data-state'), type = b.getAttribute('data-type');
-  if(st === 'none'){ try { goToCalendar(); } catch(e){} return; }
+  if(st === 'none'){
+    try { goToCalendar(); } catch(e){}
+    // NL-BOOK-HINT (new bandleader walk, Dec 29): + Book a gig landed on a bare calendar with no next step.
+    if(type === 'gig' && _ootIsBandMode() && _ootCanBookGig() && document.querySelector('#cal-viewseg button[data-v="month"][aria-pressed="true"]')) toast('Tap the day of the gig to book it.', {tone:'info', duration:5000});
+    return;
+  }
   if(st === 'vote'){ _ootVoteTap(_ootVoteHome()); return; }
   if(st === 'voting'){ _ootOpenProposalStatus(b.getAttribute('data-proposal')); return; }
   if(st === 'canceled'){ _ootTwinOpen({ type: type, id: b.getAttribute('data-event') }); return; }

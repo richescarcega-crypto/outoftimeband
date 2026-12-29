@@ -165,6 +165,12 @@ test('HG1 Rich’s band on his Galaxy (dark): thin gaps and slim full-width pill
   assert.equal(empty.photoState, 'empty');
   assert.ok(await page.isVisible('#oot-home-logo .oot-logo-add') && await page.isVisible('#oot-home-photo .oot-home-photo-add'), 'Add band logo and Add band photo show');
   await shot(page, 'hg1-1-new-band');
+  // NL-BOOK-HINT: + Book a gig says what to do next on the Calendar, and that works: the day opens Add event.
+  await page.click('#oot-twin .oot-pill-gig');
+  await waitForToast(page, (t) => t.text === 'Tap the day of the gig to book it.');
+  await page.locator('#sc-cal .dc:not(.pa)', { has: page.locator('.dn', { hasText: /^28$/ }) }).first().click();
+  await page.locator('#evm.on button', { hasText: 'Show, performance' }).waitFor({ state: 'visible' });
+  await shot(page, 'hg1-1b-book-hint'); await page.goto(J.appUrl()); await J.homeShows(page, 'OOT Staging Band');
   // 2. Out of Time's logo, and a photo framed on this phone.
   const bandId = await designateAndOriginalLogo(page);
   await addPhoto(page, 'group-six-landscape.jpg');
