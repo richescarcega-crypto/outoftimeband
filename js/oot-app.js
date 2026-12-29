@@ -13101,7 +13101,8 @@ function _ootApplyBandChrome(){
       var it = lg.querySelectorAll('.cal-legend-item');
       ['gig', 'rehearsal', 'blackout', 'custom', 'personal'].forEach(function(k, i){ if(!it[i]) return; it[i].setAttribute('data-evt', k); it[i].innerHTML = '<span class="cal-legend-ico ' + k + '">' + OOT_EVT.icon(k, 20) + '</span><span class="cal-legend-l">' + OOT_EVT.name(k) + '</span>'; });
       // BUSY-MARK-6: the silver mark on a day is in the key too, after Personal.
-      if(it[4] && window.OOT_BUSY_MARK) it[4].insertAdjacentHTML('afterend', '<span class="cal-legend-item cal-legend-busy"><span class="cal-legend-ico busy">' + OOT_BUSY_MARK.badge(20) + '</span><span class="cal-legend-l">Bandmate busy</span></span>' + (window.OOT_ALL_BANDS_UI ? OOT_ALL_BANDS_UI.legend() : ''));
+      if(it[4] && window.OOT_BUSY_MARK) it[4].insertAdjacentHTML('afterend', '<span class="cal-legend-item cal-legend-busy"><span class="cal-legend-ico busy">' + OOT_BUSY_MARK.badge(20) + '</span><span class="cal-legend-l">Bandmate busy</span></span>');
+      if(window.OOT_ALL_BANDS_UI) OOT_ALL_BANDS_UI.key();
     }
   } catch(e){}
   try { var _sub = document.getElementById('songs-hero-sub'); if(_sub) _sub.textContent = 'YOUR BAND\'S SONGS'; } catch(e){}

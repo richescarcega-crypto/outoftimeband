@@ -43,12 +43,12 @@
     if (S.uid !== uid()) { if (S.uid) stop(); S.uid = uid(); }   // first time: answers that arrived before this stay
     var want = {}; myBands().forEach(function (b) { want[b.bandId] = true; });
     Object.keys(S.bands).forEach(function (id) { if (!want[id]) { drop(id); } });
-    doc.body.classList.toggle('oab-multi', myBands().length > 1);   // the calendar key names other bands only for someone who has them
+    key();
     if (myBands().length < 2) return;
     myBands().forEach(function (b) { if (!S.bands[b.bandId]) open(b); });
     changed();
   }
-  function stop() { doc.body.classList.remove('oab-multi'); Object.keys(S.bands).forEach(drop); Object.keys(timers).forEach(function (k) { clearTimeout(timers[k]); }); var was = S; S = fresh(); if (was.uid && was.uid === uid()) ['yes', 'asked', 'prefsIn', 'laterAsk'].forEach(function (k) { S[k] = was[k]; }); }   // between two of my own bands my answers stay
+  function stop() { key(true); Object.keys(S.bands).forEach(drop); Object.keys(timers).forEach(function (k) { clearTimeout(timers[k]); }); var was = S; S = fresh(); if (was.uid && was.uid === uid()) ['yes', 'asked', 'prefsIn', 'laterAsk'].forEach(function (k) { S[k] = was[k]; }); }   // between two of my own bands my answers stay
   function drop(id) { var b = S.bands[id]; if (!b) return; delete S.bands[id]; [b.un].concat(b.uns).forEach(function (u) { try { if (u) u(); } catch (e) {} }); }
   function open(b) {
     var st = S.bands[b.bandId] = { rows: [], det: {}, uns: [], un: null, server: false, wait: 0, ids: '' }, t = today();
@@ -253,6 +253,11 @@
     return b;
   }
   function clashTag() { return '<span class="oab-clash">Clash</span>'; }
+  /** The calendar key names another band's tile only for someone who has one. `off`: signed out or no longer in a band. */
+  function key(off) {
+    var row = doc.querySelector('#cal-legend-panel .cal-legend-otherband'), after = doc.querySelector('#cal-legend-panel .cal-legend-busy'), want = !off && on() && myBands().length > 1;
+    if (row && !want) row.remove(); else if (!row && want && after) after.insertAdjacentHTML('afterend', legend());
+  }
   function legend() { return '<span class="cal-legend-item cal-legend-otherband"><span class="cal-legend-ico">' + '<span class="oab-mark" aria-hidden="true">AB</span></span><span class="cal-legend-l">Another band of yours</span></span>'; }
 
   function openSheet(key) {
@@ -329,7 +334,6 @@
 
   // ── Looks: the band's letters on a slate-blue tile, so another band is never mistaken for this band's gold or blue ──
   var L = 'body.light ', css = [
-    'html body:not(.oab-multi) #cal-legend-panel#cal-legend-panel .cal-legend-item.cal-legend-otherband{display:none !important}',
     '.oab-mark{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:20px;height:17px;padding:0 3px;box-sizing:border-box;border-radius:5px;background:#24405f;border:1px solid #8fb4dc;color:#fff;font:800 10.5px/1 "Exo 2",system-ui,sans-serif;letter-spacing:.2px}',
     '.oab-mark.sm{min-width:17px;height:14px;font-size:9px;padding:0 2px;border-radius:4px}.oab-mark.lg{min-width:34px;height:30px;font-size:14px;border-radius:8px}',
     L + '.oab-mark{background:#dfe9f5;border-color:#4b6d94;color:#1d3a5c}',
@@ -353,6 +357,6 @@
   style();
   ['online', 'offline'].forEach(function (t) { W.addEventListener(t, function () { if (S.uid) changed(); }); });
 
-  W.OOT_ALL_BANDS_UI = { start: start, stop: stop, pref: pref, prefsLoaded: prefsLoaded, rows: rows, ownClash: ownClash, clashTag: clashTag, dayItems: dayItems, card: card, pip: pip, legend: legend, mark: mark,
+  W.OOT_ALL_BANDS_UI = { start: start, stop: stop, pref: pref, prefsLoaded: prefsLoaded, rows: rows, ownClash: ownClash, clashTag: clashTag, dayItems: dayItems, card: card, pip: pip, key: key, mark: mark,
     menuItem: menuItem, settings: settings, openSheet: openSheet, form: form, under: under, check: check };
 })(window);
