@@ -7449,3 +7449,12 @@ pictures caught the opening logo, so those two screens still need looking at.
 - [ ] **TONIGHT-STAGESET-PLAIN** (seen filming the overview, Dec 29) On Tonight's page "⚙ Stage settings: click, text size, pedal" has no colours of its own (`.sv-stageset`, js/oot-app.js),
   so in dark mode the phone draws it as a plain white button among the blue cards. *Who notices:* every musician, on gig night, on the page they look at most. *Fix to propose*
   (a visual change: pictures and a yes first): the same outlined look as Directions on that page. *Proof:* side-by-side pictures in dark and light.
+- [ ] **STAGE-UNSENT-CHANGES** (Dec 29, read in the code, not yet run) Once a setlist has been sent, Stage mode plays the last sent version on every phone, the leader's too
+  (`_ootOpenStageMode`, js/oot-app.js). A song added afterwards shows in the leader's setlist but not in Stage mode, and neither "Added to ..." nor Stage mode says so. *Who gets
+  stuck:* a leader who adds a song before the show and finds it missing on stage; the band sees "is editing" on Setlists, not in Stage mode. *Fix to propose (needs the
+  bandleader's yes):* tapping Stage with unsent changes asks first: send them, or play the version the band has. *Proof:* a two-phone test adds a song to a sent setlist, taps
+  Stage, is asked, sends, and both phones' Stage mode have the song.
+- [ ] **ADD-TO-PAST-SETLIST** (Dec 29) + Setlist on a song also lists setlists from gigs already played, and lets you check them. *Who gets stuck:* a leader who picks an old gig's
+  setlist by mistake. *Fix to propose:* upcoming ones first, past ones apart. *Proof:* a browser test with one of each.
+- [ ] **STAGE-LESSON-FIND-AGAIN** (Dec 29) The Stage mode lesson leaves out "where to find it again", because the link in Stage settings shows only once the lesson is in Help. *Who
+  gets stuck:* a member who wants to see it again; the Stage mode notice covers the first two times. *Proof:* open Stage settings after the lesson is listed and play it.
