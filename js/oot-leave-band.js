@@ -3,7 +3,7 @@
  * Home ⋮ → Privacy & data. The person who runs the band can't leave until they hand it to an admin (OWNER-HANDOVER).
  *
  * Leaving sets this account's membership and roster entry to 'removed' in one batch (OOT_BAND_ACCESS.leaveBand;
- * the rules allow only that change). Past messages, votes and setlists stay with the band, marked "(left the band)",
+ * the rules allow only that change). Past messages and setlists stay with the band, marked "(left the band)",
  * exactly as when a leader removes someone. Coming back needs a new invitation.
  *
  * Afterwards the app reloads without the band, so nothing of the band stays on screen or listening, and opens the
@@ -61,7 +61,7 @@
     return ctx.confirm({
       title: 'Leave ' + bn + '?',
       message: 'You stop seeing ' + bn + '\u2019s gigs, songs, setlists and chat, and stop getting its alerts.\n' +
-        'Your messages, votes and setlists stay with the band, marked \u201c(left the band)\u201d. Your account and other bands are not affected. To come back, you need a new invitation.',
+        'Your messages and setlists stay with the band, marked \u201c(left the band)\u201d. Your votes on rehearsal and gig dates no longer count. Your account and other bands are not affected. To come back, you need a new invitation.',
       okLabel: 'Leave band', cancelLabel: 'Stay', destructive: true
     }).then(function (ok) {
       if (!ok) return false;

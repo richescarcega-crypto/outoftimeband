@@ -1,10 +1,10 @@
 {
- "seconds": 132.9,
+ "seconds": 109.3,
  "voices": [
   "af_bella"
  ],
- "len": "2:12",
- "rev": "c9c7a878",
+ "len": "1:49",
+ "rev": "300c9c73",
  "logo": "786adb65",
  "photo": "ae908326",
  "cues": 23,
@@ -13,20 +13,67 @@
   {
    "who": "pat",
    "off": 0,
-   "len": 42.1,
-   "zooms": 0
-  },
-  {
-   "who": "jo",
-   "off": 42.1,
-   "len": 20.4,
+   "len": 21.4,
    "zooms": 0
   },
   {
    "who": "pat",
-   "off": 62.5,
-   "len": 70.4,
+   "off": 21.4,
+   "len": 13.5,
+   "zooms": 0
+  },
+  {
+   "who": "jo",
+   "off": 35,
+   "len": 4.2,
+   "zooms": 0
+  },
+  {
+   "who": "jo",
+   "off": 39.2,
+   "len": 11.3,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 50.4,
+   "len": 8.8,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 59.3,
+   "len": 20.6,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 79.9,
+   "len": 8.4,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 88.3,
+   "len": 10.1,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 98.3,
+   "len": 10.8,
    "zooms": 0
   }
+ ],
+ "labels": [
+  "+ Create another band",
+  "Bands",
+  "Chats",
+  "Choose a band",
+  "Keep",
+  "Mates",
+  "Musician",
+  "Owner",
+  "Remove"
  ]
 }

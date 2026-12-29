@@ -558,7 +558,7 @@
   });
 
   R.register('gig', {
-    label: 'New gig', button: 'Add gig', sends: 'Adds the gig to the band\u2019s calendar and alerts every bandmate (a New gig alert on each phone).', roles: LEADERS, deny: 'Only the bandleader (owner or admin) can book gigs.', clean: gigPrefill,
+    label: 'New gig', button: 'Add gig', sends: 'Adds the gig to the band\u2019s calendar and alerts bandmates who have phone alerts on.', roles: LEADERS, deny: 'Only the bandleader (owner or admin) can book gigs.', clean: gigPrefill,
     open: function (p) { call('openGigSheet', null, { prefill: p }); }
   });
 
@@ -699,7 +699,7 @@
   });
 
   R.register('announcement', {
-    label: 'New announcement', button: 'Post to the band', sends: 'Posts it on every bandmate\u2019s Home and alerts their phones.', roles: LEADERS, deny: 'Only the bandleader (owner or admin) can post announcements.',
+    label: 'New announcement', button: 'Post to the band', sends: 'Posts it on every bandmate\u2019s Home and alerts bandmates who have phone alerts on.', roles: LEADERS, deny: 'Only the bandleader (owner or admin) can post announcements.',
     clean: function (o) { var p = pick(o, ['text', 'until'], 500); if (p.until && !isDay(p.until)) delete p.until; return p; },
     open: function (p) { W.openAnnouncementsModal(p); }
   });

@@ -1,20 +1,48 @@
 {
- "seconds": 77.5,
+ "seconds": 80.9,
  "voices": [
   "af_bella"
  ],
- "len": "1:17",
- "rev": "1591aea8",
+ "len": "1:20",
+ "rev": "bb4f3a67",
  "logo": "786adb65",
  "photo": "ae908326",
- "cues": 15,
+ "cues": 16,
  "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 77.5,
+   "len": 8.1,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 8.1,
+   "len": 29.6,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 37.7,
+   "len": 13.5,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 51.2,
+   "len": 29.6,
    "zooms": 0
   }
+ ],
+ "labels": [
+  "+ Event",
+  "Agenda",
+  "Bands",
+  "Book anyway",
+  "Choose different date",
+  "Mates",
+  "Month",
+  "Owner"
  ]
 }
