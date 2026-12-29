@@ -45,6 +45,8 @@ Prices below are from search extracts of each maker's own pages; the pages could
 | [BandSlate](https://www.bandslate.com/) | $9 / $19 / $39 for 1 / 2 / 3 bands ($7 and $15 paid yearly; three bands $31 or $39) | priced by band; small free tier |
 | [Band Pencil](https://bandpencil.com/pricing) | $29 / $49 / $99 ($24 / $40 / $80 paid yearly) | reports disagree on what the first plan allows |
 | [Gigwell](https://www.gigwell.com/pricing) | artists $49, agencies from $99, paid yearly | a booking tool, not a direct rival |
+| [Bandinq](https://www.bandinq.com/Pricing) | free tier; $6.99 | seems to be 2 bands free, 5 paid; leans towards finding gigs |
+| BandQuill | not confirmed ($10 / $19 / $29 came from another AI) | one reviewer found the app, none found a price |
 
 *Correction:* an earlier version of this note said paying per band is the norm. It isn't: BandHelper and Band Mule include several bands.
 
@@ -54,3 +56,5 @@ Prices below are from search extracts of each maker's own pages; the pages could
 - **They differ on several bands:** $15 or $150 for up to five bands you own (two of three), or $5 for each extra band (one).
 - **Trial:** 30 days, plus 30 more if the band hasn't played a gig yet (two of three); 60 days (one).
 - **Biggest risk, all three:** leaders like it and don't pay. Test with about ten outside bands and a hand-sent payment link before building billing.
+- **The owner's second opinion (another AI, Dec 28; two of its four columns seen so far):** $7.99 for one band; two $10.99 to $11.99; three
+  $13.99 to $14.99; four $15.99 to $17.99; five $17.99 to $19.99. *Open question for the team:* $12 for two bands, since $9 to $15 is a big step.
