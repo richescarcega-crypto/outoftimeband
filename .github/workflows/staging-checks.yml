@@ -176,11 +176,35 @@ jobs:
             ${team:+--var "FEEDBACK_ALERT_UIDS:$team"}
           printf '{ "oneSignalAppId": "%s", "bandPushUrl": "%s" }\n' "$app" "${PUSH_URL%/}" > ../push.json
           echo "Staging alerts point at ${PUSH_URL%/} (OneSignal app $app)."
+      # The tempo trial (request 515): GetSongBPM's key goes into its own test-site worker, never into the page. Runs only
+      # once STAGING_BPM_KEY is set; without it the trial page says it's waiting for the key.
+      - name: Deploy the tempo trial helper to Cloudflare (test site only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BPM_KEY: ${{ secrets.STAGING_BPM_KEY }}
+        run: |
+          key="$(printf %s "$BPM_KEY" | tr -d '[:space:]')"
+          if [ -z "$key" ] || [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "Tempo trial: no key yet; skipping."; exit 0; fi
+          echo "$key" | grep -Eq '^[A-Za-z0-9_-]{16,80}$' || { echo 'STAGING_BPM_KEY has an invalid format'; exit 1; }
+          echo "::add-mask::$key"
+          acct="$(printf %s "$CLOUDFLARE_ACCOUNT_ID" | grep -oiE '[0-9a-f]{32}' | head -1)"
+          tok="$(printf %s "$CLOUDFLARE_API_TOKEN" | grep -oE '[A-Za-z0-9_-]{40,}' | head -1)"
+          [ -n "$acct" ] && [ -n "$tok" ] || { echo 'The Cloudflare account ID or token does not look right'; exit 1; }
+          echo "::add-mask::$tok"
+          export CLOUDFLARE_ACCOUNT_ID="$acct" CLOUDFLARE_API_TOKEN="$tok"
+          cd staging/tempo-trial
+          printf 'name = "oot-staging-tempo"\n' > "$RUNNER_TEMP/tempo.toml"
+          npx --yes wrangler@4.169.1 deploy worker.mjs --config "$RUNNER_TEMP/tempo.toml" --name oot-staging-tempo --compatibility-date 2024-11-01 \
+            --var FIREBASE_PROJECT_IDS:oot-staging --var ALLOWED_ORIGINS:https://oot-staging.web.app | tee "$RUNNER_TEMP/tempo.log"
+          printf %s "$key" | npx --yes wrangler@4.169.1 secret put GETSONG_KEY --config "$RUNNER_TEMP/tempo.toml" --name oot-staging-tempo
+          url="$(grep -oE 'https://oot-staging-tempo\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/tempo.log" | head -1)"
+          [ -n "$url" ] || { echo 'The tempo helper has no address'; exit 1; }
+          printf '{ "url": "%s" }\n' "$url" > ../tempo.json
       - name: Create the staging-only configuration
         env:
           FIREBASE_WEB_CONFIG: ${{ secrets.STAGING_FIREBASE_WEB_CONFIG }}
           YOUTUBE_SEARCH_KEY: ${{ secrets.STAGING_YOUTUBE_SEARCH_KEY }}
-          BPM_KEY: ${{ secrets.STAGING_BPM_KEY }}
           OOT_BAND_ID: ${{ vars.STAGING_OOT_BAND_ID }}
           LYRICS_URL: ${{ vars.STAGING_LYRICS_URL }}
           ASSIST_URL: ${{ vars.STAGING_ASSIST_URL }}
@@ -200,12 +224,6 @@ jobs:
           if (yt) {
             if (!/^[A-Za-z0-9_-]{20,60}$/.test(yt)) throw new Error('STAGING_YOUTUBE_SEARCH_KEY has an invalid format');
             fs.writeFileSync('staging/youtube.json', JSON.stringify({ searchKey: yt }, null, 2) + '\n');
-          }
-          // GetSongBPM (free; answers web pages). Without it, BPM is left for the band to type.
-          const bpm = String(process.env.BPM_KEY || '').trim();
-          if (bpm) {
-            if (!/^[A-Za-z0-9_-]{16,80}$/.test(bpm)) throw new Error('STAGING_BPM_KEY has an invalid format');
-            fs.writeFileSync('staging/bpm.json', JSON.stringify({ apiKey: bpm }, null, 2) + '\n');
           }
           // Lyrics helper (not secret): the Cloudflare worker that asks Genius. Without it, lyrics come from MusicBrainz only.
           const lyrics = String(process.env.LYRICS_URL || '').trim();

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tempo trial · test site</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px max(16px, 4vw) 60px; background: #0d1626; color: #e8f0ff; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0; } h2 { font-size: 15px; color: #f5c518; margin: 26px 0 8px; }
+  p { margin: 8px 0; color: #c2d1ee; } a { color: #f5c518; }
+  button { font: 700 16px/1.2 inherit; font-family: inherit; min-height: 48px; padding: 0 18px; border-radius: 12px; border: 1px solid #3a5488; background: #16233d; color: #e8f0ff; cursor: pointer; }
+  button.go { background: #f5c518; border-color: #f5c518; color: #0d1626; } button:disabled { opacity: .5; }
+  .acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+  #sum { background: #16233d; border: 1px solid #3a5488; border-radius: 12px; padding: 12px 14px; margin: 12px 0; } #sum:empty { display: none; }
+  #note { color: #ffd98a; } #note:empty { display: none; }
+  .song { border: 1px solid #2a3d63; border-radius: 12px; padding: 12px 14px; margin: 0 0 10px; background: #111d33; }
+  .song b { font-size: 17px; } .by { color: #9fb3d9; }
+  .vals { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 10px 0; }
+  .v { background: #0d1626; border-radius: 8px; padding: 8px 10px; min-width: 0; overflow-wrap: anywhere; } .v small { display: block; color: #9fb3d9; font-size: 14px; } .v strong { font-size: 19px; }
+  .v .sub { display: block; font-size: 14px; color: #c2d1ee; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .row a { padding: 12px 4px; }
+  .tap { touch-action: manipulation; user-select: none; min-width: 120px; } .wrong[aria-pressed="true"] { background: #7a2230; border-color: #ff9aa8; }
+  .good { color: #7ee2a8; } .half { color: #ffd98a; } .bad { color: #ff9aa8; }
+  footer { margin-top: 30px; border-top: 1px solid #2a3d63; padding-top: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tempo trial</h1>
+  <p>Does GetSongBPM know the songs bands play, and does it get them right? This page is on the test site only. It changes no band's songs.</p>
+  <p><strong>How to use it:</strong> tap Look up all songs. Then play each song on another device, or tap Listen there, and tap the beat here at least 8 times.</p>
+  <div class="acts"><button class="go" id="run" disabled>Look up all songs</button><button id="copy">Copy the results</button><button id="clear">Start over</button></div>
+  <p id="note" role="status"></p>
+  <div id="sum"></div>
+  <div id="list"></div>
+  <footer><p>Tempo and key data from <a href="https://getsongbpm.com">GetSongBPM</a>. For comparison: <a href="https://www.deezer.com">Deezer</a>.</p></footer>
+</main>
+<!--TRIAL-CONFIG-->
+<script src="tempo-trial.js"></script>
+</body>
+</html>
