@@ -45,6 +45,8 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Install test dependencies
+        # Normally about a minute. A crawling package mirror held one part here for the whole hour (Dec 29): stop and rerun instead.
+        timeout-minutes: 12
         run: |
           # The runner image's Microsoft apt source has answered 403 (Dec 14), which stops playwright's install-deps;
           # nothing here comes from it.

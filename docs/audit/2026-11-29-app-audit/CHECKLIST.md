@@ -7481,7 +7481,7 @@ pictures caught the opening logo, so those two screens still need looking at.
   listener's reminder line has no `_ootNotifAllows`). A closed phone does wait. *Who gets stuck:* a musician on stage with the app open. *Proof:* two phones; the leader reminds while the member is On stage: no pop-up for a
   setlist notice, still listed in Needs my attention.
 - [ ] **ANN-PEEK-TOO-OFTEN** (Dec 29, the bandleader: "I see it all the time and I usually just click the X") A tucked-away announcement drops back onto Home about every 12 hours (ANN-TUCK, request 257, on purpose).
-  *Decided by the bandleader, Dec 29 (525):* after X it never comes back by itself; it stays available from the megaphone, for as long as the design team decides. *Proof:* anntuck test with the clock moved on.
+  *Decided by the bandleader, Dec 29 (525):* after X it never comes back by itself; it stays available from the megaphone, for as long as the design team decides. *Built Dec 29 (2b2eb368), not live yet:* how long, in REQUESTS-LOG 525. *Proof:* anntuck test, two phones, 8 days on by moving the saved time back. Tick when live.
 - [ ] **STAGE-PREVIEW-RAGGED** (Dec 29, frame review of the setlist lesson) *Measured, and mostly the film:* the lesson is recorded at 412 px wide and doubled, which squeezes the printable page about 7.4 times and drops strokes (3:48 read as 2:48).
   A 2x phone screenshot of the app reads correctly; the letters are slightly rough at 2x, 2.625x and 3x but readable (Chromium only; iPhone Safari and a real phone not tried). Printed pages and saved images are full size.
   The film is fixed in its recorder. *Ready idea for the selling update, not approved:* a smoother shrunk copy in the preview, with its own test, on a local branch.
