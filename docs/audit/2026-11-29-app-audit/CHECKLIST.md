@@ -7392,5 +7392,10 @@ pictures caught the opening logo, so those two screens still need looking at.
   - *Limit to say plainly:* there is no server. My busy times in a band update when my own app next opens, not the moment another leader books me.
   - *Proof when built:* two bands, one shared musician, separate phones, no seeding of the clash: the warning shows only to that musician; the other band's leader
     sees only Busy; canceled gigs, sets past midnight, leaving a band and turning sharing off all clear it; a phone with no signal says its check may be out of date.
+  - *Who sees Busy (three independent views, Dec 29: a mediator, a calendar designer, a player who has also led; waiting on the bandleader):* all three say
+    ask each musician once per band, Busy and times only, never the other band's name; everyone in the band sees it, and it looks the same as a personal
+    Busy; the owner can't require it and isn't told who shares; never call anyone free unless they answered for that date; subs aren't prompted
+    until they've said yes to a first date (two say never prompt them). Booking with someone Busy asks first; for people who haven't answered, a quiet line, not a
+    pop-up, so leaders don't learn to ignore it. The question must not promise secrecy: a public gig poster can give it away.
 - [ ] **ARCHIVE-BAND (request 508, with the payment work)** A leader whose project stops playing can only hand it over or delete it. *Fix to propose:* archive it: records
   stay readable, no reminders, and it doesn't count toward the bill.
