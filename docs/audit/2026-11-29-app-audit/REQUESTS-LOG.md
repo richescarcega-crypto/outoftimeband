@@ -1951,3 +1951,8 @@ it in other places too: sentence structure and word choice.
 - Recommended: keep the current look. The bandleader's final word is pending. Nothing built.
 - Idea for the selling update, not approved: drop the bright gold line on top of each song row (all three raised it) and put a thin outline round each cover.
 - Also Dec 29: no more unasked design side work like the song tiles.
+
+## 520 — Dec 29: Songs page: "Yes, keep the current look"; "publish the calendar when it passes"; "publish the lessons when they pass"
+
+- Songs rows stay as they are.
+- Lessons: standing yes to publish each group once every film has two passing independent reviews and the full test is green. How to get paid still waits for a yes to its Pay menu wording, because the film shows it.
