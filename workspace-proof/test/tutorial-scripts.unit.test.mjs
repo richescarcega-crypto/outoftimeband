@@ -202,7 +202,7 @@ test('TS-QUIET no lesson is quiet for more than 3.5 s', () => {
 // The list only shrinks: a lesson leaves it when its new take passes; nothing is added without a re-film queued.
 const AUDIO_PENDING = { 'overview': '5edb8405', 'gig-offer': '33735d29', 'build-setlist': 'eaf0c78d', 'stage-setlist': '8c6a076f', 'second-band': 'fad5d126',
   // Measured Dec 28 on the films in the app; each has a new cut waiting for its two fresh reviews.
-  'publish-setlist': '75aa0f74', 'republish-setlist': 'c9465ebc', };
+  'publish-setlist': '75aa0f74', };
 test('TS-QUIET-AUDIO no lesson\'s sound is silent for more than 3.5 s', () => {
   const ff = spawnSync('ffmpeg', ['-version']);
   assert.equal(ff.status, 0, 'ffmpeg is needed to measure the videos\' sound');
@@ -296,8 +296,6 @@ const NAME2_PENDING = new Map([
   ["propose-rehearsal:cant2", "Sam isn't free Monday, so Sam taps Can't."],
   ["propose-song:see", "On Pat's phone, a banner on Home asks for a vote. Pat taps the banner."],
   ["publish-setlist:sam", "On Sam's phone, a banner shows up on Home. Sam taps the banner."],
-  ["republish-setlist:untick", "Dana already knows, so clear Dana's check mark. Now it says 3 of 4."],
-  ["republish-setlist:sam", "On Sam's phone, a banner shows up on Home. Sam taps the banner."],
   ["roles:dots", "Let's make Ed an admin. Tap the three dots next to Ed's name."],
   ["roles:removedots", "To remove Jo, tap the three dots next to Jo's name."],
   ["second-band:mayalink", "Maya is new to the app. Make and text Maya's link the same way."],

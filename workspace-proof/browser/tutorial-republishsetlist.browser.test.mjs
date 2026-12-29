@@ -27,10 +27,11 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast, dragSong, isSuccess } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, clockScript, trimNextTap, saveCut, imagesReady } from './tutorial-kit.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
-import { toastTap, keepCut, scrollMenuThrough } from './tutorial-recut.mjs';
+import { toastLine, toastTap, keepCut } from './tutorial-recut.mjs';
+import { glide } from './tutorial-holddim.mjs';
 import { fingerDrag } from './tutorial-setlistband.mjs';
 import { lessonBand, SETLISTS, setRows, setTitles, BANDS, CAST, PUBS, PIER } from './lesson-band.mjs';
 
@@ -92,27 +93,36 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   R.say(pat, 'hook');   // review (Dec 24): an opening line that names no control rings nothing
   await P.settle(pat);
   R.say(pat, 'lead');   // review (Dec 24): a leader-only step says so
+  await P.show(pat, p.locator('#oot-band-bar .bb-role'));   // Pat's own Owner label, as in remove-member
   await P.settle(pat);
   R.say(pat, 'tab');
-  await P.quick(pat, p.locator('#tb-sets'));
+  { const h = { g }; trimNextTap(R, pat, h, async () => { await card.waitFor({ state: 'visible', timeout: 15000 }); await imagesReady(p); await p.waitForTimeout(150); });
+    await P.quick(pat, p.locator('#tb-sets')); g = h.g; }
   await card.waitFor({ state: 'visible', timeout: 15000 });
   R.say(pat, 'open');
   if (await card.evaluate((el) => el.classList.contains('expanded-setlist-header'))) await P.show(pat, card);
   else await P.quick(pat, card);
   await p.locator('.setlist-expanded-kebab').first().waitFor({ state: 'visible', timeout: 10000 });
   R.say(pat, 'dots');
+  // Timing review (32.2 s): the scroll through the menu ran into "tap Reorder songs", so its ring and tap came 1.55 s
+  // late. The menu is seen to its end and back in the tap's own hold, before the line starts.
+  const roB = p.locator('button.songs-sheet-btn', { hasText: /Reorder songs/ }).first();
+  const seen = async () => { await roB.waitFor({ state: 'visible', timeout: 10000 }); const last = roB.locator('xpath=../*[contains(@class,"songs-sheet-btn")][last()]'), b = await last.boundingBox(); if (b && b.y + b.height <= p.viewportSize().height + 1) return;
+    if (RECORD) await p.waitForTimeout(250); await glide(p, last, { ms: RECORD ? 650 : 100, margin: 1 }); if (RECORD) await p.waitForTimeout(600); await glide(p, last, { ms: RECORD ? 650 : 100, to: 0 }); };
+  R.afterNextTap(seen);
   await P.quick(pat, p.locator('.setlist-expanded-kebab').first());
+  if (!RECORD) await seen();
   const ro = p.locator('button.songs-sheet-btn', { hasText: /Reorder songs/ }).first();
   await ro.waitFor({ state: 'visible', timeout: 10000 });
   // HARD RULE (the bandleader, request 317): the open menu is seen while the menu line is said; nothing is ringed.
   // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   // MENU-SEEN (frame review, Dec 23): the sheet is taller than the phone; it's scrolled once so every option is seen.
-  await R.until(1, 0); R.say(pat, 'reorder'); R.commit();   // TS-QUIET (request 477): with the menu line gone, the voice starts now and the menu is scrolled through while the tap line is said
-  await scrollMenuThrough(p, ro, null, RECORD, { quick: true });
+  R.say(pat, 'reorder');
   await R.sameLabel(pat, ro.locator('.songs-sheet-btn-label'), 'Reorder songs');
   // Request 480 (audio check): 4.0 s without words after this tap; the drag line starts 0.4 s after the list is up.
-  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#ssl .sr .grip', { state: 'visible' }); await p.waitForTimeout(400); });
-  await P.quick(pat, ro);
+  // Timing review (34.07 s): one frame of the setlist showed between the menu and the list; the film cuts to the list.
+  { const h = { g }; trimNextTap(R, pat, h, async () => { await p.waitForSelector('#ssl .sr .grip', { state: 'visible' }); await p.waitForTimeout(300); });
+    await P.quick(pat, ro); g = h.g; }
   await p.waitForSelector('#ssl .sr .grip', { state: 'visible' });
   // Review (Dec 14): the drag itself is shown. Last Call's handle is ringed, then the row lifts and slides up past
   // five songs over about 1.5 s, the way a finger moves it (fingerDrag).
@@ -125,14 +135,19 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
     return { first: Math.round(a.top), last: Math.round(b.bottom), bar: bar ? Math.round(bar.getBoundingClientRect().top) : innerHeight }; }, LAST);
   console.log('[TUT-REPUB rows on screen]', JSON.stringify(span));
   assert.ok(span.first >= 0 && span.last <= span.bar, 'TRUTH: the first row and Last Call are both on screen for the drag');
+  R.noResultRing('drag', 'the handle is ringed first, then let go while the song is dragged: the move is what to watch');
   R.say(pat, 'drag');
   const grip = p.locator('#ssl .sr .grip').nth(LAST);
-  if (RECORD) { await R.spot(pat, grip); await P.hold(pat, 1300); await R.unspot(pat); }
+  if (RECORD) { await R.spot(pat, p.locator('#ssl .sr').nth(LAST)); await P.hold(pat, 1300); await R.unspot(pat); }   // the whole row: the song and its handle
   await fingerDrag(p, grip, p.locator('#ssl .sr').nth(0), RECORD ? 1500 : 300);   // SHORTCUT: a touch drag sent through DevTools
   assert.match(flat(await p.locator('#ssl .sr').first().innerText()), /Last Call/);
   await P.settle(pat);
   R.say(pat, 'save');
-  await toastTap(R, P, pat, '#sl-save-order-icon', 'Save order', 'saved', /^Setlist order saved$/);
+  { const h = { g };
+    saveCut(R, pat, h, ([first, src]) => { if (document.querySelector('#ssl .sr .grip') && document.querySelector('#ssl .sr .grip').getClientRects().length) return false; const s = document.querySelector('#sll .setlist-expanded-song'); if (!s || !s.innerText.includes(first)) return false; const t = document.getElementById('app-toast'); return !!t && t.getClientRects().length > 0 && +getComputedStyle(t).opacity > 0.99 && new RegExp(src).test(t.textContent.trim()); }, ['Last Call', '^Setlist order saved$']);
+    await P.tap(pat, '#sl-save-order-icon', 'Save order');
+    g = h.g;
+    await toastLine(R, P, pat, 'saved', /^Setlist order saved$/, null, { within: true }); }
   const kebab = p.locator('.setlist-expanded-kebab').first();
   await kebab.waitFor({ state: 'visible', timeout: 10000 });
   // Rich (Dec 13, no duplicate confirms): the green note's line says it's a draft; no separate "saved as a draft".
@@ -155,7 +170,8 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await P.show(sam, firstSong);
   await R.until();
   R.say(sam, 'samnote');
-  await P.show(sam, editing);   // NO DEAD AIR: held to the line's end, then straight back to Pat
+  await P.show(sam, sp.locator('#sll .expanded-setlist-header'));   // timing review (59.8 s): the note's own ring cut the line by it; the whole header is ringed
+  // NO DEAD AIR: held to the line's end, then straight back to Pat
   R.seg.end(g, sam);
   await J.openTab(sp, 'home', '#home-menu-btn');   // off camera: Sam goes back to Home
 
@@ -172,6 +188,7 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   R.say(pat, 'publish');
   // Request 480 (audio check): 4.0 s without words after this tap; the next line starts 0.4 s after the summary is up.
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-pub .pub-summary'); await p.waitForTimeout(400); });
+  R.noSaveCut('Publish for the gig opens the sheet; nothing is saved until Publish revision 2');
   await P.tap(pat, pub, 'Publish for the gig', pub.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-pub .pub-summary');
   assert.match(flat(await p.innerText('#oot-pub .pub-summary')), /Last Call moved to the opener/);
@@ -200,23 +217,29 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   // Take-2 review: the box was cleared 1.2 s before "check mark" was said. Now it's cleared as those words end, and
   // the count is rung as "3 of 4" starts (times by the line's characters, as RR.along does).
   {
-    const text = L.LINE.untick.text, d = L.dur('untick'), t0 = Date.now();
-    const atEnd = (w) => t0 + d * 1000 * (text.indexOf(w) + w.length) / text.length, atStart = (w) => t0 + (d * text.indexOf(w) / text.length - 0.25) * 1000;
+    const text = L.LINE.untick.text, d = L.dur('untick');
     if (RECORD) await R.spot(pat, danaBox);
-    if (RECORD) { const w = atEnd('check mark') - Date.now(); if (w > 0) await p.waitForTimeout(w); }
+    // Timing review (87.17 s): the tap came 0.4 s late; timed by the measured word now, as the kit's taps are.
+    if (RECORD) { R.commit(); const k = text.indexOf('check mark') + 'check mark'.length, e = L.wordEnd ? L.wordEnd('untick', k) : null; await R.until(Math.max(0, (e != null ? e : d * k / text.length) - 0.12) / d, 0); }
     await danaBox.click();
-    if (RECORD) { const w = atStart('3 of 4') - Date.now(); if (w > 0) await p.waitForTimeout(w); }
+    if (RECORD) { const k = text.indexOf('3 of 4'), e = L.wordStart ? L.wordStart('untick', k) : null; await R.until(Math.max(0, (e != null ? e : d * k / text.length) - 0.1) / d, 0); }
   }
   assert.equal(await danaBox.isChecked(), false);
   assert.equal(flat(await cnt.innerText()), '3 of 4');
   if (RECORD) { await R.spot(pat, cnt); await R.until(); await P.hold(pat, 500); await R.unspot(pat); }   // the new count is seen
   R.say(pat, 'still');
-  await R.showEach(pat, [box.locator('.ow-list')]);
+  if (RECORD) await R.spot(pat, box.locator('.ow-list'));
+  await P.settle(pat);
   // Rich (Dec 13, no option read-outs): Select all / Select none are not narrated.
   assert.equal(flat(await p.innerText('#oot-pub .pub-save')), 'Publish revision 2');
   R.say(pat, 'send');
+  await RR.untilWord(pat, 'send', ' tap');   // the names stay ringed while they're said
   // The green note is said the moment it's up, ringed, and checked still up at the line's end (toastTap).
-  await toastTap(R, P, pat, '#oot-pub .pub-save', 'Publish revision 2', 'sent', /^Published revision 2 — sent to 3$/);
+  { const h = { g };
+    saveCut(R, pat, h, ([src]) => { if (document.querySelector('#oot-pub')) return false; const t = document.getElementById('app-toast'); return !!t && t.getClientRects().length > 0 && +getComputedStyle(t).opacity > 0.99 && new RegExp(src).test(t.textContent.trim()); }, ['^Published revision 2 — sent to 3$']);
+    await P.tap(pat, '#oot-pub .pub-save', 'Publish revision 2');
+    g = h.g;
+    await toastLine(R, P, pat, 'sent', /^Published revision 2 — sent to 3$/, null, { within: true }); }
   R.seg.end(g, pat);
 
   // ── Sam: what moved, Got it. ──
@@ -252,7 +275,8 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   assert.match(flat(await sp.innerText('#oot-gc-box .gc-kicker')), /^SETLIST UPDATED · FROM PAT RIVERA/);
   await R.sameLabel(sam, '#oot-gc-box .gc-ack', 'Got it');
   // The green note is said the moment it's up, ringed, and checked still up at the line's end (toastTap).
-  await toastTap(R, P, sam, '#oot-gc-box .gc-ack', 'Got it', 'acked', /^Acknowledged — Pat Rivera can see you got it$/);
+  R.noSaveCut('the app answers Got it with its note over the same screen, and the button turns into Acknowledged with it');
+  await toastTap(R, P, sam, '#oot-gc-box .gc-ack', 'Got it', 'acked', /^Acknowledged — Pat Rivera can see you got it$/, undefined, { within: true });
   await sp.waitForSelector('#oot-gc-box .gc-acked');
   // Review (Dec 14): Sam sees the new order itself. The gig's View setlist opens the setlist on Setlists.
   R.say(sam, 'view');
@@ -263,7 +287,7 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await sp.waitForFunction((n) => document.querySelectorAll('#sll .setlist-expanded-song').length === n, setTitles('set-pier').length, { timeout: 15000 });
   assert.deepEqual((await rowsS.locator('.setlist-expanded-title').allInnerTexts()).map(flat), setTitles('set-pier'));
   R.say(sam, 'opener');
-  await R.showEach(sam, [rowsS.nth(0)]);
+  await P.show(sam, rowsS.nth(0));   // its ring is gone before the Up next card fades in
   await R.closing(sam, 'next');   // take-2 review: nothing named, so nothing ringed
   R.seg.end(g, sam);
   R.allQuotedChecked();

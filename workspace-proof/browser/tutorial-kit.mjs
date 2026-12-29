@@ -835,6 +835,9 @@ export function captionCues(text, at, end, ends, labels = []) {
   let lines = wrap(T2.CAP_CHARS);
   // An odd count leaves the last cue one short line (a lone "feedback." flashed for 0.6 s, Dec 16): wrap narrower so the
   // last cue is two lines too, when the words allow it.
+  // The closing line, when it needs two rows, breaks after "Next:" and keeps the title whole (bandmate-busy review, Dec 29).
+  const nx = /^Next: (.+)$/.exec(text);
+  if (nx && lines.length === 2 && nx[1].length <= T2.CAP_CHARS) return [{ at, end, text: 'Next:\n' + nx[1] }];
   // ROW-BALANCE (change-gig review, Dec 28: "A canceled gig stays on the / band's calendar, marked" then "Canceled, and the
   // band is / told."): narrowing the wrap left uneven rows and a lone short word. The rows are now shared out as evenly as
   // the words allow, no row a single short word when there's room, a new cue starting after a comma or full stop if it can.

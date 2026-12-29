@@ -1,38 +1,77 @@
 {
- "seconds": 149.3,
+ "seconds": 147,
  "voices": [
   "af_bella"
  ],
- "len": "2:29",
- "rev": "c9465ebc",
+ "len": "2:27",
+ "rev": "c8079cec",
  "logo": "786adb65",
  "photo": "ae908326",
- "cues": 28,
+ "cues": 30,
  "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 55.4,
-   "zooms": 0
-  },
-  {
-   "who": "sam",
-   "off": 55.4,
-   "len": 9.5,
+   "len": 18.2,
    "zooms": 0
   },
   {
    "who": "pat",
-   "off": 65,
-   "len": 43.6,
+   "off": 18.2,
+   "len": 14.3,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 32.5,
+   "len": 9.1,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 41.6,
+   "len": 12.4,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 108.5,
-   "len": 40.8,
+   "off": 54.1,
+   "len": 10.2,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 64.3,
+   "len": 35.3,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 99.6,
+   "len": 5.4,
+   "zooms": 0
+  },
+  {
+   "who": "sam",
+   "off": 105.1,
+   "len": 41.8,
    "zooms": 0
   }
+ ],
+ "labels": [
+  "Agenda",
+  "Bands",
+  "Got it",
+  "Mates",
+  "Month",
+  "Musician",
+  "Open in Maps",
+  "Owner",
+  "Sam Okafor",
+  "Save order",
+  "Select all",
+  "Select none",
+  "Stage"
  ]
 }

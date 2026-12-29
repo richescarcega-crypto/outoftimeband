@@ -230,6 +230,7 @@ test('ROW-BALANCE a caption shares its words out evenly, with no lone short word
   const rows = (t, labels) => captionCues(t, 0, 5.4, null, labels).map((c) => c.text.split('\n'));
   const got = rows("A canceled gig stays on the band's calendar, marked Canceled, and the band is told.", ['Cancel gig']);
   assert.deepEqual(got, [['A canceled gig stays', "on the band's calendar,"], ['marked Canceled, and', 'the band is told.']]);
+  assert.deepEqual(rows('Next: Find a rehearsal date everyone can make.'), [['Next:', 'Find a rehearsal date everyone can make.']]);
   assert.deepEqual(rows("Pending means the musician hasn't joined yet."), [['Pending means the musician', "hasn't joined yet."]]);
   assert.ok(rows('Load-in is 6:00 PM and the show is 8:00 PM, at the Lantern Room.').flat().some((r) => /8:00 PM,/.test(r)));
   for (const c of [...got, ...rows('New to the app, Sam taps Create an account and join.', ['Create an account and join'])]) assert.ok(c.length <= 2 && c.every((r) => r.length <= 42 && /\s/.test(r)), c.join(' / '));
