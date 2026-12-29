@@ -54,12 +54,13 @@ const YT_KEY = (() => {
   YT_NOTE = 'on (key ending …' + k.slice(-4) + '; restrict it to https://oot-staging.web.app/* and YouTube Data API v3)';
   return k;
 })();
-// GetSongBPM key (optional, gitignored): staging/bpm.json { "apiKey": "…" }. BPM in the song lookup; without it, left blank.
-const BPM_KEY = (() => {
-  const p = path.join(__dirname, 'bpm.json');
+// The tempo trial's helper (optional, not secret): staging/tempo.json { "url": "https://oot-staging-tempo.<you>.workers.dev" }.
+// The GetSongBPM key lives in that worker (staging/tempo-trial/worker.mjs), never in this page. Test site only.
+const TEMPO_URL = (() => {
+  const p = path.join(__dirname, 'tempo.json');
   if (!fs.existsSync(p)) return '';
-  const k = String(JSON.parse(fs.readFileSync(p, 'utf8')).apiKey || '').trim();
-  return /^[A-Za-z0-9_-]{16,80}$/.test(k) ? k : '';
+  const u = String(JSON.parse(fs.readFileSync(p, 'utf8')).url || '').trim();
+  return /^https:\/\/oot-staging-tempo\.[a-z0-9-]+\.workers\.dev\/?$/.test(u) ? u : '';
 })();
 // Lyrics helper (optional, not secret): staging/lyrics.json { "helperUrl": "https://<name>.<you>.workers.dev" }, the Cloudflare
 // worker in staging/lyrics-worker that holds the Genius token. Without it, lyrics pages come only from MusicBrainz.
@@ -126,7 +127,6 @@ html = replaceOnce(html, 'var db = firebase.firestore();', [
   // Song suggestions' YouTube search (optional): staging/youtube.json { "searchKey": "<YouTube Data API key>" }.
   // Without it, pasting a link still works and Find says search isn't set up.
   YT_KEY ? 'window.OOT_YT_SEARCH_KEY = ' + JSON.stringify(YT_KEY) + ';' : '',
-  BPM_KEY ? 'window.OOT_BPM_KEY = ' + JSON.stringify(BPM_KEY) + ';' : '',
   LYRICS_URL ? 'window.OOT_LYRICS_URL = ' + JSON.stringify(LYRICS_URL) + ';' : '',
   ASSIST_URL ? 'window.OOT_ASSIST_URL = ' + JSON.stringify(ASSIST_URL) + ';' : '',
   EMU ? `db.useEmulator('127.0.0.1', ${Number(opt('--firestore-port', 8085))}); firebase.auth().useEmulator('http://127.0.0.1:${Number(opt('--auth-port', 9099))}', { disableWarnings: true });` : ''
@@ -196,6 +196,14 @@ for (const name of fs.readdirSync(ROOT)) {
 }
 fs.writeFileSync(path.join(OUT, 'index.html'), addDoor(html));
 fs.writeFileSync(path.join(OUT, 'js', 'oot-app.js'), appJs);
+// The tempo trial page (request 515): /tempo-trial.html on the test site; production/build-live.mjs never ships the staging folder.
+{ const from = path.join(__dirname, 'tempo-trial'), songs = JSON.parse(fs.readFileSync(path.join(from, 'songs.json'), 'utf8')), json = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
+  const setup = ['<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>', '<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>',
+    '<script>firebase.initializeApp(' + json({ apiKey: cfg.apiKey, authDomain: cfg.authDomain, projectId: cfg.projectId, appId: cfg.appId }) + ');' +
+    (EMU ? `firebase.auth().useEmulator('http://127.0.0.1:${Number(opt('--auth-port', 9099))}', { disableWarnings: true });` : '') +
+    'window.TEMPO_TRIAL = ' + json({ songs, tempoUrl: TEMPO_URL, deezerUrl: LYRICS_URL }) + ';</script>'].join('\n');
+  fs.writeFileSync(path.join(OUT, 'tempo-trial.html'), replaceOnce(fs.readFileSync(path.join(from, 'tempo-trial.html'), 'utf8'), '<!--TRIAL-CONFIG-->', setup, 'trial settings mark'));
+  fs.copyFileSync(path.join(from, 'tempo-trial.js'), path.join(OUT, 'tempo-trial.js')); }
 const WHATS_NEW = releaseNotesForBuild(ROOT, OUT, new Date().toISOString().slice(0, 10));
 fs.copyFileSync(path.join(__dirname, 'icon-staging.png'), path.join(OUT, 'icon-staging.png'));
 fs.copyFileSync(path.join(__dirname, 'icon-staging-192.png'), path.join(OUT, 'icon-staging-192.png'));

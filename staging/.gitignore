@@ -8,6 +8,7 @@ youtube.json
 oot-band.json
 firebase-web-config.json
 bpm.json
+tempo.json
 lyrics.json
 assist-worker/wrangler.toml
 assist-worker/.wrangler/
