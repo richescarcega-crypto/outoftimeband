@@ -20,6 +20,7 @@
 import { releaseNotesForBuild } from './release-notes.mjs';
 import { appVersion, versionLine } from './app-version.mjs';
 import { trimBuild } from './trim.mjs';
+import { addDoor } from './door.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -184,7 +185,7 @@ export function buildLive({ out = path.join(__dirname, 'dist'), emulators = null
     if (name === 'tools' || (/^\d\d_[A-Z_]+$/.test(name) && fs.statSync(path.join(ROOT, name)).isDirectory())) continue;
     fs.cpSync(path.join(ROOT, name), path.join(out, name), { recursive: true, filter: isTracked });
   }
-  fs.writeFileSync(path.join(out, 'index.html'), html);
+  fs.writeFileSync(path.join(out, 'index.html'), addDoor(html));
   // What's New: checked, and the newest entry dated today in the published copy (the release procedure commits that date).
   const whatsNew = releaseNotesForBuild(ROOT, out, new Date().toISOString().slice(0, 10));
   const trimmed = trimBuild(out);   // last, after What's New is dated

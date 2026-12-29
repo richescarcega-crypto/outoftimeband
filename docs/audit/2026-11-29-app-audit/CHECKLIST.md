@@ -7214,6 +7214,9 @@ theme and to show the import toast, the reminder banner and the suggestion notic
 - [ ] **FIRST-OPEN-SPEED** the first opening on a new phone, and the first after an update, still download everything.
   **Proof once built:** the same measurement with an empty phone.
   *Dec 29:* measured; trimming the code at build time saves 28%. Plan in [SUBSCRIPTIONS-NEXT.md](SUBSCRIPTIONS-NEXT.md).
+  *Dec 29, later:* FIRST-DOOR built: a new phone sees the sign-in screen at about 3 s instead of 10 s (simulated slow signal), while
+  the app loads behind it (DOOR1). *Still open:* the app itself takes as long to be ready, an invited musician's link still waits
+  for it, and no real phone has been timed.
 - [x] **SONG-LYRICS-LAG** (request 485): Song details held an unseen card until the server answered, so a musician on venue
   Wi-Fi saw a blank space, then the lyrics. The phone's own copy shows first; with none it says "Checking for lyrics…"; with no
   answer it says so and offers another try. Before, no answer looked like "no lyrics" and offered an empty editor, which could

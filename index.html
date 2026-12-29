@@ -446,6 +446,7 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
 <script>
 (function(){
   var el = document.getElementById('oot-splash'), t0 = Date.now(), MIN = 1800, MAX = 6000, c = null;
+  if(window.__ootDoor){ el.parentNode.removeChild(el); window._ootSplashOut = function(){}; return; }   // a first opening shows its own (production/door.js)
   try { c = JSON.parse(localStorage.getItem('oot_splash') || 'null'); } catch(e){}
   try { if(localStorage.getItem('darkMode') === '0') el.classList.add('sp-light'); } catch(e){}
   if(c && c.logo){

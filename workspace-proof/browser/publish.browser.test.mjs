@@ -123,3 +123,42 @@ test('PUB1 the published page with r968 locked: versioned files, accounts on, an
   await shot(rich.page, 'pub1-band-created');
   await zach.ctx.close(); await rich.ctx.close();
 });
+
+test('DOOR1 a phone\'s first opening shows the sign-in screen before the app has arrived, the same picture as the real one; a tap is kept; other phones never see it', { timeout: 180000 }, async () => {
+  await clearAuthUsers();
+  const door = (p) => p.locator('#oot-door'), HELD = /\/js\/oot-app\.js$/;
+  // SHORTCUT: the app's main file is held back until the test lets it through, to stand in for a slow signal.
+  const slow = async (label) => { const s = await phone(label); let go; const wait = new Promise((r) => { go = r; }); await s.ctx.route((u) => HELD.test(u.pathname), async (r) => { await wait; await r.continue(); }); return { ...s, go }; };
+  const a = await slow('door-a');
+  a.page.goto(origin + '/').catch(() => {});
+  await a.page.waitForFunction(() => document.getElementById('oot-door') && !document.getElementById('oot-door-pic'));
+  assert.equal(await a.page.evaluate(() => typeof window._ootOnbWelcome), 'undefined', 'the app itself is not here yet');
+  await a.page.waitForFunction(() => { const i = document.querySelector('#oot-door .d-logo'); return i.complete && i.naturalWidth; });
+  const words = await a.page.innerText('#oot-door'), early = await a.page.screenshot();
+  await a.page.click('#oot-door summary');
+  a.go(); await door(a.page).waitFor({ state: 'detached', timeout: 30000 });
+  assert.equal(await a.page.getAttribute('#oot-onboard', 'data-onb'), 'welcome');
+  assert.equal(await a.page.locator('#oot-onboard details').getAttribute('open'), '', 'what was opened stays open');
+  await a.page.click('#oot-onboard summary'); await a.page.mouse.move(0, 0); await a.page.evaluate(() => document.activeElement && document.activeElement.blur()); await a.page.waitForTimeout(400);
+  assert.equal(words, await a.page.innerText('#oot-onboard'), 'the same words');
+  const off = await a.page.evaluate(async ([x, y]) => {
+    const px = async (b) => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return g.getImageData(0, 0, i.width, i.height).data; };
+    const p = await px(x), q = await px(y); let n = 0; for (let k = 0; k < p.length; k += 4) if (Math.max(Math.abs(p[k] - q[k]), Math.abs(p[k + 1] - q[k + 1]), Math.abs(p[k + 2] - q[k + 2])) > 60) n++; return n;
+  }, [early.toString('base64'), (await a.page.screenshot()).toString('base64')]);
+  assert.ok(off < 200, 'the two pictures match, but for ' + off + ' points');
+  // The Home Screen name and icon are read from the head only.
+  assert.deepEqual(await a.page.evaluate(() => ['link[rel=manifest]', 'link[rel=apple-touch-icon]', 'meta[name=viewport]', 'title'].map((q) => document.head.querySelectorAll(q).length)), [1, 1, 1, 1]);
+  assert.deepEqual(a.errors, []);
+  await a.page.reload(); await onb(a.page, 'welcome'); assert.equal(await door(a.page).count(), 0, 'the second opening is the usual one');
+  await a.ctx.close();
+  // Tapped before the app was there: it says so, and opens the right screen as soon as it is.
+  for (const [btn, want] of [['.d-create', 'create-account'], ['.d-signin', 'sign-in']]) {
+    const b = await slow('door' + btn); b.page.goto(origin + '/').catch(() => {});
+    await b.page.waitForFunction(() => document.getElementById('oot-door') && !document.getElementById('oot-door-pic'));
+    await b.page.click('#oot-door ' + btn); assert.equal(await b.page.innerText('#oot-door ' + btn), 'One moment…');
+    b.go(); await onb(b.page, want); await door(b.page).waitFor({ state: 'detached' }); assert.deepEqual(b.errors, []); await b.ctx.close();
+  }
+  // An r968 phone, and a phone opening a link, get their own first screens.
+  const z = await phone('door-r968', 'Zach'); await z.page.goto(origin + '/', { waitUntil: 'commit' }); await z.page.waitForSelector('#app', { state: 'attached' }); assert.equal(await door(z.page).count(), 0); await z.ctx.close();
+  const l = await phone('door-link'); await l.page.goto(origin + '/?join=none', { waitUntil: 'commit' }); await l.page.waitForSelector('#app', { state: 'attached' }); assert.equal(await door(l.page).count(), 0); await l.ctx.close();
+});

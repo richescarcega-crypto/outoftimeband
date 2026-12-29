@@ -34,3 +34,10 @@ test('SUITE-GAP every browser test runs in CI, lessons included, except the pict
   assert.deepEqual(missing, [], 'add these to test:browser in package.json (or to NOT_IN_SUITE with a reason)');
   for (const f of Object.keys(NOT_IN_SUITE)) assert.ok(all.includes(f), 'still exists: ' + f);
 });
+
+// UNIT-GAP (Dec 29): left-votes.unit.test.mjs was written but never added to test:unit, so CI never ran it.
+test('UNIT-GAP every unit test runs in CI', () => {
+  const run = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts['test:unit'].split(/\s+/);
+  const missing = fs.readdirSync(new URL('./', import.meta.url)).filter((f) => f.endsWith('.unit.test.mjs') && !run.includes('test/' + f));
+  assert.deepEqual(missing, [], 'add these to test:unit in package.json');
+});

@@ -27,5 +27,24 @@ GitHub Pages' terms don't allow paid software, so piece 2 comes before the first
   for its own band, when opened. Six parts nobody needs at sign-in (the Assistant's three, Stage mode's spoken words, the QR maker, the beta
   dashboard) load just after the first screen (js/oot-later.js, LATER1); the offline copy still saves them. js/oot-app.js is over half of
   what's left, so ARCH-INDEX-SPLIT is the next real gain.
+- **FIRST-DOOR (Dec 29, on the branch, not published):** both builds put the sign-in screen itself at the top of the page
+  (production/door.js), so a phone with nothing saved sees it while the rest arrives. Same words, same look; a tap is kept and
+  opens the right screen once the app is there. Phones already in use, and invitation links, are unchanged. Timed the same way
+  on a slow signal, one run each: opening picture at 1.8 s, sign-in screen at 2.8 s, app ready at 9.7 s. Without it the sign-in screen waits for the app. Proof: DOOR-U1 to U3, DOOR1. *Not timed on a real phone.*
 - **Timed** (simulated phone, 4x slower processor, average of 3; empty phone to the sign-in screen, before the last logo came out):
   slow connection 13.7 s before, 10.5 s after; ordinary 4G 3.9 s before, 3.5 s after.
+
+## A leader with several bands: what others charge (searched Dec 29; search listings, not yet checked on each price page)
+| App | Price | Several bands |
+|---|---|---|
+| [Back On Stage](https://www.capterra.com/p/218297/Back-On-Stage/) | leader $29/mo, or $26/mo paid yearly; musicians free | not stated |
+| [Band Mule](https://apps.apple.com/us/app/band-mule-band-calendar/id761447162) | about $9.99/mo, one person pays for the whole band | per band |
+| [BANDZONE](https://the.band.zone/en/info/pricing) | $9.50 to $23/mo by band size | each band pays its own plan |
+| [GigFrame](https://gigframe-landing.pages.dev/pricing) | per band, not per musician | each band has its own tier |
+| [BandHelper](https://bandhelper.com/main/pricing.html) | by number of users and features (one listing: $5 to $9/mo for 2 to 5 users) | one account can hold several; separate accounts if you'd rather pay per band |
+| [Your Music Tools](https://yourmusictools.freshdesk.com/support/solutions/articles/203000053449-subscription-plans) | not in the listing | an Agent plan covers up to 5 bands |
+
+- **What it says:** $9 a band sits at the low end. Paying per band is the norm, and a fair plan for one leader with several bands is rare.
+- **Recommendation to bring to the bandleader (not decided):** keep $9/mo or $90/yr a band, and add one leader plan at $19/mo or
+  $190/yr for up to 5 bands. Two bands cost $18 either way, so it pays off from the third. A leader with two bands is the common
+  case: consider the second band at half price instead. Check each price page before deciding.

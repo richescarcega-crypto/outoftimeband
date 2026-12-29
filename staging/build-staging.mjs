@@ -15,6 +15,7 @@
 import { releaseNotesForBuild } from '../production/release-notes.mjs';
 import { appVersion, versionLine } from '../production/app-version.mjs';
 import { trimBuild } from '../production/trim.mjs';
+import { addDoor } from '../production/door.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -193,7 +194,7 @@ for (const name of fs.readdirSync(ROOT)) {
   if (name === 'tools' || (/^\d\d_[A-Z_]+$/.test(name) && fs.statSync(path.join(ROOT, name)).isDirectory())) continue;
   fs.cpSync(path.join(ROOT, name), path.join(OUT, name), { recursive: true });
 }
-fs.writeFileSync(path.join(OUT, 'index.html'), html);
+fs.writeFileSync(path.join(OUT, 'index.html'), addDoor(html));
 fs.writeFileSync(path.join(OUT, 'js', 'oot-app.js'), appJs);
 const WHATS_NEW = releaseNotesForBuild(ROOT, OUT, new Date().toISOString().slice(0, 10));
 fs.copyFileSync(path.join(__dirname, 'icon-staging.png'), path.join(OUT, 'icon-staging.png'));
