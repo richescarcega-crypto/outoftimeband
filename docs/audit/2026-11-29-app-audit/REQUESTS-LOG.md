@@ -1978,4 +1978,6 @@ it in other places too: sentence structure and word choice.
 - Artwork received the same day. A traced, scalable copy (light, dark, mark alone, app icon) was sent back beside the original; it matches, and stays readable at 32 px. The files stay out
   of this repository until the name is cleared.
 - Final artwork report (Dec 29): use the supplied production files, not the traced copy; navy #002042, cyan #00C7E6, white #FFFFFF; the simplified mark where space is tight; no
-  font to license. Made with AI, so it may not be protectable by copyright: the name and logo need a trademark search before launch. Production files not received yet.
+  font to license. Made with AI, so it may not be protectable by copyright: the name and logo need a trademark search before launch. Production files received and checked the same day: colours exact, true vector,
+  clear backgrounds, simplified mark good at 24 px. Before launch: the lettering in the wide logo needs a clean redraw (the trace left lumpy curves and leaning edges when large),
+  and the navy app icon needs an edge in dark mode, where it nearly disappears.
