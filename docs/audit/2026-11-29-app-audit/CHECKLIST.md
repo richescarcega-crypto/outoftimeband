@@ -7474,3 +7474,6 @@ pictures caught the opening logo, so those two screens still need looking at.
   record stops it. A closed phone is right: the alert service holds it. *Who gets stuck:* a musician who picks Quietly for band chat or messages and is interrupted anyway. *Fix:* one condition in
   `_ootNotifAllows`, built and kept on the side (local branch notif-quietly), not in the app. *Proof:* NP1 sets both rows to Quietly, sends a band message from a second phone: no pop-up, the message is in
   Chat. It fails on the old code and passes on the fix. The direct-message row is proven only through Test my alerts, not with a real direct message. Goes out only with the bandleader's yes (feature freeze).
+- [ ] **MENU-LOGO-LATE** (Dec 29, seen frame by frame in the films) The first time Home ⋮ opens, the GigLine logo in it shows a moment after the menu (`icon-192.png` and the gold wordmark aren't loaded before
+  then). *Who notices:* every member, once per opening of the app; longer on a slow signal. *Fix to propose:* load both once Home is quiet. *Proof:* on a slowed connection the logo is there in the menu's first frame, and
+  the first screen isn't slower.
