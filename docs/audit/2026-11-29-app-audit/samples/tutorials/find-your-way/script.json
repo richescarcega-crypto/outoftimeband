@@ -1,0 +1,126 @@
+{
+  "title": "Find your way around",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Thu 6:20 PM, Harbor Street Band of five with its logo, band photo and profile photos)",
+  "voice": "af_bella (voice two)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional bass player)",
+  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
+  "note": "One of the three short films at the top of Help. All on Sam's phone: Home, each tab, a red mark and the bell, the three dots, then Help & tutorials.",
+  "lines": [
+    {
+      "id": "hook",
+      "who": "sam",
+      "text": "Find your way around GigLine, whether you lead the band or play in it."
+    },
+    {
+      "id": "home",
+      "who": "sam",
+      "text": "Home is where you start. Your next rehearsal and next gig are right there."
+    },
+    {
+      "id": "tabs",
+      "who": "sam",
+      "text": "The tabs along the bottom take you to the rest of the app."
+    },
+    {
+      "id": "cal",
+      "who": "sam",
+      "text": "The Calendar tab has the band's gigs and rehearsals."
+    },
+    {
+      "id": "songs",
+      "who": "sam",
+      "text": "Songs is the band's song list, with keys, lyrics and recordings."
+    },
+    {
+      "id": "sets",
+      "who": "sam",
+      "text": "Setlists has the songs for each gig. Stage shows them one at a time."
+    },
+    {
+      "id": "chat",
+      "who": "sam",
+      "text": "In Chat, message the whole band or just one bandmate."
+    },
+    {
+      "id": "mates",
+      "who": "sam",
+      "text": "Mates shows who's in the band, and how to reach them."
+    },
+    {
+      "id": "pay",
+      "who": "sam",
+      "text": "For musicians, Pay shows what you earned and what the band still owes you."
+    },
+    {
+      "id": "red",
+      "who": "sam",
+      "text": "A red mark on a tab means something new is waiting there."
+    },
+    {
+      "id": "bell",
+      "who": "sam",
+      "text": "At the top, the bell's number counts your notices about gigs, setlists and pay."
+    },
+    {
+      "id": "tapbell",
+      "who": "sam",
+      "text": "Tap the bell to see the list. Here, the bandleader sent a setlist."
+    },
+    {
+      "id": "open",
+      "who": "sam",
+      "text": "Then tap the button, Open the gig in Harbor Street Band.",
+      "taps": [
+        "Open the gig in Harbor Street Band"
+      ]
+    },
+    {
+      "id": "gotit",
+      "who": "sam",
+      "text": "Then tap Got it, so your bandleader knows you've seen the setlist.",
+      "taps": [
+        "Got it"
+      ]
+    },
+    {
+      "id": "dots",
+      "who": "sam",
+      "text": "Every tab has three dots near the top, with more things you can do."
+    },
+    {
+      "id": "help",
+      "who": "sam",
+      "text": "For help with anything, go to Home and tap the three dots."
+    },
+    {
+      "id": "menu",
+      "who": "sam",
+      "text": "From the menu, tap Help & tutorials.",
+      "taps": [
+        "Help & tutorials"
+      ]
+    },
+    {
+      "id": "type",
+      "who": "sam",
+      "text": "Say you want to add your Venmo. In the search box, type Venmo."
+    },
+    {
+      "id": "take",
+      "who": "sam",
+      "text": "Take me there opens that part of the app for you."
+    },
+    {
+      "id": "show",
+      "who": "sam",
+      "text": "Show me walks you through the steps on your own screen."
+    },
+    {
+      "id": "next",
+      "who": "sam",
+      "text": "Next: What musicians do in GigLine."
+    }
+  ]
+}

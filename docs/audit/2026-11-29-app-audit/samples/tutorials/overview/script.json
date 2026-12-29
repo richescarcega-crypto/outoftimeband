@@ -1,710 +1,137 @@
 {
- "title": "Watch the overview",
- "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
- "voice": "af_bella (voice two)",
- "band": "Harbor Street Band (fictional; the shared lesson band, lesson-band.mjs): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes. Pat is also an Admin in The Low Tide Trio.",
- "leader": "Pat Rivera (fictional bandleader)",
- "musician": "Sam Okafor (fictional bass player)",
- "note": "Dec 17 rewrite (request 291): set the stage first (two phones, Pat the bandleader and Sam a member; the whose-phone label; the band's name; the role pill, Owner or Musician; the bell; then, request 292, \"Multiple music projects\": Pat is in two bands; the button reads Bands (BANDS-LABEL, Dec 26); it opens on both bands, held without a word, then a cut to Home), then Home (next rehearsal, next gig, then announcements in one line), then the tabs in their order: Calendar (the key, Dec 19's ticket, shared events; Sam's phone) → the gig's details and the flyer maker → Songs → Setlists → Chat (the tab and its red mark) → Mates → Pay → Help & tutorials → Send feedback. Dec 15 rewrite (the bandleader's overview notes): Home (next rehearsal, then next gig, each ringed as it's named; announcements) → Chat (the tab and its red mark only; messaging is its own lesson) → Calendar (the key, Dec 19's yellow ticket, shared events; Sam's phone, the gig only) → the gig's details (load-in, show time) → the flyer maker (what it does, no options) → Songs (two ways to fill it) → Setlists (tab only; the setlist lessons go deeper) → Mates (profiles, Contact list, Marco) → Pay (through the Pay log) → Help & tutorials, categories closed, then Start here opened and closed. Ends on Help & tutorials, not Next: the overview stands alone. Dec 19 (request 322): no \"Tap the X\" lines; screens close silently. The setlist ⋮ and New transaction are shown with what they hold (menuTour), an overview-only exception the bandleader asked for. Dec 24 (lesson-band step 2): the tour starts from the shared lesson band (44 songs, the 12-song Pier Street Set, seven contacts, the pay history). No YouTube lines (review rule 4): songs6 is gone, songs5c and sets5 say what's on screen. Pat's Dec 22 Personal entry starts shared as busy, so Sam's month shows a silver busy badge there (perssam). Dec 26 re-film (OVERVIEW-ASSISTANT, LESSON-SWITCH-NAME, PAY-REWORK-REFILM, CONTACTS-COMPACT-REFILM): after Home, the Assistant is the highlight (Home ⋮ → Assistant → a venue's offer typed in Pat's words → Best match Gig offer → Open Gig offer → Here's what I understood → Open the form → \"Tap any field to edit.\" and the gold empty fields → Post to the band); then Sam's phone: the Gig offer card (In) and the rehearsal vote card (Yes). Pay: Band this year, Your pay this year, the \"4 bandmates to pay\" notice, + New transaction's three kinds, the Pay log in Pay ⋮. Contacts: the collapsed CONTACTS strip; Marco's call, text and email icons.",
- "rules": "Purpose first; one tap per line, every tap has its own line, at most 15 words and one caption cue a line, the button named as it reads on screen, no option read-outs, no banned words (tutorial-kit.mjs checkScript). Unlike the other lessons, the overview names no next lesson: it ends on Help & tutorials, where every lesson is.",
- "lines": [
-  {
-   "id": "welcome",
-   "who": "pat",
-   "text": "Welcome to GigLine, built for bandleaders like you to run the whole band."
-  },
-  {
-   "id": "intro",
-   "who": "pat",
-   "text": "Here's a quick tour of GigLine, from booking to payday."
-  },
-  {
-   "id": "twophones",
-   "who": "pat",
-   "text": "We'll switch between two phones: Pat, the bandleader, and Sam, a band member."
-  },
-  {
-   "id": "badge",
-   "who": "pat",
-   "text": "The label at the very top shows whose phone you're seeing."
-  },
-  {
-   "id": "bandname",
-   "who": "pat",
-   "text": "Below it is the band's name, Harbor Street Band."
-  },
-  {
-   "id": "role",
-   "who": "pat",
-   "text": "Next to it is your role. Pat is the Owner."
-  },
-  {
-   "id": "bell",
-   "who": "pat",
-   "text": "The bell holds your notices."
-  },
-  {
-   "id": "projects",
-   "who": "pat",
-   "text": "Play in more than one band? GigLine keeps them all."
-  },
-  {
-   "id": "switch",
-   "who": "pat",
-   "text": "Tap Bands to choose a band.",
-   "taps": [
-    "Bands"
-   ]
-  },
-  {
-   "id": "switchback",
-   "who": "pat",
-   "text": "Pat is in 2 bands. Tap Harbor Street Band to go back.",
-   "taps": [
-    "Harbor Street Band"
-   ]
-  },
-  {
-   "id": "home",
-   "who": "pat",
-   "text": "Home is where you start."
-  },
-  {
-   "id": "home2",
-   "who": "pat",
-   "text": "Your next rehearsal is right here."
-  },
-  {
-   "id": "home3",
-   "who": "pat",
-   "text": "And your next gig is right here."
-  },
-  {
-   "id": "ann",
-   "who": "pat",
-   "text": "Post announcements to the whole band. They show here, across the top."
-  },
-  {
-   "id": "as2",
-   "who": "pat",
-   "text": "Say a venue offers you a date. From Home, tap the three dots."
-  },
-  {
-   "id": "as4",
-   "who": "pat",
-   "text": "In this example, tap Assistant.",
-   "taps": [
-    "Assistant"
-   ]
-  },
-  {
-   "id": "as1",
-   "who": "pat",
-   "text": "GigLine's Assistant turns what you say into the right form, filled in."
-  },
-  {
-   "id": "as5",
-   "who": "pat",
-   "text": "Tap the mic and say it, or type it, like you'd tell a bandmate."
-  },
-  {
-   "id": "as6",
-   "who": "pat",
-   "text": "Here, Pat types what the venue offered: the date, the times and the pay."
-  },
-  {
-   "id": "as7",
-   "who": "pat",
-   "text": "The best match is a gig offer, with each detail it understood."
-  },
-  {
-   "id": "as8",
-   "who": "pat",
-   "text": "Tap Open Gig offer.",
-   "taps": [
-    "Open Gig offer"
-   ]
-  },
-  {
-   "id": "as9",
-   "who": "pat",
-   "text": "It shows what it understood. Check it, then tap Open the form.",
-   "taps": [
-    "Open the form"
-   ]
-  },
-  {
-   "id": "as10",
-   "who": "pat",
-   "text": "The form is filled in. Tap any field to edit."
-  },
-  {
-   "id": "as11",
-   "who": "pat",
-   "text": "The gold fields are still empty. Fill them in, or leave them."
-  },
-  {
-   "id": "as12",
-   "who": "pat",
-   "text": "Nothing goes to the band until you tap Post to the band.",
-   "taps": [
-    "Post to the band"
-   ]
-  },
-  {
-   "id": "as13",
-   "who": "pat",
-   "text": "A green note says the offer went to 4 bandmates."
-  },
-  {
-   "id": "sam1",
-   "who": "sam",
-   "text": "On Sam's phone, the gig offer shows up on Home: are you in?"
-  },
-  {
-   "id": "sam2",
-   "who": "sam",
-   "text": "Sam can answer In, Maybe or Out."
-  },
-  {
-   "id": "sam3",
-   "who": "sam",
-   "text": "Sam's free that night, so Sam taps In.",
-   "taps": [
-    "In"
-   ]
-  },
-  {
-   "id": "sam4",
-   "who": "sam",
-   "text": "A green note says the answer is sent. It isn't booked yet."
-  },
-  {
-   "id": "sam5",
-   "who": "sam",
-   "text": "Rehearsal dates get a vote card on Home, too."
-  },
-  {
-   "id": "sam6",
-   "who": "sam",
-   "text": "Sam can answer Yes, Maybe or Can't."
-  },
-  {
-   "id": "sam7",
-   "who": "sam",
-   "text": "Sam can make it, so Sam taps Yes.",
-   "taps": [
-    "Yes"
-   ]
-  },
-  {
-   "id": "sam8",
-   "who": "sam",
-   "text": "The card now shows Sam's answer."
-  },
-  {
-   "id": "cal",
-   "who": "pat",
-   "text": "Back on Pat's phone, to add events to the band's Calendar, tap Calendar.",
-   "taps": [
-    "Calendar"
-   ]
-  },
-  {
-   "id": "key",
-   "who": "pat",
-   "text": "The key shows what each mark on the band's Calendar means. Tap it."
-  },
-  {
-   "id": "keygig",
-   "who": "pat",
-   "text": "Let's look for a gig."
-  },
-  {
-   "id": "cal2",
-   "who": "pat",
-   "text": "Notice December 19 shows a gold ticket."
-  },
-  {
-   "id": "cal3",
-   "who": "pat",
-   "text": "As the key showed, a gold ticket means a gig."
-  },
-  {
-   "id": "shared",
-   "who": "pat",
-   "text": "All events, except personal events, are shared with every member."
-  },
-  {
-   "id": "perspat",
-   "who": "pat",
-   "text": "The purple mark on December 22 is Pat's personal event."
-  },
-  {
-   "id": "samlook",
-   "who": "pat",
-   "text": "Let's look at the Calendar tab on Sam's phone."
-  },
-  {
-   "id": "samcal",
-   "who": "sam",
-   "text": "Sam's Calendar tab shows the same events as Pat's."
-  },
-  {
-   "id": "perssam",
-   "who": "sam",
-   "text": "Sam sees only a busy badge on December 22, not what it is."
-  },
-  {
-   "id": "day",
-   "who": "pat",
-   "text": "To see a gig, tap its date."
-  },
-  {
-   "id": "detail",
-   "who": "pat",
-   "text": "A summary of the gig pops up."
-  },
-  {
-   "id": "times",
-   "who": "pat",
-   "text": "Load-in, sound check and show times are shown here."
-  },
-  {
-   "id": "detailtap",
-   "text": "Tap the summary to open the gig's full details.",
-   "who": "pat"
-  },
-  {
-   "id": "detailfull",
-   "text": "This is the full gig page, where you edit the gig, share it and more.",
-   "who": "pat"
-  },
-  {
-   "id": "flyer",
-   "who": "pat",
-   "text": "To help market your band's shows, GigLine includes a flyer maker."
-  },
-  {
-   "id": "flyertap",
-   "who": "pat",
-   "text": "Tap Make flyer.",
-   "taps": [
-    "Make flyer"
-   ]
-  },
-  {
-   "id": "flyer2",
-   "who": "pat",
-   "text": "The flyer fills itself in, using your band's photo and the gig's details."
-  },
-  {
-   "id": "flyerphoto",
-   "who": "pat",
-   "text": "To change the photo, tap the photo button at the bottom.",
-   "taps": [
-    "photo button"
-   ]
-  },
-  {
-   "id": "flyerpick",
-   "who": "pat",
-   "text": "Tap Choose a photo, and pick one from your phone.",
-   "taps": [
-    "Choose a photo"
-   ]
-  },
-  {
-   "id": "flyeruse",
-   "who": "pat",
-   "text": "Tap Use this image.",
-   "taps": [
-    "Use this image"
-   ]
-  },
-  {
-   "id": "flyerlook",
-   "text": "A green note says Photo added to this flyer. The gig's details stay on top.",
-   "who": "pat"
-  },
-  {
-   "id": "flyer3",
-   "who": "pat",
-   "text": "Size it as a social post or a full-screen story."
-  },
-  {
-   "id": "flyer4",
-   "who": "pat",
-   "text": "Or print paper flyers for distribution."
-  },
-  {
-   "id": "songs",
-   "who": "pat",
-   "text": "To build the band's song list, tap Songs.",
-   "taps": [
-    "Songs"
-   ]
-  },
-  {
-   "id": "songs2",
-   "who": "pat",
-   "text": "The band's song list is kept on this tab."
-  },
-  {
-   "id": "songs3",
-   "who": "pat",
-   "text": "Band admins add songs from the three dots menu, up here."
-  },
-  {
-   "id": "songs5",
-   "who": "pat",
-   "text": "Here's a scenario you might be familiar with."
-  },
-  {
-   "id": "songs5b",
-   "text": "You're at rehearsal, and someone forgets how a particular song starts.",
-   "who": "pat"
-  },
-  {
-   "id": "songs5c",
-   "text": "With GigLine, every song's details are one tap away.",
-   "who": "pat"
-  },
-  {
-   "id": "songs7",
-   "who": "pat",
-   "text": "Now let's view a song's details. Tap Mustang Sally.",
-   "taps": [
-    "Mustang Sally"
-   ]
-  },
-  {
-   "id": "sets",
-   "who": "pat",
-   "text": "Let's talk about setlists."
-  },
-  {
-   "id": "sets2",
-   "who": "pat",
-   "text": "GigLine makes setlists easy to build, change and share."
-  },
-  {
-   "id": "sets3",
-   "who": "pat",
-   "text": "Tap Setlists.",
-   "taps": [
-    "Setlists"
-   ]
-  },
-  {
-   "id": "sets3b",
-   "text": "A setlist is ready for the December 19 gig at Pier Street Hall.",
-   "who": "pat"
-  },
-  {
-   "id": "sets3c",
-   "text": "It has 12 songs, with a playing time of about 45 minutes.",
-   "who": "pat"
-  },
-  {
-   "id": "sets4",
-   "who": "pat",
-   "text": "Tap the setlist to open it."
-  },
-  {
-   "id": "sets5",
-   "who": "pat",
-   "text": "Here are its songs, in the order the band will play them."
-  },
-  {
-   "id": "sets6",
-   "text": "Here's the setlist's three dots menu.",
-   "who": "pat",
-   "menuTour": true
-  },
-  {
-   "id": "sets7",
-   "text": "Band admins can add or remove songs, and rename, reorder and share setlists.",
-   "who": "pat"
-  },
-  {
-   "id": "chat",
-   "who": "pat",
-   "text": "Start a chat with the whole band, or with any one member."
-  },
-  {
-   "id": "chatdot",
-   "who": "pat",
-   "text": "Notice the red mark on the Chat tab."
-  },
-  {
-   "id": "chatdot2",
-   "who": "pat",
-   "text": "It means you have a new chat message."
-  },
-  {
-   "id": "chattap",
-   "who": "pat",
-   "text": "To read it, tap Chat.",
-   "taps": [
-    "Chat"
-   ]
-  },
-  {
-   "id": "chatband",
-   "who": "pat",
-   "text": "Tap Band Chat to read Sam's message.",
-   "taps": [
-    "Band Chat"
-   ]
-  },
-  {
-   "id": "mates",
-   "who": "pat",
-   "text": "Manage your band's roster on the Mates tab."
-  },
-  {
-   "id": "matestap",
-   "text": "Tap Mates to open the roster.",
-   "who": "pat",
-   "taps": [
-    "Mates"
-   ]
-  },
-  {
-   "id": "mates2",
-   "who": "pat",
-   "text": "Each member's profile can show a photo, like these."
-  },
-  {
-   "id": "mates3",
-   "who": "pat",
-   "text": "Tap Sam Okafor to open Sam's profile.",
-   "taps": [
-    "Sam Okafor"
-   ]
-  },
-  {
-   "id": "mates4",
-   "who": "pat",
-   "text": "A profile holds phone, email, address and birthday."
-  },
-  {
-   "id": "contacts",
-   "who": "pat",
-   "text": "The Mates tab is also where the band's contacts are kept."
-  },
-  {
-   "id": "contacts2",
-   "who": "pat",
-   "text": "A booking manager, sound engineer, lighting tech or equipment repair shop."
-  },
-  {
-   "id": "contacts3",
-   "who": "pat",
-   "text": "Set them up once, and they're one tap away by phone, text or email."
-  },
-  {
-   "id": "contacts4",
-   "who": "pat",
-   "text": "Tap Contacts.",
-   "taps": [
-    "Contacts"
-   ]
-  },
-  {
-   "id": "contacts5",
-   "who": "pat",
-   "text": "There's Marco Ruiz, your sound engineer."
-  },
-  {
-   "id": "contacts6",
-   "text": "Marco's phone icon calls, the text icon texts, and the envelope emails.",
-   "who": "pat"
-  },
-  {
-   "id": "payhook",
-   "who": "pat",
-   "text": "Working bands know how tricky it can be to manage gig pay."
-  },
-  {
-   "id": "pay",
-   "who": "pat",
-   "text": "GigLine does the math and keeps the record. Tap Pay.",
-   "taps": [
-    "Pay"
-   ],
-   "pron": false
-  },
-  {
-   "id": "paytop",
-   "who": "pat",
-   "text": "Band this year shows what the band has earned so far this year."
-  },
-  {
-   "id": "paycut",
-   "who": "pat",
-   "text": "Your pay this year shows your own share."
-  },
-  {
-   "id": "payowed",
-   "who": "pat",
-   "text": "This notice shows who the band still has to pay. Tap it."
-  },
-  {
-   "id": "paymoney",
-   "who": "pat",
-   "text": "You pay bandmates in Venmo, Cash App or cash; GigLine keeps track."
-  },
-  {
-   "id": "payowedtip",
-   "who": "pat",
-   "text": "See the Getting paid lessons to record a payment and clear what's owed."
-  },
-  {
-   "id": "paynew",
-   "who": "pat",
-   "text": "Record each gig's pay with New transaction. Tap it.",
-   "menuTour": true
-  },
-  {
-   "id": "paynew2",
-   "text": "Split gig pay divides what the venue paid between who played.",
-   "who": "pat"
-  },
-  {
-   "id": "paynew3",
-   "text": "Reimbursement records paying back someone who bought something for the band.",
-   "who": "pat"
-  },
-  {
-   "id": "paynew4",
-   "who": "pat",
-   "text": "Other income splits tips or merch money the same way."
-  },
-  {
-   "id": "paylog",
-   "who": "pat",
-   "text": "The Pay log holds all gig pay activity. Tap the three dots.",
-   "menuAgain": true
-  },
-  {
-   "id": "paylogtap",
-   "who": "pat",
-   "text": "From the menu, tap Pay log.",
-   "taps": [
-    "Pay log"
-   ]
-  },
-  {
-   "id": "paylog2",
-   "who": "pat",
-   "text": "Each gig is listed with its pay and your share."
-  },
-  {
-   "id": "payhome",
-   "who": "pat",
-   "text": "Tap Home to go back to the start.",
-   "taps": [
-    "Home"
-   ]
-  },
-  {
-   "id": "end1",
-   "who": "pat",
-   "text": "For step-by-step help, there's a short video for every task."
-  },
-  {
-   "id": "end2",
-   "who": "pat",
-   "text": "You'll find them all from Home. Tap the three dots.",
-   "menuAgain": true
-  },
-  {
-   "id": "end3",
-   "who": "pat",
-   "text": "Then tap Help & tutorials.",
-   "taps": [
-    "Help & tutorials"
-   ]
-  },
-  {
-   "id": "end4",
-   "who": "pat",
-   "text": "Help & tutorials starts with this overview, then lessons sorted by task."
-  },
-  {
-   "id": "end5",
-   "who": "pat",
-   "text": "Tap Start here to see the first lessons."
-  },
-  {
-   "id": "end6",
-   "who": "pat",
-   "text": "Tap Start here again to close it."
-  },
-  {
-   "id": "logo3",
-   "who": "pat",
-   "text": "We'd love your comments. Here's how to send them."
-  },
-  {
-   "id": "fb1",
-   "who": "pat",
-   "text": "Closing Help brings back the menu.",
-   "menuAgain": true
-  },
-  {
-   "id": "fb2",
-   "who": "pat",
-   "text": "Tap Send feedback.",
-   "taps": [
-    "Send feedback"
-   ]
-  },
-  {
-   "id": "fb3",
-   "who": "pat",
-   "text": "Pick a topic, like I have an idea.",
-   "taps": [
-    "I have an idea"
-   ]
-  },
-  {
-   "id": "fb4",
-   "who": "pat",
-   "text": "Write your note, then tap Send.",
-   "taps": [
-    "Send"
-   ]
-  },
-  {
-   "id": "fb5",
-   "who": "pat",
-   "text": "It goes straight to the GigLine team. We read every one."
-  },
-  {
-   "id": "fb6",
-   "who": "pat",
-   "text": "When you're finished, tap Done.",
-   "taps": [
-    "Done"
-   ]
-  },
-  {
-   "id": "close1",
-   "who": "pat",
-   "text": "Welcome to GigLine, built for bandleaders like you to run the whole band."
-  },
-  {
-   "id": "close2",
-   "who": "pat",
-   "text": "Every task has its own short video, listed below this one in Help & tutorials."
-  },
-  {
-   "id": "close3",
-   "who": "pat",
-   "text": "Not sure where to start? Begin with Start here, at the top of the list."
-  }
- ]
+  "title": "Watch the overview",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, each evening at its own time, Harbor Street Band of five with its logo, band photo and profile photos)",
+  "voice": "af_bella (voice two)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional bass player)",
+  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
+  "note": "One of the three short films at the top of Help. One gig, Pier Street Social (Sat Dec 19), on Pat's and Sam's phones, from its offer to payday. Ends on the app's logo with the welcome close (HARD RULE 2's exception).",
+  "lines": [
+    {
+      "id": "open",
+      "who": "pat",
+      "text": "GigLine keeps your whole band together, from the first offer to payday."
+    },
+    {
+      "id": "pat",
+      "who": "pat",
+      "text": "Pat leads Harbor Street Band. A venue wants them on Saturday, December 19."
+    },
+    {
+      "id": "offer",
+      "who": "pat",
+      "text": "Instead of texting everyone, Pat sends the whole band one gig offer."
+    },
+    {
+      "id": "samoffer",
+      "who": "sam",
+      "text": "On bandmate Sam's phone, the offer is right there, with the date and times."
+    },
+    {
+      "id": "samin",
+      "who": "sam",
+      "text": "Sam taps In, and Pat can see the answer right away."
+    },
+    {
+      "id": "eliout",
+      "who": "pat",
+      "text": "Eli answers Out, so Pat has time to find a sub."
+    },
+    {
+      "id": "book",
+      "who": "pat",
+      "text": "Pat books the gig, and it goes on the band's calendar."
+    },
+    {
+      "id": "samgig",
+      "who": "sam",
+      "text": "Now the gig is on Sam's phone too, with the date and load-in time."
+    },
+    {
+      "id": "brush",
+      "who": "sam",
+      "text": "Before the gig, Sam needs to brush up on a song, Harbor Lights."
+    },
+    {
+      "id": "practice",
+      "who": "sam",
+      "text": "Sam plays the recording, and the lyrics scroll along with it."
+    },
+    {
+      "id": "setlist",
+      "who": "pat",
+      "text": "Pat sends the finished setlist to the band."
+    },
+    {
+      "id": "gotit",
+      "who": "sam",
+      "text": "Sam taps Got it, so Pat knows the setlist was seen."
+    },
+    {
+      "id": "tonight",
+      "who": "sam",
+      "text": "On the day of the gig, Sam taps Tonight."
+    },
+    {
+      "id": "times",
+      "who": "sam",
+      "text": "This page has the load-in time, show time and directions."
+    },
+    {
+      "id": "saved",
+      "who": "sam",
+      "text": "Once this page says Saved for tonight, it opens without a signal."
+    },
+    {
+      "id": "start",
+      "who": "pat",
+      "text": "At showtime, Pat taps Start, and Stage mode gives the count-in."
+    },
+    {
+      "id": "gold",
+      "who": "pat",
+      "text": "Pat sings the gold line, and the lyrics move by themselves."
+    },
+    {
+      "id": "samstage",
+      "who": "sam",
+      "text": "Sam can open the same song, in big, easy-to-read type."
+    },
+    {
+      "id": "split",
+      "who": "pat",
+      "text": "On Monday, Pat splits the gig pay and records who has been paid."
+    },
+    {
+      "id": "note",
+      "who": "sam",
+      "text": "Sam gets a note that Pat marked the $300 as paid."
+    },
+    {
+      "id": "own",
+      "who": "sam",
+      "text": "Musicians see only their own pay, unless the band's leaders share everyone's."
+    },
+    {
+      "id": "help",
+      "who": "pat",
+      "text": "Help & tutorials is under the three dots on Home."
+    },
+    {
+      "id": "feedback",
+      "who": "pat",
+      "text": "To tell us what you think, tap Send feedback there."
+    },
+    {
+      "id": "welcome",
+      "who": "pat",
+      "text": "Welcome to GigLine, built for bandleaders like you and the musicians you play with."
+    },
+    {
+      "id": "begin",
+      "who": "pat",
+      "text": "To begin, open Help & tutorials and look for the heading Your first steps."
+    }
+  ]
 }

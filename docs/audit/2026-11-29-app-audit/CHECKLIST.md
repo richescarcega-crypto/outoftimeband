@@ -7418,3 +7418,7 @@ pictures caught the opening logo, so those two screens still need looking at.
   member following along. *Next takes must fix:* settle-up at 1:22 (0.60 s, Sam's Pay options); overview at 1:06 (0.40 s), 7:49 (0.43 s) and 8:08 (0.70 s). *Proof:* kit check J.
 - [ ] **COMPETITOR-REPORTS** (request 510, Dec 29) Two outside reports on a rival app and on platforms were answered in a private document. Nothing in them is built until the
   bandleader approves it. Recommended order: all-bands calendar, lessons, ready to sell, ten paying bands, billing, subs' access, then a public page and calendar feed.
+- [ ] **OFFER-NO-NAME** (found filming "What musicians do", Dec 29) The Gig offer form has no box for the gig's name, so the offer goes by its venue ("Pier Street Hall") and the
+  booked gig by the name typed at booking ("Pier Street Social"). *Who gets stuck:* a musician who answered one name and then sees another under Next gig, and wonders
+  if it's a second gig. *Fix to propose:* an optional gig name on the offer, carried into New gig by Book it. *Proof:* a browser test sends a named offer, books it, and
+  reads the same name on the offer, the Calendar and Home on both phones.

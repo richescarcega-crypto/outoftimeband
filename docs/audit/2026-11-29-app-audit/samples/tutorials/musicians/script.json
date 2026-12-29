@@ -1,0 +1,180 @@
+{
+  "title": "What musicians do in GigLine",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, each evening at its own time, Harbor Street Band of five with its logo, band photo and profile photos)",
+  "voice": "af_bella (voice two)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional bass player)",
+  "rules": "One counted tap per line (a line may name the taps that lead to it), said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
+  "note": "One of the three short films at the top of Help. All on Sam's phone, one gig (Pier Street Social, Sat Dec 19) from its offer to Sam's pay, over four evenings. Lines re-written Dec 29 against the app after the reviewed words were lost with the old machine; both reviews of the first take are in.",
+  "lines": [
+    {
+      "id": "hook",
+      "who": "sam",
+      "text": "If you play in a band, this is what you do in GigLine."
+    },
+    {
+      "id": "offer",
+      "who": "sam",
+      "text": "Say you're Sam, in Pat's band. A new gig offer shows up on Home."
+    },
+    {
+      "id": "answer",
+      "who": "sam",
+      "text": "Check the date and times. If you can play, tap In.",
+      "taps": [
+        "In"
+      ]
+    },
+    {
+      "id": "notbooked",
+      "who": "sam",
+      "text": "Answering In doesn't book the gig. Pat still has to book it."
+    },
+    {
+      "id": "calopen",
+      "who": "sam",
+      "text": "To change your answer before Pat books, open the offer from the Calendar tab."
+    },
+    {
+      "id": "change",
+      "who": "sam",
+      "text": "Tap Change my answer, choose again, then tap Send my answer.",
+      "taps": [
+        "Change my answer",
+        "Send my answer"
+      ],
+      "pause": [
+        [
+          "Change my answer",
+          0.3
+        ],
+        [
+          "choose again",
+          0.3
+        ]
+      ]
+    },
+    {
+      "id": "booked",
+      "who": "sam",
+      "text": "Once Pat books and names the gig, it's on Home, under Next gig."
+    },
+    {
+      "id": "busy",
+      "who": "sam",
+      "text": "On the Calendar tab, tap a day you can't play, then tap Blackout.",
+      "taps": [
+        "Blackout"
+      ],
+      "pause": [
+        [
+          "can't play",
+          0.5
+        ]
+      ]
+    },
+    {
+      "id": "banner",
+      "who": "sam",
+      "text": "When Pat sends the setlist, a banner shows up on Home."
+    },
+    {
+      "id": "gotit",
+      "who": "sam",
+      "text": "Tap the banner, open the gig, then tap Got it so Pat knows.",
+      "taps": [
+        "Got it"
+      ],
+      "pause": [
+        [
+          "the banner",
+          0.5
+        ],
+        [
+          "the gig",
+          0.6
+        ]
+      ]
+    },
+    {
+      "id": "view",
+      "who": "sam",
+      "text": "In the setlist, tap a song to see its key and YouTube link."
+    },
+    {
+      "id": "practice",
+      "who": "sam",
+      "text": "Tap a song's three dots, then Practice this song, for its recording and lyrics.",
+      "taps": [
+        "Practice this song"
+      ],
+      "pause": [
+        [
+          "three dots",
+          0.8
+        ]
+      ]
+    },
+    {
+      "id": "tonight",
+      "who": "sam",
+      "text": "On the day of the gig, tap Tonight on Home."
+    },
+    {
+      "id": "page",
+      "who": "sam",
+      "text": "It has the times and directions. Saved for tonight means it opens without a signal."
+    },
+    {
+      "id": "stage",
+      "who": "sam",
+      "text": "At showtime, open the setlist on the Setlists tab, then tap Stage.",
+      "taps": [
+        "Stage"
+      ]
+    },
+    {
+      "id": "owed",
+      "who": "sam",
+      "text": "After the gig, tap Pay to see what the band owes you."
+    },
+    {
+      "id": "private",
+      "who": "sam",
+      "text": "Only you and your bandleaders see your pay, unless they share it with everyone."
+    },
+    {
+      "id": "payme",
+      "who": "sam",
+      "text": "From Pay's three dots, tap How to pay me. Add your Venmo and save.",
+      "taps": [
+        "How to pay me"
+      ],
+      "pause": [
+        [
+          "three dots",
+          0.9
+        ],
+        [
+          "pay me",
+          0.4
+        ],
+        [
+          "Venmo",
+          0.5
+        ]
+      ]
+    },
+    {
+      "id": "paid",
+      "who": "sam",
+      "text": "When Pat marks you paid, you get a note on Home."
+    },
+    {
+      "id": "next",
+      "who": "sam",
+      "text": "Next: Scroll your lyrics on stage, start to finish."
+    }
+  ]
+}
