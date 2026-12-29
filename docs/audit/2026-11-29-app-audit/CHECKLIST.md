@@ -7563,3 +7563,17 @@ pictures caught the opening logo, so those two screens still need looking at.
   then). *Who notices:* every member, once per opening of the app; longer on a slow signal. *Fix to propose:* load both once Home is quiet. *Proof:* on a slowed connection the logo is there in the menu's first frame, and
   the first screen isn't slower.
 - [ ] **FILM-PAGE-JUMPS** (Dec 29, a scan of all 34 finished films, each hit checked by eye) A page jumps in one frame instead of gliding: contacts 0:49.7 (456 px, with a ring still up; the clearest), change-gig 0:22.4 (112 px, no ring), build-setlist 0:57.4 (60 px, small; already due for filming). No film has a leftover tap mark. *Who'd notice:* someone learning from the lesson loses their place for a moment. *Plan:* contacts first, then change-gig, after the six new lessons are live. *Proof:* the kit's 40 px check passes on the new film. The scan can't time taps on a finished film, and can miss a jump while something else on screen changes.
+
+## STAGE-TABLET: Stage mode as a tablet lyrics screen (Dec 29, requests 534 and 538)
+
+Checked with one login on a phone and four tablet screen sizes, fictional band, local emulators, desktop Chromium (no real tablet).
+At normal size it works as a big lyrics screen. Found:
+- [ ] **STAGE-TABLET-1** Start and the count-in vanish at larger text (from 130% upright with long lines). A singer who enlarges the words and has no pedal can't start the song; on a phone too at 150%. Proof: Start and the count whole on screen at every size, both ways up, long and short lines.
+- [ ] **STAGE-TABLET-2** Lyrics corrected on the phone don't reach a tablet whose app is already open; only restarting the app shows them. Proof: change the words on one device, reopen Stage on the other, see the new words.
+- [ ] **STAGE-TABLET-3** "Saved for tonight · no signal needed" can be untrue: after a change from another device, the tablet offline had old words, and none for a new song. Proof: the line shows only when every song's current words are on the device.
+- [ ] **STAGE-TABLET-4** A setlist sent mid-show isn't mentioned, and reopening Stage goes back to song 1. Proof: same song kept by name; a choice between songs to use the new setlist.
+- [ ] **STAGE-TABLET-5** Sideways uses 55 to 61% of the width, with type 22% smaller than upright. Visual: pictures and a yes first.
+- [ ] **STAGE-TABLET-6** At 200% a long line fills the screen and no next line shows. Visual: pictures and a yes first.
+- [ ] **STAGE-TABLET-7** "This device keeps the screen on" is said even when the device refused. Proof: a refused request shows a warning at Ready.
+- [ ] **STAGE-TABLET-8** Tonight's gig page has no Stage button; the setlist's Stage button is 67x24 px; "only on my phone" is said on a tablet; the band note is cut to one line.
+- [ ] **TABLET-DESIGN** (Dec 29) The combined design is drawn and checked. Still to draw: split screen, Agenda, an opened member, Help, forms, sign-in, a musician's other tabs, a new band's Calendar, Chat and Pay. Home sideways must keep Next gig on screen in a window under 834 px high (found in the tap-through sample and fixed there).

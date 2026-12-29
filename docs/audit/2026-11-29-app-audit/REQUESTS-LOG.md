@@ -2054,3 +2054,9 @@ it in other places too: sentence structure and word choice.
 ## 537 — Dec 29: bring the best ideas without being asked
 
 - "Can't we make it a rule that you come up with all the good ideas and stop giving me simplistic solutions." Added to CLAUDE.md as "Bring the best answer first". What was missed on the tablet designs: a fresh expert review and one combined design should have come before anything was shown.
+
+## 538 — Dec 29: publish everything when the full test passes
+
+- "Keep working, publish everything when the full test passes": band chat choices, the invitation fix, the centered windows, the eight fixes and the phone calendar lesson.
+- The combined tablet design is finished (all seven tabs, sideways and upright, dark and light, a musician's Calendar and Pay, a brand-new band) with a tap-through sample the bandleader can open on a tablet. Not built in the app; it waits for their yes.
+- The Stage mode on a tablet check is finished; its findings are STAGE-TABLET-1 to 8 in CHECKLIST.md.

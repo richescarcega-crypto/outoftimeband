@@ -98,5 +98,6 @@
  "browser/r968dupes.browser.test.mjs": 110,
  "browser/invitefollowup.browser.test.mjs": 120,
  "browser/menuflash.browser.test.mjs": 95,
- "browser/findreturn.browser.test.mjs": 150
+ "browser/findreturn.browser.test.mjs": 150,
+ "browser/windows.browser.test.mjs": 240
 }
