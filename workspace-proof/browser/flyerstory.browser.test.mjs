@@ -168,7 +168,8 @@ async function scrollToLast(page, sel) {
 }
 const dataUrlToFile = (dataUrl, file) => fs.writeFileSync(file, Buffer.from(dataUrl.split(',')[1], 'base64'));
 /** Chat as the recipient sees it: each flyer's caption and its state line. */
-const chatFlyers = (page) => page.$$eval('#cmsgs img[alt="Flyer"]', (imgs) => imgs.map((im) => {
+// Read in one step: $$eval finds the pictures, then reads them, and Chat can redraw in between (its captions then run together).
+const chatFlyers = (page) => page.evaluate(() => Array.from(document.querySelectorAll('#cmsgs img[alt="Flyer"]')).map((im) => {
   const bub = im.closest('div[style*="border-radius"]').parentElement;
   const st = bub.querySelector('.chat-flyer-state');
   return { state: st ? st.className.replace(/.*chat-flyer-(\w+).*/, '$1') : '', label: st ? st.textContent : '', caption: (bub.innerText || '').split('\n').filter(Boolean)[0] || '', shareSave: Array.from(bub.querySelectorAll('button')).some((b) => b.textContent === 'Share / Save'), src: im.src.slice(0, 60) };
