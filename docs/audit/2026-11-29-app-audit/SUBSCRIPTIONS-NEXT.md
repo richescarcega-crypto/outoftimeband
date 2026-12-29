@@ -62,3 +62,7 @@ Prices below are from search extracts of each maker's own pages; the pages could
   ($90 and $30 a year). Two $12, three $15, four $18, five $21. $9 rather than $7.99. *Why:* $15 made the second band a $6 jump, where
   most multi-band leaders are; this needs no plan names and no limit. *Loses:* leaders of four or more pay more than under the $15 plan.
   **Waiting on the bandleader:** it changes the Dec 6 "no multi-band discount" decision. Nobody outside has paid yet, so test it first.
+- **The other AI's own final pick:** $7.99 for one band, $3 more for the second and third, $2 more from the fourth ($17.99 for five, $27.99 for ten);
+  yearly at ten months' price. It agrees with the team on who pays, free musicians, every feature in every plan, a 30-day trial and testing first.
+  With its own example of 1,000 paying leaders: $10,890 a month at its prices, $12,225 at $9 plus $3 (made-up customer counts, before fees).
+  *Worth adding from it:* a band that has stopped playing can be archived and no longer counts toward the bill (ARCHIVE-BAND).
