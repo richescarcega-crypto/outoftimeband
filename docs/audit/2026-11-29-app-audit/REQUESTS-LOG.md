@@ -2031,3 +2031,12 @@ it in other places too: sentence structure and word choice.
 
 - Band photo and logo also open too low, "the third one I've seen": "they should be centered or even a little higher than center." App-wide rule (WINDOWS-CENTRED); a test keeps it.
 - Also asked: the status of Android and Apple tablets. Answer: works in both directions as a phone-width column, Stage mode uses the whole screen; tested on simulated tablets only (TABLETS, TABLET-REAL-DEVICE, TABLET-LAYOUT-APP).
+
+## 533 — Dec 29: yes to the centered windows and the eight fixes
+
+- "Yes, publish the centered windows and eight fixes when they pass" (WINDOWS-CENTRED, TAP-SAFETY).
+
+## 534 — Dec 29: the tablet is the Stage mode screen
+
+- The bandleader runs the app on a phone about 90% of the time and performs from a tablet in Stage mode, "so the lyrics are nice and big in front of me. It's important we build that out." They will check the live app on a real tablet at home (TABLET-REAL-DEVICE).
+- Under way: a walk of that exact use, one login on a phone and a tablet (STAGE-TABLET). Anything built is shown in pictures and needs a yes before it goes live.
