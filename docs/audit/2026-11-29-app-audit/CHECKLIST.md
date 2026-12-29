@@ -7413,3 +7413,7 @@ pictures caught the opening logo, so those two screens still need looking at.
 - [x] **CREATE-NAME-SELECT** (caught by the full test, Dec 29; fixed the same day) On a busy phone, letters typed straight after New setlist opened could vanish: the
   sheet selected its offered name late, so the next letter replaced them ("NYE Countdown Set" saved as "n Set"). *Who got stuck:* a bandleader typing fast on a slow
   phone. A box already in use is now left alone; Find's search box had the same pattern. *Proof:* SN2 fails on the old code and passes on the new; TUT-S; FIND1 to 4.
+- [ ] **OFFER-NO-NAME** (found filming "What musicians do", Dec 29) The Gig offer form has no box for the gig's name, so the offer goes by its venue ("Pier Street Hall") and the
+  booked gig by the name typed at booking ("Pier Street Social"). *Who gets stuck:* a musician who answered one name and then sees another under Next gig, and wonders
+  if it's a second gig. *Fix to propose:* an optional gig name on the offer, carried into New gig by Book it. *Proof:* a browser test sends a named offer, books it, and
+  reads the same name on the offer, the Calendar and Home on both phones.
