@@ -117,6 +117,7 @@ test('U-GUEST the permissions table matches the rules, action by action', () => 
     'library.create': ['library', 'create'],
     'proposal.read': ['proposals', 'read'], 'proposal.create': ['proposals', 'create'], 'contacts.read': ['contacts', 'read']
   };
+  MAP['portrait.own'] = ['media', 'create'];   // SUB-PHOTO
   for (const [action, [coll, op]] of Object.entries(MAP)) {
     const block = rules.split('match /' + coll + '/{')[1];
     assert.ok(block, 'rules block for ' + coll);
@@ -138,7 +139,7 @@ test('U-GUEST the permissions table matches the rules, action by action', () => 
   assert.deepEqual(ACCESS.PERMISSIONS['band.payOpen'].slice().sort(), ['admin', 'owner'], 'owners and admins change it, as the band update rule says');
   assert.match(rules, /hasRole\(bandId, \['admin'\]\)\n\s+&& request\.resource\.data\.diff\(resource\.data\)\.affectedKeys\(\)\.hasOnly\(\['setlistEdit', 'payOpen'\]\)/);
   assert.deepEqual(ACCESS.PERMISSIONS['pay.read'].slice().sort(), ['admin', 'member', 'owner'], 'the Pay tab: owners, admins and musicians');
-  for (const a of ['pay.read', 'library.create', 'proposal.read', 'proposal.create', 'contacts.read', 'setlist.create']) {
+  for (const a of ['pay.read', 'library.create', 'proposal.read', 'proposal.create', 'contacts.read', 'portrait.own', 'setlist.create']) {
     assert.equal(ACCESS.can({ status: 'active', role: 'guest' }, a, null, { setlistEdit: 'everyone' }), false, 'a guest can\'t ' + a);
     // setlist.create: in a band whose "Who can change setlists" is Everyone (SETLIST-MEMBER-EDIT).
     assert.equal(ACCESS.can({ status: 'active', role: 'member' }, a, null, { setlistEdit: 'everyone' }), true, 'a musician can ' + a);

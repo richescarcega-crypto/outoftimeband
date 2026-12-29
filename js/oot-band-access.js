@@ -61,7 +61,8 @@
     'library.create':   ['owner', 'admin', 'member'],
     'proposal.read':    ['owner', 'admin', 'member'],
     'proposal.create':  ['owner', 'admin', 'member'],
-    'contacts.read':    ['owner', 'admin', 'member']
+    'contacts.read':    ['owner', 'admin', 'member'],
+    'portrait.own':     ['owner', 'admin', 'member']   // SUB-PHOTO (Dec 29): a new profile photo; the rules refuse a guest's
   };
 
   // Setlist document fields. The rules file has the same allow-list; a unit test

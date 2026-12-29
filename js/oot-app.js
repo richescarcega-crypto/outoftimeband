@@ -13722,7 +13722,7 @@ function _ootMatesLinkStrip(card, m){
 function _ootMemberMenu(btn, m){
   var leader = _ootIsBandAdmin(), self = String(m.id) === String(ME), items = [];
   if(leader || self) items.push({ label: '✎ Edit name & instrument', cls: 'mbr-edit', sub: 'How ' + (self ? 'you appear' : m.name + ' appears') + ' in ' + _ootBandName(), fn: function(){ _ootOpenMemberEdit(m); } });
-  if(self || (leader && m.sample)) items.push({ label: '☺ ' + (self ? 'Change my profile photo' : 'Change profile photo'), cls: 'mbr-portrait', sub: self ? 'Your photo on Mates and beside your messages' : m.name + ' has no account, so a leader sets it', fn: function(){ _ootOpenMediaEditor('portrait', { memberId: m.id }); } });
+  if((self && _ootCan('portrait.own')) || (leader && m.sample)) items.push({ label: '☺ ' + (self ? 'Change my profile photo' : 'Change profile photo'), cls: 'mbr-portrait', sub: self ? 'Your photo on Mates and beside your messages' : m.name + ' has no account, so a leader sets it', fn: function(){ _ootOpenMediaEditor('portrait', { memberId: m.id }); } });
   if(self || (leader && m.sample)) items.push({ label: '📞 ' + (self ? 'My phone & email' : 'Phone & email'), cls: 'mbr-contact', sub: 'Shown to bandmates on Mates', fn: function(){ _ootOpenMemberContact(m); } });
   if(leader && !self && m.role !== 'owner' && !m.sample) items.push({ label: '★ Change role…', cls: 'mbr-role-item', sub: 'Now: ' + _ootRoleLabel(m), fn: function(){ _ootOpenRolesSheet(); } });
   // DUPE-H path (a): the musician joined and said "that's me": confirm (or not) from the row's own ⋮ too.
@@ -16813,8 +16813,8 @@ function _ootOpenPortraitView(m){
   ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', m.name + '\'s profile photo');
   var initials = '<span class="pv-photo oot-initials" style="background:' + _ootE(m.color || '#4a9eff') + '" aria-hidden="true">' + _ootE(_ootInitials(m.name)) + '</span>';
   var ps = _ootPortraitSrc(m);
-  var self = String(m.id) === String(ME), canEdit = self || (m.sample && _ootIsBandAdmin());
-  var why = self ? 'Only you can change your profile photo.' : (m.sample ? m.name + ' hasn\'t joined the app yet, so a bandleader sets this profile photo.' : m.name + ' sets their own profile photo.');
+  var self = String(m.id) === String(ME), subMe = self && !_ootCan('portrait.own'), canEdit = (self && !subMe) || (m.sample && _ootIsBandAdmin());   // SUB-PHOTO
+  var why = subMe ? 'Subs show by name and initials here.' : self ? 'Only you can change your profile photo.' : (m.sample ? m.name + ' hasn\'t joined the app yet, so a bandleader sets this profile photo.' : m.name + ' sets their own profile photo.');
   var hasPic = !!(ps || _ootPortraitAssetOf(m));
   // PORTRAIT-REFRAME: on a photo you may edit, Reframe (move, zoom, crop the one you have) sits beside Change.
   var change = canEdit ? (hasPic ? '<button type="button" class="onb-secondary pv-reframe">Reframe ' + (self ? 'my ' : '') + 'photo</button>' : '') +
@@ -31129,7 +31129,7 @@ function toggleBandRosterMenu(ev){
     if(_ootCanInvite() && _ootR968Roster().length) add(btn('Musicians from the original app', 'Who still needs to join', '↺', function(){ _ootOpenR968Links(); }), 'rm-r968');
     group('You');
     if(window.OOT_PAY_UI) add(btn('How to pay me', 'Venmo, Zelle… Only band leaders see it', '$', function(){ window.OOT_PAY_UI.handlesSheet(); }));
-    add(btn('My profile photo', 'Shows on Mates and in Chat', '☺', function(){ _ootOpenMediaEditor('portrait'); }), 'rm-photo');
+    if(_ootCan('portrait.own')) add(btn('My profile photo', 'Shows on Mates and in Chat', '☺', function(){ _ootOpenMediaEditor('portrait'); }), 'rm-photo');
     if(admin){
       group('Band settings');
       if(window.OOT_SETLIST_PERMS) add(btn('Who can change setlists', OOT_SETLIST_PERMS.rowSub(), '⚿', function(){ OOT_SETLIST_PERMS.open(); }), '', 'setlist-perms');   // SETLIST-MEMBER-EDIT
@@ -31483,7 +31483,7 @@ function rBand() {
     inv.querySelector('.oot-invite-btn').onclick = function(){ _ootOpenInviteSheet(); };
     inv.querySelector('.oot-invite-dismiss').onclick = function(){ try { localStorage.setItem('oot_invite_panel_dismissed:' + _ootBandIdNow(), '1'); } catch(e){} rBand(); toast('Invite anyone later from Mates ⋮ → Invitations.', {tone:'info', duration:4500}); };
     el.appendChild(inv);
-  } else if(_ootIsBandMode() && window.OOT_PROFILE_PHOTO && !_oneFace){   // PROFILE-PHOTO: no photo yet: a small card (Add photo / Not now); PROFILE-ONE-FACE: unless it's coming from my other band
+  } else if(_ootIsBandMode() && window.OOT_PROFILE_PHOTO && !_oneFace && _ootCan('portrait.own')){   // PROFILE-PHOTO: no photo yet: a small card (Add photo / Not now); PROFILE-ONE-FACE: unless it's coming from my other band
     window.OOT_PROFILE_PHOTO.mount(el, { bandMode: true, bandId: _ootBandIdNow(), uid: ME, me: (members || []).find(function(x){ return String(x.id) === String(ME); }), linked: _ootLinkedStandIns(ME), members: members || [], onAdd: function(){ _ootOpenMediaEditor('portrait'); } });
   }
   if(_ootIsBandMode() && window.OOT_BANDVIEW) window.OOT_BANDVIEW.mount(el, _ootBandIdNow());   // BANDVIEW: after Save, until Done

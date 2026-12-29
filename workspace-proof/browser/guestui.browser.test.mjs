@@ -59,6 +59,15 @@ async function offers(page) {
   await page.waitForSelector('#cal-more-menu', { state: 'detached', timeout: 5000 });
   o.matesMenu = await sheet('band', '#sc-band.on #ml [data-mid]', '#band-roster-menu-btn', '#band-roster-action-sheet');
   o.contacts = await page.locator('#contacts-pill').isVisible();
+  // SUB-PHOTO: every place a person is offered their own profile photo.
+  o.photoCard = await page.locator('#sc-band #ml button:has-text("Add photo")').first().isVisible().catch(() => false);
+  const mine = page.locator('#ml .mc', { hasText: o.me = await page.evaluate(() => (members.find((m) => String(m.id) === String(ME)) || {}).name) }).first();
+  await mine.locator('.band-member-photo-tap').click(); await page.waitForSelector('#oot-portrait-view');
+  o.photoView = flat(await page.innerText('#oot-portrait-view')); await page.locator('#oot-portrait-view .pv-close').first().click();
+  await page.click('#tb-home'); await page.click('#home-menu-btn'); await page.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
+  await page.waitForSelector('#oot-help .hlp-list'); if (await page.getAttribute('#hlp-t-start', 'aria-expanded') !== 'true') await page.click('#hlp-t-start');
+  o.steps = await page.$$eval('#hlp-p-start .hlp-item b', (bs) => bs.map((b) => b.textContent)); await page.click('#oot-help .hlp-close');
+  await page.evaluate(() => 0); await page.waitForTimeout(300);
   return o;
 }
 
@@ -101,6 +110,12 @@ test('GUEST-UI a guest is offered only what a guest may do; a musician keeps eve
   assert.ok(!guest.matesMenu.includes('Share contacts'), 'no Share contacts: ' + guest.matesMenu);
   assert.ok(guest.matesMenu.includes('How to pay me'), 'a sub can still say how to be paid (Mates ⋮ → How to pay me)');
 
+  // SUB-PHOTO (Dec 29): the rules refuse a guest's new photo, so nothing offers one (it used to fail on Save).
+  assert.equal(guest.photoCard, false, 'no Add photo card for a guest');
+  assert.ok(!guest.matesMenu.includes('My profile photo'), 'no My profile photo: ' + guest.matesMenu);
+  assert.match(guest.photoView, /Subs show by name and initials here/); assert.doesNotMatch(guest.photoView, /Add my profile photo/);
+  assert.ok(!guest.steps.includes('Add your profile photo'), 'not one of a guest\'s first steps: ' + guest.steps);
+
   const musician = await offers(sp);
   console.log('[GUEST-UI musician]', JSON.stringify(musician));
   assert.deepEqual(musician.tabs, ['Home', 'Calendar', 'Songs', 'Setlists', 'Chat', 'Mates', 'Pay'], 'a musician keeps Pay');
@@ -112,6 +127,7 @@ test('GUEST-UI a guest is offered only what a guest may do; a musician keeps eve
   assert.deepEqual(musician.calMenu, ['Rehearsal proposals', 'Gig offers', 'Share band schedule', 'Lessons for this tab', 'Send feedback']);   // request 277
   assert.equal(musician.contacts, true, 'a musician sees the band contacts');
   assert.ok(musician.matesMenu.includes('Share contacts'));
+  assert.ok(musician.matesMenu.includes('My profile photo') && musician.steps.includes('Add your profile photo'), 'a musician keeps their photo');
 
   // Rosa is still payable: Pat's Split gig pay lists her as a guest.
   await J.openTab(p, 'pay', '#pay-menu-btn');

@@ -181,7 +181,7 @@
       words: 'remove kick leave former member delete bandmate', go: { tab: 'band', hint: 'Tap ⋮ on the bandmate\u2019s card, then Remove from band.' } },
     { id: 'original-app', name: 'Musicians from the original app', where: 'Mates → ⋮ → Musicians from the original app', tab: 'band', who: 'leader',
       words: 'original app old app link linked confirm r968 history', go: { menu: 'band', item: 'Musicians from the original app' } },
-    { id: 'profile-photo', name: 'My profile photo', where: 'Mates → ⋮ → My profile photo', tab: 'band', lesson: 'profile-photo',
+    { id: 'profile-photo', name: 'My profile photo', where: 'Mates → ⋮ → My profile photo', tab: 'band', who: 'can:portrait.own', lesson: 'profile-photo',
       words: 'profile photo picture avatar portrait face selfie me', go: { menu: 'band', item: 'My profile photo' } },
     { id: 'my-phone', name: 'My phone and email', where: 'Mates → your card → ⋮ → My phone & email', tab: 'band',
       words: 'phone email number contact details my info', go: { tab: 'band', hint: 'Tap ⋮ on your own card, then My phone & email.' } },
