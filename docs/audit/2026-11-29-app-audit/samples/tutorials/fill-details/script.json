@@ -1,5 +1,5 @@
 {
- "title": "Fill in missing details",
+ "title": "Fill in missing song details",
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
  "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
@@ -21,7 +21,7 @@
   {
    "id": "notice",
    "who": "pat",
-   "text": "One song still needs a detail, shown at the top and on Find missing details."
+   "text": "The top says one song needs details. Find missing details shows the count too."
   },
   {
    "id": "still",
@@ -56,7 +56,7 @@
   {
    "id": "type",
    "who": "pat",
-   "text": "Type it in, or tap the Tap button along with the beat."
+   "text": "Type the tempo, or tap the Tap button along with the beat."
   },
   {
    "id": "tapping",
@@ -81,12 +81,12 @@
   {
    "id": "gone",
    "who": "pat",
-   "text": "Nothing is left to look up, so the count and the button are gone."
+   "text": "No song needs details now, so the reminder at the top is gone."
   },
   {
    "id": "sam",
    "who": "sam",
-   "text": "Everyone in the band gets the details. Here they are on Sam's phone."
+   "text": "Your bandmates get the tempo too. On Sam's phone, here's Harbor Lights."
   },
   {
    "id": "samopen",
@@ -96,12 +96,19 @@
   {
    "id": "sambpm",
    "who": "sam",
-   "text": "The tempo you tapped is there too, in the BPM box."
+   "text": "The tempo you tapped is there, in the BPM box."
   },
   {
    "id": "next",
    "who": "sam",
    "text": "Next: Suggest a song."
   }
+ ],
+ "keep": [
+  "Harbor Lights",
+  "Find missing details",
+  "See what's left",
+  "Find online",
+  "beats per minute"
  ]
 }

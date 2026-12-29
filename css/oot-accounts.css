@@ -1590,6 +1590,10 @@ body.oot-band-mode .oot-hero-mark{display:inline-flex;align-items:center;justify
 body.light.oot-band-mode .oot-hero-mark{background:#fff;color:#1a3a8a;border-color:#c99a00;}
 body.oot-band-mode .home-band-backdrop,body.oot-band-mode #home-band-backdrop{display:none !important;}
 body.oot-band-mode #contacts-pill .contact-icon-img img{display:none !important;}
+/* FIRST-OPEN-SPEED: with accounts on (the class is put on <html> by the published builds), the original band's logo pictures
+   aren't fetched before a band is open. Each band's own logo or initials take over in band mode. */
+html.oot-accounts-on body:not(.oot-band-mode) img[src^="Logo-display.png"],html.oot-accounts-on body:not(.oot-band-mode) .hero-l img[src^="logo.jpg"]{display:none !important;}
+html.oot-accounts-on body:not(.oot-band-mode) #sc-home .hero.home-hero-with-controls .hero-l::before{background-image:none !important;}
 body.oot-band-mode img[src^="Logo"],body.oot-band-mode img[src^="logo.jpg"],body.oot-band-mode img[src*="band_image_"],body.oot-band-mode img[src^="contact_icon"],body.oot-band-mode img[src^="band_group_chat"]{visibility:hidden !important;}
 body.oot-band-mode #ann-bell{display:none !important;}
 body.oot-band-mode #home-social-row{background-image:none !important;background:linear-gradient(135deg,#0f2246,#081428) !important;min-height:120px !important;justify-content:center !important;align-items:center !important;}

@@ -34,7 +34,7 @@
 // Seeding: template 2's phones (L.INIT) start with Home's "New here?" banner already dismissed (localStorage
 // oot_newhere_off, as its ✕ leaves it), so it never covers a lesson; a lesson that shows the banner opts out with L.INIT_NEWHERE.
 import { flashProblems, lateAnswers, markerProblems } from './tutorial-flash.mjs';
-import { measureTaps, tapShifts, lateTapProblems, LATE_TAP, WARN_TAP } from './tutorial-align.mjs';
+import { measureTaps, tapShifts, lateTapProblems, untimedTaps, LATE_TAP, WARN_TAP } from './tutorial-align.mjs';
 import { READ_LABELS, isAppLabel } from './tutorial-labels.mjs';
 import { brandStamp, photoStamp } from './tutorial-logo.mjs';   // TS-LOGO, TS-PHOTO: the logo pack and band photos this take was filmed with
 import { performLessonTap, pointerStyle, tapRipple, HOLD_MS } from './tutorial-action.mjs';
@@ -251,6 +251,39 @@ export function saveCut(R, s, holder, fresh, arg = null, then = null) {
   // A plain run never calls a tap's afterNextTap; the updated screen is still waited for, so the check runs there too.
   trimNextTap(R, s, holder, ready);
 }
+/** FAILED-KEEP (Dec 29): when a fault stops a take in allQuotedChecked, everything a re-cut needs is kept first (under
+ *  OOT_TUTORIAL_KEEP/<slug>, as keepCut does), marked failed, with the fault. The run still fails, and nothing of the take
+ *  is installed. The footage is copied when the process ends (the phones' videos are only whole once closed); until then
+ *  cut.json points at the phones' own files. A re-cut of a failed take must pass every check again (F, LATE-TAP...). */
+/** The other half of keepFailed: the kept log, put back as the kit reads it (one stand-in object per phone). */
+export function restoreFailed(L, kept) {
+  const phones = {}, ph = (who) => (phones[who] = phones[who] || { who });
+  const whoOf = new WeakMap(), items = new Map();
+  (kept.qa || []).forEach((x, i) => { const s = ph(x.who); whoOf.set(s, x.who); items.set('k' + i, { ...x, s }); });
+  L.__qaC = kept.qa ? { items, whoOf, drain: () => Promise.resolve() } : undefined;
+  L.__whys = (kept.whys || []).map((x) => ({ ...x, s: ph(x.who) }));
+  L.__noRing = kept.noRing || {}; L.__tapRaw = kept.tapRaw || []; L.__refTaps = kept.tapTimes || [];
+}
+/** Runs `run`; if it throws, `keep(err)` first, then the same error is thrown again (the run still fails). */
+export function keepOnFault(run, keep) { try { return run(); } catch (e) { try { keep(e); } catch (x) { console.log('# FAILED-KEEP could not keep the take: ' + x.message); } throw e; } }
+export function keepFailed(L, vidPaths, plan, err, dir = process.env.OOT_TUTORIAL_KEEP) {
+  if (!dir) return null;
+  const d = path.join(dir, L.slug); fs.mkdirSync(d, { recursive: true });
+  const src = Object.fromEntries(Object.entries(vidPaths).filter(([, f]) => f));
+  const cast = Object.fromEntries(Object.keys(vidPaths).map((who) => [who, CAST[who]]));
+  // The pages' ring and fault log (check A, G, H, W, Z, S...), each entry with its phone's name in place of the phone.
+  const qc = L.__qaC, qa = qc ? [...qc.items.values()].map(({ s, ...x }) => ({ ...x, who: qc.whoOf.get(s) })) : null;
+  const whys = (L.__whys || []).map(({ s, ...x }) => ({ ...x, who: qc ? qc.whoOf.get(s) : null }));
+  const base = { failed: true, fault: String((err && err.message) || err).slice(0, 4000), cues: plan.cues, segs: plan.segs, tapRaw: plan.tapRaw || [], tapTimes: plan.tapTimes || [], qa, whys, noRing: L.__noRing || {}, anchors: anchors(), cast };
+  const f = path.join(d, 'cut.json');
+  fs.writeFileSync(f, JSON.stringify({ ...base, src }, null, 1));
+  process.once('exit', () => { try {
+    const kept = {};
+    for (const [who, v] of Object.entries(src)) if (fs.existsSync(v)) { kept[who] = path.join(d, who + path.extname(v)); fs.copyFileSync(v, kept[who]); }
+    fs.writeFileSync(f, JSON.stringify({ ...base, src: kept }, null, 1));
+  } catch (x) { /* the cut.json above still names the phones' files */ } });
+  return f;
+}
 export function recorder(L) {
   const { LINE, dur } = L; const spoken = L.spoken || dur;
   const cues = [], segs = [];
@@ -370,15 +403,13 @@ export function recorder(L) {
   const count = () => { if (cur) tapsBy[cur.id] = (tapsBy[cur.id] || 0) + 1; };
   // TAKE-QA S: a narrated save (Save, Add gig/contact/song…, Send, Publish, Update, Create, Confirm, Done) is cut to its updated screen
   // (saveCut), or says why it needs no cut (R.noSaveCut(reason): e.g. its result is a toast over the same screen).
-  let saveOk = null; const unsaved = [];
+  let saveOk = null; const unsaved = []; const vidPaths = {};
   const saveArmed = () => { saveOk = 'cut'; };
   const noResultRing = (id, why) => { (L.__noRing = L.__noRing || {})[id] = why; };   // check R's stated exception
   const noSaveCut = (why) => { saveOk = why; if (cur && cur.s) (L.__whys = L.__whys || []).push({ s: cur.s, t: (Date.now() - cur.s.t0) / 1000, why }); };
   const SAVE_WORDS = /^(Choose from phone|Save|Add (gig|contact|song|rehearsal|entry|it)\b|Send\b|Publish|Update|Create|Confirm|Book it|Done$)/i;
   const saveCheck = (label) => {
     if (RECORD && SAVE_WORDS.test(label)) { if (!saveOk) unsaved.push(`${cur && cur.id}: "${label}"`); else if (saveOk !== 'cut') console.log(`# SAVE-NO-CUT ${L.slug} ${cur && cur.id} "${label}": ${saveOk}`); }
-    // Plain runs (Dec 29): the same S fault is listed (not failed), so it's found before a take.
-    else if (!RECORD && SAVE_WORDS.test(label) && !saveOk) console.log(`# PLAIN-S SAVE-LABEL ${L.slug} ${cur && cur.id}: "${label}" (a take fails this: saveCut or R.noSaveCut(why))`);
     saveOk = null;
   };
   let plainNext = null;
@@ -450,6 +481,8 @@ export function recorder(L) {
       const g = { who, s: at(s) - 0.5 };
       qa.whoOf.set(s, who);
       if (RECORD && !seen.has(who)) { seen.add(who); g.startMark = { kind: 'start', who }; flash(s, who, g.startMark, 0); }
+      // FAILED-KEEP (Dec 29): each phone's footage path, read now, so a take stopped by a fault can still be kept.
+      if (RECORD && !(who in vidPaths)) { vidPaths[who] = null; const v = s.page.video && s.page.video(); if (v) v.path().then((f) => { vidPaths[who] = f; }).catch(() => {}); }
       // SPLASH-PREROLL: is the app's opening screen still in the page, or did it leave less than the 0.5 s pre-roll ago?
       // Read now, checked in the cut (splashProblems). Not awaited, so callers stay unchanged.
       if (RECORD) s.page.evaluate(() => ({ up: !!document.getElementById('oot-splash'), ago: window.__splashGone == null ? null : Math.round(performance.now() - window.__splashGone) })).then((r) => { g.splash = r; }).catch(() => {});
@@ -488,9 +521,10 @@ export function recorder(L) {
     console.log(`TAPS ${L.slug} taps=${n} narrated=${n - multi.reduce((a, [, k]) => a + k - 1, 0)}` + (multi.length ? ' shared: ' + multi.map(([id, k]) => id + '×' + k).join(' ') : ''));
     if (!process.env.OOT_TAPS_AUDIT) assert.deepEqual(multi, [], 'every tap has its own line');
   };
-  const allQuotedChecked = () => { commit(); narratedTaps(); timing();
+  const allQuotedChecked = () => keepOnFault(() => { commit(); narratedTaps(); timing();
     takeCheck(unsaved.map((u) => 'S SAVE-LABEL ' + u), 'TAKE-QA S: each narrated save is cut to its updated screen (saveCut) or says why not (R.noSaveCut)');
-    if (RECORD) { for (const x of tapTimes) console.log(`TAP-TIME ${L.slug} ${x.line} ${x.d >= 0 ? '+' : ''}${x.d.toFixed(2)} s (ring up ${x.ringUp.toFixed(2)} s before the words ended)${x.free ? ' (free)' : ''}`); takeCheck(tapProblems(tapTimes), 'TAKE-QA F: every narrated tap lands within 0.15 s of its line\'s last word'); } for (const l of L.SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t); };
+    if (RECORD) { for (const x of tapTimes) console.log(`TAP-TIME ${L.slug} ${x.line} ${x.d >= 0 ? '+' : ''}${x.d.toFixed(2)} s (ring up ${x.ringUp.toFixed(2)} s before the words ended)${x.free ? ' (free)' : ''}`); takeCheck(tapProblems(tapTimes), 'TAKE-QA F: every narrated tap lands within 0.15 s of its line\'s last word'); } for (const l of L.SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t); }
+    , (e) => { if (RECORD) keepFailed(L, vidPaths, { cues, segs, tapRaw: L.__tapRaw || [], tapTimes }, e); });
   /** TAKE-QA: read every phone's fault log now (await it before a phone is closed early). */
   const qaDrain = (s) => (RECORD ? qa.drain(s) : Promise.resolve());
   return { at, say, commit, closing, until, untilWords, untilPause, sameLabel, spot, unspot, tap, quick, closeTap, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap, earlyNextTap, freeNextTap, qaDrain, saveArmed, noSaveCut, noResultRing, saveCheck, plainNextTap };
@@ -1206,13 +1240,23 @@ export function cut2(L, src, cues, plan, zooms = []) {
     const mix = parts.join(';') + ';' + timed.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${timed.length}:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,apad[a]`;
     ff(['-i', video, ...ins, '-filter_complex', mix, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', to]); };
   const namedTaps = (L.__tapRaw || []).filter((x) => !x.free).map((x) => { const g = plan.find((y) => y.who === x.who && x.t >= y.s - 0.1 && x.t < y.e + 0.3); return g ? { line: x.line, t: g.off + Math.min(x.t, g.e) - g.s } : null; }).filter(Boolean);
+  // Y: taps pressed straight on the page (eight on a beat) have no TAP-TIME; their lines are aligned and checked as well.
+  if (VOICES.length && L.__qaC) {
+    const presses = [...L.__qaC.items.values()].filter((x) => x.k === 'press').map((x) => { const who = L.__qaC.whoOf.get(x.s), g = plan.find((y) => y.who === who && x.a >= y.s - 0.1 && x.a < y.e + 0.3); return g ? g.off + Math.min(x.a, g.e) - g.s : null; }).filter((x) => x != null);
+    const more = untimedTaps(timed, new Set((L.__tapRaw || []).map((x) => x.line)), presses, (id) => LINE[id].text, (c) => c.at + spoken(c.id));
+    if (more.length) console.log(`# TAP-UNTIMED ${slug} ${more.map((x) => x.line + ' ' + x.t.toFixed(2)).join(', ')}`);
+    namedTaps.push(...more);
+  }
   if (VOICES.length && namedTaps.length) {
     const first = path.join(VID, 'first-mix.mp4'); mixTo(silent, first);
     const sh = tapShifts(timed, measureTaps(first, timed, namedTaps, dur), (c) => c.at + spoken(c.id));
     for (const c of timed) if (sh[c.id]) { c.at += sh[c.id]; c.end += sh[c.id]; }
     timed.forEach((c, i) => { if (i + 1 < timed.length) c.end = Math.min(c.end, timed[i + 1].at - 0.05); });
     console.log(`# TAP-ALIGN ${slug}: ${JSON.stringify(sh)}`);
-  }
+    // FAILED-KEEP (Dec 29): a re-cut of a take that failed F is checked by F again, at the same limit, with each tap
+    // measured against its line as moved here (and by LATE-TAP on the finished film below).
+    if (L.__refTaps) { const f = tapProblems(L.__refTaps.map((t) => ({ ...t, d: t.d - (sh[t.line] || 0) }))); for (const x of f) console.log('# ' + x); takeCheck(f, `TAKE-QA ${slug} F (re-cut of a failed take): every narrated tap lands within 0.15 s of its line's last word`); }
+  } else if (L.__refTaps) takeCheck(['F: a failed take can only be re-cut when its taps can be aligned (voices and named taps)'], `TAKE-QA ${slug} F (re-cut)`);
   const endsOf = (id) => { if (!L.wordEnd) return null; const t = LINE[id].text, r = []; for (const m of t.matchAll(/\S+/g)) r.push(L.wordEnd(id, m.index + m[0].length)); return r.every((e) => typeof e === 'number') ? r : null; };
   const caps = timed.flatMap((c) => captionCues(LINE[c.id].text, c.at, c.end, endsOf(c.id), keepWhole(L.SCRIPT)));
   for (const c of caps) if (c.end - c.at > T2.CUE_MAX) c.end = c.at + T2.CUE_MAX;   // a long pause: the cue leaves after 6 s

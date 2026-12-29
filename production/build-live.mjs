@@ -112,6 +112,7 @@ export function transformLive(src, { version, emulators = null, ytKey = '', bpmK
     assistUrl ? 'window.OOT_ASSIST_LIVE = true; window.OOT_ASSIST_URL = ' + JSON.stringify(assistUrl.replace(/\/$/, '')) + '; window.OOT_ASSIST_CONFIRM = true; // band assistant (production/assist.json), confirm card on' : '',
     emulators ? `db.useEmulator('127.0.0.1', ${Number(emulators.firestorePort)}); firebase.auth().useEmulator('http://127.0.0.1:${Number(emulators.authPort)}', { disableWarnings: true }); // TEST BUILD ONLY` : ''
   ].filter(Boolean).join('\n'), 'Firestore init line');
+  html = replaceOnce(html, '<html>', '<html class="oot-accounts-on">', 'html tag');   // css/oot-accounts.css: FIRST-OPEN-SPEED
   if (pushUrl) html = withLivePush(html, pushUrl);
   let stamped = 0;
   html = html.replace(/(<(?:script[^>]*\ssrc|link[^>]*\shref)=")((?!https?:|\/\/|data:)[^"?#]+\.(?:js|css))(")/g, (m, a, file, z) => { stamped++; return a + file + '?v=' + version + z; });

@@ -34,7 +34,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { keepCut } from './tutorial-recut.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, saveCut } from './tutorial-kit.mjs';
 import { lessonBand, NEW_BATCH, HARBOR_SONGS } from './lesson-band.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
@@ -130,7 +130,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   assert.equal(flat(await p.innerText('#songs-find-missing')), 'Find missing details (1)');
   assert.match(flat(await p.innerText('#lib-count')), /· 1 needs details$/);
   R.say(pat, 'notice');
-  await RR.along(pat, 'notice', [[p.locator('#lib-count'), 'at the top'], [p.locator('#songs-find-missing'), 'Find missing details']]);
+  await RR.along(pat, 'notice', [[p.locator('#lib-count'), 'The top'], [p.locator('#songs-find-missing'), 'Find missing details']]);
   R.say(pat, 'still');
   await P.tap(pat, '#songs-missing-note .smn-review', "See what's left");
   await p.waitForSelector('#oot-still .sm-head');
@@ -240,7 +240,11 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await R.until();
   await keep(false);   // the ring stays on the BPM box until Save's own ring takes it over (no gap)
   R.say(pat, 'save');
+  // Check S (Dec 29): cut from the press to the list with nothing left to add (no frame of the old song sheet).
+  let h = { g };
+  saveCut(R, pat, h, () => { const d = document.querySelector('#oot-still .sm-done'); return !document.querySelector('#song-info-modal.on') && !!d && d.getClientRects().length > 0; });
   await P.tap(pat, '#si-save-btn', 'Save');
+  g = h.g;
   await p.waitForSelector('#song-info-modal.on', { state: 'hidden' });
   // What's left to add comes back after the Save, with nothing left.
   const smDone = p.locator('#oot-still .sm-done');
@@ -258,19 +262,22 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
     for (const [loc, w] of back) {
       await loc.waitFor({ state: 'visible', timeout: 15000 });
       const i = text.indexOf(w, from); assert.ok(i >= 0, `"back" says "${w}"`); from = i + w.length;
-      const ws = L.wordStart ? L.wordStart('back', i) : null;
+      const ws = loc === back[0][0] ? 0 : L.wordStart ? L.wordStart('back', i) : null;   // check G: the first ring comes with the line
       await R.until(Math.max(0, (ws != null ? ws : L.dur('back') * i / text.length) - 0.05) / L.dur('back'), 0);
       await R.spot(pat, loc);
     }
     await R.until(1, 0); await P.hold(pat, 400); }
   R.say(pat, 'done');
+  h = { g };
+  saveCut(R, pat, h, () => !document.getElementById('oot-still') && !document.querySelector('#songs-find-missing:not([hidden])')?.offsetParent);
   await P.tap(pat, '#oot-still .sm-ok', 'Done');
+  g = h.g;
   await p.waitForSelector('#oot-still', { state: 'detached' }).catch(() => {});
   await note.waitFor({ state: 'hidden', timeout: 15000 });
   assert.equal(await p.locator('#songs-find-missing').isVisible(), false);
   assert.doesNotMatch(flat(await p.innerText('#lib-count')), /needs details/, 'the count is gone too (the gone line says so)');
   R.say(pat, 'gone');
-  await RR.along(pat, 'gone', [[p.locator('#lib-count'), 'Nothing is left']]);
+  await RR.along(pat, 'gone', [[p.locator('#lib-count'), 'No song needs']]);
   await P.settle(pat);
   R.seg.end(g, pat);
 
@@ -285,7 +292,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   const sCard = sp.locator('#library-list .song-lib-card', { hasText: 'Harbor Lights' }).first();
   if (RECORD) await glide(sp, sCard, { margin: 120, ms: 700 });
   R.say(sam, 'sam');
-  await RR.along(sam, 'sam', [[sCard, 'Here they are']]);
+  await RR.along(sam, 'sam', [[sCard, 'Your bandmates']]);
   await P.settle(sam);
   R.say(sam, 'samopen');
   await P.quick(sam, sCard);
@@ -307,6 +314,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await R.closeTap(sam, sp.locator('#song-info-modal.on [aria-label="Close song details"]'));
   await sp.waitForFunction(() => !document.querySelector('#song-info-modal.on'), null, { timeout: 10000 });
   if (RECORD) await sp.waitForTimeout(500);
+  if (RECORD) { await sp.evaluate(() => window.__spot(null, true)); await sp.waitForTimeout(200); }
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();

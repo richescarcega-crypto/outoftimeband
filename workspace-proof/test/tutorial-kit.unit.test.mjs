@@ -195,7 +195,7 @@ test('TK-QA G a line that rings something has its ring up by 0.5 s; S a stale fr
   assert.deepEqual(qaProblems(qa, [{ who: 'sam', s: 25, e: 30.12 }, { who: 'sam', s: 31, e: 35 }]), [], 'cut from the tap to the updated screen: nothing stale kept');
 });
 
-import { tapShifts, lateTapProblems } from '../browser/tutorial-align.mjs';
+import { tapShifts, lateTapProblems, tellsTap, untimedTaps } from '../browser/tutorial-align.mjs';
 import { noRingProblems } from '../browser/tutorial-qa.mjs';
 test('TAP-ALIGN moves a tap line so its last word ends as the mark shows, never into the line beside it', () => {
   const timed = [{ id: 'a', at: 1 }, { id: 'b', at: 5 }, { id: 'c', at: 9 }], len = { a: 3, b: 3.9, c: 2 };
@@ -204,6 +204,20 @@ test('TAP-ALIGN moves a tap line so its last word ends as the mark shows, never 
   assert.deepEqual(tapShifts(timed, [{ line: 'b', mark: 9.1, word: 8.9, d: 0.2 }], end), { b: 0.05 });   // c starts at 9
   assert.deepEqual(tapShifts(timed, [{ line: 'c', mark: 10, word: 11, d: -1 }], end), {});   // too far to be a clock's drift
   assert.equal(lateTapProblems([{ line: 'open', mark: 97.27, word: 97.08, d: 0.18 }, { line: 'x', mark: 2, word: 1.9, d: 0.1 }]).length, 1);
+});
+test('Y LATE-TAP also judges a line whose tap the recorder did not time (fill-details, eight taps on a beat)', () => {
+  const text = { type: 'Type the tempo, or tap the Tap button along with the beat.', tapping: 'Keep tapping on the beat. The number updates with each tap.', check: 'To watch it before you save, you can tap Check it.' };
+  assert.deepEqual(Object.keys(text).filter((k) => tellsTap(text[k])), ['type', 'check']);
+  assert.ok(tellsTap('To check the tempo, Sam taps Harbor Lights.') && !tellsTap('Tap Songs. The list opens.'));
+  const len = { type: 3.14, tapping: 2.9, check: 3 }, film = (at) => [{ id: 'type', at }, { id: 'tapping', at: 48.26 }, { id: 'check', at: 60 }];
+  const end = (c) => c.at + len[c.id], presses = [47.85, 48.47, 49.1, 49.72];
+  const judge = (timed, pr) => { const got = untimedTaps(timed, new Set(), pr, (id) => text[id], end); return { got, bad: lateTapProblems(got.filter((x) => x.line === 'type').map((x) => { const word = end(timed[0]); return { line: x.line, mark: 47.73, word, d: 47.73 - word }; })) }; };
+  const before = judge(film(44.949), presses), after = judge(film(44.649), presses);
+  assert.deepEqual(before.got, [{ line: 'type', t: 47.85, untimed: true }]);   // check: nothing was pressed
+  assert.equal(before.bad.length, 1); assert.match(before.bad[0], /type at film 47.73 s: its mark shows 0.36 s before/);
+  assert.equal(after.bad.length, 0);
+  assert.deepEqual(untimedTaps(film(44.949), new Set(['type']), presses, (id) => text[id], end), []);   // already timed
+  assert.deepEqual(judge(film(44.949), null).got.map((x) => x.line), ['type', 'check']);   // no press log: the film is looked at
 });
 test('Z NO-RING lists a line said for over 3 s with nothing ringed, not the opening line, Next or an excused one', () => {
   const s = {}, qa = { whoOf: new Map([[s, 'pat']]), items: new Map([[1, { k: 'lit', s, a: 5, b: 8.5 }], [2, { k: 'lit', s, a: 20.2, b: 24 }]]) };
@@ -234,4 +248,35 @@ test('ROW-BALANCE a caption shares its words out evenly, with no lone short word
   assert.deepEqual(rows("Pending means the musician hasn't joined yet."), [['Pending means the musician', "hasn't joined yet."]]);
   assert.ok(rows('Load-in is 6:00 PM and the show is 8:00 PM, at the Lantern Room.').flat().some((r) => /8:00 PM,/.test(r)));
   for (const c of [...got, ...rows('New to the app, Sam taps Create an account and join.', ['Create an account and join'])]) assert.ok(c.length <= 2 && c.every((r) => r.length <= 42 && /\s/.test(r)), c.join(' / '));
+});
+
+// FAILED-KEEP (Dec 29): a take stopped by a fault in allQuotedChecked (here F, tap timing) still fails, and first leaves
+// a cut.json a re-cut can use, marked failed, with the cues, segments, taps and the pages' ring log.
+test('FAILED-KEEP a failing F still fails the run and leaves a usable cut.json marked failed', async () => {
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
+  const { keepOnFault, keepFailed, restoreFailed } = await import('../browser/tutorial-kit.mjs');
+  const { qaProblems, tapProblems } = await import('../browser/tutorial-qa.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tk-failkeep-'));
+  const vid = path.join(dir, 'raw-pat.webm'); fs.writeFileSync(vid, 'footage');
+  const phone = { t0: 0 }, whoOf = new WeakMap([[phone, 'pat']]);
+  const items = new Map([['1', { k: 'lit', s: phone, a: 1, b: 3, x: 10, y: 10, w: 50, h: 20 }]]);
+  const L = { slug: 'demo-lesson', __qaC: { items, whoOf }, __noRing: { n1: 'why' }, __tapRaw: [{ who: 'pat', t: 2.5, line: 'l1', free: false }] };
+  const tapTimes = [{ line: 'l1', d: 0.21, ringUp: 1, free: false }];
+  const cues = [{ id: 'l1', who: 'pat', t: 1 }], segs = [{ who: 'pat', s: 0.5, e: 4 }];
+  const F = () => assert.deepEqual(tapProblems(tapTimes).length ? ['F TAP-TIME l1'] : [], [], "TAKE-QA F: every narrated tap lands within 0.15 s of its line's last word");
+  assert.throws(() => keepOnFault(F, (e) => keepFailed(L, { pat: vid }, { cues, segs, tapRaw: L.__tapRaw, tapTimes }, e, dir)), /^AssertionError|TAKE-QA F:/);
+  const kept = JSON.parse(fs.readFileSync(path.join(dir, 'demo-lesson', 'cut.json'), 'utf8'));
+  assert.equal(kept.failed, true);
+  assert.match(kept.fault, /^TAKE-QA F:/);
+  assert.deepEqual(kept.cues, cues); assert.deepEqual(kept.segs, segs); assert.deepEqual(kept.tapTimes, tapTimes);
+  assert.equal(kept.src.pat, vid);
+  assert.equal(kept.qa.length, 1); assert.equal(kept.qa[0].who, 'pat');
+  // Put back for a re-cut: the ring log reads as it did (the same checks find the same things).
+  const L2 = { slug: 'demo-lesson' }; restoreFailed(L2, kept);
+  assert.deepEqual(qaProblems(L2.__qaC, segs.map((g) => ({ ...g, off: 0 }))), qaProblems(L.__qaC, segs.map((g) => ({ ...g, off: 0 }))));
+  assert.deepEqual(L2.__refTaps, tapTimes); assert.deepEqual(L2.__noRing, { n1: 'why' });
+  // A run that passes keeps nothing.
+  const d2 = fs.mkdtempSync(path.join(os.tmpdir(), 'tk-failkeep-')); let kept2 = false;
+  assert.equal(keepOnFault(() => 7, () => { kept2 = true; }), 7); assert.equal(kept2, false);
+  fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(d2, { recursive: true, force: true });
 });

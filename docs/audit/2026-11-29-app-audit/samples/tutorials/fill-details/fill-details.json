@@ -1,10 +1,10 @@
 {
- "seconds": 94.3,
+ "seconds": 91.5,
  "voices": [
   "af_bella"
  ],
- "len": "1:34",
- "rev": "2d72b2f6",
+ "len": "1:31",
+ "rev": "27c397c2",
  "logo": "786adb65",
  "photo": "ae908326",
  "cues": 19,
@@ -13,14 +13,49 @@
   {
    "who": "pat",
    "off": 0,
-   "len": 72.9,
+   "len": 54.4,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 54.4,
+   "len": 8.6,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 63,
+   "len": 6.3,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 72.9,
-   "len": 21.4,
+   "off": 69.2,
+   "len": 22.1,
    "zooms": 0
   }
+ ],
+ "labels": [
+  "+ Rehearsal",
+  "+ Setlist",
+  "Again",
+  "BPM",
+  "Band",
+  "Bands",
+  "Done",
+  "Find online",
+  "Key",
+  "Lead vocal",
+  "Length",
+  "Lyrics link",
+  "Mates",
+  "Mine",
+  "Musician",
+  "Owner",
+  "Save",
+  "Search",
+  "See what's left",
+  "Tap",
+  "YouTube link"
  ]
 }

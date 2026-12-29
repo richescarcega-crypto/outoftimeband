@@ -53,3 +53,19 @@ export function lateTapProblems(measured) {
   return measured.filter((m) => m.d != null && Math.abs(m.d) > LATE_TAP)
     .map((m) => `Y LATE-TAP ${m.line} at film ${m.mark.toFixed(2)} s: its mark shows ${Math.abs(m.d).toFixed(2)} s ${m.d > 0 ? 'after' : 'before'} the last word ends (at most ${LATE_TAP} s)`);
 }
+/** Y, a tap the recorder didn't time (fill-details timing review, Dec 29: "…along with the beat" ended 0.36 s after its first
+ *  tap's mark, and nothing was listed). Only R.tap and R.quick write a TAP-TIME; a tap pressed straight on the page (eight
+ *  taps on a beat) had none, so LATE-TAP never measured its line. A line whose last sentence tells a tap ("Type the
+ *  tempo, or tap the Tap button along with the beat.") and has no timed tap is measured too. `presses` are the take's own
+ *  (film s): the first from the line's start to 1 s after its words, none if there were none. With no press log (an older
+ *  take) the film is looked at where the words end. `timed`: [{ id, at }]; `text(id)`; `wordsEnd(c)`; `known`: lines with
+ *  a tap already timed or freed. */
+export const tellsTap = (text) => { const last = text.split(/(?<=[.!?])\s+/).pop(); return /(^|[,:;] |\b(?:or|and|then|can|to) )tap\b/i.test(last) || /\b[A-Z][a-z]+ taps\b/.test(last); };
+export function untimedTaps(timed, known, presses, text, wordsEnd) {
+  return timed.filter((c) => !known.has(c.id) && tellsTap(text(c.id))).map((c) => {
+    const end = wordsEnd(c);
+    if (!presses) return { line: c.id, t: end, untimed: true };
+    const p = presses.filter((x) => x >= c.at && x <= end + 1).sort((a, b) => a - b)[0];
+    return p == null ? null : { line: c.id, t: p, untimed: true };
+  }).filter(Boolean);
+}

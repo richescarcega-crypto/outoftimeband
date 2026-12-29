@@ -57,10 +57,10 @@ after(async () => {
 
 async function phone(label, r968Name) {
   const ctx = await browser.newContext({ viewport: { width: 412, height: 900 } });
-  const local = [], errors = [];
+  const local = [], errors = [], logos = [];
   await ctx.route('**/*', (route) => {
     const u = new URL(route.request().url());
-    if (u.hostname === '127.0.0.1') { if (/\.(js|css)$/.test(u.pathname)) local.push(u.pathname.slice(1) + u.search); return route.continue(); }
+    if (u.hostname === '127.0.0.1') { if (/\/(Logo-display\.png|logo\.jpg)$/.test(u.pathname)) logos.push(u.pathname); if (/\.(js|css)$/.test(u.pathname)) local.push(u.pathname.slice(1) + u.search); return route.continue(); }
     const m = /^\/firebasejs\/10\.7\.1\/(firebase-[a-z-]+-compat\.js)$/.exec(u.pathname);
     if (u.hostname === 'www.gstatic.com' && m) return route.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(VENDOR, m[1])) });
     return route.abort();
@@ -68,7 +68,7 @@ async function phone(label, r968Name) {
   if (r968Name) await ctx.addInitScript(([n, id]) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('oot_me', n); localStorage.setItem('oot_me_id', id); localStorage.setItem('oot_repick_version', 'v2-rollout-2026-04'); sessionStorage.setItem('seeded', '1'); } }, r968Name);   // SEEDED
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
-  return { ctx, page, local, errors };
+  return { ctx, page, local, errors, logos };
 }
 const onb = (page, st) => page.waitForFunction((s) => { const o = document.getElementById('oot-onboard'); return s === 'none' ? (!o || o.style.display === 'none') : (o && o.style.display !== 'none' && o.getAttribute('data-onb') === s); }, st, { timeout: 20000 });
 
@@ -93,6 +93,8 @@ test('PUB1 the published page with r968 locked: versioned files, accounts on, an
   assert.match(await zach.page.innerText('#oot-onboard'), /Welcome back, Zach/);
   assert.doesNotMatch(await zach.page.innerText('body'), /See you Friday/, 'r968\'s chat is not shown');
   await shot(zach.page, 'pub1-welcome-back');
+  // FIRST-OPEN-SPEED: the original band's logo pictures (about 290 KB) aren't fetched before a band is open.
+  assert.deepEqual(zach.logos, []);
   // Every local script and style came with this build's version (no stale cached file can mix in).
   assert.ok(zach.local.length >= 25, zach.local.join(', '));
   // SHOW-1 (Dec 24): the service worker keeps one fixed address (a new address would register a second worker), and

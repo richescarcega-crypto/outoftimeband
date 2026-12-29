@@ -113,6 +113,7 @@ html = replaceOnce(html, '<script src="https://www.gstatic.com/firebasejs/10.7.1
   '<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>\n<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>', 'Firestore SDK tag');
 
 // 3. Accounts on; emulators only for the local check.
+html = replaceOnce(html, '<html>', '<html class="oot-accounts-on">', 'html tag');   // css/oot-accounts.css: FIRST-OPEN-SPEED
 html = replaceOnce(html, 'var db = firebase.firestore();', [
   'var db = firebase.firestore();',
   '// STAGING BUILD — accounts on; separate project; no push.',

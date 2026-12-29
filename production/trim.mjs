@@ -26,6 +26,15 @@ export function trimBuild(out) {
       fs.writeFileSync(p, txt); files++; before += Buffer.byteLength(src); after += Buffer.byteLength(txt);
     }
   }
+  const page = path.join(out, 'index.html');
+  if (fs.existsSync(page)) fs.writeFileSync(page, trimHtml(fs.readFileSync(page, 'utf8')));
   if (files < 50) throw new Error('trim: expected the app\'s scripts and styles, found ' + files);
   return { files, before, after };
+}
+
+/** The page without its comments. Scripts, styles and text boxes are left exactly as written. */
+export function trimHtml(html) {
+  return html.split(/(<(script|style|textarea|pre)\b[\s\S]*?<\/\2>)/i)
+    .filter((_, i) => i % 3 !== 2)   // the captured tag names
+    .map((part, i) => (i % 2 ? part : part.replace(/<!--(?!\[if)[\s\S]*?-->/g, '').replace(/\n[ \t]*(?:\n[ \t]*)+/g, '\n'))).join('');
 }

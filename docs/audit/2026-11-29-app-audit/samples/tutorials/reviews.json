@@ -75,6 +75,11 @@
    "rev": "879c8a7c",
    "timing": "2026-12-29",
    "truth": "2026-12-29"
+  },
+  "fill-details": {
+   "rev": "27c397c2",
+   "timing": "2026-12-29",
+   "truth": "2026-12-29"
   }
  },
  "earlier": {
@@ -86,7 +91,6 @@
   "flyer": "fb3889c8",
   "import-songs": "55ee1539",
   "add-song": "3f810a64",
-  "fill-details": "2d72b2f6",
   "propose-song": "9cf0b6fc",
   "build-setlist": "eaf0c78d",
   "gig-day": "38651dd2",

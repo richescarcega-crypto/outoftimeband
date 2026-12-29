@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { standInFor } from '../migration/band-images.mjs';
-import { trimText } from '../../production/trim.mjs';
+import { trimText, trimHtml } from '../../production/trim.mjs';
 
 // OOT_TRIM=1: serve the app's scripts and styles trimmed, exactly as the published copy has them.
 const trimmed = new Map();
@@ -106,7 +106,9 @@ export function buildTestApp({ projectId, firestorePort, authPort, sourceHtml })
   for (const marker of PROD_MARKERS) {
     if (html.includes(marker)) throw new Error(`test build: production marker still present: ${marker}`);
   }
-  return html;
+  // The published builds put this class on <html>; here it follows ?accounts=1 (css/oot-accounts.css: FIRST-OPEN-SPEED).
+  html = html.replace('</head>', "<script>if(new URLSearchParams(location.search).get('accounts')==='1')document.documentElement.classList.add('oot-accounts-on')</script>\n</head>");
+  return process.env.OOT_TRIM === '1' ? trimHtml(html) : html;
 }
 
 const TYPES = {

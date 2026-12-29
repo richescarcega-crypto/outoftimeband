@@ -257,11 +257,6 @@ export const QA_PAGE = String.raw`
       for (var a = c; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
         if (c0 && !a.contains(c0)) continue;
         var cs = getComputedStyle(a); if (cs.overflowY === 'visible' && cs.overflowX === 'visible') continue;
-        // Stage-mode take 16 (Dec 28): the song picker is position:fixed over the whole phone inside #sc-sets, and its
-        // Add selected songs button sits over the tab bar, below #sc-sets' box. A fixed box between the ringed thing and
-        // this one isn't clipped by it (unless this one makes a containing block for fixed boxes: transform, filter…).
-        var fx = null; for (var f = c0; f && f !== a; f = f.parentElement) if (getComputedStyle(f).position === 'fixed') { fx = f; break; }
-        if (fx && a.contains(fx) && cs.transform === 'none' && cs.filter === 'none' && cs.perspective === 'none' && !/transform|filter/.test(cs.willChange) && cs.contain.indexOf('paint') < 0) continue;
         var v = a.getBoundingClientRect(), top = v.top, bot = v.bottom;
         // A clipping box inside the ringed box is part of what's ringed (a day cell's icon strip), not its sheet.
         if (v.left >= r.x - 3 && v.top >= r.y - 3 && v.right <= r.x + r.width + 3 && v.bottom <= r.y + r.height + 3) continue;
@@ -311,6 +306,7 @@ export const QA_PAGE = String.raw`
   // the press (its mark, 0.15 s) until the screen is up to date. The kit cuts that time; any of it left fails the take.
   document.addEventListener('pointerdown', function () {
     window.__qaDownAt = now();   // the press: a trimmed tap's segment ends here (trimNextTap)
+    log.push({ id: ++seq, k: 'press', a: window.__qaDownAt, b: window.__qaDownAt + 30, info: '' });   // Y: every press, for a tap the recorder doesn't time (untimedTaps)
     var f = window.__qaFreshFn, arg = window.__qaFreshArg;
     // S, a save the kit doesn't know of (review of change-role and cancel-invite, Dec 28): a press the app answers with
     // its note is a save. Remembered here; the note's arrival is checked in the tick below.

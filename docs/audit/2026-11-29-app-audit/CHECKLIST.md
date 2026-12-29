@@ -7367,3 +7367,6 @@ pictures caught the opening logo, so those two screens still need looking at.
   leader whose photo's faces were covered until all four steps were done. Now, over a photo, it goes along the bottom and has a ✕ (kept on that
   phone, for that band); with no photo it is unchanged. It keeps clear of the social buttons and moves with the panel at once (before, a tap a little
   high on Facebook opened a setup step). Found by MS4, GF2 and HK2 in the full run. *Proof:* newleader NL2 on two phone sizes, MS4, GF2, HK2.
+  phone, for that band); with no photo it is unchanged. Found by MS4 and GF2 in the full run. *Proof:* newleader NL2 on two phone sizes, MS4, GF2.
+- [ ] **SUB-GIG-RUN-ON** In the sub-gig lesson at 1:03 two sentences are 0.09 s apart and likely sound run together. *Who notices:* a leader
+  watching it. *Proof:* a re-cut with the second line 0.35 s later passes the timing review.

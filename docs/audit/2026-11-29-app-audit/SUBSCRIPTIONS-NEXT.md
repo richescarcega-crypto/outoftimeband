@@ -22,3 +22,8 @@ GitHub Pages' terms don't allow paid software, so piece 2 comes before the first
   from the next push. Not timed on a real phone yet.
 - Order: (1) trim in both builds, with the full browser suite run on the *trimmed* copy; (2) load seldom-used parts (flyers,
   Assistant, Stage mode, Help) when first opened; (3) ARCH-INDEX-SPLIT. Measure an empty phone before and after each.
+- *Also Dec 29:* the page's own comments go too (59 to 28 KB), and the original band's two logo pictures (about 290 KB), which every new
+  band downloaded unseen, load only where they are shown. Next: the original app's release notes (WHATS_NEW_LOG, 54 KB) load only
+  when What's new opens; then flyers, Assistant and Stage mode when first opened.
+- **Timed** (simulated phone, 4x slower processor, average of 3; empty phone to the sign-in screen, before the last logo came out):
+  slow connection 13.7 s before, 10.5 s after; ordinary 4G 3.9 s before, 3.5 s after.
