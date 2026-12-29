@@ -16,6 +16,7 @@
  "browser/brand-flyer.browser.test.mjs": 61,
  "browser/multiband.browser.test.mjs": 17,
  "browser/gigchange.browser.test.mjs": 41,
+ "browser/tapsafety.browser.test.mjs": 60,
  "browser/showday.browser.test.mjs": 12,
  "browser/setlist-publish.browser.test.mjs": 118,
  "browser/social-prefs.browser.test.mjs": 18,

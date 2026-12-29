@@ -597,6 +597,33 @@
   function writeAll(docs, done) {
     var p = _ootBandWrite(function () { var b = db.batch(); docs.forEach(function (d) { b.set(col().doc(String(d.id)), d); }); return b.commit(); }, 'pay log');
     _ootAfterWrite(p, done);
+    return p;
+  }
+  /**
+   * PAY-DOUBLE-TAP (Dec 29): save from a sheet's button, once. The button used to wake after 4 seconds, so a second tap on
+   * a slow signal recorded a second payment. It now says "Saving…" and wakes only if the save is refused; the save itself
+   * waits on the phone for a signal, and after SLOW_MS the sheet says so. done(open): open is false when the sheet was
+   * closed meanwhile, so nothing pops up later.
+   */
+  var SLOW_MS = 5000;
+  function saveOnce(ov, btn, docs, done) {
+    if (ov._saving) return;
+    ov._saving = true;
+    var btns = Array.prototype.slice.call(ov.querySelectorAll('.pm-go,.pm-yes,.rq-go,.aj-go')), words = btn.textContent;
+    btns.forEach(function (b) { b.disabled = true; });
+    btn.textContent = 'Saving…';
+    var note = null;
+    var slow = setTimeout(function () {
+      if (!document.body.contains(ov)) return;
+      note = document.createElement('div'); note.className = 'onb-muted ps-slow'; note.setAttribute('role', 'status'); note.style.marginTop = '8px';
+      note.textContent = 'Not sent yet. It goes by itself when your signal is back, so there’s no need to tap again. You can close this.';
+      btn.parentNode.insertBefore(note, btn.nextSibling);
+    }, SLOW_MS);
+    var p = writeAll(docs, function () { clearTimeout(slow); done(document.body.contains(ov)); });
+    Promise.resolve(p).then(null, function () {
+      clearTimeout(slow); if (note) note.remove();
+      ov._saving = false; btn.textContent = words; btns.forEach(function (b) { b.disabled = false; });
+    });
   }
   var seq = 0;
   function newId(prefix) { seq++; return prefix + Date.now() + '-' + seq; }
@@ -809,15 +836,13 @@
         return paymentDoc(x.id, x.name, amt, method, date, opts.forPay || (g ? g.id : ''), g ? '' : (opts.payNoteText || 'Settle up'));
       }).filter(function (d) { return d.cents; });
       if (!docs.length) { toast('Add the amount', { tone: 'error' }); return; }
-      btn.disabled = true;
-      writeAll(docs.concat(opts.extra || []), function () {
+      saveOnce(ov, btn, docs.concat(opts.extra || []), function (open) {
         ov.remove();
         toast(docs.length === 1 ? (docs[0].cents < 0 ? 'Payment from ' : 'Paid: ') + docs[0].toName + ' ' + fmt(Math.abs(docs[0].cents)) + ' · ' + L().methodLabel(method) : docs.length + ' people marked paid', { tone: 'success' });
         pushPaid(docs);
-        if (opts.after) opts.after();
+        if (opts.after && open) opts.after();
         if (g) setTimeout(function () { if (document.getElementById('oot-pay-split')) reopenBreakdown(g.id); }, 50);   // not if it was closed meanwhile
       });
-      setTimeout(function () { btn.disabled = false; }, 4000);
     }
     ov.querySelector('.pm-go').onclick = function () { go(this); };
     ov.querySelector('.pm-yes').onclick = function () { go(this); };
@@ -909,7 +934,7 @@
       if (!amt) { toast('Add the amount', { tone: 'error' }); return; }
       var p = led.byId[who];
       var d = { id: newId('aj-'), kind: 'adjust', type: type, to: who, toName: p ? p.name : '', cents: amt, label: label, venue: label, gross: 0, exp: 0, date: ov.querySelector('.aj-date').value || today(), createdBy: me(), createdByName: (typeof myName !== 'undefined' && myName) || '', createdAt: Date.now() };
-      writeAll([d], function () { ov.remove(); toast('Added: ' + label + ' ' + fmt(amt) + ' for ' + d.toName, { tone: 'success' }); if (document.getElementById('oot-pay-person')) personSheet(who); });
+      saveOnce(ov, this, [d], function () { ov.remove(); toast('Added: ' + label + ' ' + fmt(amt) + ' for ' + d.toName, { tone: 'success' }); if (document.getElementById('oot-pay-person')) personSheet(who); });
     };
   }
 
@@ -1122,15 +1147,14 @@
       var d = { id: newId('rq-'), kind: 'request', status: 'waiting', to: me(), toName: String((typeof myName !== 'undefined' && myName) || '').slice(0, 80), cents: amt, label: label, note: ov.querySelector('.rq-note').value.trim(),
         date: ov.querySelector('.rq-date').value || today(), venue: 'Paid back: ' + label, gross: 0, exp: 0, createdBy: me(), createdAt: Date.now() };
       if (photo) d.photo = photo;
-      var btn = this; btn.disabled = true;
+      var btn = this;
       // PAY-SOLE-APPROVER (the bandleader, Dec 26, option A): when nobody else could approve it (the only owner or
       // admin asking for themselves), it is recorded as approved straight away: no step approving your own request.
       // Owners and admins may already write any pay entry, so this is the same create, approved (no rules change).
       if (soleApprover()) {
         d.status = 'approved'; d.decidedBy = me(); d.decidedByName = d.toName; d.decidedAt = Date.now();
-        writeAll([d], function () { ov.remove(); toast('Recorded \u2014 ' + fmt(amt) + ' for ' + lowerFirst(label), { tone: 'success' }); });
-      } else writeAll([d], function () { ov.remove(); toast('Sent: ' + label + ' ' + fmt(amt) + '. Waiting for approval.', { tone: 'success' }); });
-      setTimeout(function () { btn.disabled = false; }, 4000);
+        saveOnce(ov, btn, [d], function () { ov.remove(); toast('Recorded \u2014 ' + fmt(amt) + ' for ' + lowerFirst(label), { tone: 'success' }); });
+      } else saveOnce(ov, btn, [d], function () { ov.remove(); toast('Sent: ' + label + ' ' + fmt(amt) + '. Waiting for approval.', { tone: 'success' }); });
     };
   }
 

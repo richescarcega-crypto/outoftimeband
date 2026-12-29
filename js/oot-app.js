@@ -5528,17 +5528,25 @@ function _ootGigEditReview(ev, beforeDet, dateStr, name, det, commit){
     });
   }).catch(function(){ q('.er-attn-list').innerHTML = attn.join('') || 'Nothing else.'; });
   var go = function(tell){
-    ov.querySelectorAll('button').forEach(function(b){ b.disabled = true; });
-    var rec = tell ? who() : [];
+    // EDIT-GIG-OFFLINE-LOCK: with no signal the save waits, so × keeps working and the sheet says what is happening.
+    var btns = [q('.er-save'), q('.er-quiet')], pressed = q(tell ? '.er-save' : '.er-quiet'), words = pressed.textContent, rec = tell ? who() : [];
+    btns.forEach(function(b){ b.disabled = true; }); pressed.textContent = 'Saving…';
+    var slow = setTimeout(function(){
+      var n = document.createElement('div'); n.className = 'onb-muted er-slow'; n.setAttribute('role', 'status'); n.style.marginTop = '8px';
+      n.textContent = 'Not sent yet. It goes when your signal is back.' + (rec.length ? ' Your bandmates are told then, so keep ' + OOT_BRAND.name + ' open.' : '') + ' You can close this.';
+      pressed.parentNode.insertBefore(n, pressed);
+    }, 5000);
     var expect = beforeDet.lastChange ? beforeDet.lastChange.id : null;
     Promise.resolve(commit()).then(function(){
+      clearTimeout(slow);
       // The setlist's name carried the old date: it follows the gig so nobody reads two dates.
       if(slRename) saveSet(Object.assign({}, sl, { name: slRename }));
       if(!rec.length){ ov.remove(); return; }
       var built = GCm.build({ kind: 'change', gigId: ev.id, gig: { title: name, date: dateStr }, changes: ch, recipients: rec, note: q('.er-note').value, by: ME, byName: myName });
       // An earlier change's notices are replaced by this one: nobody is asked to confirm an out-of-date change.
+      // NOTICE-REPLACE-WRONG: every open change notice for this gig, as Send a gig change does; a setlist's is replaced only by a new setlist.
       var supersede = [];
-      var pre = expect ? _ootBandScopedCollection('gigNotices').where('changeId', '==', expect).get().then(function(qs){ qs.forEach(function(d){ if(!d.data().supersededBy) supersede.push(d.id); }); }, function(){}) : Promise.resolve();
+      var pre = _ootBandScopedCollection('gigNotices').where('gigId', '==', String(ev.id)).get().then(function(qs){ qs.forEach(function(d){ var n = d.data(); if(!n.supersededBy && n.kind !== 'setlist') supersede.push(d.id); }); }, function(){});
       return pre.then(function(){ return GCm.apply({ db: db, bandId: _ootBandIdNow(), gigId: String(ev.id), expectLastChangeId: expect, built: built, supersedeNotices: supersede }); }).then(function(res){
         ov.remove();
         if(res && res.conflict){ toast('Saved. Someone else changed this gig a moment ago, so nobody was told — review it and send the change again.', {tone:'error', duration:6000}); return; }
@@ -5551,7 +5559,7 @@ function _ootGigEditReview(ev, beforeDet, dateStr, name, det, commit){
           time: now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), day: now.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) });
         _ootFlyerCache[String(ev.id)] = undefined;
       });
-    }).catch(function(err){ ov.remove(); _ootBandWriteFailed(err, 'gig'); });
+    }).catch(function(err){ clearTimeout(slow); ov.remove(); _ootBandWriteFailed(err, 'gig'); });
   };
   q('.er-save').onclick = function(){ go(true); };
   q('.er-quiet').onclick = function(){ go(false); };
@@ -15004,10 +15012,17 @@ function _ootListenNotices(){
     _ootNotices.unsubs.push(u);
   });
 }
-/** Notices that still need me: current (not replaced) and not acknowledged, all bands. */
+// GOT-IT-STUCK (Dec 29): a gig that has been played needs no Got it.
+function _ootNoticePast(n){ return /^\d{4}-\d{2}-\d{2}$/.test(n.gigDate || '') && n.gigDate < _ootTodayIso(); }
+/** My current notices for one gig or rehearsal: the newest, and every earlier one still waiting for my Got it. */
+function _ootMyNotices(bandId, gigId){
+  return (_ootNotices.byBand[bandId] || []).filter(function(n){ return String(n.gigId) === String(gigId) && !n.supersededBy; })
+    .sort(function(a, b){ return (b.at || 0) - (a.at || 0); }).filter(function(n, i){ return i === 0 || !n.ackAt; });
+}
+/** Notices that still need me: current (not replaced), not acknowledged and not for a past date, all bands. */
 function _ootOpenNotices(){
   var out = [];
-  Object.keys(_ootNotices.byBand).forEach(function(b){ (_ootNotices.byBand[b] || []).forEach(function(n){ if(!n.supersededBy && !n.ackAt) out.push(n); }); });
+  Object.keys(_ootNotices.byBand).forEach(function(b){ (_ootNotices.byBand[b] || []).forEach(function(n){ if(!n.supersededBy && !n.ackAt && !_ootNoticePast(n)) out.push(n); }); });
   return out.sort(function(a, b){ return (b.at || 0) - (a.at || 0); });
 }
 function _ootRenderNoticeBadges(){
@@ -15095,7 +15110,7 @@ function _ootOpenNotice(bandId, noticeId){
   var sheet = document.getElementById('oot-notice-sheet'); if(sheet) sheet.remove();
   // ACK-READAT: remember it here too, so a Got it right after doesn't send readAt a second time (the rules allow it once).
   if(!n.readAt) db.doc('bands/' + bandId + '/gigNotices/' + noticeId).update({ readAt: (n.readAt = Date.now()) }).catch(function(e){ try { console.warn('[notices] mark opened failed', e && e.code); } catch(_){} });
-  var openIt = function(){ _ootOpenGigWhenLoaded(n.gigId, 0); };
+  var openIt = function(){ _ootOpenGigWhenLoaded(n.gigId, 0, n); };
   if(String(bandId) !== String(_ootBandIdNow())){
     var b = (OOT_ONB.bands || []).find(function(x){ return x.bandId === bandId; });
     if(!b){ toast('You\'re no longer in that band, so this gig can\'t be opened.', {tone:'error', duration:5000}); return; }
@@ -15385,11 +15400,17 @@ function _ootOpenSetlistFromChat(slId){
   window._expandedSetlistId = sl ? sl.id : null;
   setTimeout(function(){ try { rSets(); } catch(e){} var el = document.querySelector('#sll .expanded-setlist-header'); if(el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); }, 120);
 }
-function _ootOpenGigWhenLoaded(gigId, tries){
+function _ootOpenGigWhenLoaded(gigId, tries, notice){
   var ev = (events || []).find(function(e){ return String(e.id) === String(gigId); });
   if(ev && gigDetails[String(gigId)]){ _ootTrailPushChat(); try { go('cal', document.getElementById('tb-cal')); } catch(e){} if(ev.type === 'rehearsal') _r382OpenRehearsalDetails(ev); else openGigSheet(ev); return; }
+  // GOT-IT-STUCK: the gig was deleted. Its notice is answered here, or it would sit under the bell for good.
+  if(notice && tries > 12 && (events || []).length && navigator.onLine !== false && !ev){
+    toast('That ' + (notice.eventType === 'rehearsal' ? 'rehearsal' : 'gig') + ' was deleted, so there’s nothing left to answer.', {tone:'info', duration:5000});
+    if(!notice.ackAt){ var upd = { ackAt: Date.now() }; if(!notice.readAt) upd.readAt = upd.ackAt; db.doc('bands/' + _ootBandIdNow() + '/gigNotices/' + notice.id).update(upd).catch(function(){}); }
+    return;
+  }
   if(tries > 60){ toast('That gig is no longer on the band\'s Calendar.', {tone:'error', duration:5000}); return; }
-  setTimeout(function(){ _ootOpenGigWhenLoaded(gigId, tries + 1); }, 250);
+  setTimeout(function(){ _ootOpenGigWhenLoaded(gigId, tries + 1, notice); }, 250);
 }
 
 // ── Gig details: my notice (Got it), leader status, change / cancel, flyer review ──
@@ -15423,16 +15444,16 @@ function _ootGigChangeDecorate(ev){
   if(!box){ box = document.createElement('div'); box.id = 'oot-gc-box'; var hero = body.querySelector('.r366-gig-hero'); if(hero && hero.nextSibling) body.insertBefore(box, hero.nextSibling); else body.appendChild(box); }
   var html = '';
   if(det.canceled) html += '<div class="gc-canceled"><b>CANCELED</b> by ' + _ootE(_ootRehName(det.canceledBy)) + (det.canceledAt ? ' · ' + _ootE(new Date(det.canceledAt).toLocaleString()) : '') + (det.cancelNote ? '<br>“' + _ootE(det.cancelNote) + '”' : '') + '</div>';
-  // My notice for this gig (the latest, current one).
+  // My notices for this gig: the latest, and any earlier one still waiting for my Got it (GOT-IT-STUCK).
   var bandId = _ootBandIdNow();
-  var mine = (_ootNotices.byBand[bandId] || []).filter(function(n){ return String(n.gigId) === String(ev.id) && !n.supersededBy; }).sort(function(a, b){ return (b.at || 0) - (a.at || 0); })[0];
-  if(mine){
+  var myAll = _ootMyNotices(bandId, ev.id);
+  myAll.forEach(function(mine, i){
     html += '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">' + (mine.kind === 'cancel' ? 'GIG CANCELED' : mine.kind === 'setlist' ? (/^New setlist: /.test(mine.title || '') ? 'NEW SETLIST' : 'SETLIST UPDATED') : 'GIG CHANGED') + ' · FROM ' + _ootE(_ootRehName(mine.by).toUpperCase()) + '</div>' +
       (mine.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') + (mine.note ? '<div class="ns-note">“' + _ootE(mine.note) + '”</div>' : '') +
       (mine.ackAt ? '<div class="gc-acked">✓ You acknowledged this ' + _ootE(new Date(mine.ackAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + '</div>'
-        : '<button type="button" class="onb-primary gc-ack" style="margin-top:8px">Got it</button>') + '</div>';
+        : '<button type="button" class="onb-primary gc-ack" data-i="' + i + '" style="margin-top:8px">Got it</button>') + '</div>';
     if(!mine.readAt) db.doc('bands/' + bandId + '/gigNotices/' + mine.id).update({ readAt: (mine.readAt = Date.now()) }).catch(function(){});   // ACK-READAT
-  }
+  });
   if(_ootIsBandAdmin()){
     html += '<div class="gc-leader">';   // Change and Cancel are in the details ⋮
     var lc = det.lastChange;
@@ -15442,7 +15463,7 @@ function _ootGigChangeDecorate(ev){
       // Each name says what reached them: the in-app notice always; a phone alert only as far as it really went out.
       var phoneOf = function(id){ var n = _ootGigOpen.leaderNotices.find(function(x){ return x.changeId === lc.id && String(x.to) === String(id); }); return n && n.phone ? n.phone : ''; };
       var phoneTag = function(id){ var ph = phoneOf(id); return ph ? '<small class="gc-phone" data-phone="' + ph + '">' + ({ sent: '📱 alert sent', unavailable: '📵 phone alerts unavailable', 'not-set-up': 'in app only', failed: '⚠ phone alert failed', muted: 'in app (their alert settings)' })[ph] + '</small>' : ''; };
-      var names = function(ids){ return ids.map(function(id){ return '<span class="gc-name" data-member="' + _ootE(id) + '">' + _ootE(_ootRehName(id)) + phoneTag(id) + '</span>'; }).join(''); };
+      var names = function(ids){ return ids.map(function(id){ return '<span class="gc-name" data-member="' + _ootE(id) + '">' + _ootE(_ootRehName(id)) + phoneTag(id) + _ootRemindedTag(_ootGigOpen.leaderNotices, lc.id, id) + '</span>'; }).join(''); };
       var waitingIds = t.read.concat(t.waiting);
       html += '<div class="gc-status"><div class="gc-kicker">LATEST CHANGE · ' + _ootE(new Date(lc.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + ' · BY ' + _ootE(_ootRehName(lc.by).toUpperCase()) + '</div>' +
         (latest ? (latest.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') : '') +
@@ -15451,7 +15472,15 @@ function _ootGigChangeDecorate(ev){
         '<div class="gc-group" data-group="acknowledged"><b>Acknowledged (' + t.acknowledged.length + ')</b>' + names(t.acknowledged) + '</div>' +
         '<div class="gc-group" data-group="read"><b>Opened, no Got it yet (' + t.read.length + ')</b>' + names(t.read) + '</div>' +
         '<div class="gc-group" data-group="waiting"><b>Not opened (' + t.waiting.length + ')</b>' + names(t.waiting) + '</div>' +
-        (waitingIds.length ? '<button type="button" class="onb-secondary gc-follow">Follow up with ' + waitingIds.length + ' still waiting</button>' : (t.acknowledged.length ? '<div class="gc-acked">Everyone acknowledged.</div>' : '')) + '</div>');
+        (waitingIds.length ? '<button type="button" class="onb-secondary gc-follow" data-change="' + _ootE(lc.id) + '">Follow up with ' + waitingIds.length + ' still waiting</button>' : (t.acknowledged.length ? '<div class="gc-acked">Everyone acknowledged.</div>' : '')) + '</div>');
+      // GOT-IT-STUCK: an earlier change (load-in, then a setlist) can still be waiting for someone.
+      if(_ootGigOpen.seen === 'ok') _ootGigOpen.leaderNotices.filter(function(n, x, all){ return n.changeId !== lc.id && !n.supersededBy && !n.ackAt && all.findIndex(function(o){ return o.changeId === n.changeId && !o.supersededBy && !o.ackAt; }) === x; })
+        .sort(function(a, b){ return (b.at || 0) - (a.at || 0); }).forEach(function(n){
+          var ids = GC().outstanding(_ootGigOpen.leaderNotices, n.changeId);
+          html += '<div class="gc-status gc-earlier"><div class="gc-kicker">EARLIER CHANGE · ' + _ootE(new Date(n.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + '</div><div class="gc-line">' + _ootE(n.title) + '</div>' +
+            '<div class="gc-group" data-group="earlier"><b>No Got it yet (' + ids.length + ')</b>' + ids.map(function(id){ return '<span class="gc-name" data-member="' + _ootE(id) + '">' + _ootE(_ootRehName(id)) + _ootRemindedTag(_ootGigOpen.leaderNotices, n.changeId, id) + '</span>'; }).join('') + '</div>' +
+            '<button type="button" class="onb-secondary gc-follow" data-change="' + _ootE(n.changeId) + '">Follow up with ' + ids.length + ' still waiting</button></div>';
+        });
     }
     var flyer = _ootFlyerReviewReasons(ev);
     if(flyer && flyer.length) html += '<div class="gc-flyer"><b>Flyer needs review</b>' + flyer.map(function(r){ return '<div>' + _ootE(r) + '</div>'; }).join('') + '<button type="button" class="onb-secondary gc-flyer-open">Review flyer</button></div>';
@@ -15459,10 +15488,10 @@ function _ootGigChangeDecorate(ev){
   }
   box.innerHTML = html;
   var q = function(s){ return box.querySelector(s); };
-  if(q('.gc-ack')) q('.gc-ack').onclick = function(){ _ootAckNotice(bandId, mine); };
+  box.querySelectorAll('.gc-ack').forEach(function(b){ b.onclick = function(){ b.disabled = true; b.textContent = 'Saving…'; _ootAckNotice(bandId, myAll[Number(b.getAttribute('data-i'))], function(){ b.disabled = false; b.textContent = 'Got it'; }); }; });
   if(q('.gc-change')) q('.gc-change').onclick = function(){ _ootOpenGigChange(ev, {}); };
   if(q('.gc-cancel')) q('.gc-cancel').onclick = function(){ _ootOpenGigChange(ev, { cancel: true }); };
-  if(q('.gc-follow')) q('.gc-follow').onclick = function(){ _ootFollowUp(ev, det.lastChange.id); };
+  box.querySelectorAll('.gc-follow').forEach(function(b){ b.onclick = function(){ _ootFollowUp(ev, b.getAttribute('data-change'), b); }; });
   if(q('.gc-flyer-open')) q('.gc-flyer-open').onclick = function(){ _ootOpenBandFlyer(ev); };
   try { _ootGigNotesDecorate(ev); } catch(e){}
   // Booking contact: leaders only (it's private); the band's day-of contact is shown to everyone.
@@ -15480,10 +15509,10 @@ function _ootGigChangeDecorate(ev){
     }
   } catch(e){}
 }
-function _ootAckNotice(bandId, n){
+function _ootAckNotice(bandId, n, failed){
   _ootClearGigAlert(bandId, n.gigId);
   var upd = { ackAt: Date.now() }; if(!n.readAt) upd.readAt = upd.ackAt;
-  _ootBandWrite(function(){ return db.doc('bands/' + bandId + '/gigNotices/' + n.id).update(upd); }, 'acknowledgment').then(function(){ toast('Acknowledged — ' + _ootRehName(n.by) + ' can see you got it', {tone:'success'}); });
+  _ootBandWrite(function(){ return db.doc('bands/' + bandId + '/gigNotices/' + n.id).update(upd); }, 'acknowledgment').then(function(){ toast('Acknowledged — ' + _ootRehName(n.by) + ' can see you got it', {tone:'success'}); }, function(){ if(failed) failed(); });
 }
 /**
  * Is a saved flyer out of date? Compare what the GIG AND VENUE SAID when the flyer was saved (flyer.source)
@@ -15555,8 +15584,9 @@ function _ootOpenGigChange(ev, opts){
   q('.gc-close').onclick = function(){ ov.remove(); };
   try { if(st.cancel && window.OOT_PAY_TERMS) OOT_PAY_TERMS.wireCancel(ov); } catch(e){}
   who = OOT_PICKERS.who(q('.gc-who-box'), { cls: 'gc-r', onChange: function(){ upd(); } });
-  // Prefill recipients from the previous change on this gig, if any.
-  if(det.lastChange) _ootBandScopedCollection('gigChanges').doc(det.lastChange.id).get().then(function(s){
+  // Prefill recipients from the previous change on this gig, if any. CANCEL-SKIPS-NEW: never for a cancellation, which
+  // everyone needs to hear, a sub or bandmate added since the last change above all.
+  if(det.lastChange && !st.cancel) _ootBandScopedCollection('gigChanges').doc(det.lastChange.id).get().then(function(s){
     if(!s.exists) return; prevRecipients = s.data().recipients || [];
     who.tick(prevRecipients);
   }, function(){});
@@ -15594,7 +15624,7 @@ function _ootOpenGigChange(ev, opts){
     // NOTICE-REPLACE-WRONG (beta plan, Dec 20): a change replaces every open gig-change notice for this gig, not just the
     // latest record's. A setlist publish is also recorded as the latest change, so following lastChange alone replaced the
     // setlist notice and left the earlier (stale) load-in notice standing. Setlist notices are replaced only by a new setlist.
-    var pre = _ootBandScopedCollection('gigNotices').where('gigId', '==', String(ev.id)).get().then(function(qs){ qs.forEach(function(d){ var n = d.data(); if(!n.supersededBy && n.kind !== 'setlist') supersede.push(d.id); }); });
+    var pre = _ootBandScopedCollection('gigNotices').where('gigId', '==', String(ev.id)).get().then(function(qs){ qs.forEach(function(d){ var n = d.data(); if(!n.supersededBy && (st.cancel || n.kind !== 'setlist')) supersede.push(d.id); }); });   // a canceled gig needs no Got it on its setlist either
     pre.then(function(){
       return GC().apply({ db: db, bandId: _ootBandIdNow(), gigId: String(ev.id), expectLastChangeId: st.expect, built: built, gigUpdate: gigUpdate, eventUpdate: eventUpdate, supersedeNotices: supersede,
         guard: function(c){ return c.canceled ? { alreadyCanceled: true } : null; } });
@@ -15622,16 +15652,26 @@ function _ootOpenGigChange(ev, opts){
     }, function(err){ btn.disabled = false; _ootBandWriteFailed(err, 'gig'); });
   };
 }
+/** REMINDED-BY: who followed up last and when, beside the name, for every leader. */
+function _ootRemindedTag(notices, changeId, memberId){
+  var n = (notices || []).find(function(x){ return x.changeId === changeId && String(x.to) === String(memberId); });
+  if(!n || !n.remindedAt || n.ackAt) return '';
+  return '<small class="gc-reminded">Reminded ' + _ootE(new Date(n.remindedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) + ' by ' + _ootE(String(n.remindedBy) === String(ME) ? 'you' : _ootRehName(n.remindedBy)) + '</small>';
+}
 /** Follow up: re-check now, then remind only those still without Got it (each checked again as it's written). */
-function _ootFollowUp(ev, changeId){
+function _ootFollowUp(ev, changeId, btn){
   var bandId = _ootBandIdNow();
+  var words = btn ? btn.textContent : '', wake = function(){ if(btn){ btn.disabled = false; btn.textContent = words; } };
+  if(btn){ btn.disabled = true; btn.textContent = 'Checking who’s waiting…'; }
   _ootBandScopedCollection('gigNotices').where('changeId', '==', changeId).get().then(function(qs){
+    wake();
     var list = []; qs.forEach(function(d){ list.push(Object.assign({ id: d.id }, d.data())); });
     var out = GC().outstanding(list, changeId);
     if(!out.length){ toast('Everyone has acknowledged — no follow-up needed.', {tone:'success'}); _ootRefreshOpenGig(); return; }
     appConfirm({ title: 'Follow up with ' + out.length + '?', message: 'Remind only those still waiting: ' + out.map(_ootRehName).join(', ') + '. Anyone who answers before you confirm is skipped.', okLabel: 'Follow up', destructive: false }).then(function(ok){
       if(!ok) return;
-      var reminded = [], skipped = [];
+      if(btn){ btn.disabled = true; btn.textContent = 'Reminding…'; }
+      var reminded = [], skipped = [], failed = [];
       Promise.all(out.map(function(mid){
         var ref = _ootBandScopedCollection('gigNotices').doc(changeId + '__' + mid);
         return db.runTransaction(function(tx){
@@ -15641,19 +15681,20 @@ function _ootFollowUp(ev, changeId){
             tx.update(ref, { remindedAt: Date.now(), reminders: (d.reminders || 0) + 1, remindedBy: String(ME) });
             reminded.push(mid);
           });
-        }).catch(function(){ skipped.push(mid); reminded = reminded.filter(function(x){ return x !== mid; }); });
+        }).catch(function(){ failed.push(mid); reminded = reminded.filter(function(x){ return x !== mid; }); });
       })).then(function(){
+        wake();
         // FOLLOWUP-NO-ALERT: a phone alert too, for whoever was just reminded; the note says who gets none.
         var say = function(push){
           var none = push ? reminded.filter(function(x){ return push.sent.indexOf(x) < 0; }) : reminded;
           var phone = !reminded.length ? '' : none.length === reminded.length ? ' in the app. No phone alert was sent.' : none.length ? '. No phone alert for ' + none.map(_ootRehName).join(', ') + '.' : '. Phone alert sent.';
-          toast((reminded.length ? 'Reminded ' + reminded.map(_ootRehName).join(', ') + phone : 'Nobody reminded.') + (skipped.length ? ' ' + skipped.map(_ootRehName).join(', ') + ' acknowledged just now — not reminded.' : ''), {tone: reminded.length ? 'success' : 'info', duration:6000});
+          toast((reminded.length ? 'Reminded ' + reminded.map(_ootRehName).join(', ') + phone : 'Nobody reminded.') + (skipped.length ? ' ' + skipped.map(_ootRehName).join(', ') + ' acknowledged just now — not reminded.' : '') + (failed.length ? ' Not sent to ' + failed.map(_ootRehName).join(', ') + '. Check your signal and try again.' : ''), {tone: failed.length ? 'error' : reminded.length ? 'success' : 'info', duration:6000});
         };
         if(!reminded.length || !_ootBandPushConfigured()) return say(null);
         return _ootBandPushSend({ kind: 'gig-followup', bandId: bandId, changeId: changeId }, reminded).then(say);
       });
     });
-  }, function(err){ _ootBandWriteFailed(err, 'follow-up'); });
+  }, function(err){ wake(); _ootBandWriteFailed(err, 'follow-up'); });
 }
 /** Chat: "Update gig" on a leader-visible message that mentions a time. */
 /** The upcoming gigs a chat message could mean, and those it names (by venue or title words). */
@@ -15882,7 +15923,8 @@ function _ootRenderShow(){
   var synced = _ootSync.at[bandId] || (window.OOT_OFFLINE ? window.OOT_OFFLINE.syncedAt(bandId) : 0) || undefined;   // SHOW-1: kept across a reload
   var savedLine = (function(){ var o = _ootOfflineStatus(ev.id); return o && o.online && o.saved ? o.text : ''; })();
   var when = function(ms){ return ms ? new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '—'; };
-  var mine = (_ootNotices.byBand[bandId] || []).filter(function(n){ return String(n.gigId) === String(ev.id) && !n.supersededBy; }).sort(function(a, b){ return (b.at || 0) - (a.at || 0); })[0];
+  // The latest notice, or an earlier one still waiting: after its Got it the next one shows (GOT-IT-STUCK).
+  var myAll = _ootMyNotices(bandId, ev.id), mine = myAll.filter(function(n){ return !n.ackAt; })[0] || myAll[0];
   var sl = (typeof _r633SetlistForGig === 'function') ? _r633SetlistForGig(ev.id) : null;
   var pub = null, slSongs = sl ? sl.songs || [] : [], slLabel = '';
   if(sl){
@@ -15906,7 +15948,7 @@ function _ootRenderShow(){
     // Booking contact is private: leaders see it here as in Calendar; musicians and subs never do.
     ((det.contact && _ootIsBandAdmin()) ? '<div class="sv-sec sv-booking"><span>Booking contact (leaders only)</span><b>' + _ootE(det.contact) + '</b></div>' : '') +
     (window.OOT_PAY_TERMS ? (function(){ try { return OOT_PAY_TERMS.showCardHtml(ev) + OOT_PAY_TERMS.showOwnHtml(ev); } catch(e){ return ''; } })() : '') +   // PAY-TERMS
-    (mine ? '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">Latest change · from ' + _ootE((function(n){ return n === String(mine.by) ? 'a bandmate' : n; })(_ootRehName(mine.by))) + '</div>' + (mine.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') + (mine.note ? '<div class="ns-note">“' + _ootE(mine.note) + '”</div>' : '') +
+    (mine ? '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">' + (mine === myAll[0] ? 'Latest change' : 'Earlier change') + ' · from ' + _ootE((function(n){ return n === String(mine.by) ? 'a bandmate' : n; })(_ootRehName(mine.by))) + '</div>' + (mine.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') + (mine.note ? '<div class="ns-note">“' + _ootE(mine.note) + '”</div>' : '') +
       (mine.ackAt ? '<div class="gc-acked">✓ You acknowledged this</div>' : '<button type="button" class="onb-primary sv-ack" style="margin-top:8px">Got it</button>') + '</div>' : '') +
     (det.notes ? '<div class="sv-sec"><span>For this show</span><div class="sv-note">' + _ootE(det.notes) + '</div></div>' : '') +
     '<div class="sv-sec"><span>Setlist</span>' + (sl ? '<b>' + _ootE(sl.name || 'Setlist') + '</b><div class="sv-rev">' + _ootE(slLabel) + '</div><ol class="sv-songs">' + (function(){ var n = 0; return slSongs.map(function(s){ s = Object.assign({}, s); if(!s.divider) s._n = ++n; return s; }); })().map(function(s){
