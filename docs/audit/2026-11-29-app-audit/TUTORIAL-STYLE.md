@@ -25,6 +25,9 @@ the lesson automatically; the rest are checked by hand in every review, every ti
    The **overview** is the exception (request 316): it ends on the GigLine logo with the welcome close — "Welcome to
    GigLine, built for bandleaders like you…", that every task has its own video below it in Help & tutorials, and
    to begin with Start here. Send feedback comes before that close.
+   *Team note, Dec 29 (for the bandleader to confirm):* Help's first heading is now "Videos to get started", so the short
+   overview points there instead of Start here. It leaves out "every task has its own video", which isn't true yet:
+   many lessons have only a Show me.
 3. **At most 15 words a line**; a tapped label is said in its line. *Checked:* checkScript.
 4. **Show only what a real person can do.** No faked screens (no page.evaluate in what's filmed). Fixture data
    agrees across lessons (same gig, same setlist, same times).
@@ -98,6 +101,10 @@ the lesson automatically; the rest are checked by hand in every review, every ti
    and stage-mode's line saying where to find the lesson again in Stage mode's three dots (Rich, Dec 28: "at least
    tell them where to find it").
    These are not filler; a new pointer of this kind needs the same yes.
+
+   **Team practice (Dec 29), before filming:** a fresh reviewer checks every new or changed script against the app's
+   code, tap by tap (what does the screen really show after the last tap?), before its take. The film's copy of the app
+   must first be brought up to date with the live app. The two reviews of the finished film still apply.
 
 20. **Say it the way a person would.** Don't repeat a name in one sentence to avoid a pronoun ('Rosa will see Rosa's
    own pay'). Rosa is she/her (the bandleader, Dec 28). Keep her pronouns the same all through a film. Don't choose
