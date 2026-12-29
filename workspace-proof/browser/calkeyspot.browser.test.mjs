@@ -119,7 +119,7 @@ async function keyRows(page) {
     await page.screenshot({ path: path.join(process.env.OOT_VER_SHOTS, 'key-' + m + '-' + page.viewportSize().width + '.png') });
     await page.evaluate(() => document.body.classList.remove('light'));
   }
-  const rows = await page.evaluate(() => [...document.querySelectorAll('#cal-key-sheet .cal-legend-item')].map((e) => {
+  const rows = await page.evaluate(() => [...document.querySelectorAll('#cal-key-sheet .cal-legend-item')].filter((e) => e.getClientRects().length).map((e) => {
     const b = e.getBoundingClientRect(), ico = e.querySelector('.icon-usflag, .icon-cake');
     return { word: e.innerText.trim(), ico: ico ? ico.className : '', pic: ico ? getComputedStyle(ico).backgroundImage.slice(0, 80) : '', inView: b.top >= 0 && b.bottom <= innerHeight + 0.5 && b.height > 0 };
   }));

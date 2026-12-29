@@ -141,6 +141,12 @@ test('AB1 Sam plays in two bands: one calendar in time order, a clash told befor
   // Month: the band's letters on the 9th and 12th. The day lists both bands' dates in time order.
   await sam.page.waitForFunction(() => document.querySelectorAll('#sc-cal .oab-pip').length === 2, null, { timeout: 10000 });
   assert.equal(await tile(sam.page, 9).locator('.oab-pip').getAttribute('aria-label'), 'Second Set: gig');
+  // The key names another band's tile for Sam, who has one, and not for Rich, who is in one band.
+  for (const [who, n] of [[sam.page, 1], [rich.page, 0]]) {
+    await J.openTab(who, 'cal', '#sc-cal .dc'); await who.click('#calendar-hero-menu-btn'); await who.waitForSelector('#cal-key-sheet #cal-legend-panel', { state: 'visible' });
+    assert.equal(await who.locator('#cal-key-sheet .cal-legend-otherband:visible').count(), n, 'the key: another band of yours');
+    await who.click('#cal-key-sheet .songs-sheet-x'); await who.waitForSelector('#cal-key-sheet', { state: 'detached' });
+  }
   assert.equal(await tile(sam.page, 9).locator('.oab-mark').innerText(), 'SS');
   await shot(sam.page, 'ab-month-dark');
   await tile(sam.page, 9).click();

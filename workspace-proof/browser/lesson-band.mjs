@@ -550,6 +550,9 @@ export function historyDocs(ctx) {
     put(`users/${u}/personal/${b.id}`, { title: b.title, date: d, start: b.start, end: b.end, note: '', shareWith: [ctx.bands[b.band]], updatedAt: made });
     put(`${B(b.band)}/busy/${u}__${b.id}`, { memberId: u, date: d, start: b.start, end: b.end, updatedAt: made });
   }
+  // ALL-BANDS-CAL: whoever plays in both bands has already answered "Busy with another band" (Don't share), so the one-time
+  // question isn't on screen in a lesson. The app's own two records (js/oot-all-bands-ui.js save); a band made on camera is still asked.
+  if (ctx.bands.harbor && ctx.bands.trio) for (const k of members('harbor')) if (ctx.uid[k] && members('trio').includes(k)) for (const [id, l] of [['other-bands-yes', []], ['other-bands-asked', [ctx.bands.harbor, ctx.bands.trio]]]) put(`users/${U(k)}/personal/${id}`, { title: 'Busy sharing', date: '1970-01-01', shareWith: l, updatedAt: cut - 3600e3 });
   // Everyone has opened Pay since the last payment (no red dot, no "marked you paid" notice for old pay).
   for (const b of Object.keys(BANDS)) if (ctx.bands[b]) for (const k of members(b)) if (ctx.uid[k]) put(`${B(b)}/members/${U(k)}/settings/seen`, { pay: cut - 3600e3 });
   return out.filter(([p]) => !p.includes('/undefined'));

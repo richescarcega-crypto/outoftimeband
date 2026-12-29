@@ -1927,3 +1927,8 @@ it in other places too: sentence structure and word choice.
   wrong matches and response time beside the musician's own taps. Waiting for the GetSongBPM key (staging/README.md).
 - Rule kept from the review: changing a music provider must not take away anything the app does today.
 - Separate approvals still needed: provider inquiries, YouTube layout and song-tile pictures, a music lawyer, switching Find off Deezer.
+
+## 516 — Dec 29: yes to the YouTube and song tile pictures; then "summarize what we're going to do" and how it affects going live
+
+- Pictures only: before and after on several screen sizes, and several original tile ideas. Nothing in the app changes from them.
+- Recommended in answer: stop adding features once the calendar and lessons are out, and do only what selling needs. Waiting for the bandleader's answer.
