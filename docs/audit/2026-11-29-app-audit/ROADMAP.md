@@ -1401,6 +1401,7 @@ Planning item only: no billing is built, the live app is unchanged, the project 
 - **Measure in the pilot:** how many leaders personally pay for a second band, before deciding on any multi-band discount.
 - **Future Help lesson:** "One account, several bands: who pays?" (Ed's example), recorded once billing exists.
 - Full plan: [band-subscriptions-plan.md](band-subscriptions-plan.md).
+- **Working order from Dec 29:** [SUBSCRIPTIONS-NEXT.md](SUBSCRIPTIONS-NEXT.md).
 
 ## 40. Calendar look: Gold Leaf (2026-12-09)
 Work branch only (`calendar-gold-leaf`); waits for the next publish Rich approves. Rich picked **1 · Gold Leaf** from [calendar-looks-2/](calendar-looks-2/README.md): today's Month view with the month in raised gold on a deep-blue band, clearer day numbers (past dimmed, weekends cooler, gigs gold, rehearsals blue, unavailable red), a coloured bar under gig and rehearsal days, and today as a gold disc in a gold ring. It also closes CAL-LIGHT-MARKS (light tiles in light mode). The look lives in one module, `js/oot-cal-month.js`, which replaced about 270 stacked rules in `index.html` (54,643 → about 53,380 lines), so later Calendar changes start from one block. Still open: a Galaxy/iPhone check on staging (CAL-GOLD-GALAXY), and re-recording the lessons that show the old calendar (CAL-GOLD-RERECORD). Decided: only the current month's past days are dimmed; earlier months show normally (CAL-PAST-MONTHS). The pop-up sheet restyle (SHEET-CONSISTENCY) is separate and doesn't touch the Month view.

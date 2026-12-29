@@ -7213,6 +7213,7 @@ theme and to show the import toast, the reminder banner and the suggestion notic
   drawn; the invisible rim that stops a near miss opening the photo editor stays. **Proof:** browser HK2.
 - [ ] **FIRST-OPEN-SPEED** the first opening on a new phone, and the first after an update, still download everything.
   **Proof once built:** the same measurement with an empty phone.
+  *Dec 29:* measured; trimming the code at build time saves 28%. Plan in [SUBSCRIPTIONS-NEXT.md](SUBSCRIPTIONS-NEXT.md).
 - [x] **SONG-LYRICS-LAG** (request 485): Song details held an unseen card until the server answered, so a musician on venue
   Wi-Fi saw a blank space, then the lyrics. The phone's own copy shows first; with none it says "Checking for lyrics…"; with no
   answer it says so and offers another try. Before, no answer looked like "no lyrics" and offered an empty editor, which could

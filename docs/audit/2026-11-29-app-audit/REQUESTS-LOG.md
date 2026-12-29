@@ -1886,3 +1886,5 @@ it in other places too: sentence structure and word choice.
   it just says band". Then: "Yes, change it to Your bands". Home ⋮ and the Help search path read Your bands. Not published yet.
 - **506 (SHORT-OVERVIEWS, Dec 29)** The 9-minute overview may be too long: "maybe we should have a heading called videos to get started".
   Four specialists compared; then "Yes start those short videos". Four short films; scripts being written. See SHORT-OVERVIEWS in CHECKLIST.
+- **507 (NEW-LEADER-THREE, Dec 29)** "Yes build all three", from mock-ups: a Home line with the next setup step, Import or paste songs on an
+  empty Songs page, and Pay saying what to tap. Proof: newleader NL1 (two phone sizes), payrework.
