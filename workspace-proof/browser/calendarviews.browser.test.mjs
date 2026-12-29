@@ -147,6 +147,14 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
   await page.click('#cal-viewseg button[data-v="agenda"]');
   await page.waitForSelector('#cal-agenda .ag-list');
   assert.equal(await page.getAttribute('#cal-agenda .ag-day[data-date="' + ymd(D) + '"] .ag-dhead', 'data-sel'), '1', 'the selected date carries over');
+  // The selected day's 2px outline is drawn outside the day, so the scrolling list must leave it room on every side.
+  const room = await page.evaluate(() => {
+    const list = document.querySelector('#cal-agenda .ag-list'), day = document.querySelector('#cal-agenda .ag-dhead[data-sel]').closest('.ag-day');
+    const l = list.getBoundingClientRect(), d = day.getBoundingClientRect();
+    return { left: d.left - l.left, right: l.left + list.clientWidth - d.right, top: d.top - l.top, sideways: list.scrollWidth - list.clientWidth, page: document.documentElement.scrollWidth - innerWidth };
+  });
+  assert.ok(room.left >= 2 && room.right >= 2 && room.top >= 2, 'the selected day\u2019s outline is whole: ' + JSON.stringify(room));
+  assert.ok(room.sideways <= 0 && room.page <= 0, 'nothing scrolls sideways: ' + JSON.stringify(room));
   assert.deepEqual(await page.$$eval('#cal-agenda .ag-day[data-date="' + ymd(D) + '"] .ag-row', (r) => r.map((x) => x.innerText.replace(/\s+/g, ' ').trim())), ['12:00 PM to 2:00 PM Dentist (fictional) Personal', '7:00 PM to 9:00 PM Run-through Rehearsal'], 'one short row each: time, name, type');
   await scrollAgendaToEnd(page);
   let L = await lastRowReachable(page);
