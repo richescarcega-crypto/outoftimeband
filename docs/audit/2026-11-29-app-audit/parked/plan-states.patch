@@ -1,0 +1,1339 @@
+From dea126c62004879eb34e945115405d70c8a60545 Mon Sep 17 00:00:00 2001
+From: Parked work <noreply@example.invalid>
+Date: Tue, 29 Dec 2026 11:04:03 +0000
+Subject: [PATCH 1/3] Plan states: read-only band state, off by default
+
+Adds a module that decides a band's state from its plan dates, a
+read-only variant of the band rules for the emulator only, and short
+in-app notices for the payer and for bandmates. No build turns it on;
+firestore.rules and production files are unchanged. A band with no plan
+record works as before.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Pt85W2GGFTLVYQrFY4wYKv
+---
+ docs/audit/2026-11-29-app-audit/CHECKLIST.md  |   9 +
+ docs/audit/2026-11-29-app-audit/ROADMAP.md    |   1 +
+ .../SUBSCRIPTIONS-NEXT.md                     |  28 ++-
+ index.html                                    |   2 +-
+ js/oot-app.js                                 |   3 +
+ js/oot-band-plan.js                           | 204 +++++++++++++++++
+ js/oot-plan-state.js                          |  84 +++++++
+ workspace-proof/billing/plan-rules.mjs        | 129 +++++++++++
+ workspace-proof/billing/plan-state.mjs        |  31 ++-
+ .../browser/planstates.browser.test.mjs       | 178 +++++++++++++++
+ workspace-proof/package.json                  |   9 +-
+ workspace-proof/test/plan-full.rules.test.mjs |  16 ++
+ .../test/plan-states.rules.test.mjs           | 210 ++++++++++++++++++
+ .../test/plan-states.unit.test.mjs            | 116 ++++++++++
+ 14 files changed, 998 insertions(+), 22 deletions(-)
+ create mode 100644 js/oot-band-plan.js
+ create mode 100644 js/oot-plan-state.js
+ create mode 100644 workspace-proof/billing/plan-rules.mjs
+ create mode 100644 workspace-proof/browser/planstates.browser.test.mjs
+ create mode 100644 workspace-proof/test/plan-full.rules.test.mjs
+ create mode 100644 workspace-proof/test/plan-states.rules.test.mjs
+ create mode 100644 workspace-proof/test/plan-states.unit.test.mjs
+
+diff --git a/docs/audit/2026-11-29-app-audit/CHECKLIST.md b/docs/audit/2026-11-29-app-audit/CHECKLIST.md
+index d64892b2..92e3efbb 100644
+--- a/docs/audit/2026-11-29-app-audit/CHECKLIST.md
++++ b/docs/audit/2026-11-29-app-audit/CHECKLIST.md
+@@ -7462,3 +7462,12 @@ pictures caught the opening logo, so those two screens still need looking at.
+   Calendar on screen. *Who got stuck:* a musician who opens the app on Home and goes to Calendar later, usually never asked; and one who had just opened a day, with the
+   question landing on top of it. Now opening Calendar asks, and never over an open day. *Proof:* AB2 waits on Home, then is asked on Calendar; it opens a day first, isn't
+   asked for 5 s, and is asked on the next visit.
++- [ ] **PLAN-JOIN-READONLY** (Dec 29; only once PLAN-STATES is on) Someone opening an earlier invitation to a read-only band is refused with "the invitation may have just
++  expired or been canceled". *Who gets stuck:* a new bandmate or sub who asks for another link that won't work either. *Fix to propose:* say the band isn't taking new people
++  right now, and to ask the person who invited them. *Proof:* a browser test with an invitation sent before the band became read-only.
++- [ ] **PLAN-OFFLINE-SAVE** (Dec 29; only once PLAN-STATES is on) A change made with no signal, in a band that became read-only meanwhile, is refused when the phone is back online, with
++  no explanation because no tap comes just before it. *Who gets stuck:* a leader who edits a gig at a venue. *Proof:* a browser test that goes offline, edits, and comes back after the date.
++- [ ] **PLAN-HIDDEN-STATE** (Dec 29) After the 90 read-only days a band is meant to be hidden but kept; today it stays readable and closed to changes. *Who gets stuck:* nobody yet (nothing
++  is on). *Proof:* rules tests where only the owner still reads the band, and a screen on each phone that says so.
++- [ ] **PLAN-ONE-DOWNLOAD** (Dec 29) The owner saves copies tab by tab (calendar, songs, setlists, pay); chat, contacts and photos have no download. The draft terms promise chat. *Who gets
++  stuck:* an owner who leaves and wants the band's whole history. *Proof:* one button, and every record in the emulator found in the file.
+diff --git a/docs/audit/2026-11-29-app-audit/ROADMAP.md b/docs/audit/2026-11-29-app-audit/ROADMAP.md
+index e721d203..a5304433 100644
+--- a/docs/audit/2026-11-29-app-audit/ROADMAP.md
++++ b/docs/audit/2026-11-29-app-audit/ROADMAP.md
+@@ -1404,6 +1404,7 @@ Planning item only: no billing is built, the live app is unchanged, the project
+ - **Future Help lesson:** "One account, several bands: who pays?" (Ed's example), recorded once billing exists.
+ - Full plan: [band-subscriptions-plan.md](band-subscriptions-plan.md).
+ - **Working order from Dec 29:** [SUBSCRIPTIONS-NEXT.md](SUBSCRIPTIONS-NEXT.md).
++- **PLAN-STATES (Dec 29):** the read-only state is built, off and unpublished; what's left and where the documents disagree is in SUBSCRIPTIONS-NEXT.md.
+ 
+ ## 40. Calendar look: Gold Leaf (2026-12-09)
+ Work branch only (`calendar-gold-leaf`); waits for the next publish Rich approves. Rich picked **1 · Gold Leaf** from [calendar-looks-2/](calendar-looks-2/README.md): today's Month view with the month in raised gold on a deep-blue band, clearer day numbers (past dimmed, weekends cooler, gigs gold, rehearsals blue, unavailable red), a coloured bar under gig and rehearsal days, and today as a gold disc in a gold ring. It also closes CAL-LIGHT-MARKS (light tiles in light mode). The look lives in one module, `js/oot-cal-month.js`, which replaced about 270 stacked rules in `index.html` (54,643 → about 53,380 lines), so later Calendar changes start from one block. Still open: a Galaxy/iPhone check on staging (CAL-GOLD-GALAXY), and re-recording the lessons that show the old calendar (CAL-GOLD-RERECORD). Decided: only the current month's past days are dimmed; earlier months show normally (CAL-PAST-MONTHS). The pop-up sheet restyle (SHEET-CONSISTENCY) is separate and doesn't touch the Month view.
+diff --git a/docs/audit/2026-11-29-app-audit/SUBSCRIPTIONS-NEXT.md b/docs/audit/2026-11-29-app-audit/SUBSCRIPTIONS-NEXT.md
+index efb088e0..065666f2 100644
+--- a/docs/audit/2026-11-29-app-audit/SUBSCRIPTIONS-NEXT.md
++++ b/docs/audit/2026-11-29-app-audit/SUBSCRIPTIONS-NEXT.md
+@@ -9,7 +9,7 @@ Price, payer, cancellation and pilot were decided Dec 6 in [band-subscriptions-p
+ | 1 | Faster first opening | Repeat openings are fast (saved on the phone) | FIRST-OPEN-SPEED, below | Nothing |
+ | 2 | Own address and hosting | Test site already runs on Firebase Hosting | **Plan drafted Dec 29:** [MOVING-PLAN.md](MOVING-PLAN.md). Next: a rehearsal between two local addresses | The address, its cost, the move |
+ | 3 | Sales page | Lessons, overview, competitor notes | A draft with a fictional band | The words, the look, putting it online |
+-| 4 | Payments | Dec 6 decisions, draft terms | **Dates and price rules written Dec 29** (workspace-proof/billing/plan-state.mjs, PLAN1 to PLAN5; not in the app). Two rules in it await a yes: the 30 + 30 day trial, and owner downloads for all 12 months. Next: the read-only and hidden states against local emulators, on their own branch | Payment account, sales tax, terms, database permissions, any spending |
++| 4 | Payments | Dec 6 decisions, draft terms | **Dates and price rules written Dec 29** (workspace-proof/billing/plan-state.mjs, PLAN1 to PLAN5; not in the app). Two rules in it await a yes: the 30 + 30 day trial, and owner downloads for all 12 months. **Read-only built Dec 29, off and unpublished:** PLAN-STATES, below. Next: hiding a band after day 90 | Payment account, sales tax, terms, database permissions, any spending |
+ | 5 | Support and restore | Feedback inbox; one-command backup; put back one record; delete account; leave or hand over a band | A timed practice restore of a whole fictional band; a support page | First real backup run (on the bandleader's PC) |
+ 
+ GitHub Pages' terms don't allow paid software, so piece 2 comes before the first payment.
+@@ -34,6 +34,32 @@ GitHub Pages' terms don't allow paid software, so piece 2 comes before the first
+ - **Timed** (simulated phone, 4x slower processor, average of 3; empty phone to the sign-in screen, before the last logo came out):
+   slow connection 13.7 s before, 10.5 s after; ordinary 4G 3.9 s before, 3.5 s after.
+ 
++## PLAN-STATES: what a band sees when its plan changes (Dec 29; hidden, off, emulators only)
++- **States** (js/oot-plan-state.js, one place): complimentary, trial, active, payment late, read-only (90 days), ended. No plan record,
++  or one that can't be read, means everything works as today. A day counts as over 12 hours after midnight UTC, so not mid-gig.
++- **Record:** `bandPlans/{bandId}`, dates only. The band's members can read it; no app account can write it. It holds no price or bill.
++- **Refused in a read-only band:** every change inside it, joining included. **Still possible:** leaving, deleting your account, handing the
++  band over, deleting the band, canceling an invitation, your own alert settings, and marking things read. Other bands are unaffected.
++- **On the phone:** one line on Home and one sheet. The payer and the owner hear about a late payment or a trial's last week; bandmates
++  hear only that the band is read-only. No prices or payment links.
++- **Two things keep it off:** the app part needs `window.OOT_PLAN_STATES`, which no build sets (PS-U8), and the rules are made for the emulator by
++  workspace-proof/billing/plan-rules.mjs, because staging and live copy firestore.rules. Turning it on needs the bandleader's yes.
++- **Cost to know first:** once live, each save inside a band reads one more record.
++- **Firestore's 1,000-step limit:** the first version of the date check made the longest saves (a payout, reminders, proposing again) fail for a
++  *paying* band. The check is now shorter, and `test:rules:plan` runs the whole suite as if every band were paying late, so it can't come back unseen.
++- **Proof:** PS-U1 to U9, PS-R1 to R6, the whole band rules suite again on these rules (`npm run test:rules:plan`), and PST1 on two phones.
++- **Not built:** hiding the band after day 90 (it stays readable, still closed to changes), deletion notices, one download of everything.
++
++**Where the documents disagree (nothing chosen here):**
++| Topic | One place says | Another says |
++|---|---|---|
++| Several bands | $9 for every band, no discount: band-subscriptions-plan.md, ROADMAP 39, the terms draft | $9, then $3 for each extra: above, Dec 29 |
++| Plans and trial | A free plan, a five-band plan, a 14-day trial, a lifetime deal: ROADMAP "Before paid launch" | One price, no free tier, 30 days (30 more proposed): above |
++| Owner's download | While active or read-only: the plan and the terms draft | All 12 months: above |
++| Extra-band price | Counted by bands the payer *owns* | A payer can be a member who owns none |
++| Where the plan is kept | `pilotBands/{bandId}`, by hand | `bands/{b}/billing`, by a server |
++| Late payment | Read-only follows the paid period, no days to pay late | A failed payment is "followed up by hand" |
++
+ ## Pricing: three independent views (Dec 29; a recommendation, not decided)
+ Prices below are from search extracts of each maker's own pages; the pages couldn't be opened here, so look at each before quoting it.
+ 
+diff --git a/index.html b/index.html
+index 6c5913c4..65f77ba8 100644
+--- a/index.html
++++ b/index.html
+@@ -1243,7 +1243,7 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
+ <script src="js/oot-chat-store.js"></script>
+ <script src="js/oot-beta-study.js"></script>
+ <script src="js/oot-beta-feedback.js"></script>
+-<script type="oot/later" src="js/oot-beta-dashboard.js"></script>
++<script type="oot/later" src="js/oot-beta-dashboard.js"></script><script type="oot/later" src="js/oot-plan-state.js"></script><script type="oot/later" src="js/oot-band-plan.js"></script><!-- PLAN-STATES: off unless window.OOT_PLAN_STATES (no build sets it) -->
+ <script src="js/oot-release-notes.js"></script><script src="js/oot-home-fit.js"></script>
+ <script src="js/oot-contact-format.js"></script>
+ <script src="js/oot-photo-choices.js"></script>
+diff --git a/js/oot-app.js b/js/oot-app.js
+index 7ac6f162..48657abf 100644
+--- a/js/oot-app.js
++++ b/js/oot-app.js
+@@ -121,6 +121,7 @@ function _ootBeta(name){ try {
+ } catch(e){} }
+ function toast(message, opts){
+   opts = opts || {};
++  try { if(window.OOT_BAND_PLAN && OOT_BAND_PLAN.tookToast(message, opts)) return; } catch(e){}   // PLAN-STATES: off; a read-only band says so instead of "no permission"
+   var el = document.getElementById('app-toast');
+   if(!el) return;
+   _ootToastText(el, message);
+@@ -8729,6 +8730,7 @@ function _ootListenBandChat(){
+     try { if(window.OOT_INVITE_FOLLOWUP) _ootRenderNoticeBadges(); } catch(e){}   // INVITE-FOLLOWUP: my role, and who has joined, are known now
+     try { if(window.OOT_PAY_OPEN){ OOT_PAY_OPEN.homeNotice(); _ootDebriefPayListen(); } } catch(e){}   // PAY-OPEN-SETTING: my role is known now
+     try { _ootVerifyNotice(); } catch(e){}   // EMAIL-VERIFY
++    try { if(window.OOT_BAND_PLAN) OOT_BAND_PLAN.render(); } catch(e){}   // PLAN-STATES: my role is known now
+     // Who can vote changed (joined, left, role changed): redraw every proposal count/badge.
+     var rosterSig = members.map(function(m){ return m.id + ':' + m.role; }).join('|');
+     if(rosterSig !== _ootRosterSig){ _ootRosterSig = rosterSig; try { _ootAfterProposalsChange(); } catch(e){} try { _ootAvRefreshEditor(); } catch(e){} try { _ootRenderBandHomeImages(); } catch(e){} try { _ootRenderAgenda(); } catch(e){} }
+@@ -13110,6 +13112,7 @@ function _ootApplyBandChrome(){
+   try { _ootListenBranding(); _ootRenderBandHomeImages(); } catch(e){}
+   try { if(window.OOT_SETLIST_PERMS) OOT_SETLIST_PERMS.listen(); } catch(e){}
+   try { if(window.OOT_PAY_OPEN) OOT_PAY_OPEN.listen(); } catch(e){}   // PAY-OPEN-SETTING: who sees the band's money
++  try { if(window.OOT_BAND_PLAN) OOT_BAND_PLAN.listen(); } catch(e){}   // PLAN-STATES: off unless window.OOT_PLAN_STATES
+   try { _ootRenderBandBar(); } catch(e){}
+   try { _ootInstallChatTools(); } catch(e){}
+   try { _ootListenNotices(); _ootRenderNoticeBadges(); } catch(e){}
+diff --git a/js/oot-band-plan.js b/js/oot-band-plan.js
+new file mode 100644
+index 00000000..2a9dfc00
+--- /dev/null
++++ b/js/oot-band-plan.js
+@@ -0,0 +1,204 @@
++/**
++ * OOT_BAND_PLAN — tells people when their band's plan changes what they can do (PLAN-STATES, SUBSCRIPTIONS-NEXT.md piece 4).
++ *
++ * OFF BY DEFAULT. It does nothing at all unless window.OOT_PLAN_STATES === true (no build sets it) AND the band has a plan
++ * record, bandPlans/{bandId}, that names a date. What state that is: js/oot-plan-state.js. What is refused: the rules.
++ *
++ * On: one line on Home, which opens a sheet saying what is happening and what you can do. In a read-only band, starting
++ * something new opens the same sheet before anything is typed, and a change the server refuses opens it instead of
++ * "You don't have permission".
++ *
++ * Two audiences. The person who pays, and the owner, hear about a trial ending or a late payment. Everyone else hears only
++ * that the band is read-only, and is pointed to the bandleader: never a bill, a payment or a request to pay.
++ * No prices, no checkout and no payment links, here or anywhere it leads.
++ *
++ * Uses index.html's globals (db, ME, toast, _ootIsBandMode, _ootMyBandRole, _ootBandName, _ootBandListenerUnsubs, …).
++ */
++(function (root, factory) {
++  if (typeof module === 'object' && module.exports) module.exports = factory(root, require('./oot-plan-state.js'));
++  else { root.OOT_BAND_PLAN = factory(root, root.OOT_PLAN_STATE); root.OOT_BAND_PLAN.listen(); }
++})(typeof self !== 'undefined' ? self : this, function (W, P) {
++  'use strict';
++  function call(name) { var f = W[name]; return typeof f === 'function' ? f.apply(null, [].slice.call(arguments, 1)) : undefined; }
++  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
++
++  // ── What each person is told (pure) ───────────────────────────────────────────────────────────────────────────
++  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
++  var TRIAL_NOTICE_DAYS = 7;
++  function day(d) { var p = d.split('-'); return MONTHS[+p[1] - 1] + ' ' + (+p[2]) + ', ' + p[0]; }
++
++  /**
++   * words(state from bandState, { band, app, payer, owner }, today) -> null (say nothing) or { line, title, text[], can[] }:
++   * the line on Home, then the sheet's title, what is happening, and what this person can do.
++   */
++  function words(s, who, today) {
++    var b = who.band, tells = !!(who.payer || who.owner);
++    if (!s.change) {
++      var over = s.state === 'ended', kept = today <= s.keepThrough;
++      if (!tells) {
++        return {
++          line: b + ' is read-only for now', title: b + ' is read-only',
++          text: ['Nobody can add or change anything in this band right now.' + (over ? '' : ' You can still see its gigs, songs, setlists and chat.'),
++            'Your account and your other bands work as usual.'],
++          can: ['There’s nothing you need to do. If you have questions, ask your bandleader.']
++        };
++      }
++      return {
++        line: b + ' is read-only: its plan has ended', title: b + ' is read-only',
++        text: ['Its plan has ended, so nobody can add or change anything.' + (over ? '' : ' Everyone can still see everything until ' + day(s.until) + '.'),
++          kept ? 'Its records are kept until ' + day(s.keepThrough) + '.' : 'The time its records are kept has passed.',
++          'Your other bands work as usual.'],
++        can: ['Start the plan again, and the band carries on just as it was.']
++          .concat(who.owner ? ['You can still save a copy of the calendar, songs, setlists and pay log: tap ⋮ on each tab, then Share.'] : [])
++      };
++    }
++    if (!tells) return null;
++    if (s.state === 'grace') {
++      return {
++        line: 'The latest payment for ' + b + ' hasn’t arrived', title: 'A payment is late',
++        text: ['The latest payment for ' + b + ' hasn’t arrived. Everything still works until ' + day(s.until) + '.',
++          'After that the band becomes read-only. Nothing is deleted.', 'Your bandmates don’t see this note.'],
++        can: ['Check the band’s latest invoice.']
++      };
++    }
++    if (s.state === 'trial' && P.addDays(today, TRIAL_NOTICE_DAYS) > s.until) {
++      return {
++        line: 'The free trial for ' + b + ' ends on ' + day(s.until), title: 'Your free trial is ending',
++        text: ['Everything in ' + who.app + ' works for ' + b + ' until ' + day(s.until) + '.',
++          'After that the band becomes read-only until a plan starts. Nothing is deleted.', 'Your bandmates don’t see this note.'],
++        can: ['Start a plan before then, and nothing changes for the band.']
++      };
++    }
++    return null;
++  }
++
++  // ── Live: the band's plan record ──────────────────────────────────────────────────────────────────────────────
++  var state = { gen: -1, bandId: '', rec: null, timer: 0 };
++  function on() { return W.OOT_PLAN_STATES === true; }
++  function role() { try { return call('_ootMyBandRole') || ''; } catch (e) { return ''; } }
++  function me() { try { return String(W.ME == null ? '' : W.ME); } catch (e) { return ''; } }
++  function today() { return P.planDay(Date.now()); }
++  function current() { return P.bandState(state.rec, today()); }
++  function here() { try { return !!state.bandId && call('_ootIsBandMode') && String(call('_ootBandIdNow')) === state.bandId; } catch (e) { return false; } }
++  /** Is the band on screen closed to changes? */
++  function locked() { return on() && !!state.rec && here() && !current().change; }
++  function mine() {
++    var r = role();
++    if (!r) return null;   // who I am in this band hasn't arrived yet
++    return words(current(), { band: call('_ootBandName') || 'Your band', app: (W.OOT_BRAND || {}).name || '', payer: P.isPayer(state.rec, me(), r), owner: r === 'owner' }, today());
++  }
++
++  function listen() {
++    if (!on() || !call('_ootIsBandMode')) return;
++    var gen = W._ootBandListenerGen;
++    if (state.gen === gen) return;
++    state.gen = gen; state.rec = null; state.bandId = ''; render();
++    var st; try { st = call('_ootSetlistStore'); } catch (e) { return; }
++    if (!st || !st.ready) { state.gen = -1; return; }
++    st.ready.then(function (s) {
++      if (gen !== W._ootBandListenerGen) return;
++      state.bandId = String(s.bandId);
++      var unsub = W.db.doc('bandPlans/' + s.bandId).onSnapshot(function (snap) {
++        if (gen !== W._ootBandListenerGen) return;
++        state.rec = snap.exists ? (snap.data() || {}) : null;
++        if (state.rec) { watchWrites(); guardForms(); if (!state.timer) state.timer = setInterval(render, 60000); }   // a day may end while the app is open
++        render();
++      }, function () { state.rec = null; render(); });   // rules without plans refuse the read: as today
++      try { W._ootBandListenerUnsubs.push(unsub); } catch (e) {}
++    }, function () { state.gen = -1; });
++  }
++
++  // ── The line on Home, and the sheet ───────────────────────────────────────────────────────────────────────────
++  function render() {
++    var w = state.rec && here() ? mine() : null, el = document.getElementById('home-plan-notice');
++    if (!w) { if (el) el.remove(); return; }
++    if (!el) {
++      var before = document.getElementById('home-suggestion-notice'); if (!before) return;
++      style();
++      el = document.createElement('button'); el.id = 'home-plan-notice'; el.type = 'button';
++      el.innerHTML = '<span class="hp-i" aria-hidden="true">i</span><span class="hp-t"></span><span class="hp-go" aria-hidden="true">›</span>';
++      el.onclick = function () { open(); };
++      before.parentNode.insertBefore(el, before);
++    }
++    var t = el.querySelector('.hp-t'); if (t.textContent !== w.line) t.textContent = w.line;
++  }
++  /** The sheet. `refused`: opened because a change was just refused. */
++  function open(refused) {
++    var w = mine(); if (!w) return;
++    style();
++    var old = document.getElementById('oot-band-plan');
++    if (old) { if (refused) return; old.remove(); }
++    var ov = document.createElement('div'); ov.id = 'oot-band-plan'; ov.className = 'oot-sheet-ov';
++    ov.innerHTML = '<div class="onb-card oot-sheet-card" role="dialog" aria-modal="true" aria-labelledby="hp-title"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" id="hp-title" style="flex:1;margin:0">' + esc(w.title) + '</div>' + call('_ootCloseBtn', 'inv-close hp-close') + '</div>' +
++      (refused ? '<div class="onb-muted hp-refused"><b>That change wasn’t saved.</b></div>' : '') +
++      w.text.map(function (t) { return '<div class="onb-muted">' + esc(t) + '</div>'; }).join('') +
++      '<div class="hp-can"><b>What you can do</b>' + w.can.map(function (t) { return '<div class="onb-muted">' + esc(t) + '</div>'; }).join('') + '</div>' +
++      call('_ootBtn', 'secondary', 'OK', 'hp-ok') + '</div>';
++    var close = function () { ov.remove(); };
++    ov.querySelector('.hp-close').onclick = close; ov.querySelector('.hp-ok').onclick = close;
++    ov.onclick = function (e) { if (e.target === ov) close(); };
++    document.body.appendChild(ov); ov.style.display = 'flex';
++  }
++  /** For anything that starts a change: true (and the sheet) when the band is read-only. */
++  function blocked() { if (!locked() || !mine()) return false; open(); return true; }
++  /** toast() asks first: a "no permission" error in a read-only band is really this, so the sheet says so instead. */
++  function tookToast(message, opts) {
++    if (!opts || opts.tone !== 'error' || !locked()) return false;
++    if (/have permission/i.test(String(message))) { open(true); return true; }
++    return !!document.querySelector('#oot-band-plan .hp-refused');   // the same refusal, said a second time
++  }
++
++  // ── Before typing: the ways in to something new ───────────────────────────────────────────────────────────────
++  // `blank`: only when it opens an empty form; with a gig or rehearsal it shows that one, which stays readable.
++  var FORMS = [['openGigSheet', 'blank'], ['openRehearsalSheet', 'blank'], ['openBlackoutSheet', 'blank'], ['openImportantDateModal', 'blank'], ['_ootRehOpenForm', 'blank'], ['openNewProposalModal'],
++    ['openSongSuggestModal'], ['showAddSongForm'], ['openQuickPasteSongs'], ['openImportSongsModal'], ['openCsvImportModal'], ['openAddContactModal'], ['_ootOpenInviteSheet'], ['sMsg']];
++  var PARTS = [['OOT_PAY_UI', 'toggleNew'], ['OOT_GIG_OFFER_UI', 'openForm'], ['OOT_SETLIST_PERMS', 'blocked', true]];
++  var guarded = false;
++  function guard(obj, name, blank, answer) {
++    var was = obj && obj[name]; if (typeof was !== 'function') return;
++    obj[name] = function () { if (!(blank && arguments[0]) && blocked()) return answer; return was.apply(this, arguments); };
++  }
++  function guardForms() {
++    if (guarded) return; guarded = true;
++    FORMS.forEach(function (f) { guard(W, f[0], f[1] === 'blank'); });
++    PARTS.forEach(function (p) { guard(W[p[0]], p[1], false, p[2]); });
++  }
++
++  // ── After a tap: a change the server refused without a word ───────────────────────────────────────────────────
++  // Only saves that start within a second of a tap; the app's own background records never open the sheet.
++  var QUIET = /^bands\/[^/]+\/(activity|activityLog|reminders|notices|gigNotices)\//;
++  var watching = false, tapAt = 0;
++  function watchWrites() {
++    var F = W.firebase && W.firebase.firestore;
++    if (watching || !F || !F.DocumentReference) return; watching = true;
++    ['click', 'keydown'].forEach(function (t) { document.addEventListener(t, function (e) { if (e.isTrusted) tapAt = Date.now(); }, true); });
++    var follow = function (p, paths) {
++      if (!p || !p.then || Date.now() - tapAt > 1000 || !locked()) return p;
++      var ours = paths.some(function (x) { return x.indexOf('bands/' + state.bandId + '/') === 0 && !QUIET.test(x); });
++      if (ours) p.then(null, function (e) { if (e && e.code === 'permission-denied' && locked()) open(true); });
++      return p;
++    };
++    ['set', 'update', 'delete'].forEach(function (m) {
++      var one = F.DocumentReference.prototype[m], many = F.WriteBatch.prototype[m];
++      F.DocumentReference.prototype[m] = function () { return follow(one.apply(this, arguments), [this.path]); };
++      F.WriteBatch.prototype[m] = function (ref) { (this._ootPaths = this._ootPaths || []).push(ref.path); return many.apply(this, arguments); };
++    });
++    var add = F.CollectionReference.prototype.add, commit = F.WriteBatch.prototype.commit;
++    F.CollectionReference.prototype.add = function () { return follow(add.apply(this, arguments), [this.path + '/new']); };
++    F.WriteBatch.prototype.commit = function () { return follow(commit.apply(this, arguments), this._ootPaths || []); };
++  }
++
++  function style() {
++    if (document.getElementById('oot-hp-style')) return;
++    var st = document.createElement('style'); st.id = 'oot-hp-style';
++    // The Home notices' own look (#home-leaver-notice in css/oot-app.css).
++    st.textContent = '#home-plan-notice{box-sizing:border-box;width:100%;min-height:44px;flex-shrink:0 !important;margin:0 0 8px;padding:9px 12px;border:1px solid #637baa;border-radius:12px;background:#172d53;color:#fff;display:flex;align-items:center;gap:10px;text-align:left;font:700 13px/1.3 Arial,sans-serif;cursor:pointer;}' +
++      'body.light #home-plan-notice{background:#eaf1ff;color:#19345d;border-color:#637baa;}' +
++      '#home-plan-notice .hp-i{flex:0 0 auto;width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;display:inline-flex;align-items:center;justify-content:center;font:700 12px/1 Arial,sans-serif;}' +
++      '#home-plan-notice .hp-go{margin-left:auto;font-size:18px;}' +
++      '#oot-band-plan .hp-can{margin-top:12px;font:700 14px/1.4 "Exo 2",sans-serif;}#oot-band-plan .hp-can .onb-muted{font-weight:400;}';
++    document.head.appendChild(st);
++  }
++
++  return { words: words, listen: listen, render: render, open: open, blocked: blocked, locked: locked, tookToast: tookToast, FORMS: FORMS, PARTS: PARTS };
++});
+diff --git a/js/oot-plan-state.js b/js/oot-plan-state.js
+new file mode 100644
+index 00000000..c8ca4504
+--- /dev/null
++++ b/js/oot-plan-state.js
+@@ -0,0 +1,84 @@
++/**
++ * OOT_PLAN_STATE — what state a band's plan is in, from its record and the day. Pure: no screen, no database, no prices.
++ * PLAN-STATES (SUBSCRIPTIONS-NEXT.md piece 4). OFF: only js/oot-band-plan.js uses it, behind window.OOT_PLAN_STATES.
++ *
++ * The record is bandPlans/{bandId}. No app account can write it (workspace-proof/billing/plan-rules.mjs):
++ *   { free: true }        complimentary, never ends
++ *   trialThrough          the last day of the free trial, yyyy-mm-dd
++ *   paidThrough           the last paid day
++ *   graceThrough          a payment is late, and everything still works through this day (set by hand; no fixed length)
++ *   payer                 member id of the person who pays; missing means the owner
++ *
++ * A band is never locked by accident: no record, a record with no dates, or anything in it that can't be read means
++ * everything works, exactly as today. The rules decide the same way; the shared date pattern below keeps them in step.
++ *
++ * A day ends once it has ended everywhere on Earth (12 hours after midnight UTC), so a band's last day never runs out
++ * during that evening's gig, and the rules and a phone with the right time agree on which day it is.
++ */
++(function (root, factory) {
++  var api = factory();
++  if (typeof module === 'object' && module.exports) module.exports = api;
++  else root.OOT_PLAN_STATE = api;
++})(typeof self !== 'undefined' ? self : this, function () {
++  'use strict';
++  var TERMS = { readOnlyDays: 90, keepMonths: 12 };
++  var DATE_FIELDS = ['trialThrough', 'paidThrough', 'graceThrough'];
++  // yyyy-mm-dd with a day that month can have. Written so Firestore rules can use the very same text.
++  var DATE_RE = '^[0-9]{4}-(((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01]))|((0[469]|11)-(0[1-9]|[12][0-9]|30))|(02-(0[1-9]|[12][0-9])))$';
++  var RE = new RegExp(DATE_RE);
++  var DAY = 86400000;
++
++  function utc(d) { var p = String(d).split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
++  function iso(t) { return t.toISOString().slice(0, 10); }
++  function addDays(d, n) { return iso(new Date(utc(d).getTime() + n * DAY)); }
++  /** The same day n months on; Jan 31 plus one month is the last day of February, never March. */
++  function addMonths(d, n) {
++    var t = utc(d), y = t.getUTCFullYear(), m = t.getUTCMonth() + n;
++    var last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
++    return iso(new Date(Date.UTC(y, m, Math.min(t.getUTCDate(), last))));
++  }
++  /** Today, for a plan: see the note on days above. */
++  function planDay(nowMs) { return iso(new Date(nowMs - 12 * 3600000)); }
++
++  function absent(v) { return v === undefined || v === null || v === ''; }
++  function open(state, until) { return { state: state, change: true, until: until || '', keepThrough: '' }; }
++
++  /**
++   * bandState(record or null, 'yyyy-mm-dd') -> { state, change, until, keepThrough }
++   *   none           no plan record (every band today), or one that names no date: everything works
++   *   unreadable     something in the record isn't what it should be: everything works
++   *   complimentary | trial | active | grace      everything works; until: its last day
++   *   read-only      everyone sees everything, nothing changes; until: the last read-only day
++   *   ended          after that; keepThrough: the last day the records are promised to be kept
++   * change: may the band's people add or change things (their roles still decide who may do what).
++   */
++  function bandState(rec, today) {
++    if (!RE.test(String(today))) throw new Error('not a date: ' + today);
++    if (absent(rec)) return open('none');
++    if (typeof rec !== 'object' || Array.isArray(rec)) return open('unreadable');
++    if (rec.free === true) return open('complimentary');
++    if (!(rec.free === undefined || rec.free === null || rec.free === false)) return open('unreadable');
++    var d = {}, i, f;
++    for (i = 0; i < DATE_FIELDS.length; i++) {
++      f = DATE_FIELDS[i];
++      if (absent(rec[f])) { d[f] = ''; continue; }
++      if (typeof rec[f] !== 'string' || !RE.test(rec[f])) return open('unreadable');
++      d[f] = rec[f];
++    }
++    var end = [d.trialThrough, d.paidThrough, d.graceThrough].sort().pop();
++    if (!end) return open('none');
++    if (today <= d.paidThrough) return open('active', d.paidThrough);
++    if (today <= d.trialThrough) return open('trial', d.trialThrough);
++    if (today <= d.graceThrough) return open('grace', d.graceThrough);
++    var readOnlyTo = addDays(end, TERMS.readOnlyDays), keep = addMonths(end, TERMS.keepMonths);
++    return { state: today <= readOnlyTo ? 'read-only' : 'ended', change: false, until: today <= readOnlyTo ? readOnlyTo : '', keepThrough: keep };
++  }
++
++  /** Is this person the one who pays? The owner, unless the record names someone else. Being an admin never makes it so. */
++  function isPayer(rec, memberId, role) {
++    var p = rec && rec.payer;
++    return typeof p === 'string' && p ? p === String(memberId) : role === 'owner';
++  }
++
++  return { TERMS: TERMS, DATE_FIELDS: DATE_FIELDS, DATE_RE: DATE_RE, addDays: addDays, addMonths: addMonths, planDay: planDay, bandState: bandState, isPayer: isPayer };
++});
+diff --git a/workspace-proof/billing/plan-rules.mjs b/workspace-proof/billing/plan-rules.mjs
+new file mode 100644
+index 00000000..07b2a2af
+--- /dev/null
++++ b/workspace-proof/billing/plan-rules.mjs
+@@ -0,0 +1,129 @@
++// PLAN-STATES: the band rules with a read-only state added. FOR THE EMULATOR ONLY: nothing deploys what this returns.
++//
++// Why it is made from firestore.rules instead of written into it: the staging and live rules are copied from
++// workspace-proof/firestore.rules, so a line added there would reach real bands with the next publish. Here the change
++// stays out of both until the bandleader says yes. When he does, the text this returns becomes firestore.rules (and this
++// file goes).
++//
++// What changes, and nothing else:
++//   - bandPlans/{bandId}: a band's active members read their own band's record; no app account ever writes one.
++//   - every write inside bands/{bandId} also needs bandOpen(bandId). A collection added later is covered by itself.
++//   - KEPT below lists the few writes that stay possible in a read-only band: leaving, closing or handing over the band,
++//     taking your own details out, and marking what you've read.
++//   - what people can read is untouched.
++import { createRequire } from 'node:module';
++const { DATE_RE, DATE_FIELDS } = createRequire(import.meta.url)('../../js/oot-plan-state.js');
++
++const CLOSING = "getAfter(/databases/$(database)/documents/bands/$(bandId)).data.get('closedAt', null) == request.time";
++const MINE = 'myMemberId(bandId) == memberId';
++/** path (inside bands/{bandId}), op, a piece of text that picks one statement when there are several, and the condition
++ *  under which it stays possible (true: always; its own checks still apply). */
++export const KEPT = [
++  { path: '', op: 'update', why: 'hand over or delete the band', when: "changedKeys().hasOnly(['ownerUid', 'closedAt'])" },
++  { path: 'memberships/{uid}', op: 'update', text: "affectedKeys().hasOnly(['status'])", n: 2, why: 'leave; the owner deletes the band', when: true },
++  { path: 'memberships/{uid}', op: 'update', text: 'handoverBatch(bandId, uid)', why: 'hand over the band', when: true },
++  { path: 'memberships/{uid}', op: 'update', text: "affectedKeys().hasOnly(['role', 'status'])", why: 'deleting the band takes everyone out; the owner makes a bandmate an admin, to hand over to them',
++    when: `(${CLOSING} || (hasRole(bandId, ['owner']) && changedKeys().hasOnly(['role']) && request.resource.data.role == 'admin'))` },
++  { path: 'members/{memberId}', op: 'update', why: 'the roster follows a membership that changed above; your own portrait and initials taken off when you delete your account',
++    when: `(changedKeys().hasOnly(['role', 'status', 'uid']) || (${MINE} && changedKeys().hasOnly(['av', 'portraitAssetId']) && request.resource.data.get('av', '') == '' && request.resource.data.get('portraitAssetId', '') == ''))` },
++  { path: 'memberContacts/{memberId}', op: 'write', why: 'your own phone, email, address and birthday blanked when you delete your account',
++    when: `(${MINE} && request.resource.data.get('ph', '') == '' && request.resource.data.get('em', '') == '' && request.resource.data.get('addr', '') == '' && request.resource.data.get('bday', '') == '')` },
++  { path: 'invites/{token}', op: 'update', text: "'revokedBy'", why: 'cancel an unused invitation (deleting the band does)', when: true },
++  { path: 'payHandles/{memberId}', op: 'delete', why: 'your own details', when: true },
++  { path: 'busy/{busyId}', op: 'delete', why: 'your own details', when: true },
++  { path: 'members/{memberId}/songNotes/{songId}', op: 'delete', why: 'your own notes', when: true },
++  { path: 'members/{memberId}/settings/{docId}', op: 'write', why: 'your own alert settings', when: true },
++  { path: 'members/{memberId}/settings/{docId}', op: 'create, update', why: 'what you have seen', when: true },
++  { path: 'notices/{noticeId}', op: 'update', why: 'marked seen by the person it is to', when: true },
++  { path: 'gigNotices/{noticeId}', op: 'update', why: 'marked seen, or Got it, by the person it is to', when: "changedKeys().hasOnly(['readAt', 'ackAt'])" },
++  { path: 'announcements/{aid}', op: 'update', why: 'put away on your own Home', when: "changedKeys().hasOnly(['dismissedBy'])" },
++  { path: 'messages/{msgId}', op: 'update', why: 'marked read', when: true },
++  { path: 'dms/{pairId}/messages/{msgId}', op: 'update', why: 'marked read', when: true }
++];
++
++const FUNCTIONS = `
++    // ── PLAN-STATES (js/oot-plan-state.js decides the same way) ──
++    // Firestore stops a request's rules after 1,000 steps, and the longest saves (a payout, asking everyone again) come
++    // close already. So this is kept short, a paid band is answered first, and bandOpen is asked last.
++    // The day it is in the last place on Earth, as a number: 20270131.
++    function planDay() {
++      let t = request.time - duration.value(12, 'h');
++      return t.year() * 10000 + t.month() * 100 + t.day();
++    }
++    // An empty or unreadable date is an error here, which || passes over: planUnreadable then decides.
++    function planDateOn(v, day) { return int(v.replace('-', '')) >= day; }
++    function planDateNone(v) { return v == null || v == ''; }
++    function planDateBad(v) { return !planDateNone(v) && !(v is string && v.matches('${DATE_RE}')); }
++    // No dates at all, or one that can't be read: the band stays open, as today.
++    function planUnreadable(p) {
++${DATE_FIELDS.map((f, i) => `      let ${'abc'[i]} = p.get('${f}', null);`).join('\n')}
++      return planDateBad(a) || planDateBad(b) || planDateBad(c)
++        || (planDateNone(a) && planDateNone(b) && planDateNone(c));
++    }
++    // May this band be added to and changed?
++    function planOpen(p) {
++      let day = planDay();
++      return planDateOn(p.paidThrough, day) || planDateOn(p.graceThrough, day) || planDateOn(p.trialThrough, day)
++        || !(p.get('free', null) in [null, false]) || planUnreadable(p);
++    }
++    function bandOpen(bandId) {
++      let p = /databases/$(database)/documents/bandPlans/$(bandId);
++      return !exists(p) || planOpen(get(p).data);
++    }
++    // The band's plan dates. Written by hand in the console (later by a server), never by an app account.
++    match /bandPlans/{bandId} {
++      allow get: if memberOf(bandId);
++      allow list, write: if false;
++    }
++`;
++
++/** The same text with comments and quoted strings blanked out, so brackets and semicolons in them don't count. */
++function codeOnly(s) {
++  let out = '', i = 0;
++  while (i < s.length) {
++    if (s.startsWith('//', i)) { const e = s.indexOf('\n', i), n = e < 0 ? s.length : e; out += ' '.repeat(n - i); i = n; continue; }
++    if (s[i] === "'" || s[i] === '"') { let j = i + 1; while (s[j] !== s[i]) j += s[j] === '\\' ? 2 : 1; out += ' '.repeat(j + 1 - i); i = j + 1; continue; }
++    out += s[i++];
++  }
++  return out;
++}
++
++/** Every `allow` inside match /bands/{bandId}: { path, ops, cond, from, to } (path '' is the band's own record). */
++export function bandStatements(rules) {
++  const code = codeOnly(rules), start = code.indexOf('match /bands/{bandId} {');
++  if (start < 0) throw new Error('match /bands/{bandId} not found');
++  const re = /match (\/\S+) \{|allow ([a-z, ]+?)\s*:\s*if\s|[{}]/g, stack = [], out = [];
++  re.lastIndex = start;
++  for (let m = re.exec(code); m; m = re.exec(code)) {
++    if (m[1]) stack.push(m[1].slice(1));
++    else if (m[2]) {
++      const from = m.index, body = re.lastIndex, to = code.indexOf(';', body);
++      out.push({ path: stack.slice(1).filter(Boolean).join('/'), ops: m[2].split(',').map((x) => x.trim()), cond: rules.slice(body, to), from, to: to + 1 });
++      re.lastIndex = to + 1;
++    } else if (m[0] === '{') stack.push('');
++    else { stack.pop(); if (!stack.length) break; }
++  }
++  return out;
++}
++
++const READS = ['read', 'get', 'list'];
++/** firestore.rules (or any text made from it) with the read-only state. Throws if KEPT no longer fits the rules. */
++export function buildPlanRules(base) {
++  if (/bandPlans|bandOpen/.test(base)) throw new Error('these rules already have plan states');
++  const used = new Map(KEPT.map((k) => [k, 0]));
++  let out = base;
++  for (const s of bandStatements(base).reverse()) {
++    const writes = s.ops.filter((o) => !READS.includes(o)), reads = s.ops.filter((o) => READS.includes(o));
++    if (!writes.length || s.cond.trim() === 'false') continue;
++    const k = KEPT.find((x) => x.path === s.path && x.op === writes.join(', ') && (!x.text || s.cond.includes(x.text)));
++    if (k) used.set(k, used.get(k) + 1);
++    if (k && k.when === true) continue;
++    const gate = k ? `(bandOpen(bandId) || ${k.when})` : 'bandOpen(bandId)';
++    // The statement's own last line may end in a comment, so the closing bracket goes on a new line.
++    out = out.slice(0, s.from) + (reads.length ? `allow ${reads.join(', ')}: if ${s.cond};\n        ` : '') +
++      `allow ${writes.join(', ')}: if (${s.cond}\n        ) && ${gate};` + out.slice(s.to);
++  }
++  for (const [k, n] of used) if (n !== (k.n || 1)) throw new Error(`KEPT ${k.path || 'band'} ${k.op} ${k.text || ''}: matched ${n} statements, expected ${k.n || 1}`);
++  const at = out.lastIndexOf('\n', codeOnly(out).indexOf('match /bands/{bandId} {'));
++  return '// MADE BY billing/plan-rules.mjs FOR THE EMULATOR. Never deploy.\n' + out.slice(0, at) + '\n' + FUNCTIONS + out.slice(at);
++}
+diff --git a/workspace-proof/billing/plan-state.mjs b/workspace-proof/billing/plan-state.mjs
+index 4b1373f8..072fd725 100644
+--- a/workspace-proof/billing/plan-state.mjs
++++ b/workspace-proof/billing/plan-state.mjs
+@@ -1,13 +1,17 @@
+-// What a band may do, from its dates alone. Groundwork for piece 4 of SUBSCRIPTIONS-NEXT.md.
+-// NOT IN THE APP: no build copies this folder, nothing imports it, and it takes no payments.
++// What a payer owes, and what a band may do from a trial's start and its paid-through day. Groundwork for piece 4 of
++// SUBSCRIPTIONS-NEXT.md. NOT IN THE APP: no build copies this folder, and it takes no payments. The dates themselves are
++// worked out in one place, js/oot-plan-state.js (which the app can use, and which holds no prices).
+ //
+ // Decided: $9 a month for the payer's first band, $3 for each extra band they own ($90 and $30 a year); members and subs
+ // free; full access through the paid period, then 90 days read-only, then hidden; 12 months kept in all; the owner is told
+ // before anything is deleted; the original band is complimentary.
+ // PROPOSED, not yet decided: the trial's length (30 days, 30 more if no gig has been played), and the owner being able to
+ // download for the whole 12 months (the Dec 6 plan stops at day 90).
++import { createRequire } from 'node:module';
++const P = createRequire(import.meta.url)('../../js/oot-plan-state.js');
++
+ export const PRICE = { month: { first: 9, extra: 3 }, year: { first: 90, extra: 30 } };
+-export const TERMS = { trialDays: 30, trialExtraDays: 30, readOnlyDays: 90, keepMonths: 12, noticeDays: [30, 7] };
++export const TERMS = { trialDays: 30, trialExtraDays: 30, ...P.TERMS, noticeDays: [30, 7] };
+ 
+ const DAY = 86400000, ISO = /^\d{4}-\d{2}-\d{2}$/;
+ const ms = (d) => {
+@@ -15,13 +19,9 @@ const ms = (d) => {
+   if (Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== d) throw new Error('not a date: ' + d);
+   return t;
+ };
+-export const addDays = (d, n) => new Date(ms(d) + n * DAY).toISOString().slice(0, 10);
+-/** The same day n months on; Jan 31 plus one month is the last day of February, never March. */
+-export function addMonths(d, n) {
+-  const t = new Date(ms(d)), day = t.getUTCDate();
+-  const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + n + 1, 0)).getUTCDate();
+-  return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + n, Math.min(day, last))).toISOString().slice(0, 10);
+-}
++export const addDays = (d, n) => P.addDays(iso(ms(d)), n);
++export const addMonths = (d, n) => P.addMonths(iso(ms(d)), n);
++const iso = (t) => new Date(t).toISOString().slice(0, 10);
+ 
+ /** What one payer owes for the bands they own. A band that is free (complimentary) isn't counted. */
+ export function price(bands, every = 'month') {
+@@ -40,16 +40,15 @@ export function bandState(plan, today) {
+   ms(today);
+   if (plan.free) return { state: 'free', can: can(true, true, true), until: '', notice: '' };
+   if (!plan.paidThrough && !plan.trialStart) throw new Error('a band needs a trial start or a paid-through date');
+-  const trialEnd = plan.trialStart ? addDays(plan.trialStart, TERMS.trialDays + (plan.gigPlayed ? 0 : TERMS.trialExtraDays) - 1) : '';
+   if (plan.paidThrough) ms(plan.paidThrough);
+-  if (plan.paidThrough && today <= plan.paidThrough) return { state: 'paid', can: can(true, true, true), until: plan.paidThrough, notice: '' };
+-  if (trialEnd && today <= trialEnd) return { state: 'trial', can: can(true, true, true), until: trialEnd, notice: '' };
+-  const end = [plan.paidThrough || '', trialEnd].sort().pop();
+-  const readOnlyTo = addDays(end, TERMS.readOnlyDays), keepTo = addMonths(end, TERMS.keepMonths);
++  const trialThrough = plan.trialStart ? addDays(plan.trialStart, TERMS.trialDays + (plan.gigPlayed ? 0 : TERMS.trialExtraDays) - 1) : '';
++  const s = P.bandState({ trialThrough, paidThrough: plan.paidThrough }, today);
++  if (s.change) return { state: s.state === 'active' ? 'paid' : 'trial', can: can(true, true, true), until: s.until, notice: '' };
++  const keepTo = s.keepThrough;
+   const left = Math.round((ms(keepTo) - ms(today)) / DAY);
+   const due = TERMS.noticeDays.filter((n) => left >= 0 && left <= n).pop();
+   const notice = due ? `delete-in-${due}` : '';
+-  if (today <= readOnlyTo) return { state: 'read-only', can: can(true, false, true), until: readOnlyTo, notice };
++  if (s.state === 'read-only') return { state: 'read-only', can: can(true, false, true), until: s.until, notice };
+   if (today <= keepTo) return { state: 'hidden', can: can(false, false, true), until: keepTo, notice };
+   return { state: 'past-keeping', can: can(false, false, false), until: keepTo, notice: 'ask-the-owner-first' };
+ }
+diff --git a/workspace-proof/browser/planstates.browser.test.mjs b/workspace-proof/browser/planstates.browser.test.mjs
+new file mode 100644
+index 00000000..53053185
+--- /dev/null
++++ b/workspace-proof/browser/planstates.browser.test.mjs
+@@ -0,0 +1,178 @@
++// PLAN-STATES (SUBSCRIPTIONS-NEXT.md piece 4): what a band sees when its plan changes state, on two phones: Pat, who runs
++// Copper Lantern Trio and pays for it, and Jo, a bandmate who also runs a band of their own.
++//   PST1 With no plan record everything works. A late payment: Pat is told, Jo isn't, and both can still change things.
++//        Read-only: both phones say so without a reload, each in their own words (Jo's never mention a plan or paying).
++//        Starting something new explains itself before any typing; a message stays in the box; an edit the server refuses
++//        says it wasn't saved; nothing reaches the band. Pat still saves a copy of the songs. Jo's own band is as before,
++//        and Jo can still leave. The band is paid again: Pat's note goes and Pat can write at once.
++// Pictures (412 px, dark and light) go to OOT_PLAN_SHOTS when it is set.
++//
++// Shortcuts a customer can't take (named, per CLAUDE.md):
++//   - `?accounts=1` and the emulator test build; the invitation link is handed from phone to phone by the test;
++//   - the feature is off in every build: an init script sets window.OOT_PLAN_STATES (config injected);
++//   - the emulator runs the rules made by billing/plan-rules.mjs, which nothing deploys;
++//   - the plan record is written with the rules off, standing in for the person who will write it by hand in the console;
++//   - what was stored is read with the rules off; the light theme is switched with body.classList for the pictures.
++import { test, before, after } from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import path from 'node:path';
++import { createRequire } from 'node:module';
++import { startTestAppServer } from './test-app-server.mjs';
++import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
++import { configureHarness, waitForToast, pageErrors } from './app-page.mjs';
++import { journeys, homeMenuItem, editFromDetails } from './journeys.mjs';
++import { buildPlanRules } from '../billing/plan-rules.mjs';
++
++const require = createRequire(import.meta.url);
++const { chromium } = require('playwright');
++const P = require('../../js/oot-plan-state.js');
++let testEnv, server, browser;
++const J = journeys(() => server);
++const SHOTS = process.env.OOT_PLAN_SHOTS || '';
++const PHONE = { viewport: { width: 412, height: 850 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
++const FLAG = "window.OOT_PLAN_STATES = localStorage.getItem('test_plan_off') !== '1'";
++const flat = (s) => String(s).replace(/\s+/g, ' ').trim();
++const day = (n) => P.addDays(P.planDay(Date.now()), n);
++const NOTE = '#home-plan-notice', SHEET = '#oot-band-plan';
++
++before(async () => {
++  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
++  testEnv = await initTestEnv();
++  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
++  browser = await chromium.launch();
++  configureHarness({ browser, origin: server.origin });
++});
++after(async () => {
++  if (browser) await browser.close();
++  if (server) await server.close();
++  if (testEnv) await testEnv.cleanup();
++});
++
++async function shoot(page, name) {
++  if (!SHOTS) return;
++  fs.mkdirSync(SHOTS, { recursive: true });
++  for (const theme of ['dark', 'light']) {
++    await page.evaluate((t) => document.body.classList.toggle('light', t === 'light'), theme);
++    await page.waitForTimeout(400);
++    await page.screenshot({ path: path.join(SHOTS, name + '-' + theme + '.png') });
++  }
++  await page.evaluate(() => document.body.classList.remove('light'));
++}
++const home = (page) => J.openTab(page, 'home', '#home-menu-btn');
++const noteSays = (page, text) => page.waitForFunction(([s, t]) => { const e = document.querySelector(s); return e && e.getClientRects().length && e.querySelector('.hp-t').textContent === t; }, [NOTE, text], { timeout: 15000 });
++/** The sheet is open: its words, then closed with OK. */
++async function sheetSays(page, { refused = false, shot = '' } = {}) {
++  await page.waitForSelector(SHEET, { state: 'visible', timeout: 10000 });
++  assert.equal(await page.locator(SHEET + ' .hp-refused').count(), refused ? 1 : 0, 'says "wasn\'t saved" only when something was refused');
++  // What is on top really is the sheet (not a form over it).
++  assert.equal(await page.evaluate((s) => { const b = document.querySelector(s + ' .hp-ok').getBoundingClientRect(); return !!document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2).closest(s); }, SHEET), true);
++  if (shot) await shoot(page, shot);
++  const words = flat(await page.innerText(SHEET));
++  await page.click(SHEET + ' .hp-ok');
++  await page.waitForSelector(SHEET, { state: 'detached' });
++  return words;
++}
++async function say(page, text) {
++  await page.fill('#cin', text); await page.click('#send-btn');
++}
++const inChat = (page, text) => page.waitForFunction((t) => document.getElementById('cmsgs').innerText.includes(t), text, { timeout: 15000 });
++
++test('PST1 late payment, read-only and paid again, on the payer\'s phone and a bandmate\'s', { timeout: 600000 }, async () => {
++  await loadRules(buildPlanRules(composeBrowserRules())); await testEnv.clearFirestore(); await clearAuthUsers();
++  const BAND = 'Copper Lantern Trio', OWN = 'Paper Moons';
++  const pat = await J.phone('PST1-pat', [], FLAG, PHONE), jo = await J.phone('PST1-jo', [], FLAG, PHONE);
++  const p = pat.page, q = jo.page;
++  await J.startBand(pat, 'Pat Lane', 'pat.pst1@example.test', BAND);
++  await J.join(jo, await J.inviteLink(p), 'Jo Marsh', 'jo.pst1@example.test', BAND);
++  const bands = await listDocs(testEnv, 'bands'), B = Object.keys(bands).find((k) => bands[k].name === BAND);
++  const plan = (rec) => testEnv.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('bandPlans/' + B).set(rec));
++  const stored = async () => JSON.stringify([bands[B].name, await listDocs(testEnv, `bands/${B}/events`), await listDocs(testEnv, `bands/${B}/gigdetails`), await listDocs(testEnv, `bands/${B}/library`), await listDocs(testEnv, `bands/${B}/setlists`)]);
++
++  // No plan record (every band today): nothing is said and everything works.
++  
++  await J.addGig(p, { months: 1, day: 15, name: 'Friday at the Elks', venue: 'Elks Lodge' });
++  await J.closeOverlays(p);
++  await p.waitForFunction(() => window.OOT_BAND_PLAN && window.OOT_PLAN_STATES === true);   // the parts have arrived (read-only)
++  await home(p); await home(q);
++  assert.equal(await p.locator(NOTE).count() + await q.locator(NOTE).count(), 0);
++
++  // A payment is late: Pat is told, Jo isn't, and both still write.
++  await plan({ paidThrough: day(-3), graceThrough: day(4) });
++  await noteSays(p, 'The latest payment for ' + BAND + ' hasn’t arrived');
++  await shoot(p, '1-payer-late-home');
++  await p.click(NOTE);
++  assert.match(await sheetSays(p, { shot: '2-payer-late-sheet' }), /Everything still works until .* Your bandmates don’t see this note\./);
++  await J.openBandChat(q); await say(q, 'Load-in at six?'); await inChat(q, 'Load-in at six?');
++  await J.openBandChat(p); await inChat(p, 'Load-in at six?');
++  await home(q); assert.equal(await q.locator(NOTE).count(), 0, 'a bandmate hears nothing about a late payment');
++
++  // The time to pay runs out: both phones change without a reload.
++  await plan({ paidThrough: day(-10), graceThrough: day(-1) });
++  await home(p);
++  await noteSays(p, BAND + ' is read-only: its plan has ended'); await noteSays(q, BAND + ' is read-only for now');
++  await shoot(p, '3-payer-readonly-home'); await shoot(q, '4-bandmate-readonly-home');
++  await p.click(NOTE); const patReads = await sheetSays(p, { shot: '5-payer-readonly-sheet' });
++  await q.click(NOTE); const joReads = await sheetSays(q, { shot: '6-bandmate-readonly-sheet' });
++  assert.match(patReads, /Start the plan again/); assert.match(patReads, /still save a copy/);
++  assert.match(joReads, /nothing you need to do/); assert.doesNotMatch(joReads, /plan|pay\b|paid|payment|bill|\$/i);
++  const before = await stored();
++
++  // Everything is still there to read, and starting something new explains itself.
++  await J.openGig(p, { months: 1, day: 15 });
++  assert.match(await p.innerText('#gig-detail-modal #gd-body'), /Elks Lodge/i);
++  await editFromDetails(p); await p.waitForSelector('#gd-name'); await p.fill('#gd-name', 'Saturday at the Elks');
++  await p.click('#gig-detail-modal #r366-gig-save');
++  assert.match(await sheetSays(p, { refused: true, shot: '7-payer-refused' }), /That change wasn’t saved\./);
++  await p.reload(); await J.homeShows(p, BAND); await noteSays(p, BAND + ' is read-only: its plan has ended');
++  await J.openTab(p, 'cal', '#sc-cal .dc'); await J.toMonth(p, 1);
++  await p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: /^20$/ }) }).first().click();
++  await p.waitForSelector('#evm.on'); await p.locator('#evm button', { hasText: 'Show, performance' }).click();
++  await sheetSays(p);
++  assert.equal(await p.locator('#gd-name:visible').count(), 0, 'no empty form behind it');
++
++  await J.openBandChat(q); await inChat(q, 'Load-in at six?');
++  await say(q, 'Bring the small amp');
++  await sheetSays(q, { shot: '8-bandmate-blocked-chat' });
++  assert.equal(await q.inputValue('#cin'), 'Bring the small amp', 'the words stay in the box');
++  await J.openTab(q, 'songs', '#songs-menu-btn'); await q.click('#songs-menu-btn'); await q.click('.songs-options-sheet .ss-add');
++  await sheetSays(q);
++  await J.closeOverlays(q);
++  assert.equal(await stored(), before, 'nothing in the band changed');
++  assert.equal(Object.values(await listDocs(testEnv, `bands/${B}/messages`)).filter((m) => /small amp/.test(m.txt)).length, 0);
++
++  // The owner still saves a copy, the way the sheet says.
++  assert.match(patReads, /tap ⋮ on each tab, then Share/);
++  await J.openTab(p, 'songs', '#songs-menu-btn'); await p.click('#songs-menu-btn'); await p.locator('.songs-options-sheet button', { hasText: 'Share library' }).click();
++  const [file] = await Promise.all([p.waitForEvent('download'), p.locator('#oot-share-pv .spv-file').first().click()]);
++  assert.match(file.suggestedFilename(), /song/i);
++  await J.closeOverlays(p);
++
++  // The feature switched off: the same band says nothing (the server still refuses changes).
++  await p.evaluate(() => localStorage.setItem('test_plan_off', '1')); await p.reload(); await J.homeShows(p, BAND);
++  await p.waitForFunction(() => !!window.OOT_BAND_PLAN); await p.waitForTimeout(1500);
++  assert.equal(await p.locator(NOTE).count(), 0);
++  await p.evaluate(() => localStorage.removeItem('test_plan_off')); await p.reload(); await J.homeShows(p, BAND);
++
++  // Jo's own band, started from the same phone, is as usual; back in the read-only one the note returns.
++  await home(q); await q.click('#home-menu-btn');
++  await q.locator('button:visible', { hasText: 'Create another band' }).click(); await J.waitOnb(q, 'create-band');
++  await q.fill('#oot-onboard .onb-band-name', OWN); await q.click('#oot-onboard .onb-create-band'); await J.waitOnb(q, 'none'); await J.homeShows(q, OWN);
++  assert.equal(await q.locator(NOTE).count(), 0);
++  await J.openBandChat(q); await say(q, 'First rehearsal Tuesday'); await inChat(q, 'First rehearsal Tuesday');
++  await J.switchBand(q, BAND); await noteSays(q, BAND + ' is read-only for now');
++
++  // Jo can still leave.
++  await q.click('#home-menu-btn'); await (await homeMenuItem(q, 'Privacy & data')).click();
++  await q.locator('#privacy-modal .oot-leave:not(.oot-delacct):not(.oot-login):not(.oot-legal-links) .ol-btn').click();
++  await q.waitForSelector('#app-confirm-ok', { state: 'visible' }); await q.click('#app-confirm-ok');
++  await waitForToast(q, (t) => t.text === 'You left ' + BAND + '.', 20000);
++
++  // Paid again: Pat's note goes without a reload, and Pat can write.
++  await home(p); await noteSays(p, BAND + ' is read-only: its plan has ended');
++  await plan({ paidThrough: day(30) });
++  await p.waitForSelector(NOTE, { state: 'detached', timeout: 15000 });
++  await J.openBandChat(p); await say(p, 'We are back'); await inChat(p, 'We are back');
++  assert.equal(await p.locator(SHEET).count(), 0);
++  assert.deepEqual(pageErrors, []);
++});
+diff --git a/workspace-proof/package.json b/workspace-proof/package.json
+index 767f6f82..28e3ffaf 100644
+--- a/workspace-proof/package.json
++++ b/workspace-proof/package.json
+@@ -4,12 +4,13 @@
+   "description": "Private band workspace proof — local Firebase emulators and made-up data only. Never deploy.",
+   "type": "module",
+   "scripts": {
+-    "test:unit": "node --test test/plan-state.unit.test.mjs test/trim.unit.test.mjs test/door.unit.test.mjs test/left-votes.unit.test.mjs test/all-bands.unit.test.mjs test/word-photo.unit.test.mjs test/help.unit.test.mjs test/tutorial-kit.unit.test.mjs test/error-log.unit.test.mjs test/release-notes.unit.test.mjs test/contact-format.unit.test.mjs test/photo-choices.unit.test.mjs test/brand-sheet.unit.test.mjs test/flyer-rows.unit.test.mjs test/chat-search.unit.test.mjs test/beta-study.unit.test.mjs test/beta-feedback.unit.test.mjs test/suggestions.unit.test.mjs test/band-access.unit.test.mjs test/setlist-store.unit.test.mjs test/setlist-plan.unit.test.mjs test/gig-store.unit.test.mjs test/song-store.unit.test.mjs test/chat-store.unit.test.mjs test/money.unit.test.mjs test/rehearsal.unit.test.mjs test/availability.unit.test.mjs test/brand-flyer.unit.test.mjs test/flyer-pieces.unit.test.mjs test/drafts.unit.test.mjs test/gig-change.unit.test.mjs test/setlist-publish.unit.test.mjs test/media.unit.test.mjs test/ics.unit.test.mjs ../staging/push-worker/worker.test.mjs ../staging/lyrics-worker/worker.test.mjs ../staging/tempo-trial/worker.test.mjs test/migration-map.unit.test.mjs test/migration-tools.unit.test.mjs test/switchover-tools.unit.test.mjs test/song-lookup.unit.test.mjs test/text-case.unit.test.mjs test/staging-autodeploy.unit.test.mjs test/browser-shard.unit.test.mjs test/event-types.unit.test.mjs test/profile-photo.unit.test.mjs test/cal-month.unit.test.mjs test/contacts.unit.test.mjs test/song-fixes.unit.test.mjs test/event-cancel.unit.test.mjs test/pay-ledger.unit.test.mjs test/pay-terms.unit.test.mjs test/bandview.unit.test.mjs test/pickers.unit.test.mjs test/share-text.unit.test.mjs test/birthday.unit.test.mjs test/inline-scripts.unit.test.mjs test/toast-time.unit.test.mjs test/tutorial-scripts.unit.test.mjs test/product-name.unit.test.mjs test/css-urls.unit.test.mjs test/stage-mode.unit.test.mjs test/offline.unit.test.mjs test/beta-host.unit.test.mjs test/restore-appuse.unit.test.mjs test/busy-mark.unit.test.mjs test/assist.unit.test.mjs test/assist-parse.unit.test.mjs ../staging/assist-worker/worker.test.mjs test/assist-ui.unit.test.mjs test/photos-private.unit.test.mjs test/gig-offer.unit.test.mjs test/legal.unit.test.mjs test/leave-delete.unit.test.mjs test/stage-lyrics.unit.test.mjs test/lyrics-files.unit.test.mjs test/invite-followup.unit.test.mjs test/logo-sweep.unit.test.mjs test/find.unit.test.mjs test/delete-controls.unit.test.mjs test/lesson-facts.unit.test.mjs",
+-    "test:rules": "firebase emulators:exec --only firestore --project demo-oot-workspace \"node --test --test-concurrency=1 test/band-workspace.rules.test.mjs test/rules-hardening.rules.test.mjs test/gig-offer.rules.test.mjs test/terms.rules.test.mjs test/leave-delete.rules.test.mjs test/stage-lyrics.rules.test.mjs\"",
++    "test:unit": "node --test test/plan-state.unit.test.mjs test/plan-states.unit.test.mjs test/trim.unit.test.mjs test/door.unit.test.mjs test/left-votes.unit.test.mjs test/all-bands.unit.test.mjs test/word-photo.unit.test.mjs test/help.unit.test.mjs test/tutorial-kit.unit.test.mjs test/error-log.unit.test.mjs test/release-notes.unit.test.mjs test/contact-format.unit.test.mjs test/photo-choices.unit.test.mjs test/brand-sheet.unit.test.mjs test/flyer-rows.unit.test.mjs test/chat-search.unit.test.mjs test/beta-study.unit.test.mjs test/beta-feedback.unit.test.mjs test/suggestions.unit.test.mjs test/band-access.unit.test.mjs test/setlist-store.unit.test.mjs test/setlist-plan.unit.test.mjs test/gig-store.unit.test.mjs test/song-store.unit.test.mjs test/chat-store.unit.test.mjs test/money.unit.test.mjs test/rehearsal.unit.test.mjs test/availability.unit.test.mjs test/brand-flyer.unit.test.mjs test/flyer-pieces.unit.test.mjs test/drafts.unit.test.mjs test/gig-change.unit.test.mjs test/setlist-publish.unit.test.mjs test/media.unit.test.mjs test/ics.unit.test.mjs ../staging/push-worker/worker.test.mjs ../staging/lyrics-worker/worker.test.mjs ../staging/tempo-trial/worker.test.mjs test/migration-map.unit.test.mjs test/migration-tools.unit.test.mjs test/switchover-tools.unit.test.mjs test/song-lookup.unit.test.mjs test/text-case.unit.test.mjs test/staging-autodeploy.unit.test.mjs test/browser-shard.unit.test.mjs test/event-types.unit.test.mjs test/profile-photo.unit.test.mjs test/cal-month.unit.test.mjs test/contacts.unit.test.mjs test/song-fixes.unit.test.mjs test/event-cancel.unit.test.mjs test/pay-ledger.unit.test.mjs test/pay-terms.unit.test.mjs test/bandview.unit.test.mjs test/pickers.unit.test.mjs test/share-text.unit.test.mjs test/birthday.unit.test.mjs test/inline-scripts.unit.test.mjs test/toast-time.unit.test.mjs test/tutorial-scripts.unit.test.mjs test/product-name.unit.test.mjs test/css-urls.unit.test.mjs test/stage-mode.unit.test.mjs test/offline.unit.test.mjs test/beta-host.unit.test.mjs test/restore-appuse.unit.test.mjs test/busy-mark.unit.test.mjs test/assist.unit.test.mjs test/assist-parse.unit.test.mjs ../staging/assist-worker/worker.test.mjs test/assist-ui.unit.test.mjs test/photos-private.unit.test.mjs test/gig-offer.unit.test.mjs test/legal.unit.test.mjs test/leave-delete.unit.test.mjs test/stage-lyrics.unit.test.mjs test/lyrics-files.unit.test.mjs test/invite-followup.unit.test.mjs test/logo-sweep.unit.test.mjs test/find.unit.test.mjs test/delete-controls.unit.test.mjs test/lesson-facts.unit.test.mjs",
++    "test:rules": "firebase emulators:exec --only firestore --project demo-oot-workspace \"node --test --test-concurrency=1 test/band-workspace.rules.test.mjs test/rules-hardening.rules.test.mjs test/gig-offer.rules.test.mjs test/terms.rules.test.mjs test/leave-delete.rules.test.mjs test/stage-lyrics.rules.test.mjs test/plan-states.rules.test.mjs\"",
+     "test:browser:some": "node scripts/run-browser.mjs",
+     "test:browser:shard": "node scripts/browser-shard.mjs --run",
+-    "test:browser": "firebase emulators:exec --only firestore,auth --project demo-oot-workspace \"node --test --test-concurrency=1 browser/setlists.browser.test.mjs browser/gigs.browser.test.mjs browser/flyeroriginal.browser.test.mjs browser/tablogo.browser.test.mjs browser/phoneaudit.browser.test.mjs browser/home-calendar.browser.test.mjs browser/songs.browser.test.mjs browser/chat.browser.test.mjs browser/pay-contacts.browser.test.mjs browser/rehearsals.browser.test.mjs browser/availability.browser.test.mjs browser/onboarding.browser.test.mjs browser/staging-build.browser.test.mjs browser/brand-flyer.browser.test.mjs browser/multiband.browser.test.mjs browser/gigchange.browser.test.mjs browser/showday.browser.test.mjs browser/setlist-publish.browser.test.mjs browser/social-prefs.browser.test.mjs browser/homephoto.browser.test.mjs browser/mediasheet.browser.test.mjs browser/firstsession.browser.test.mjs browser/logo.browser.test.mjs browser/homelayout.browser.test.mjs browser/homereminders.browser.test.mjs browser/backnav.browser.test.mjs browser/closeback.browser.test.mjs browser/homelogo.browser.test.mjs browser/calendaredit.browser.test.mjs browser/hometonight.browser.test.mjs browser/gigflow.browser.test.mjs browser/phonecal.browser.test.mjs browser/hometwin.browser.test.mjs browser/homepills.browser.test.mjs browser/privacy.browser.test.mjs browser/busymark.browser.test.mjs browser/tempotrial.browser.test.mjs browser/allbands.browser.test.mjs browser/evmrows.browser.test.mjs browser/calendarviews.browser.test.mjs browser/sharesched.browser.test.mjs browser/rehearsalflow.browser.test.mjs browser/interaction.browser.test.mjs browser/cleanup.browser.test.mjs browser/roster.browser.test.mjs browser/practice.browser.test.mjs browser/flyerstory.browser.test.mjs browser/flyerkit.browser.test.mjs browser/flyerstate.browser.test.mjs browser/migration.browser.test.mjs browser/beta.browser.test.mjs browser/agendafilter.browser.test.mjs browser/bandtask.browser.test.mjs browser/setlistflow.browser.test.mjs browser/songreturn.browser.test.mjs browser/chatcontacts.browser.test.mjs browser/menuwalk.browser.test.mjs browser/upgrade.browser.test.mjs browser/sugsearch.browser.test.mjs browser/chatshare.browser.test.mjs browser/rehearsepref.browser.test.mjs browser/keepplace.browser.test.mjs browser/publish.browser.test.mjs browser/later.browser.test.mjs browser/ootart.browser.test.mjs browser/galaxyreview.browser.test.mjs browser/songtiming.browser.test.mjs browser/designaudit.browser.test.mjs browser/help.browser.test.mjs browser/whatsnew.browser.test.mjs browser/fastopen.browser.test.mjs browser/portraitview.browser.test.mjs browser/tutorial-overview.browser.test.mjs browser/flyerimport.browser.test.mjs browser/flyerpieces.browser.test.mjs browser/flyerface.browser.test.mjs browser/flyerqr.browser.test.mjs browser/flyershare.browser.test.mjs browser/homelinks.browser.test.mjs browser/socialopen.browser.test.mjs browser/songlookup.browser.test.mjs browser/foundreport.browser.test.mjs browser/tutorial-join.browser.test.mjs browser/tutorial-createband.browser.test.mjs browser/tutorial-proposesong.browser.test.mjs browser/tutorial-buildsetlist.browser.test.mjs browser/tutorial-bookgig.browser.test.mjs browser/tutorial-proposerehearsal.browser.test.mjs browser/tutorial-gigflyer.browser.test.mjs browser/tutorial-chat.browser.test.mjs browser/tutorial-pay.browser.test.mjs browser/tutorial-contacts.browser.test.mjs browser/tutorial-sharesetlist.browser.test.mjs browser/tutorial-gigday.browser.test.mjs browser/songpicker.browser.test.mjs browser/betadash.browser.test.mjs browser/feedback.browser.test.mjs browser/betagate.browser.test.mjs browser/dashaccess.browser.test.mjs browser/r968closed.browser.test.mjs browser/adddrawer.browser.test.mjs browser/nextgig.browser.test.mjs browser/homegaps.browser.test.mjs browser/newleader.browser.test.mjs browser/homemenu.browser.test.mjs browser/feedback-alert.browser.test.mjs browser/tutorial-subgig.browser.test.mjs browser/tutorial-settleup.browser.test.mjs browser/tutorial-bandlook.browser.test.mjs browser/tutorial-importsongs.browser.test.mjs browser/tutorial-announcement.browser.test.mjs browser/chatbanner.browser.test.mjs browser/chatread.browser.test.mjs browser/eventtypes.browser.test.mjs browser/profilephoto.browser.test.mjs browser/calgoldleaf.browser.test.mjs browser/calkeyspot.browser.test.mjs browser/sheets.browser.test.mjs browser/stillmissing.browser.test.mjs browser/contacts.browser.test.mjs browser/closebuttons.browser.test.mjs browser/eventcancel.browser.test.mjs browser/payshares.browser.test.mjs browser/payprivate.browser.test.mjs browser/payrework.browser.test.mjs browser/payedit.browser.test.mjs browser/payterms.browser.test.mjs browser/payopen.browser.test.mjs browser/bandview.browser.test.mjs browser/pickers.browser.test.mjs browser/fixedheaders.browser.test.mjs browser/switchaccount.browser.test.mjs browser/setlistname.browser.test.mjs browser/menuconsistency.browser.test.mjs browser/redbuttons.browser.test.mjs browser/savewhenchanged.browser.test.mjs browser/guide-alerts.browser.test.mjs browser/guide-book-gig.browser.test.mjs browser/guide-build-setlist.browser.test.mjs browser/guide-chat.browser.test.mjs browser/guide-feedback.browser.test.mjs browser/guide-fill-details.browser.test.mjs browser/guide-gig-day.browser.test.mjs browser/guide-pay-me.browser.test.mjs browser/guide-phone-calendar.browser.test.mjs browser/guide-profile-photo.browser.test.mjs browser/guide-propose-rehearsal.browser.test.mjs browser/guide-quick-start.browser.test.mjs browser/guide-second-band.browser.test.mjs browser/guide-unavailable.browser.test.mjs browser/guide.browser.test.mjs browser/tutwelcome.browser.test.mjs browser/guestui.browser.test.mjs browser/inviteonce.browser.test.mjs browser/toastclear.browser.test.mjs browser/proposal-ink.browser.test.mjs browser/setlist-done.browser.test.mjs browser/reorder-grip.browser.test.mjs browser/chat-former.browser.test.mjs browser/changelogin.browser.test.mjs browser/googlesignin.browser.test.mjs browser/gigstatus.browser.test.mjs browser/r968dupes.browser.test.mjs browser/setlistperms.browser.test.mjs browser/rename.browser.test.mjs browser/iosinstall.browser.test.mjs browser/tablets.browser.test.mjs browser/anntuck.browser.test.mjs browser/alertkinds.browser.test.mjs browser/alertsapp.browser.test.mjs browser/consistency.browser.test.mjs browser/csvfile.browser.test.mjs browser/emailverify.browser.test.mjs browser/gigtimehint.browser.test.mjs browser/homephotoflash.browser.test.mjs browser/homephotohint.browser.test.mjs browser/homevote.browser.test.mjs browser/rehvotecard.browser.test.mjs browser/rehcardtap.browser.test.mjs browser/rehdelete.browser.test.mjs browser/invitesub.browser.test.mjs browser/paydot.browser.test.mjs browser/pushlinks.browser.test.mjs browser/toasttime.browser.test.mjs browser/sevenyes.browser.test.mjs browser/stagemode.browser.test.mjs browser/offlineshow.browser.test.mjs browser/updatestuck.browser.test.mjs browser/gigtemplate.browser.test.mjs browser/gigsheet.browser.test.mjs browser/hostiletext.browser.test.mjs browser/sheetfade.browser.test.mjs browser/lesson-band.browser.test.mjs browser/auditfix.browser.test.mjs browser/assist.browser.test.mjs browser/dragscroll.browser.test.mjs browser/menureopen.browser.test.mjs browser/photosprivate.browser.test.mjs browser/subpay.browser.test.mjs browser/assist-ai.browser.test.mjs browser/gigoffer.browser.test.mjs browser/gigofferdelete.browser.test.mjs browser/terms.browser.test.mjs browser/leave-delete.browser.test.mjs browser/stagelyrics.browser.test.mjs browser/stagetempo.browser.test.mjs browser/stagegig.browser.test.mjs browser/lyricsimport.browser.test.mjs browser/invitefollowup.browser.test.mjs browser/find.browser.test.mjs browser/dupwalk.browser.test.mjs browser/assistpush.browser.test.mjs browser/assist-search.browser.test.mjs browser/menuflash.browser.test.mjs browser/calmenu.browser.test.mjs browser/findreturn.browser.test.mjs browser/songpage.browser.test.mjs browser/setlisthead.browser.test.mjs browser/lyricsstory.browser.test.mjs browser/tutorial-addsong.browser.test.mjs browser/tutorial-assistant.browser.test.mjs browser/tutorial-bandmatebusy.browser.test.mjs browser/tutorial-betainvite.browser.test.mjs browser/tutorial-cancelinvite.browser.test.mjs browser/tutorial-changegig.browser.test.mjs browser/tutorial-changerole.browser.test.mjs browser/tutorial-filldetails.browser.test.mjs browser/tutorial-flyer.browser.test.mjs browser/tutorial-gigoffer.browser.test.mjs browser/tutorial-invite.browser.test.mjs browser/tutorial-notifications.browser.test.mjs browser/tutorial-payme.browser.test.mjs browser/tutorial-phonecalendar.browser.test.mjs browser/tutorial-profilephoto.browser.test.mjs browser/tutorial-publishsetlist.browser.test.mjs browser/tutorial-removemember.browser.test.mjs browser/tutorial-republishsetlist.browser.test.mjs browser/tutorial-secondband.browser.test.mjs browser/tutorial-sharerehearsal.browser.test.mjs browser/tutorial-stagesetlist.browser.test.mjs browser/tutorial-musicians.browser.test.mjs browser/tutorial-findyourway.browser.test.mjs browser/tutorialqa.browser.test.mjs\"",
+-    "test": "npm run test:unit && npm run test:rules && npm run test:rules:closed && npm run test:switchover && npm run test:browser",
++    "test:browser": "firebase emulators:exec --only firestore,auth --project demo-oot-workspace \"node --test --test-concurrency=1 browser/setlists.browser.test.mjs browser/gigs.browser.test.mjs browser/flyeroriginal.browser.test.mjs browser/tablogo.browser.test.mjs browser/phoneaudit.browser.test.mjs browser/home-calendar.browser.test.mjs browser/songs.browser.test.mjs browser/chat.browser.test.mjs browser/pay-contacts.browser.test.mjs browser/rehearsals.browser.test.mjs browser/availability.browser.test.mjs browser/onboarding.browser.test.mjs browser/staging-build.browser.test.mjs browser/brand-flyer.browser.test.mjs browser/multiband.browser.test.mjs browser/gigchange.browser.test.mjs browser/showday.browser.test.mjs browser/setlist-publish.browser.test.mjs browser/social-prefs.browser.test.mjs browser/homephoto.browser.test.mjs browser/mediasheet.browser.test.mjs browser/firstsession.browser.test.mjs browser/logo.browser.test.mjs browser/homelayout.browser.test.mjs browser/homereminders.browser.test.mjs browser/backnav.browser.test.mjs browser/closeback.browser.test.mjs browser/homelogo.browser.test.mjs browser/calendaredit.browser.test.mjs browser/hometonight.browser.test.mjs browser/gigflow.browser.test.mjs browser/phonecal.browser.test.mjs browser/hometwin.browser.test.mjs browser/homepills.browser.test.mjs browser/privacy.browser.test.mjs browser/busymark.browser.test.mjs browser/tempotrial.browser.test.mjs browser/allbands.browser.test.mjs browser/evmrows.browser.test.mjs browser/calendarviews.browser.test.mjs browser/sharesched.browser.test.mjs browser/rehearsalflow.browser.test.mjs browser/interaction.browser.test.mjs browser/cleanup.browser.test.mjs browser/roster.browser.test.mjs browser/practice.browser.test.mjs browser/flyerstory.browser.test.mjs browser/flyerkit.browser.test.mjs browser/flyerstate.browser.test.mjs browser/migration.browser.test.mjs browser/beta.browser.test.mjs browser/agendafilter.browser.test.mjs browser/bandtask.browser.test.mjs browser/setlistflow.browser.test.mjs browser/songreturn.browser.test.mjs browser/chatcontacts.browser.test.mjs browser/menuwalk.browser.test.mjs browser/upgrade.browser.test.mjs browser/sugsearch.browser.test.mjs browser/chatshare.browser.test.mjs browser/rehearsepref.browser.test.mjs browser/keepplace.browser.test.mjs browser/publish.browser.test.mjs browser/later.browser.test.mjs browser/ootart.browser.test.mjs browser/galaxyreview.browser.test.mjs browser/songtiming.browser.test.mjs browser/designaudit.browser.test.mjs browser/help.browser.test.mjs browser/whatsnew.browser.test.mjs browser/fastopen.browser.test.mjs browser/portraitview.browser.test.mjs browser/tutorial-overview.browser.test.mjs browser/flyerimport.browser.test.mjs browser/flyerpieces.browser.test.mjs browser/flyerface.browser.test.mjs browser/flyerqr.browser.test.mjs browser/flyershare.browser.test.mjs browser/homelinks.browser.test.mjs browser/socialopen.browser.test.mjs browser/songlookup.browser.test.mjs browser/foundreport.browser.test.mjs browser/tutorial-join.browser.test.mjs browser/tutorial-createband.browser.test.mjs browser/tutorial-proposesong.browser.test.mjs browser/tutorial-buildsetlist.browser.test.mjs browser/tutorial-bookgig.browser.test.mjs browser/tutorial-proposerehearsal.browser.test.mjs browser/tutorial-gigflyer.browser.test.mjs browser/tutorial-chat.browser.test.mjs browser/tutorial-pay.browser.test.mjs browser/tutorial-contacts.browser.test.mjs browser/tutorial-sharesetlist.browser.test.mjs browser/tutorial-gigday.browser.test.mjs browser/songpicker.browser.test.mjs browser/betadash.browser.test.mjs browser/feedback.browser.test.mjs browser/betagate.browser.test.mjs browser/dashaccess.browser.test.mjs browser/r968closed.browser.test.mjs browser/adddrawer.browser.test.mjs browser/nextgig.browser.test.mjs browser/homegaps.browser.test.mjs browser/newleader.browser.test.mjs browser/homemenu.browser.test.mjs browser/feedback-alert.browser.test.mjs browser/tutorial-subgig.browser.test.mjs browser/tutorial-settleup.browser.test.mjs browser/tutorial-bandlook.browser.test.mjs browser/tutorial-importsongs.browser.test.mjs browser/tutorial-announcement.browser.test.mjs browser/chatbanner.browser.test.mjs browser/chatread.browser.test.mjs browser/eventtypes.browser.test.mjs browser/profilephoto.browser.test.mjs browser/calgoldleaf.browser.test.mjs browser/calkeyspot.browser.test.mjs browser/sheets.browser.test.mjs browser/stillmissing.browser.test.mjs browser/contacts.browser.test.mjs browser/closebuttons.browser.test.mjs browser/eventcancel.browser.test.mjs browser/payshares.browser.test.mjs browser/payprivate.browser.test.mjs browser/payrework.browser.test.mjs browser/payedit.browser.test.mjs browser/payterms.browser.test.mjs browser/payopen.browser.test.mjs browser/bandview.browser.test.mjs browser/pickers.browser.test.mjs browser/fixedheaders.browser.test.mjs browser/switchaccount.browser.test.mjs browser/setlistname.browser.test.mjs browser/menuconsistency.browser.test.mjs browser/redbuttons.browser.test.mjs browser/savewhenchanged.browser.test.mjs browser/guide-alerts.browser.test.mjs browser/guide-book-gig.browser.test.mjs browser/guide-build-setlist.browser.test.mjs browser/guide-chat.browser.test.mjs browser/guide-feedback.browser.test.mjs browser/guide-fill-details.browser.test.mjs browser/guide-gig-day.browser.test.mjs browser/guide-pay-me.browser.test.mjs browser/guide-phone-calendar.browser.test.mjs browser/guide-profile-photo.browser.test.mjs browser/guide-propose-rehearsal.browser.test.mjs browser/guide-quick-start.browser.test.mjs browser/guide-second-band.browser.test.mjs browser/guide-unavailable.browser.test.mjs browser/guide.browser.test.mjs browser/tutwelcome.browser.test.mjs browser/guestui.browser.test.mjs browser/inviteonce.browser.test.mjs browser/toastclear.browser.test.mjs browser/proposal-ink.browser.test.mjs browser/setlist-done.browser.test.mjs browser/reorder-grip.browser.test.mjs browser/chat-former.browser.test.mjs browser/changelogin.browser.test.mjs browser/googlesignin.browser.test.mjs browser/gigstatus.browser.test.mjs browser/r968dupes.browser.test.mjs browser/setlistperms.browser.test.mjs browser/rename.browser.test.mjs browser/iosinstall.browser.test.mjs browser/tablets.browser.test.mjs browser/anntuck.browser.test.mjs browser/alertkinds.browser.test.mjs browser/alertsapp.browser.test.mjs browser/consistency.browser.test.mjs browser/csvfile.browser.test.mjs browser/emailverify.browser.test.mjs browser/gigtimehint.browser.test.mjs browser/homephotoflash.browser.test.mjs browser/homephotohint.browser.test.mjs browser/homevote.browser.test.mjs browser/rehvotecard.browser.test.mjs browser/rehcardtap.browser.test.mjs browser/rehdelete.browser.test.mjs browser/invitesub.browser.test.mjs browser/paydot.browser.test.mjs browser/pushlinks.browser.test.mjs browser/toasttime.browser.test.mjs browser/sevenyes.browser.test.mjs browser/stagemode.browser.test.mjs browser/offlineshow.browser.test.mjs browser/updatestuck.browser.test.mjs browser/gigtemplate.browser.test.mjs browser/gigsheet.browser.test.mjs browser/hostiletext.browser.test.mjs browser/sheetfade.browser.test.mjs browser/lesson-band.browser.test.mjs browser/auditfix.browser.test.mjs browser/assist.browser.test.mjs browser/dragscroll.browser.test.mjs browser/menureopen.browser.test.mjs browser/photosprivate.browser.test.mjs browser/subpay.browser.test.mjs browser/assist-ai.browser.test.mjs browser/gigoffer.browser.test.mjs browser/gigofferdelete.browser.test.mjs browser/terms.browser.test.mjs browser/leave-delete.browser.test.mjs browser/planstates.browser.test.mjs browser/stagelyrics.browser.test.mjs browser/stagetempo.browser.test.mjs browser/stagegig.browser.test.mjs browser/lyricsimport.browser.test.mjs browser/invitefollowup.browser.test.mjs browser/find.browser.test.mjs browser/dupwalk.browser.test.mjs browser/assistpush.browser.test.mjs browser/assist-search.browser.test.mjs browser/menuflash.browser.test.mjs browser/calmenu.browser.test.mjs browser/findreturn.browser.test.mjs browser/songpage.browser.test.mjs browser/setlisthead.browser.test.mjs browser/lyricsstory.browser.test.mjs browser/tutorial-addsong.browser.test.mjs browser/tutorial-assistant.browser.test.mjs browser/tutorial-bandmatebusy.browser.test.mjs browser/tutorial-betainvite.browser.test.mjs browser/tutorial-cancelinvite.browser.test.mjs browser/tutorial-changegig.browser.test.mjs browser/tutorial-changerole.browser.test.mjs browser/tutorial-filldetails.browser.test.mjs browser/tutorial-flyer.browser.test.mjs browser/tutorial-gigoffer.browser.test.mjs browser/tutorial-invite.browser.test.mjs browser/tutorial-notifications.browser.test.mjs browser/tutorial-payme.browser.test.mjs browser/tutorial-phonecalendar.browser.test.mjs browser/tutorial-profilephoto.browser.test.mjs browser/tutorial-publishsetlist.browser.test.mjs browser/tutorial-removemember.browser.test.mjs browser/tutorial-republishsetlist.browser.test.mjs browser/tutorial-secondband.browser.test.mjs browser/tutorial-sharerehearsal.browser.test.mjs browser/tutorial-stagesetlist.browser.test.mjs browser/tutorial-musicians.browser.test.mjs browser/tutorial-findyourway.browser.test.mjs browser/tutorialqa.browser.test.mjs\"",
++    "test": "npm run test:unit && npm run test:rules && npm run test:rules:closed && npm run test:rules:plan && npm run test:switchover && npm run test:browser",
++    "test:rules:plan": "firebase emulators:exec --only firestore --project demo-oot-workspace \"node --test test/plan-full.rules.test.mjs\"",
+     "test:rules:closed": "firebase emulators:exec --only firestore --project demo-oot-workspace \"node --test test/band-workspace.closed.rules.test.mjs\"",
+     "test:switchover": "firebase emulators:exec --only firestore --project demo-oot-workspace \"node --test --test-concurrency=1 test/switchover.emulator.test.mjs test/pay-private.emulator.test.mjs test/band-images-private.emulator.test.mjs test/band-images-live.emulator.test.mjs test/leave-delete.emulator.test.mjs\""
+   },
+diff --git a/workspace-proof/test/plan-full.rules.test.mjs b/workspace-proof/test/plan-full.rules.test.mjs
+new file mode 100644
+index 00000000..7daa52e2
+--- /dev/null
++++ b/workspace-proof/test/plan-full.rules.test.mjs
+@@ -0,0 +1,16 @@
++// PLAN-STATES: the whole band rules suite again, against the rules with the read-only state added
++// (billing/plan-rules.mjs). No band in it has a plan record, so everything must be allowed and refused exactly as today.
++// Every write also works through a paid plan's dates here (a stand-in added below), because Firestore stops a rule after
++// 1,000 steps: the longest saves (a payout to 20 players) must still fit once a band has a plan.
++// Emulator only; the rules text is written to the system's temporary folder and never deployed.
++import fs from 'node:fs';
++import os from 'node:os';
++import path from 'node:path';
++import { buildPlanRules } from '../billing/plan-rules.mjs';
++const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'plan-rules-')), 'firestore.rules');
++const made = buildPlanRules(fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'));
++const line = 'return !exists(p) || planOpen(get(p).data);';
++if (made.split(line).length !== 2) throw new Error('bandOpen has changed: update this test');
++fs.writeFileSync(file, made.replace(line, "return (!exists(p) || planOpen(get(p).data)) && planOpen({'trialThrough': '2020-01-01', 'paidThrough': '2020-01-01', 'graceThrough': '2999-12-31'});"));
++process.env.OOT_RULES_FILE = file;
++await import('./band-workspace.rules.test.mjs');
+diff --git a/workspace-proof/test/plan-states.rules.test.mjs b/workspace-proof/test/plan-states.rules.test.mjs
+new file mode 100644
+index 00000000..b71c1e55
+--- /dev/null
++++ b/workspace-proof/test/plan-states.rules.test.mjs
+@@ -0,0 +1,210 @@
++// PLAN-STATES: a read-only band, against the emulator rules made by billing/plan-rules.mjs (never deployed).
++// Run with: firebase emulators:exec --only firestore --project demo-oot-workspace "node --test test/plan-states.rules.test.mjs"
++//
++// PS-R1 who may touch a plan record. PS-R2 when a band is open or closed, by date and by broken record. PS-R3 a read-only
++// band, role by role: reads as before, writes refused. PS-R4 leaving, deleting your details, handing over, deleting the
++// band. PS-R5 the owner reads everything a copy of the band needs. PS-R6 the same person's other band.
++// Leaving, handing over and closing use the app's own code (OOT_BAND_ACCESS). Shortcuts a customer can't take: fixed
++// emulator accounts, a fictional band and its plan record seeded with the rules off.
++import { test, before, after, beforeEach } from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import { createRequire } from 'node:module';
++import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
++import { PROJECT_ID } from './fixtures.mjs';
++import { buildPlanRules, bandStatements } from '../billing/plan-rules.mjs';
++
++const require = createRequire(import.meta.url);
++const ACCESS = require('../../js/oot-band-access.js');
++const P = require('../../js/oot-plan-state.js');
++if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Run inside firebase emulators:exec (local emulator only).');
++if (!PROJECT_ID.startsWith('demo-')) throw new Error('Refusing to run: project id must start with demo- (emulator-only).');
++
++const RULES = buildPlanRules(fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'));
++let testEnv, FV;
++before(async () => {
++  testEnv = await initializeTestEnvironment({ projectId: PROJECT_ID, firestore: { rules: RULES } });
++  const fb = (await import('firebase/compat/app')).default; await import('firebase/compat/firestore');
++  FV = fb.firestore.FieldValue;
++});
++after(async () => { if (testEnv) await testEnv.cleanup(); });
++beforeEach(async () => { await testEnv.clearFirestore(); });
++
++const B = 'copper-lantern', B2 = 'paper-moons';
++const today = () => P.planDay(Date.now()), day = (n) => P.addDays(today(), n);
++const as = (uid) => testEnv.authenticatedContext(uid).firestore();
++const PEOPLE = [['uid-pat', 'owner', 'Pat Lane'], ['uid-sam', 'admin', 'Sam Ruiz'], ['uid-jo', 'member', 'Jo Marsh'], ['uid-ed', 'guest', 'Ed Fox']];
++const seed = (fn) => testEnv.withSecurityRulesDisabled((ctx) => fn(ctx.firestore()));
++const raw = async (p) => { let out; await seed(async (db) => { const s = await db.doc(p).get(); out = s.exists ? s.data() : null; }); return out; };
++const plan = (rec, b = B) => seed((db) => (rec ? db.doc('bandPlans/' + b).set(rec) : db.doc('bandPlans/' + b).delete()));
++const READ_ONLY = () => ({ paidThrough: day(-1) });
++
++async function band(b, owner = 'uid-pat') {
++  await seed(async (db) => {
++    const at = (p, d) => db.doc(`bands/${b}/${p}`).set(d);
++    await db.doc('bands/' + b).set({ bandId: b, name: b, ownerUid: owner, createdBy: owner, createdAt: 1 });
++    for (const [uid, r, name] of PEOPLE) {
++      const role = uid === owner ? 'owner' : r === 'owner' ? 'member' : r;
++      await at('memberships/' + uid, { uid, memberId: uid, role, status: 'active', displayName: name, joinedAt: 1 });
++      await at('members/' + uid, { name, inst: 'Bass', av: 'X', color: '#4a9eff', status: 'active', order: 1, role, uid });
++      await at('memberContacts/' + uid, { ph: '555-0100', em: '', addr: '', bday: '', updatedBy: uid });
++      await at('payHandles/' + uid, { venmo: 'x' });
++      await at(`members/${uid}/songNotes/s1`, { text: 'capo 2' });
++      await at('busy/' + uid + '__a', { memberId: uid, date: '2027-01-01' });
++    }
++    await at('setlists/l1', { id: 'l1', name: 'Friday', songs: [], created: 1, createdBy: 'uid-pat' });
++    await at('setlists/l2', { id: 'l2', name: 'Old', songs: [], created: 2, createdBy: 'uid-pat' });
++    await at('events/e1', { id: 'e1', type: 'gig', date: '2027-01-01', title: 'Elks' });
++    await at('gigdetails/e1', { venue: 'Elks' });
++    await at('library/s1', { id: 's1', title: 'Song', artist: 'X' });
++    await at('songdetails/s1', { notes: '' }); await at('lyrics/s1', { text: 'la' });
++    await at('pay/p1', { venue: 'Elks', gross: 300, exp: 0, date: '2027-01-01' });
++    await at('gigTerms/e1', { cents: 30000 }); await at('gigPrivate/e1', { contact: 'c' });
++    await at('contacts/c1', { name: 'Venue' });
++    await at('messages/m1', { who: 'uid-pat', to: 'band', txt: 'hi', seenBy: [] });
++    await at('announcements/a1', { text: 'x', by: 'uid-pat', dismissedBy: [], active: true, createdAt: 1 });
++  });
++}
++/** One ordinary change per role, shaped so today's rules allow it. */
++const CHANGES = {
++  'uid-pat': [(d) => d.doc(`bands/${B}`).update({ name: 'New name' }), (d) => d.doc(`bands/${B}/setlists/l2`).delete()],
++  'uid-sam': [(d) => d.doc(`bands/${B}/events/e2`).set({ id: 'e2', type: 'gig', date: '2027-02-01', title: 'New' }), (d) => d.doc(`bands/${B}/events/e1`).delete(), (d) => d.doc(`bands/${B}/setlists/l1`).update({ name: 'Sat' })],
++  'uid-jo': [(d) => d.doc(`bands/${B}/library/s2`).set({ id: 's2', title: 'T', artist: 'A' }), (d) => d.doc(`bands/${B}/contacts/c2`).set({ name: 'Q' }), (d) => d.doc(`bands/${B}/members/uid-jo`).update({ inst: 'Drums' })],
++  'uid-ed': [(d) => d.collection(`bands/${B}/messages`).add({ who: 'uid-ed', to: 'band', txt: 'yo', ts: FV.serverTimestamp() }), (d) => d.doc(`bands/${B}/reactions/m1`).set({ '👍': ['uid-ed'] })]
++};
++const READS = {
++  all: ['setlists', 'events', 'gigdetails', 'library', 'songdetails', 'lyrics', 'messages', 'announcements', 'members'],
++  leaders: ['pay', 'gigTerms', 'gigPrivate', 'memberships'], notGuests: ['contacts', 'memberContacts']
++};
++const reads = (uid) => [...READS.all, ...(uid === 'uid-ed' ? [] : READS.notGuests), ...(['uid-pat', 'uid-sam'].includes(uid) ? READS.leaders : [])];
++
++test('PS-R1 the plan record: the band reads its own, nobody writes one, strangers see nothing', async () => {
++  await band(B); await plan(READ_ONLY());
++  await seed((db) => db.doc('betaAdmins/uid-boss').set({ ok: true }));
++  for (const [uid] of PEOPLE) {
++    const d = as(uid);
++    await assertSucceeds(d.doc('bandPlans/' + B).get());
++    await assertFails(d.doc('bandPlans/' + B).set({ free: true })); await assertFails(d.doc('bandPlans/' + B).update({ paidThrough: day(400) }));
++    await assertFails(d.doc('bandPlans/' + B).delete()); await assertFails(d.doc('bandPlans/another').set({ free: true }));
++    await assertFails(d.collection('bandPlans').get());
++  }
++  for (const d of [as('uid-stranger'), as('uid-boss'), testEnv.unauthenticatedContext().firestore()]) {
++    await assertFails(d.doc('bandPlans/' + B).get()); await assertFails(d.doc('bandPlans/' + B).set({ free: true }));
++  }
++  assert.deepEqual(await raw('bandPlans/' + B), READ_ONLY());
++});
++
++test('PS-R2 open or closed: the rules agree with js/oot-plan-state.js on every kind of record', async () => {
++  await band(B);
++  const list = [null, {}, { free: true, paidThrough: day(-50) }, { free: 'yes', paidThrough: day(-50) }, { free: false, paidThrough: day(-1) }, { free: null, paidThrough: day(-1) }, { payer: 'uid-jo' },
++    { paidThrough: day(0) }, { paidThrough: day(-1) }, { paidThrough: day(1) }, { trialThrough: day(0) }, { trialThrough: day(-1) },
++    { paidThrough: day(-5), graceThrough: day(0) }, { paidThrough: day(-5), graceThrough: day(-1) }, { trialThrough: day(3), paidThrough: day(-5) },
++    { paidThrough: '', trialThrough: null }, { paidThrough: '', trialThrough: day(-1) }, { paidThrough: '2020-02-30' }, { paidThrough: '2020-02-29' }, { paidThrough: '2021-02-29' }, { paidThrough: 'soon' }, { paidThrough: 20200101 },
++    { paidThrough: ['2020-01-01'] }, { paidThrough: { d: 1 } }, { paidThrough: true }, { paidThrough: day(-5), graceThrough: 'x' }, { paidThrough: day(-90) }, { paidThrough: day(-91) }, { paidThrough: '2020-12-31' }];
++  let n = 0, closed = 0;
++  for (const rec of list) {
++    await plan(rec);
++    const open = P.bandState(rec, today()).change, write = as('uid-sam').doc(`bands/${B}/setlists/l1`).update({ name: 'N' + (n++) });
++    if (!open) closed++;
++    await (open ? assertSucceeds(write) : assertFails(write)).catch((e) => { throw new Error(JSON.stringify(rec) + ' should be ' + (open ? 'open' : 'closed') + ': ' + e.message); });
++  }
++  assert.equal(closed, 11);
++});
++
++test('PS-R3 a read-only band, role by role: what they could read they still read; what they could change is refused', async () => {
++  await band(B);
++  for (const p of [null, READ_ONLY(), { paidThrough: day(-200) }]) {
++    for (const [uid] of PEOPLE) {
++      for (const c of reads(uid)) await assertSucceeds(as(uid).collection(`bands/${B}/${c}`).get());
++    }
++    if (!p) await plan({ paidThrough: day(10) }); else await plan(p);
++    for (const [uid] of PEOPLE) for (const change of CHANGES[uid]) await (p ? assertFails(change(as(uid))) : assertSucceeds(change(as(uid))));
++    await band(B);
++  }
++  // Nobody comes in either: a new invitation, and joining with one sent earlier.
++  await plan(READ_ONLY());
++  await seed((db) => db.doc(`bands/${B}/invites/tok-0123456789-abcdefgh`).set({ bandId: B, bandName: B, invitedByName: 'Pat', createdBy: 'uid-pat', createdAt: 1, expiresAt: Date.now() + 1e8, status: 'active', role: 'member' }));
++  const join = () => { const d = as('uid-new'), b = d.batch();
++    b.set(d.doc(`bands/${B}/memberships/uid-new`), { uid: 'uid-new', memberId: 'uid-new', role: 'member', status: 'active', displayName: 'New', joinedAt: 1, inviteToken: 'tok-0123456789-abcdefgh' });
++    b.set(d.doc(`bands/${B}/members/uid-new`), { name: 'New', inst: '', color: '#4a9eff', status: 'active', order: 9, role: 'member', uid: 'uid-new' });
++    b.update(d.doc(`bands/${B}/invites/tok-0123456789-abcdefgh`), { status: 'accepted', acceptedBy: 'uid-new', acceptedAt: Date.now() }); return b.commit(); };
++  await assertFails(join());
++  await plan({ paidThrough: day(5) }); await assertSucceeds(join());
++});
++
++test('PS-R3b every collection in the band, tried by its owner: no create, change or delete gets through', async () => {
++  await band(B); await plan(READ_ONLY());
++  const d = as('uid-pat');
++  const colls = [...new Set(bandStatements(RULES).map((s) => s.path).filter((p) => p && !p.includes('/', p.indexOf('/') + 1)).map((p) => p.split('/')[0]))];
++  assert.ok(colls.length > 25, 'collections found: ' + colls.length);
++  for (const c of colls) {
++    await assertFails(d.doc(`bands/${B}/${c}/zz-new`).set({ a: 1 }));
++    await seed((db) => db.doc(`bands/${B}/${c}/zz-old`).set({ a: 1, to: 'uid-pat', who: 'uid-pat', createdBy: 'uid-pat', status: 'active', memberId: 'uid-pat' }));
++    await assertFails(d.doc(`bands/${B}/${c}/zz-old`).update({ a: 2 }));
++    if (c !== 'busy') await assertFails(d.doc(`bands/${B}/${c}/zz-old`).delete());   // your own busy times stay yours to delete
++  }
++});
++
++test('PS-R4 people can still leave, take their details out, hand the band over and delete it (the app\'s own code)', async () => {
++  await band(B); await plan(READ_ONLY());
++  const open = (uid) => ACCESS.openBand(as(uid), { bandId: B, uid });
++  // Jo: Delete my account = forget me, then leave.
++  const jo = await open('uid-jo');
++  await assertSucceeds(jo.forgetMe()); assert.deepEqual(await jo.leaveBand(), { already: false });
++  assert.equal(await raw(`bands/${B}/payHandles/uid-jo`), null); assert.equal(await raw(`bands/${B}/members/uid-jo/songNotes/s1`), null); assert.equal(await raw(`bands/${B}/busy/uid-jo__a`), null);
++  assert.equal((await raw(`bands/${B}/memberContacts/uid-jo`)).ph, ''); assert.equal((await raw(`bands/${B}/members/uid-jo`)).status, 'removed');
++  assert.equal((await raw(`bands/${B}/memberships/uid-jo`)).status, 'removed');
++  await assertSucceeds((await open('uid-ed')).leaveBand());   // a sub too
++  // Their own words can go blank, not change; nobody else's either.
++  await assertFails(as('uid-sam').doc(`bands/${B}/memberContacts/uid-sam`).set({ ph: '555-0199', updatedBy: 'uid-sam' }, { merge: true }));
++  await assertFails(as('uid-sam').doc(`bands/${B}/members/uid-sam`).update({ av: 'ZZ' }));
++  // Marking things read, and putting a note away on your own Home.
++  await assertSucceeds(as('uid-sam').doc(`bands/${B}/messages/m1`).update({ seenBy: ['uid-sam'] }));
++  await assertSucceeds(as('uid-sam').doc(`bands/${B}/announcements/a1`).update({ dismissedBy: ['uid-sam'] }));
++  await assertFails(as('uid-pat').doc(`bands/${B}/announcements/a1`).update({ active: false }));
++  // An admin can't promote or remove anyone; the owner can make someone an admin only to hand over, and can't remove.
++  await band(B); await plan(READ_ONLY());
++  await assertFails((await open('uid-sam')).setMemberRole('uid-jo', 'admin')); await assertFails((await open('uid-sam')).setMemberRole('uid-jo', 'member', 'removed'));
++  const pat = await open('uid-pat');
++  await assertFails(pat.setMemberRole('uid-jo', 'member', 'removed')); await assertFails(pat.setMemberRole('uid-jo', 'guest'));
++  await assertSucceeds(pat.setMemberRole('uid-jo', 'admin')); await assertSucceeds(pat.handOver('uid-jo'));
++  assert.equal((await raw('bands/' + B)).ownerUid, 'uid-jo'); assert.equal((await raw(`bands/${B}/members/uid-jo`)).role, 'owner');
++  await assertSucceeds((await open('uid-pat')).leaveBand());
++  // The new owner deletes the band: everyone is out, invitations canceled.
++  await seed((db) => db.doc(`bands/${B}/invites/tok-0123456789-abcdefgh`).set({ bandId: B, status: 'active', role: 'member', expiresAt: Date.now() + 1e8 }));
++  assert.equal(await (await open('uid-jo')).closeBand(FV.serverTimestamp()), 2);
++  assert.ok((await raw('bands/' + B)).closedAt); assert.equal((await raw(`bands/${B}/invites/tok-0123456789-abcdefgh`)).status, 'revoked');
++  assert.equal((await raw(`bands/${B}/memberships/uid-sam`)).status, 'removed');
++});
++
++test('PS-R5 the owner of a read-only band can read every collection that holds the band\'s records, for a copy', async () => {
++  await band(B); await plan(READ_ONLY());
++  const d = as('uid-pat');
++  // Personal to each member by design, today as well: notes, settings, someone else's direct messages.
++  const personal = ['dms', 'reactions'];
++  const colls = [...new Set(bandStatements(RULES).filter((s) => !s.path.includes('/', s.path.indexOf('/') + 1)).map((s) => s.path.split('/')[0]).filter(Boolean))].filter((c) => !personal.includes(c));
++  const refused = [];
++  for (const c of colls) await d.collection(`bands/${B}/${c}`).get().catch(() => refused.push(c));
++  await plan(null);
++  const today_ = [];
++  for (const c of colls) await d.collection(`bands/${B}/${c}`).get().catch(() => today_.push(c));
++  assert.deepEqual(refused, today_, 'the owner reads exactly what an owner reads today');
++  for (const must of ['setlists', 'library', 'songdetails', 'lyrics', 'events', 'gigdetails', 'messages', 'pay', 'contacts', 'members', 'memberships']) assert.ok(!refused.includes(must), must);
++});
++
++test('PS-R6 the same people\'s other band, with no plan or a paid one, works as usual', async () => {
++  await band(B); await band(B2, 'uid-jo'); await plan(READ_ONLY());
++  for (const p of [null, { paidThrough: day(20) }]) {
++    await plan(p, B2);
++    await assertSucceeds(as('uid-pat').doc(`bands/${B2}/library/s9`).set({ id: 's9', title: 'T', artist: 'A' }));
++    await assertSucceeds(as('uid-jo').doc(`bands/${B2}/setlists/l1`).update({ name: 'Mine' }));
++    await assertFails(as('uid-jo').doc(`bands/${B}/library/s9`).set({ id: 's9', title: 'T', artist: 'A' }));
++  }
++  // …and a person whose band is read-only can start a new one.
++  const d = as('uid-pat'), b = d.batch(), N = 'brand-new-trio';
++  b.set(d.doc('bandStarts/uid-pat'), { n: 1, last: N, at: Date.now() });
++  b.set(d.doc('bands/' + N), { bandId: N, name: 'Brand New Trio', ownerUid: 'uid-pat', createdBy: 'uid-pat', createdAt: 1 });
++  b.set(d.doc(`bands/${N}/memberships/uid-pat`), { uid: 'uid-pat', memberId: 'uid-pat', role: 'owner', status: 'active', displayName: 'Pat Lane', joinedAt: 1 });
++  b.set(d.doc(`bands/${N}/members/uid-pat`), { name: 'Pat Lane', inst: '', color: '#4a9eff', status: 'active', order: 1, role: 'owner', uid: 'uid-pat' });
++  await assertSucceeds(b.commit());
++});
+diff --git a/workspace-proof/test/plan-states.unit.test.mjs b/workspace-proof/test/plan-states.unit.test.mjs
+new file mode 100644
+index 00000000..f461f229
+--- /dev/null
++++ b/workspace-proof/test/plan-states.unit.test.mjs
+@@ -0,0 +1,116 @@
++// PLAN-STATES: a band's state from its plan record and the day (js/oot-plan-state.js), what each person is told
++// (js/oot-band-plan.js), and the emulator rules made from firestore.rules (billing/plan-rules.mjs). Nothing is on.
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import path from 'node:path';
++import { createRequire } from 'node:module';
++import { buildPlanRules, bandStatements, KEPT } from '../billing/plan-rules.mjs';
++const require = createRequire(import.meta.url);
++const P = require('../../js/oot-plan-state.js');
++const UI = require('../../js/oot-band-plan.js');
++const ROOT = path.resolve(import.meta.dirname, '..', '..');
++const RULES = fs.readFileSync(path.join(ROOT, 'workspace-proof', 'firestore.rules'), 'utf8');
++const at = (r, d) => { const s = P.bandState(r, d); return [s.state, s.change, s.until, s.keepThrough]; };
++
++test('PS-U1 no record, an empty one or an unreadable one: everything works, never an error', () => {
++  for (const none of [null, undefined, '', {}, { trialThrough: '', paidThrough: null }, { payer: 'pat' }, { free: false }]) assert.deepEqual(at(none, '2027-01-01'), ['none', true, '', ''], JSON.stringify(none));
++  for (const bad of [5, 'paid', [], ['2020-01-01'], { free: 'yes' }, { free: 0 }, { paidThrough: 20200101 }, { paidThrough: '2020-1-1' }, { paidThrough: '2020-02-30' }, { paidThrough: '2020-04-31' },
++    { paidThrough: '2020-13-01' }, { paidThrough: '2020-00-10' }, { paidThrough: '2020-01-01 ' }, { paidThrough: {} }, { paidThrough: '2020-01-01', graceThrough: 'soon' }, { trialThrough: true, paidThrough: '2020-01-01' }]) {
++    assert.deepEqual(at(bad, '2027-01-01'), ['unreadable', true, '', ''], JSON.stringify(bad));
++  }
++  assert.throws(() => P.bandState(null, 'today'));   // the day is ours to get right, not the record's
++});
++
++test('PS-U2 every boundary: paid, late payment, 90 days read-only, ended, 12 months kept', () => {
++  const r = { paidThrough: '2027-01-31', graceThrough: '2027-02-10' };
++  assert.deepEqual(at(r, '2027-01-31'), ['active', true, '2027-01-31', '']);
++  assert.deepEqual(at(r, '2027-02-01'), ['grace', true, '2027-02-10', '']);
++  assert.deepEqual(at(r, '2027-02-10'), ['grace', true, '2027-02-10', '']);
++  assert.deepEqual(at(r, '2027-02-11'), ['read-only', false, '2027-05-11', '2028-02-10']);
++  const p = { paidThrough: '2027-01-31' };
++  assert.deepEqual(at(p, '2027-02-01'), ['read-only', false, '2027-05-01', '2028-01-31']);   // day 1
++  assert.deepEqual(at(p, '2027-05-01'), ['read-only', false, '2027-05-01', '2028-01-31']);   // day 90
++  assert.deepEqual(at(p, '2027-05-02'), ['ended', false, '', '2028-01-31']);                 // day 91
++  assert.deepEqual(at(p, '2031-01-01'), ['ended', false, '', '2028-01-31']);
++  const t = { trialThrough: '2027-03-30' };
++  assert.deepEqual(at(t, '2027-03-30'), ['trial', true, '2027-03-30', '']);
++  assert.deepEqual(at(t, '2027-03-31').slice(0, 2), ['read-only', false]);
++  assert.equal(P.bandState({ trialThrough: '2027-03-30', paidThrough: '2027-03-10' }, '2027-03-20').state, 'trial', 'paying during the trial loses no days');
++  assert.equal(P.bandState({ trialThrough: '2027-03-30', paidThrough: '2027-04-30' }, '2027-03-20').state, 'active');
++  assert.equal(P.bandState({ free: true, paidThrough: '2020-01-01' }, '2040-01-01').state, 'complimentary');
++  assert.equal(P.bandState({ paidThrough: '2027-02-28' }, '2027-02-28').state, 'active');
++  assert.equal(P.bandState({ paidThrough: '2028-02-29' }, '2028-03-01').keepThrough, '2029-02-28');
++  assert.equal(P.bandState({ paidThrough: '2026-12-31' }, '2027-01-01').state, 'read-only');
++});
++
++test('PS-U3 the last day lasts until it has ended everywhere, so not during that evening\'s gig', () => {
++  assert.equal(P.planDay(Date.parse('2027-02-01T11:59:59Z')), '2027-01-31');   // 6 AM in Chicago, the morning after
++  assert.equal(P.planDay(Date.parse('2027-02-01T12:00:00Z')), '2027-02-01');
++});
++
++test('PS-U4 who pays: the owner, or the person named; never an admin for being one', () => {
++  assert.equal(P.isPayer({}, 'pat', 'owner'), true);
++  assert.equal(P.isPayer({}, 'sam', 'admin'), false);
++  assert.equal(P.isPayer({ payer: 'jo' }, 'jo', 'member'), true);
++  assert.equal(P.isPayer({ payer: 'jo' }, 'pat', 'owner'), false);
++});
++
++const rec = { trial: { trialThrough: '2027-01-05' }, grace: { paidThrough: '2027-01-01', graceThrough: '2027-01-10' }, ro: { paidThrough: '2026-12-20' }, ended: { paidThrough: '2026-05-01' }, gone: { paidThrough: '2024-05-01' }, paid: { paidThrough: '2027-02-01' }, free: { free: true } };
++const told = (r, who) => UI.words(P.bandState(r, '2027-01-03'), Object.assign({ band: 'Copper Lantern', app: 'TheApp', payer: false, owner: false }, who), '2027-01-03');
++const PAT = { payer: true, owner: true }, JO = { payer: true }, SAM = {};
++
++test('PS-U5 what each person is told: bandmates never hear about the bill, a late payment or a trial', () => {
++  for (const r of [null, rec.paid, rec.free, { paidThrough: 'x' }]) for (const w of [PAT, JO, SAM]) assert.equal(told(r, w), null);
++  assert.equal(told(rec.trial, SAM), null); assert.equal(told(rec.grace, SAM), null);
++  for (const r of [rec.ro, rec.ended, rec.gone]) {
++    const t = told(r, SAM), all = [t.line, t.title, ...t.text, ...t.can].join(' ');
++    assert.doesNotMatch(all, /pay\b|paid|payment|plan|trial|bill|invoice|subscri|renew|price|\$|card/i, all);
++    assert.match(all, /ask your bandleader/i);
++  }
++});
++
++test('PS-U6 no prices, no checkout, no links, no way out left unsaid; dates in words', () => {
++  for (const r of Object.values(rec)) for (const w of [PAT, JO, { owner: true }, SAM]) {
++    const t = told(r, w); if (!t) continue;
++    const all = [t.line, t.title, ...t.text, ...t.can].join(' ');
++    assert.doesNotMatch(all, /\$|https?:|checkout|per month|undefined|null|\d{4}-\d{2}/, all);
++    assert.ok(t.can.length, 'says what they can do');
++    for (const s of [...t.text, ...t.can]) for (const one of s.split(/(?<=\.) /)) assert.ok(one.split(' ').length <= 24, 'short: ' + one);
++  }
++  assert.match(told(rec.ro, PAT).text.join(' '), /March 20, 2027/);
++  assert.match(told(rec.ro, PAT).can.join(' '), /copy/, 'the owner can still save copies');
++  assert.doesNotMatch(told(rec.ro, JO).can.join(' '), /copy of/, 'a payer who isn\'t the owner isn\'t promised the owner\'s downloads');
++  assert.doesNotMatch(told(rec.gone, PAT).text.join(' '), /kept until/, 'no promise once the 12 months are over');
++  assert.equal(UI.words(P.bandState({ trialThrough: '2027-01-20' }, '2027-01-03'), Object.assign({ band: 'B', app: 'A' }, PAT), '2027-01-03'), null, 'a trial is quiet until its last week');
++});
++
++test('PS-U7 the emulator rules: every band write waits for bandOpen, except the kept ones; reads are untouched', () => {
++  const made = buildPlanRules(RULES), before = bandStatements(RULES), after = bandStatements(made);
++  const flat = (s) => s.replace(/\s+/g, ' ').trim();
++  const reads = (l) => l.flatMap((s) => s.ops.filter((o) => ['read', 'get', 'list'].includes(o)).map((o) => s.path + '|' + o + '|' + flat(s.cond)));
++  assert.deepEqual(reads(after), reads(before), 'who sees what is the same');
++  const free = after.filter((s) => s.ops.some((o) => ['create', 'update', 'delete', 'write'].includes(o)) && s.cond.trim() !== 'false' && !/\) && bandOpen\(bandId\)$/.test(s.cond) && !/\) && \(bandOpen\(bandId\) \|\| /.test(s.cond));
++  const always = KEPT.filter((k) => k.when === true);
++  assert.equal(free.length, always.reduce((n, k) => n + (k.n || 1), 0), free.map((s) => s.path + ' ' + s.ops).join('\n'));
++  for (const s of free) assert.ok(always.some((k) => k.path === s.path), s.path);
++  assert.match(made, /match \/bandPlans\/\{bandId\} \{\s+allow get: if memberOf\(bandId\);\s+allow list, write: if false;/);
++  // A collection somebody adds later is covered without anyone remembering it.
++  const later = RULES.replace('match /setlists/{setlistId} {', "match /newThing/{id} { allow write: if hasRole(bandId, ['owner']); }\n      match /setlists/{setlistId} {");
++  assert.match(buildPlanRules(later), /match \/newThing\/\{id\} \{ allow write: if \([^;]*\) && bandOpen\(bandId\);/);
++  assert.throws(() => buildPlanRules(made), /already/);
++  assert.throws(() => buildPlanRules(RULES.replaceAll("'revokedBy'", "'x'")), /matched 0/);
++});
++
++test('PS-U8 nothing is on: no build or page sets the flag, and the real rules know nothing of plans', () => {
++  assert.doesNotMatch(RULES, /bandPlans|bandOpen/);
++  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'production', 'firestore.r968-closed.rules'), 'utf8'), /bandPlans|bandOpen/);
++  for (const f of ['index.html', 'production/build-live.mjs', 'staging/build-staging.mjs', 'js/oot-app.js', 'js/oot-later.js', 'workspace-proof/browser/test-app-server.mjs']) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), 'utf8'), /OOT_PLAN_STATES\s*=[^=]/, f);
++});
++
++test('PS-U9 every guarded way in still exists in the app, so a rename can\'t quietly remove the explanation', () => {
++  const app = ['oot-app.js', 'oot-contacts.js'].map((f) => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8')).join('\n');
++  for (const [name] of UI.FORMS) assert.ok(app.includes('function ' + name + '(') || app.includes('win.' + name + ' = function'), name);
++  const src = { OOT_PAY_UI: 'oot-pay.js', OOT_GIG_OFFER_UI: 'oot-gig-offer-ui.js', OOT_SETLIST_PERMS: 'oot-setlist-perms.js' };
++  for (const [part, name] of UI.PARTS) assert.match(fs.readFileSync(path.join(ROOT, 'js', src[part]), 'utf8'), new RegExp('\\b' + name + ': ' + name + '\\b'), part + '.' + name);
++});
+-- 
+2.43.0
+
+
+From 89761c0412ac724529bbff638b54a7c7870bc812 Mon Sep 17 00:00:00 2001
+From: Parked work <noreply@example.invalid>
+Date: Tue, 29 Dec 2026 11:48:38 +0000
+Subject: [PATCH 2/3] Plan states: the two-phone test checks the owner's saved
+ copy
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Pt85W2GGFTLVYQrFY4wYKv
+---
+ .../browser/planstates.browser.test.mjs        | 18 +++++++++++++-----
+ 1 file changed, 13 insertions(+), 5 deletions(-)
+
+diff --git a/workspace-proof/browser/planstates.browser.test.mjs b/workspace-proof/browser/planstates.browser.test.mjs
+index 53053185..82107596 100644
+--- a/workspace-proof/browser/planstates.browser.test.mjs
++++ b/workspace-proof/browser/planstates.browser.test.mjs
+@@ -12,6 +12,7 @@
+ //   - the feature is off in every build: an init script sets window.OOT_PLAN_STATES (config injected);
+ //   - the emulator runs the rules made by billing/plan-rules.mjs, which nothing deploys;
+ //   - the plan record is written with the rules off, standing in for the person who will write it by hand in the console;
++//   - the phone's own share menu (navigator.share) is a stand-in that keeps the file it was handed;
+ //   - what was stored is read with the rules off; the light theme is switched with body.classList for the pictures.
+ import { test, before, after } from 'node:test';
+ import assert from 'node:assert/strict';
+@@ -32,6 +33,7 @@ const J = journeys(() => server);
+ const SHOTS = process.env.OOT_PLAN_SHOTS || '';
+ const PHONE = { viewport: { width: 412, height: 850 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+ const FLAG = "window.OOT_PLAN_STATES = localStorage.getItem('test_plan_off') !== '1'";
++const SHARE = "window.__files = []; navigator.canShare = () => true; navigator.share = async (d) => { for (const f of (d && d.files) || []) window.__files.push({ name: f.name, text: await f.text() }); };";
+ const flat = (s) => String(s).replace(/\s+/g, ' ').trim();
+ const day = (n) => P.addDays(P.planDay(Date.now()), n);
+ const NOTE = '#home-plan-notice', SHEET = '#oot-band-plan';
+@@ -81,7 +83,7 @@ const inChat = (page, text) => page.waitForFunction((t) => document.getElementBy
+ test('PST1 late payment, read-only and paid again, on the payer\'s phone and a bandmate\'s', { timeout: 600000 }, async () => {
+   await loadRules(buildPlanRules(composeBrowserRules())); await testEnv.clearFirestore(); await clearAuthUsers();
+   const BAND = 'Copper Lantern Trio', OWN = 'Paper Moons';
+-  const pat = await J.phone('PST1-pat', [], FLAG, PHONE), jo = await J.phone('PST1-jo', [], FLAG, PHONE);
++  const pat = await J.phone('PST1-pat', [], FLAG + ';' + SHARE, PHONE), jo = await J.phone('PST1-jo', [], FLAG, PHONE);
+   const p = pat.page, q = jo.page;
+   await J.startBand(pat, 'Pat Lane', 'pat.pst1@example.test', BAND);
+   await J.join(jo, await J.inviteLink(p), 'Jo Marsh', 'jo.pst1@example.test', BAND);
+@@ -90,9 +92,12 @@ test('PST1 late payment, read-only and paid again, on the payer\'s phone and a b
+   const stored = async () => JSON.stringify([bands[B].name, await listDocs(testEnv, `bands/${B}/events`), await listDocs(testEnv, `bands/${B}/gigdetails`), await listDocs(testEnv, `bands/${B}/library`), await listDocs(testEnv, `bands/${B}/setlists`)]);
+ 
+   // No plan record (every band today): nothing is said and everything works.
+-  
+   await J.addGig(p, { months: 1, day: 15, name: 'Friday at the Elks', venue: 'Elks Lodge' });
+   await J.closeOverlays(p);
++  await J.openTab(p, 'songs', '#songs-menu-btn'); await p.click('#songs-menu-btn'); await p.click('.songs-options-sheet .ss-add');
++  await p.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' }); await p.fill('#si-title-edit', 'Harbor Lights'); await p.fill('#si-artist-edit', 'Tin Orchard'); await p.click('#si-save-btn');
++  await p.waitForFunction(() => /Harbor Lights/.test(document.getElementById('sc-songs').innerText), null, { timeout: 15000 });
++  await J.closeOverlays(p);
+   await p.waitForFunction(() => window.OOT_BAND_PLAN && window.OOT_PLAN_STATES === true);   // the parts have arrived (read-only)
+   await home(p); await home(q);
+   assert.equal(await p.locator(NOTE).count() + await q.locator(NOTE).count(), 0);
+@@ -117,6 +122,7 @@ test('PST1 late payment, read-only and paid again, on the payer\'s phone and a b
+   assert.match(patReads, /Start the plan again/); assert.match(patReads, /still save a copy/);
+   assert.match(joReads, /nothing you need to do/); assert.doesNotMatch(joReads, /plan|pay\b|paid|payment|bill|\$/i);
+   const before = await stored();
++  assert.match(before, /Friday at the Elks/); assert.match(before, /Harbor Lights/);
+ 
+   // Everything is still there to read, and starting something new explains itself.
+   await J.openGig(p, { months: 1, day: 15 });
+@@ -144,8 +150,10 @@ test('PST1 late payment, read-only and paid again, on the payer\'s phone and a b
+   // The owner still saves a copy, the way the sheet says.
+   assert.match(patReads, /tap ⋮ on each tab, then Share/);
+   await J.openTab(p, 'songs', '#songs-menu-btn'); await p.click('#songs-menu-btn'); await p.locator('.songs-options-sheet button', { hasText: 'Share library' }).click();
+-  const [file] = await Promise.all([p.waitForEvent('download'), p.locator('#oot-share-pv .spv-file').first().click()]);
+-  assert.match(file.suggestedFilename(), /song/i);
++  await p.click('#oot-share-pv .spv-file[data-key="csv"]');
++  await p.waitForFunction(() => window.__files.length === 1, null, { timeout: 10000 });
++  const [file] = await p.evaluate(() => window.__files);
++  assert.match(file.name, /SongLibrary\.csv$/); assert.match(file.text, /Harbor Lights/, 'the band\'s song is in the copy');
+   await J.closeOverlays(p);
+ 
+   // The feature switched off: the same band says nothing (the server still refuses changes).
+@@ -156,7 +164,7 @@ test('PST1 late payment, read-only and paid again, on the payer\'s phone and a b
+ 
+   // Jo's own band, started from the same phone, is as usual; back in the read-only one the note returns.
+   await home(q); await q.click('#home-menu-btn');
+-  await q.locator('button:visible', { hasText: 'Create another band' }).click(); await J.waitOnb(q, 'create-band');
++  await (await homeMenuItem(q, 'Create another band')).click(); await J.waitOnb(q, 'create-band');
+   await q.fill('#oot-onboard .onb-band-name', OWN); await q.click('#oot-onboard .onb-create-band'); await J.waitOnb(q, 'none'); await J.homeShows(q, OWN);
+   assert.equal(await q.locator(NOTE).count(), 0);
+   await J.openBandChat(q); await say(q, 'First rehearsal Tuesday'); await inChat(q, 'First rehearsal Tuesday');
+-- 
+2.43.0
+
+
+From f22e4815b42d2cd6cbfb445e4415508d9f8e3004 Mon Sep 17 00:00:00 2001
+From: Parked work <noreply@example.invalid>
+Date: Tue, 29 Dec 2026 12:30:21 +0000
+Subject: [PATCH 3/3] Plan states: allow only the refused save's own error in
+ the test
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Pt85W2GGFTLVYQrFY4wYKv
+---
+ workspace-proof/browser/planstates.browser.test.mjs | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/workspace-proof/browser/planstates.browser.test.mjs b/workspace-proof/browser/planstates.browser.test.mjs
+index 82107596..e50934c5 100644
+--- a/workspace-proof/browser/planstates.browser.test.mjs
++++ b/workspace-proof/browser/planstates.browser.test.mjs
+@@ -130,6 +130,8 @@ test('PST1 late payment, read-only and paid again, on the payer\'s phone and a b
+   await editFromDetails(p); await p.waitForSelector('#gd-name'); await p.fill('#gd-name', 'Saturday at the Elks');
+   await p.click('#gig-detail-modal #r366-gig-save');
+   assert.match(await sheetSays(p, { refused: true, shot: '7-payer-refused' }), /That change wasn’t saved\./);
++  // The app's own gig save leaves the server's refusal uncaught (as for any refused gig save today): only that is let past.
++  assert.ok(pageErrors.every((e) => /^\[PST1-pat\] PERMISSION_DENIED/.test(e)), pageErrors.join('\n')); pageErrors.length = 0;
+   await p.reload(); await J.homeShows(p, BAND); await noteSays(p, BAND + ' is read-only: its plan has ended');
+   await J.openTab(p, 'cal', '#sc-cal .dc'); await J.toMonth(p, 1);
+   await p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: /^20$/ }) }).first().click();
+-- 
+2.43.0
+
