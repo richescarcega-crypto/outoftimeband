@@ -19,6 +19,9 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'On a new phone, the sign-in screen shows straight away instead of a long opening picture.'
+    ] },
+    { date: '2026-12-29-3', notes: [
       'The app opens faster the first time on a new phone, most of all on a slow signal.',
       'Starting a new band? Home now shows the next step, from adding your songs to inviting your band, and it goes away once you\'re set up.',
       'An empty Songs page now has Import or paste songs, so you can add your whole list at once.',
