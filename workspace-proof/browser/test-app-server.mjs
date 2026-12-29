@@ -15,6 +15,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { standInFor } from '../migration/band-images.mjs';
+import { trimText } from '../../production/trim.mjs';
+
+// OOT_TRIM=1: serve the app's scripts and styles trimmed, exactly as the published copy has them.
+const trimmed = new Map();
+function appFile(file, rel) {
+  if (process.env.OOT_TRIM !== '1' || !/^(js|css)\/.*\.(js|css)$/.test(rel) || /\.min\./.test(rel)) return fs.readFileSync(file);
+  const key = file + ':' + fs.statSync(file).mtimeMs;
+  if (!trimmed.has(key)) trimmed.set(key, trimText(rel, fs.readFileSync(file, 'utf8')));
+  return trimmed.get(key);
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(__dirname, '../..');
@@ -157,7 +167,7 @@ export async function startTestAppServer(opts) {
     // for one (r968's build, served by the tests) gets a fictional stand-in of the same size, never a real picture.
     if ((!fs.existsSync(file) || !fs.statSync(file).isFile()) && path.dirname(rel) === '.' && standInFor(rel)) return send(res, 200, fs.readFileSync(standInFor(rel)), TYPES['.png'], cacheControl);
     if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return send(res, 404, 'not found');
-    return send(res, 200, fs.readFileSync(file), TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', cacheControl);
+    return send(res, 200, appFile(file, rel), TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', cacheControl);
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();

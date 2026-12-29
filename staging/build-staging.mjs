@@ -14,6 +14,7 @@
 
 import { releaseNotesForBuild } from '../production/release-notes.mjs';
 import { appVersion, versionLine } from '../production/app-version.mjs';
+import { trimBuild } from '../production/trim.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -210,6 +211,10 @@ if (!PUSH_CFG) fs.writeFileSync(path.join(OUT, 'OneSignalSDKWorker.js'), '// Sta
 // 7. Rules and index for the staging project (the tested private-band rules).
 fs.copyFileSync(path.join(ROOT, 'workspace-proof', 'firestore.rules'), path.join(__dirname, 'firestore.rules'));
 fs.copyFileSync(path.join(ROOT, 'workspace-proof', 'firestore.indexes.json'), path.join(__dirname, 'firestore.indexes.json'));
+
+// 8. The same trimmed scripts and styles as the live build, so staging tests what phones get (production/trim.mjs).
+const TRIM = trimBuild(OUT);
+console.log(`trimmed: ${TRIM.files} files, ${Math.round(TRIM.before / 1024)} → ${Math.round(TRIM.after / 1024)} KB`);
 
 // Final check over every text file shipped.
 for (const f of fs.readdirSync(OUT, { recursive: true })) {

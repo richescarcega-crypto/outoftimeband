@@ -19,6 +19,7 @@
 // stray staging/demo project in the page.
 import { releaseNotesForBuild } from './release-notes.mjs';
 import { appVersion, versionLine } from './app-version.mjs';
+import { trimBuild } from './trim.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -185,8 +186,9 @@ export function buildLive({ out = path.join(__dirname, 'dist'), emulators = null
   fs.writeFileSync(path.join(out, 'index.html'), html);
   // What's New: checked, and the newest entry dated today in the published copy (the release procedure commits that date).
   const whatsNew = releaseNotesForBuild(ROOT, out, new Date().toISOString().slice(0, 10));
+  const trimmed = trimBuild(out);   // last, after What's New is dated
   fs.writeFileSync(path.join(out, 'BUILD.txt'), `Built from ${sha}${dirty ? ' (TEST BUILD with uncommitted changes)' : ''}${emulators ? ' for local emulators (' + emulators.projectId + ') — NOT for publishing' : ' for ' + LIVE_PROJECT}\n`);
-  return { out, sha, stamped, dirty: !!dirty, whatsNew, pushUrl, assistUrl };
+  return { out, sha, stamped, dirty: !!dirty, whatsNew, pushUrl, assistUrl, trimmed };
 }
 
 if (isMain(import.meta.url)) {
