@@ -7403,6 +7403,13 @@ pictures caught the opening logo, so those two screens still need looking at.
     One "My other bands" row in Calendar ⋮ shows or hides them and holds the sharing choice. Another band's date opens a small read-only
     sheet with "Open in [band]". *Watch:* one band's events load at a time today; personal events already share as Busy by default; two bands
     can share initials; the calendar key needs the new marks.
+  - *Built Dec 29 (request 512), not live; the bandleader sees real screens first.* js/oot-all-bands.js and js/oot-all-bands-ui.js; proof
+    browser/allbands.browser.test.mjs AB1 and AB2 (four phones, every clash made by tapping; a contrast check on each new screen, dark and light).
+    No permission change was needed. Beyond the plan: clashing dates carry a small "Clash" pill, so a double booking stays visible after "Save anyway".
+  - *Not proven by a browser story yet:* leaving a band clears its busy times from the others; a set past midnight (unit test ALLB only);
+    a gig offer answered In; two phones of the same musician; an iPhone.
+  - *Not included:* "Mark unavailable" dates from another band; a leader's own dates in a band they only sub in are shown and warned about, never shared.
+  - *Lessons it makes incomplete:* Start or join another band; the bandmate-busy lesson; Find a rehearsal date everyone can make (calendar shots).
 - [ ] **STAGE-SETLIST-NEXT-FILM** (passed both reviews Dec 29, rev f79c8acf; these wait for its next film) "The next gig's setlist has 12 songs.";
   "Or download the setlist: ..."; scroll the message box to song 12 while saying so; ring Print (Letter) alone; a closer view of the revision line.
 - [ ] **CAL-ACTION-STRIP** (seen while drawing the all-bands calendar, Dec 29; the code confirms 7.5 and 10.5 px text) In light mode Calendar's ACTION NEEDED strip is

@@ -1902,3 +1902,12 @@ it in other places too: sentence structure and word choice.
 
 - The feature post was given in chat in three groups: live now, going live soon, long-term.
 - The two reports (competitor analysis, platform review) are answered in a private document. Nothing is built or bought from them without a yes. See CHECKLIST, COMPETITOR-REPORTS.
+
+## 511 — Dec 29: answers to the product review and the music licensing review
+
+- Both are answered in private documents, with copyable text for ChatGPT. Nothing is built, bought or sent from them without a yes.
+- Asked: what Deezer is used for, and whether Discogs or AllMusic could supply album art. See CHECKLIST SONG-SERVICES-TERMS.
+
+## 512 — Dec 29: "Build the calendar as picture showed it"
+
+- Built from the written design (the pictures were lost with the disk). Real screens go to the bandleader before it goes live. CHECKLIST ALL-BANDS-CAL.
