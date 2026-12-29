@@ -7413,3 +7413,8 @@ pictures caught the opening logo, so those two screens still need looking at.
 - [x] **CREATE-NAME-SELECT** (caught by the full test, Dec 29; fixed the same day) On a busy phone, letters typed straight after New setlist opened could vanish: the
   sheet selected its offered name late, so the next letter replaced them ("NYE Countdown Set" saved as "n Set"). *Who got stuck:* a bandleader typing fast on a slow
   phone. A box already in use is now left alone; Find's search box had the same pattern. *Proof:* SN2 fails on the old code and passes on the new; TUT-S; FIND1 to 4.
+
+- [ ] **MENU-SEEN-NEXT-FILM** (Dec 29) Two finished lessons dim a menu before its choices can be read (the kit now fails a new take under 0.75 s). *Who gets stuck:* a new
+  member following along. *Next takes must fix:* settle-up at 1:22 (0.60 s, Sam's Pay options); overview at 1:06 (0.40 s), 7:49 (0.43 s) and 8:08 (0.70 s). *Proof:* kit check J.
+- [ ] **COMPETITOR-REPORTS** (request 510, Dec 29) Two outside reports on a rival app and on platforms were answered in a private document. Nothing in them is built until the
+  bandleader approves it. Recommended order: all-bands calendar, lessons, ready to sell, ten paying bands, billing, subs' access, then a public page and calendar feed.

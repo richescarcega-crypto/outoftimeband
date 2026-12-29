@@ -1897,3 +1897,8 @@ it in other places too: sentence structure and word choice.
 ## 509 — Dec 29: how does Bandlio's website and merch feature work?
 - Answered from what its public listing says; how the merch is sold isn't stated. Idea to weigh later, not built: a public band page made from
   what the app already holds (photo, public gigs, links, a booking form), with a link to the band's existing merch shop. Pictures first.
+
+## 510 — Dec 29: a full feature post for ChatGPT, then an answer to its two reports
+
+- The feature post was given in chat in three groups: live now, going live soon, long-term.
+- The two reports (competitor analysis, platform review) are answered in a private document. Nothing is built or bought from them without a yes. See CHECKLIST, COMPETITOR-REPORTS.
