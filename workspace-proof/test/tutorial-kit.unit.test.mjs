@@ -340,3 +340,20 @@ test('TK-SOFT a blurred frame between two sharp ones is left out; a real change 
   assert.equal(withoutSoft([5.12, 40], 0, 10), "select='not(between(t,5.101,5.139))',");
   assert.equal(withoutSoft([5.12], 5.1, 10), '', 'a section keeps its first frame');
 });
+test('TK-SOFT the cut keeps its length, and every other picture its place, so the sound stays in step', async () => {
+  const { withoutSoft } = await import('../browser/tutorial-soft.mjs');
+  const { execFileSync } = await import('node:child_process'), fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tk-soft-')), src = path.join(dir, 'src.mp4');
+  try {
+    // 8 s at the recorder's 25 frames a second; each frame's brightness says which frame it is (a white flash at 6 s).
+    execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', "color=black:s=16x16:r=25:d=8,format=gray,geq=lum='if(between(N,150,152),255,mod(N,100))'", '-c:v', 'libx264', '-qp', '0', src]);
+    // As the kit cuts a section: the narration is laid on afterwards by the clock, so a picture that kept its place is in step.
+    const cut = (soft) => [...execFileSync('ffmpeg', ['-v', 'error', '-ss', '1.3', '-to', '7.1', '-i', src, '-vf', `${withoutSoft(soft, 1.3, 7.1)}fps=30,scale=1:1,format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 1 << 24 })];
+    const plain = cut([]), kept = cut([5.12, 5.16]);
+    assert.equal(kept.length, plain.length, 'not a frame longer or shorter');
+    const moved = plain.map((x, i) => (kept[i] === x ? null : i)).filter((i) => i != null);
+    assert.ok(moved.length >= 2 && moved.length <= 4, 'only the blurred moment differs: ' + moved.join(' '));
+    assert.ok(moved.every((i) => Math.abs(i / 30 + 1.3 - 5.15) < 0.08), 'and it is at 5.12 s');
+    assert.ok(kept.findIndex((x) => x > 200) > 0 && kept.findIndex((x) => x > 200) === plain.findIndex((x) => x > 200), 'the flash after it is on the same frame');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
