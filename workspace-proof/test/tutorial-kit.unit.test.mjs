@@ -330,3 +330,13 @@ test('ROLL-LENGTH a recording with no length in its header is measured, and a sh
     assert.ok(!(videoSeconds(f) > 6 - 1.5), 'a phone open 6 s would still be found short');
   } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+// SOFT-FRAMES (find-your-way timing review, Dec 29): the recorder's coarse whole pictures are left out of the cut.
+test('TK-SOFT a blurred frame between two sharp ones is left out; a real change of screen stays', async () => {
+  const { softIn, withoutSoft } = await import('../browser/tutorial-soft.mjs');
+  assert.deepEqual(softIn([9, 9, 9, 6, 6.5, 9, 9, 9, 9], [3]), [3, 4], 'both soft frames after a whole new picture');
+  assert.deepEqual(softIn([9, 9, 9, 8.9, 9, 9, 9], [3]), [], 'a whole new picture as sharp as the one before stays');
+  assert.deepEqual(softIn([9, 9, 9, 3, 3, 3, 3, 3, 3, 3, 3, 3], [3]), [], 'a plainer screen that stays is a change, not a blur');
+  assert.equal(withoutSoft([5.12, 40], 0, 10), "select='not(between(t,5.101,5.139))',");
+  assert.equal(withoutSoft([5.12], 5.1, 10), '', 'a section keeps its first frame');
+});

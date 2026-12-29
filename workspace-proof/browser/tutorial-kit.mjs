@@ -56,6 +56,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { softFrames, withoutSoft } from './tutorial-soft.mjs';
 import { REPO_ROOT } from './test-app-server.mjs';
 import { makePoster } from '../../tools/tutorials/posters.mjs';
 import { waitForToast } from './app-page.mjs';
@@ -1188,6 +1189,8 @@ export function cut2(L, src, cues, plan, zooms = []) {
   assert.deepEqual(splashProblems(plan), [], `SPLASH-PREROLL ${slug}: wait for #oot-splash to be detached, and ~0.7 s more, before R.seg.start`);
   fs.mkdirSync(OUT, { recursive: true });
   let off = 0;
+  // SOFT-FRAMES: the recorder's blurred frames are left out of the cut (tutorial-soft.mjs).
+  const soft = Object.fromEntries([...new Set(plan.map((g) => g.who))].map((who) => [who, softFrames(src[who])]));
   plan.forEach((g, i) => {
     g.name = 's' + i + '.mp4'; g.off = off; g.s = Math.max(0, g.s); g.len = g.e - g.s;
     const who = CAST[g.who];
@@ -1204,7 +1207,7 @@ export function cut2(L, src, cues, plan, zooms = []) {
     }).filter(Boolean).join(',');
     // NO-SPLASH (Rich, Dec 13): no big whose-phone banner when the phone changes; the badge at the top already says
     // whose phone it is (the Dec 12 WHOSE-PHONE splash is gone). Checked on the file below.
-    ff(['-ss', String(g.s), '-to', String(g.e), '-i', src[g.who], '-an', '-vf', `fps=${T2.FPS},scale=${T2.W}:${T2.PHONE_H}:flags=lanczos${zoomFilter(zs)},pad=${T2.W}:${T2.H}:0:${T2.BAR}:0x0a1020${badge ? ',' + badge : ''}`, '-r', String(T2.FPS), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'slow', path.join(VID, g.name)]);
+    ff(['-ss', String(g.s), '-to', String(g.e), '-i', src[g.who], '-an', '-vf', `${withoutSoft(soft[g.who], g.s, g.e)}fps=${T2.FPS},scale=${T2.W}:${T2.PHONE_H}:flags=lanczos${zoomFilter(zs)},pad=${T2.W}:${T2.H}:0:${T2.BAR}:0x0a1020${badge ? ',' + badge : ''}`, '-r', String(T2.FPS), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'slow', path.join(VID, g.name)]);
     const got = Number(probe(path.join(VID, g.name)).format.duration);
     assert.ok(got > g.len - 1, `${g.who}'s section ${i} (${g.s.toFixed(1)}–${g.e.toFixed(1)} s) is ${got || 0} s long: the phone's recording doesn't reach it`);
     g.zooms = zs.length; off += g.len;
