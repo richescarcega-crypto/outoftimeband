@@ -1968,3 +1968,10 @@ it in other places too: sentence structure and word choice.
 
 - An outside plan was reviewed against the code and answered in chat. The chosen name stays out of this public repository until it has been cleared.
 - On the roadmap only. Nothing is built, bought or renamed until the bandleader approves each phase.
+
+## 523 — Dec 29: the Assistant's logo is chosen (goes with 522)
+
+- Logo Concept #01 of the eight made outside: a letter mark with a guitar neck, a cyan sound wave through it, deep navy, bold modern type, and a matching rounded-square icon.
+  Keep that design; don't draw a different one. The artwork files haven't been received yet.
+- Wanted: wide logo, the mark alone, transparent PNG, vector, dark and light versions, small icon sizes. Button and welcome wording are in the chat, with the name, until clearance.
+- Nothing goes into the app until the bandleader approves it.

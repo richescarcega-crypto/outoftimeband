@@ -1624,3 +1624,5 @@ Rich: "build the AI integration to staging… the beta is going to be delayed an
   each needing its own yes: (1) name clearance, wording and icon ideas; (2) follow-up questions, read-only: the model picks the lookup and our code gives the answer;
   (3) changing a draft by talking, starting with setlists; (4) several steps in a row. After hosting, billing, backups, music licensing, subs' access and the paid pilot;
   before merchandise and website extras. It needs a paid AI allowance, because today's free one covers about 60 requests a day for every band together.
+  Logo chosen Dec 29 (request 523), files to come. Before it goes in: name clearance, a light version for dark mode, a simpler version for small icons, and one switch-over
+  everywhere at once (menu, Assistant screen, Help, search, privacy page, its lesson).
