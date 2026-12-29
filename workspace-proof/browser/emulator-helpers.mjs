@@ -60,10 +60,22 @@ export async function loadRules(rules) {
 }
 
 export async function initTestEnv() {
-  return initializeTestEnvironment({
+  const env = await initializeTestEnvironment({
     projectId: PROJECT_ID,
     firestore: { host: FIRESTORE.host, port: FIRESTORE.port, rules: composeBrowserRules() }
   });
+  // The emulator can answer 409 "Transaction lock timeout" when the test before still has a write in flight (Dec 29).
+  // Only that answer is tried again; anything else fails at once.
+  const clear = env.clearFirestore.bind(env);
+  env.clearFirestore = async () => {
+    for (let i = 1; ; i++) {
+      try { return await clear(); } catch (e) {
+        if (i >= 5 || !/Transaction lock timeout/.test(String((e && e.message) || e))) throw e;
+        await new Promise((r) => setTimeout(r, 1000 * i));
+      }
+    }
+  };
+  return env;
 }
 
 export async function clearAuthUsers() {
