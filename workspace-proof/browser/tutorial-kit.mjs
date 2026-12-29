@@ -38,7 +38,7 @@ import { measureTaps, tapShifts, lateTapProblems, untimedTaps, LATE_TAP, WARN_TA
 import { READ_LABELS, isAppLabel } from './tutorial-labels.mjs';
 import { brandStamp, photoStamp } from './tutorial-logo.mjs';   // TS-LOGO, TS-PHOTO: the logo pack and band photos this take was filmed with
 import { performLessonTap, pointerStyle, tapRipple, HOLD_MS } from './tutorial-action.mjs';
-import { QA_PAGE, pageClock, qaCollector, qaProblems, unarmedSaveProblems, resultRingProblems, ringBriefWarnings, ringLateProblems, noRingProblems, tapProblems, endHoldProblem, intoView, imagesReady } from './tutorial-qa.mjs';
+import { QA_PAGE, pageClock, qaCollector, qaProblems, unarmedSaveProblems, resultRingProblems, ringBriefWarnings, ringLateProblems, noRingProblems, menuSeenProblems, tapProblems, endHoldProblem, intoView, imagesReady } from './tutorial-qa.mjs';
 import { glide } from './tutorial-holddim.mjs';
 export { imagesReady };
 // OOT_TUTORIAL_LISTALL=1 (a check sweep's trial takes only, Dec 28): the take checks print every fault and fail at the
@@ -1163,6 +1163,8 @@ export function cut2(L, src, cues, plan, zooms = []) {
   // W RING-BRIEF fails the take from Dec 28 (sub-gig review: things named with their ring up 0.25–0.5 s): a named
   // thing's ring is up 0.7 s at least.
   { const w = ringBriefWarnings(L.__qaC, plan); for (const x of w) console.log('# ' + x); takeCheck(w, `TAKE-QA ${L.slug}: a ring is up under 0.7 s (W)`); }
+  // J MENU-SEEN (musicians review, Dec 29): a menu's choices are seen before a ring dims them (HARD RULE 1).
+  { const ms = menuSeenProblems(L.__qaC, plan); for (const x of ms) console.log('# ' + x); takeCheck(ms, `TAKE-QA ${L.slug}: a menu is dimmed before its choices are seen (J)`); }
   { const qp = qaProblems(L.__qaC, plan); for (const x of qp) console.log('# ' + x); takeCheck(qp, `TAKE-QA ${L.slug}: the kept footage shows a fault (tutorial-qa.mjs)`); }
   // Dec 28 (change-role and cancel-invite failed review): a save the app answers with its note is cut to its result or
   // excused (S), and the line telling its result rings something (R).
