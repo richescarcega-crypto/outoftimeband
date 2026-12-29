@@ -1,109 +1,120 @@
 {
- "title": "Add your profile photo",
- "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
- "voice": "af_bella (voice two, TUT-RECUT rule 5)",
- "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
- "note": "TUT-RECUT lesson 2, made from photos-images 14–17, on a musician's phone (Sam), ending on what Pat sees. Review r1-B (Dec 17): Sam taps the card's own Add photo (what a new member sees first; it opens the same editor as Mates ⋮ → My profile photo, the Show me walkthrough's way, whose three dots the lesson points to for later). Language pass (Dec 24): the hook names what the photo gets you, with no ring; Mates is ringed and tapped on its own line; the way back is the three dots, ringed, not a menu item that isn't on screen. Take-1 frame review (Dec 24): \"Every bandmate sees your new photo.\" is said on Sam's Mates, and the cut to Pat's phone comes with \"Here it is on Pat's phone.\" (it came 2.6 s before those words).",
- "lines": [
-  {
-   "id": "hook",
-   "who": "sam",
-   "text": "Add a profile photo, so the band knows it's you."
-  },
-  {
-   "id": "mates",
-   "who": "sam",
-   "text": "Your bandmates are on the Mates tab. Tap Mates.",
-   "taps": [
-    "Mates"
-   ]
-  },
-  {
-   "id": "nudge",
-   "who": "sam",
-   "text": "A card here asks for your photo. Tap Add photo.",
-   "taps": [
-    "Add photo"
-   ]
-  },
-  {
-   "id": "choices",
-   "who": "sam",
-   "text": "You can Choose a photo, Take a new photo, or use Recent photos."
-  },
-  {
-   "id": "choose",
-   "who": "sam",
-   "text": "To use a photo already on your phone, tap Choose a photo.",
-   "taps": [
-    "Choose a photo"
-   ]
-  },
-  {
-   "id": "zoom",
-   "who": "sam",
-   "text": "Slide Zoom to make your photo bigger or smaller, and watch the picture change."
-  },
-  {
-   "id": "frame",
-   "who": "sam",
-   "text": "Then drag the photo up or down until your face is in the middle."
-  },
-  {
-   "id": "save",
-   "who": "sam",
-   "text": "The previews show how you'll look in Chat and on Mates."
-  },
-  {
-   "id": "savetap",
-   "who": "sam",
-   "text": "To keep it, tap Save.",
-   "taps": [
-    "Save"
-   ]
-  },
-  {
-   "id": "saved",
-   "who": "sam",
-   "text": "A green note says Profile photo saved."
-  },
-  {
-   "id": "preview",
-   "who": "sam",
-   "text": "This card shows how your bandmates now see you."
-  },
-  {
-   "id": "donetap",
-   "who": "sam",
-   "text": "To close this card, tap Done.",
-   "taps": [
-    "Done"
-   ]
-  },
-  {
-   "id": "done",
-   "who": "sam",
-   "text": "Your photo now appears beside your name on Mates."
-  },
-  {
-   "id": "later",
-   "who": "sam",
-   "text": "To change it later, use My profile photo in these three dots."
-  },
-  {
-   "id": "everyone",
-   "who": "sam",
-   "text": "Every bandmate sees your new photo."
-  },
-  {
-   "id": "pat",
-   "who": "pat",
-   "text": "Here it is on Pat's phone."
-  },
-  {
-   "id": "next",
-   "who": "pat",
-   "text": "Next: Tell the band how to pay you."
-  }
- ]
+  "title": "Add your profile photo",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
+  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
+  "note": "TUT-RECUT lesson 2, made from photos-images 14–17, on a musician's phone (Sam), ending on what Pat sees. Review r1-B (Dec 17): Sam taps the card's own Add photo (what a new member sees first; it opens the same editor as Mates ⋮ → My profile photo, the Show me walkthrough's way, whose three dots the lesson points to for later). Language pass (Dec 24): the hook names what the photo gets you, with no ring; Mates is ringed and tapped on its own line; the way back is the three dots, ringed, not a menu item that isn't on screen. Take-1 frame review (Dec 24): \"Every bandmate sees your new photo.\" is said on Sam's Mates, and the cut to Pat's phone comes with \"Here it is on Pat's phone.\" (it came 2.6 s before those words).",
+  "keep": [
+    "Add photo",
+    "Choose a photo",
+    "Take a new photo",
+    "Recent photos"
+  ],
+  "lines": [
+    {
+      "id": "hook",
+      "who": "sam",
+      "text": "Add a profile photo, so the band knows it's you."
+    },
+    {
+      "id": "mates",
+      "who": "sam",
+      "text": "Your bandmates are on the Mates tab. Tap Mates.",
+      "taps": [
+        "Mates"
+      ]
+    },
+    {
+      "id": "nudge",
+      "who": "sam",
+      "text": "A card here asks for your photo. Tap Add photo.",
+      "taps": [
+        "Add photo"
+      ]
+    },
+    {
+      "id": "choices",
+      "who": "sam",
+      "text": "You can Choose a photo, Take a new photo, or use Recent photos."
+    },
+    {
+      "id": "choose",
+      "who": "sam",
+      "text": "To use a photo already on your phone, tap Choose a photo.",
+      "taps": [
+        "Choose a photo"
+      ]
+    },
+    {
+      "id": "opens",
+      "who": "sam",
+      "text": "Your phone asks where to look. Once you pick a photo, it opens here."
+    },
+    {
+      "id": "zoom",
+      "who": "sam",
+      "text": "Slide Zoom to make your photo bigger or smaller, and watch it change."
+    },
+    {
+      "id": "frame",
+      "who": "sam",
+      "text": "Then drag the photo until your face is in the middle."
+    },
+    {
+      "id": "save",
+      "who": "sam",
+      "text": "The previews show how you'll look in Chat and on Mates."
+    },
+    {
+      "id": "savetap",
+      "who": "sam",
+      "text": "To keep this photo, tap Save.",
+      "taps": [
+        "Save"
+      ]
+    },
+    {
+      "id": "saved",
+      "who": "sam",
+      "text": "A green note says Profile photo saved."
+    },
+    {
+      "id": "preview",
+      "who": "sam",
+      "text": "This card shows how your bandmates now see you."
+    },
+    {
+      "id": "donetap",
+      "who": "sam",
+      "text": "To close this card, tap Done.",
+      "taps": [
+        "Done"
+      ]
+    },
+    {
+      "id": "done",
+      "who": "sam",
+      "text": "Your photo now appears beside your name on Mates."
+    },
+    {
+      "id": "later",
+      "who": "sam",
+      "text": "To change your photo later, start with these three dots."
+    },
+    {
+      "id": "everyone",
+      "who": "sam",
+      "text": "Your bandmates see your new photo too."
+    },
+    {
+      "id": "pat",
+      "who": "pat",
+      "text": "Here it is on Pat's phone."
+    },
+    {
+      "id": "next",
+      "who": "pat",
+      "text": "Next: Tell the band how to pay you."
+    }
+  ]
 }

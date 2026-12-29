@@ -5,23 +5,38 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "Harbor Street Band's setlist Pier Street Set is built for the gig Pier Street Social (off camera: the lesson Build a timed setlist). Pat: Home → Setlists → the setlist → ⋮ → Publish for the gig → What changed (4 songs) and who's told (everyone checked) → Publish revision 1. Sam: Home → the New setlist notice → Open the gig → Got it → View setlist (the songs and the set break). Made from share-setlist lines 1–9 (TUT-RECUT row 13). The button reads 'Publish rev 1'; the line says 'Publish revision 1' (template 2 doesn't say rev). Starts on Home (TUT-RECUT rule 10). Take-4 review (Dec 24): the publish line says only owners and admins can publish; nothing is ringed during the opener, and Setlists is ringed on its own line from its start; the menu is glided to its last option (stopping 11 px short, as stage-setlist) instead of wheel steps; the ring and dim run unbroken from What changed to Who needs to know to Publish revision 1, and the dim is held from that tap until the green note is named; Sam's song list is glided so all 12 songs and the Set 2 break are seen while the songs line is said.",
+  "note": "Harbor Street Band's setlist Pier Street Set is built for the gig Pier Street Social (off camera: the lesson Build a timed setlist). Pat: Home → Setlists → the setlist → ⋮ → Publish for the gig → What changed (12 songs) and who's told (everyone checked) → Publish revision 1. Sam: Home → the New setlist notice → Open the gig → Got it → View setlist (the songs and the set break). Made from share-setlist lines 1–9 (TUT-RECUT row 13). The button and the line both say 'Publish revision 1'. Starts on Home (TUT-RECUT rule 10). Take-4 review (Dec 24): the publish line says only owners and admins can publish; nothing is ringed during the opener, and Setlists is ringed on its own line from its start; the menu is glided to its last option (stopping 11 px short, as stage-setlist) instead of wheel steps; the ring runs from What changed to Who needs to know to Publish revision 1, and the film cuts from that tap to the setlist with its green note up; Sam's song list is glided so all 12 songs and the Set 2 break are seen while the songs line is said.",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
+  "keep": [
+    "Open the gig in Harbor Street Band",
+    "What changed",
+    "Who needs to know",
+    "Got it",
+    "View setlist",
+    "Publish for the gig",
+    "Publish revision 1",
+    "Set 2"
+  ],
   "lines": [
     {
       "id": "hook",
       "who": "pat",
-      "text": "Send your finished setlist to the band, and each bandmate confirms with Got it."
+      "text": "Send your finished setlist to the band. Each bandmate taps Got it to confirm."
     },
     {
       "id": "sets",
       "who": "pat",
-      "text": "Your band's setlists are kept in Setlists. At the bottom, tap Setlists."
+      "text": "To find your band's setlists, tap Setlists at the bottom."
     },
     {
       "id": "open",
       "who": "pat",
-      "text": "To see its songs, tap Pier Street Set."
+      "text": "To open the setlist for this gig, tap Pier Street Set."
+    },
+    {
+      "id": "linked",
+      "who": "pat",
+      "text": "This setlist is already linked to a gig, so it's ready to send."
     },
     {
       "id": "dots",
@@ -39,7 +54,7 @@
     {
       "id": "summary",
       "who": "pat",
-      "text": "What changed shows this is the first published version, with 12 songs."
+      "text": "The box under What changed says: First published version, 12 songs."
     },
     {
       "id": "who",
@@ -57,22 +72,22 @@
     {
       "id": "sent",
       "who": "pat",
-      "text": "A green note says Published revision 1, sent to 4."
+      "text": "A green note says it's sent to 4."
     },
     {
       "id": "sam",
       "who": "sam",
-      "text": "On Sam's phone, a banner shows up on Home. Sam taps the banner."
+      "text": "On Sam's phone, a banner shows up on Home. One tap opens it."
     },
     {
       "id": "opengig",
       "who": "sam",
-      "text": "To see it, Sam taps Open the gig in Harbor Street Band."
+      "text": "The setlist is with the gig. Sam taps Open the gig in Harbor Street Band."
     },
     {
       "id": "gotit",
       "who": "sam",
-      "text": "To tell Pat it arrived, Sam taps Got it."
+      "text": "To tell Pat the setlist arrived, Sam taps Got it."
     },
     {
       "id": "acked",
@@ -87,7 +102,7 @@
     {
       "id": "songs",
       "who": "sam",
-      "text": "Sam sees the songs in playing order, with the Set 2 break."
+      "text": "Sam sees the songs in playing order, and where Set 2 starts."
     },
     {
       "id": "next",

@@ -7321,3 +7321,5 @@ theme and to show the import toast, the reminder banner and the suggestion notic
 - [ ] **SHORT-OVERVIEWS** (request 506; the bandleader said yes, Dec 29) Under "Videos to get started": Watch the overview (about 2:15),
   Find your way around (about 2:00), What your bandmates do (about 1:45) and Stage mode. "Start here" becomes "Your first steps". The 9:10
   overview stays until these pass both reviews. Scripts first; filming follows the current lessons.
+- [ ] **PHOTO-SETLIST-NEXT-FILM** (lesson reviews, Dec 29; polish only) Profile photo: say "tap these three dots, then My profile photo" with the menu
+  open, light the photo with the Zoom slider, and lift the ring before the note fades. Send the setlist: ring songs 1 to 5 before gliding to Set 2.

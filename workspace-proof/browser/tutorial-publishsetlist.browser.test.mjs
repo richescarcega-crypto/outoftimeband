@@ -19,8 +19,8 @@
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut;
 //   - footage only (page code; a person would swipe): the ⋮ menu and Sam's song list are glided by easing their scroll
-//     position each frame (tutorial-holddim.mjs glide()), the ring moving with the list; a plain dim is held from the
-//     Publish revision 1 tap until the green note's ring (holdDim; FOOTAGE2 and the ring added in the plain run to prove it).
+//     position each frame (tutorial-holddim.mjs glide()), the ring moving with the list; each tap that saves or opens a
+//     tab is cut to its drawn screen.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -28,10 +28,11 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK, FOOTAGE2 } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, clockScript, trimNextTap, saveCut, imagesReady } from './tutorial-kit.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
-import { toastTap, keepCut } from './tutorial-recut.mjs';
-import { glide, glideStep, inView, holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
+import { toastLine, toastTap, keepCut } from './tutorial-recut.mjs';
+import { glide, glideStep, inView } from './tutorial-holddim.mjs';
 import { lessonBand, SETLISTS, setRows, setTitles, BANDS, CAST, PUBS, PIER } from './lesson-band.mjs';
 
 const SET = SETLISTS.find((x) => x.rid === 'set-pier').name;   // Pier Street Set
@@ -53,18 +54,18 @@ async function glideMenuThrough(p, anyItem, record) {
   const lastItem = anyItem.locator('xpath=../*[contains(@class,"songs-sheet-btn")][last()]');
   const vh0 = p.viewportSize().height, lb0 = await lastItem.boundingBox();
   if (lb0 && lb0.y + lb0.height <= vh0 + 1) { if (record) await p.waitForTimeout(400); return false; }   // it fits
-  if (record) await p.waitForTimeout(900);
+  if (record) await p.waitForTimeout(250);
   // How far the menu's scroll area is from its very end (its scroll area: the nearest parent that scrolls).
   const toEnd = () => lastItem.evaluate((el) => { let sc = el.parentElement; for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; } return sc && sc !== document.body ? { max: sc.scrollHeight - sc.clientHeight, left: Math.round(sc.scrollHeight - sc.clientHeight - sc.scrollTop) } : null; });
   const m0 = await toEnd(), end = m0 ? m0.max - 11 : null;
   assert.ok(end != null && end > 0, 'the menu scrolls');
-  const down = await glide(p, lastItem, { ms: record ? 750 : 120, to: end });
+  const down = await glide(p, lastItem, { ms: record ? 650 : 120, to: end });
   await glideStep(p, record, 'TUT-PUB', 'menu down');
-  if (record) await p.waitForTimeout(1600);
+  if (record) await p.waitForTimeout(600);
   const left = (await toEnd()).left;
   assert.ok(await inView(lastItem), 'the menu\'s last option is wholly in view');
   assert.ok(left >= 8, 'TAKE-22: the menu stops short of its very end: ' + left);
-  const up = await glide(p, lastItem, { ms: record ? 750 : 120, to: 0 });
+  const up = await glide(p, lastItem, { ms: record ? 650 : 120, to: 0 });
   await glideStep(p, record, 'TUT-PUB', 'menu up');
   console.log('[TUT-PUB menu glide px]', down, up, 'short of the end', left);
   return true;
@@ -83,9 +84,20 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
+/** The song list is drawn again just after it opens: true once it has stayed put 0.8 s. */
+async function songsStill(page) {
+  for (let i = 0; i < 15; i++) if (await page.evaluate(async () => {
+    const rows = document.querySelectorAll('#sll .setlist-expanded-song'), last = rows[rows.length - 1];
+    if (!last) return false;
+    await new Promise((r) => setTimeout(r, 800));
+    return last.isConnected && document.querySelectorAll('#sll .setlist-expanded-song').length === rows.length;
+  })) return true;
+  return false;
+}
+
 test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gig; Sam opens the notice and says Got it', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   /** The kit's RR.along word timing (each ring on its own word's measured start), as stage-setlist's ringAlong, but the last ring
    *  stays up (no dim lift) for the next line's first ring or tap to take over. */
   const ringAlong = async (id, pairs) => {
@@ -128,17 +140,26 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   R.say(pat, 'hook');
   await P.settle(pat);
   R.say(pat, 'sets');
-  if (RECORD) await R.spot(pat, p.locator('#tb-sets'));
-  await P.quick(pat, p.locator('#tb-sets'));
+  { const h = { g }; trimNextTap(R, pat, h, async () => { await p.locator('#sll .slc', { hasText: SET }).first().waitFor({ state: 'visible', timeout: 15000 }); await imagesReady(p); await p.waitForTimeout(150); });
+    if (RECORD) await R.spot(pat, p.locator('#tb-sets'));
+    await P.quick(pat, p.locator('#tb-sets')); g = h.g; }
   const card = p.locator('#sll .slc', { hasText: SET }).first();
   await card.waitFor({ state: 'visible', timeout: 15000 });
   R.say(pat, 'open');
   assert.equal(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')), false, 'the setlist starts closed, so the open line is a real tap');
   await P.quick(pat, card);
   await p.locator('.setlist-expanded-kebab').first().waitFor({ state: 'visible', timeout: 10000 });
+  // Publishing needs a linked gig (js/oot-app.js _ootOpenPublish): the setlist's own gig line shows it.
+  { const gl = p.locator('#sll .expanded-setlist-header .sl-gig-line'); assert.match(flat(await gl.innerText()), /Pier Street/, 'TRUTH: the setlist is linked to the gig');
+    R.say(pat, 'linked'); await R.show(pat, gl); await R.settle(); }
   // Review (Dec 14): the draft lines are gone (nothing on Pat's screen shows a draft); the next lesson shows it on Sam's.
   R.say(pat, 'dots');
+  // Timing review (27.0 s): the menu was still scrolling when "Tap Publish" was said, so its ring and tap came 1.7 s
+  // late. The menu is now seen to its end and back in the tap's own hold, before the next line starts.
+  const pubB = p.locator('button.songs-sheet-btn', { hasText: 'Publish for the gig' }).first();
+  R.afterNextTap(async () => { await pubB.waitFor({ state: 'visible', timeout: 10000 }); await glideMenuThrough(p, pubB, RECORD); });
   await P.quick(pat, p.locator('.setlist-expanded-kebab').first());
+  if (!RECORD) { await pubB.waitFor({ state: 'visible', timeout: 10000 }); await glideMenuThrough(p, pubB, false); }
   const pub = p.locator('button.songs-sheet-btn', { hasText: 'Publish for the gig' }).first();
   await pub.waitFor({ state: 'visible', timeout: 10000 });
   // HARD RULE (the bandleader, request 317): the open menu is seen while the menu line is said; nothing is ringed.
@@ -147,11 +168,11 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   // never seen. While the menu line is said, the sheet is scrolled down once and back (as a finger would: SHORTCUT,
   // the mouse wheel), so every option is on screen at some point; nothing is ringed.
   // Take-4 review (Gate F 21): only owners and admins can publish; the line says so, as other lessons do.
-  await R.until(1, 0); R.say(pat, 'publish'); R.commit();   // TS-QUIET (request 477): with the menu line gone, the voice starts now and the menu is scrolled through while the tap line is said
-  await glideMenuThrough(p, pub, RECORD);   // take-4 review: glided, as stage-setlist (not the shared wheel steps)
+  R.say(pat, 'publish'); R.commit();   // TS-QUIET (request 477): the voice starts now, over the still menu
   assert.ok(L.LINE.publish.text.startsWith('Only owners and admins can publish.'), 'the publish line says who can publish');
   // Request 480 (audio check): 4.2 s without words after this tap (the 2 s hold, then the sheet); the next line now
   // starts 0.4 s after the sheet's summary is up.
+  R.noSaveCut('Publish for the gig opens the sheet; nothing is saved until Publish revision 1');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-pub .pub-summary'); await p.waitForTimeout(400); });
   await P.tap(pat, pub, 'Publish for the gig', pub.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-pub .pub-summary');
@@ -165,7 +186,7 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   // (it sits inside the box's padding, clear of the heading), each as its words are said.
   // Take-4 review (Dec 24): the dim lifted for a moment between "…12 songs." and "Under Who needs to know…"; the last
   // ring now stays up and is handed straight to the next line's first ring, and from there to Publish revision 1.
-  await ringAlong('summary', [[p.locator('#oot-pub .onb-label', { hasText: 'What changed' }).first(), 'What changed'], [p.locator('#oot-pub .pub-summary .ns-line').first(), 'first published version']]);
+  await ringAlong('summary', [[p.locator('#oot-pub .onb-label', { hasText: 'What changed' }).first(), 'What changed'], [p.locator('#oot-pub .pub-summary .ns-line').first(), 'First published version']]);
   // Who needs to know (Rich, Dec 13): everyone's ticked to start; unticking is taught in the next lesson.
   const box = p.locator('#oot-pub .pub-who-box');
   assert.equal(flat(await box.locator('.ow-count').innerText()), 'All 4 bandmates');
@@ -176,16 +197,17 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   R.say(pat, 'who');
   // Frame review (Dec 23): the line names the count first, so the count row is ringed, then the list.
   // Take-2 review: each ring as its words are said: the heading, the count, then the checked list.
-  await ringAlong('who', [[p.locator('#oot-pub .onb-label', { hasText: 'Who needs to know' }).first(), 'Who needs to know'], [box.locator('.ow-count'), 'all 4 bandmates'], [box.locator('.ow-list'), 'checked']]);
+  await ringAlong('who', [[p.locator('#oot-pub .onb-label', { hasText: 'Who needs to know' }).first(), 'Who needs to know'], [box.locator('.ow-list'), 'all 4 bandmates']]);
   assert.equal(flat(await p.innerText('#oot-pub .pub-save')), 'Publish revision 1');
   await P.hold(pat, 300);
   R.say(pat, 'send');
-  // Take-4 review (Dec 24): the page went bright for ~0.8 s between the tap and the green note's ring. A plain dim is held
-  // from the tap until that ring goes up (tutorial-holddim.mjs; the ring then stays on the note until it's named).
-  if (!RECORD) { await p.addScriptTag({ content: FOOTAGE2 }); await holdDimPrep(p, p.locator('#oot-pub .pub-save')); }
-  await holdDim(p, '#app-toast', '#app-toast');
-  await toastTap(R, P, pat, '#oot-pub .pub-save', 'Publish revision 1', 'sent', /^Published revision 1 — sent to 4$/);
-  if (!RECORD) await holdDimProof(p, '#app-toast', 'the green note', 'TUT-PUB');
+  // Timing review (43.6 s): the dim held from the tap showed a dark page with nothing lit for 0.93 s. The film now cuts
+  // from the tap to the setlist with the green note up (TAKE-QA S).
+  { const h = { g };
+    saveCut(R, pat, h, ([src]) => { if (document.querySelector('#oot-pub')) return false; const t = document.getElementById('app-toast'); return !!t && t.getClientRects().length > 0 && +getComputedStyle(t).opacity > 0.99 && new RegExp(src).test(t.textContent.trim()); }, ['^Published revision 1 — sent to 4$']);
+    await P.tap(pat, '#oot-pub .pub-save', 'Publish revision 1');
+    g = h.g;
+    await toastLine(R, P, pat, 'sent', /^Published revision 1 — sent to 4$/, null, { within: true }); }
   R.seg.end(g, pat);
 
   // ── Sam: Got it. ──
@@ -205,14 +227,17 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   R.say(sam, 'gotit');
   assert.match(flat(await sp.innerText('#oot-gc-box .gc-kicker')), /^NEW SETLIST · FROM PAT RIVERA/);
   await R.sameLabel(sam, '#oot-gc-box .gc-ack', 'Got it');
-  // The green note is said the moment it's up, ringed, and checked still up at the line's end (toastTap).
-  await toastTap(R, P, sam, '#oot-gc-box .gc-ack', 'Got it', 'acked', /^Acknowledged — Pat Rivera can see you got it$/);
+  R.noSaveCut('the app answers Got it with its note over the same screen, and the button turns into Acknowledged with it');
+  await toastTap(R, P, sam, '#oot-gc-box .gc-ack', 'Got it', 'acked', /^Acknowledged — Pat Rivera can see you got it$/, undefined, { within: true });
   await sp.waitForSelector('#oot-gc-box .gc-acked');
   // Sam sees the songs themselves: the gig's View setlist opens the setlist on Setlists.
   R.say(sam, 'view');
   const vsl = sp.locator('#gig-detail-modal.on #r366-gig-setlist');
   await R.sameLabel(sam, vsl.locator('b'), 'View setlist');
-  await P.quick(sam, vsl);
+  // Take of Dec 28: the list was glided under its ring, and the ring's sides cut through songs on their way past. The film
+  // cuts from the tap to the settled list; it is glided to its end with nothing ringed; then the songs on screen are ringed.
+  { const h = { g }; trimNextTap(R, sam, h, async () => { await sp.waitForFunction((n) => document.querySelectorAll('#sll .setlist-expanded-song').length === n, SONGS.length, { timeout: 15000 }); await songsStill(sp); await imagesReady(sp); });
+    await P.quick(sam, vsl); g = h.g; }
   const rowsS = sp.locator('#sll .setlist-expanded-song');
   await sp.waitForFunction((n) => document.querySelectorAll('#sll .setlist-expanded-song').length === n, SONGS.length, { timeout: 15000 });
   assert.deepEqual((await rowsS.locator('.setlist-expanded-title').allInnerTexts()).map(flat), SONGS);
@@ -220,30 +245,18 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   const list = rowsS.first().locator('xpath=..'), lastSong = rowsS.last(), brk = sp.locator('#sll .setlist-expanded-break', { hasText: /^Set 2$/i }).first();
   // The plain run on the committed build caught the list being drawn again just after it opened (the rows checked were
   // no longer on the page, so the glide had nothing to move): the songs line waits until the list has stayed put 0.8 s.
-  let still = false;
-  for (let i = 0; i < 15 && !still; i++) still = await sp.evaluate(async () => {
-    const rows = document.querySelectorAll('#sll .setlist-expanded-song'), last = rows[rows.length - 1];
-    if (!last) return false;
-    await new Promise((r) => setTimeout(r, 800));
-    return last.isConnected && document.querySelectorAll('#sll .setlist-expanded-song').length === rows.length;
-  });
+  const still = await songsStill(sp);
   assert.ok(still, 'the song list stops being redrawn');
-  R.say(sam, 'songs');
-  // Review (Dec 14): one ring on the whole list (songs and the set break), not a two-song tour.
-  // Take-4 review (Dec 24): only songs 1–8 were on screen while "the songs in playing order" was said. The list is
-  // ringed as the line starts, then glided (footage only, a person would swipe; the ring moving with it) until the 12th
-  // song is in view, with the Set 2 break still on screen, and held there to the line's end.
-  if (RECORD) { await R.spot(sam, list); await sp.waitForTimeout(900); }
-  console.log('[TUT-PUB songs glide px]', await glide(sp, lastSong, { ring: list, margin: 24, ms: RECORD ? 1100 : 100, maxMs: 1400 }));
+  console.log('[TUT-PUB songs glide px]', await glide(sp, lastSong, { margin: 24, ms: RECORD ? 1100 : 100, maxMs: 1400 }));
   await glideStep(sp, RECORD, 'TUT-PUB', 'songs');
   assert.ok(await lastSong.evaluate((el) => el.isConnected && el.getBoundingClientRect().height > 0) && await inView(lastSong), 'TRUTH: the 12th song is on screen while the songs line is said');
   assert.equal(flat(await lastSong.locator('.setlist-expanded-title').innerText()), SONGS[SONGS.length - 1]);
   assert.ok(await brk.evaluate((el) => el.isConnected && el.getBoundingClientRect().height > 0) && await inView(brk), 'TRUTH: the Set 2 break is on screen with the last songs');
-  // Request 480 (S10): the Set 2 break gets its own ring as "the Set 2 break" is said.
-  { const i = L.LINE.songs.text.indexOf(' the Set 2'), t = L.wordEnd ? L.wordEnd('songs', i) : null;
-    await R.until((t != null ? t : L.dur('songs') * i / L.LINE.songs.text.length) / L.dur('songs'), 0); }
-  if (RECORD) await R.spot(sam, brk);
-  await R.until(1, 0); if (RECORD) await sp.waitForTimeout(400); await R.unspot(sam);
+  R.say(sam, 'songs');
+  // Every song on screen in one ring, then the Set 2 break in its own (request 480, S10), each as it's said.
+  const seen = []; for (const x of await rowsS.all()) if (await inView(x)) seen.push(x);
+  await RR.along(sam, 'songs', [[[seen[0], seen[seen.length - 1]], 'Sam sees the songs'], [brk, 'where Set 2']], 0);   // off as the words end, before the Up next card
+  if (RECORD) { await sp.evaluate(() => window.__spot(null, true)); await sp.waitForTimeout(450); }   // the ring is gone before the Up next card fades in
   await R.closing(sam, 'next');   // take-4 review: nothing named, nothing ringed (and no jump back to the list's top)
   R.seg.end(g, sam);
   R.allQuotedChecked();
