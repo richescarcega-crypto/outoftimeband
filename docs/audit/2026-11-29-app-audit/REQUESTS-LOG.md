@@ -1944,3 +1944,10 @@ it in other places too: sentence structure and word choice.
 - Decision: keep album covers beside songs, in the paid version too. Told first: the source's terms don't clearly allow it and the covers could be cut off.
 - Proposed, not approved: our own square only when no cover is found, which would also be the fallback if covers ever stop. Design not picked.
 - Still on the music lawyer's list before charging (SONG-SERVICES-TERMS in CHECKLIST).
+
+## 519 — Dec 29: "I like the color for each artist ... should we move to that or keep the current look"; then "I want their honest opinion because it might be too busy"
+
+- Three blind reviews (visual design, usability, a longtime bandleader; none told anyone's preference): all three keep the current Songs rows, 80 to 85% sure. The color competes with the covers, unrelated artists share one, and people may think it means something.
+- Recommended: keep the current look. The bandleader's final word is pending. Nothing built.
+- Idea for the selling update, not approved: drop the bright gold line on top of each song row (all three raised it) and put a thin outline round each cover.
+- Also Dec 29: no more unasked design side work like the song tiles.
