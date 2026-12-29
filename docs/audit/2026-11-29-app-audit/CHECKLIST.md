@@ -7373,3 +7373,7 @@ pictures caught the opening logo, so those two screens still need looking at.
   watching it. *Proof:* a re-cut with the second line 0.35 s later passes the timing review.
 - [x] **WN-OTHER-BANDS** What's new offered every band "Earlier: the original Out of Time app (434 updates)". *Who got mixed up:* any new band, and
   every phone downloaded the list (54 KB). Now only the band it was made for has it, fetched when opened. *Proof:* whatsnew WN1 and WN-R968.
+- [ ] **SHARE-DRAFT-NOTE** A leader with changes not yet sent opens Share setlist: the message, chat and files hold the working draft, but nothing
+  says so, while Printable setlist starts on the published revision. *Who gets stuck:* a venue or bandmate can get a different list from the one
+  printed. *Suggested:* one line in Share when they differ ("Includes changes you haven't sent the band"). A new line on that sheet is a visible
+  change: picture first. *Proof:* change a sent setlist, open Share and Printable, compare. (Found reviewing the stage-setlist film, Dec 29.)
