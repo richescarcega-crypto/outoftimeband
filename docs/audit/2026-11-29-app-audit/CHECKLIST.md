@@ -7370,3 +7370,5 @@ pictures caught the opening logo, so those two screens still need looking at.
   phone, for that band); with no photo it is unchanged. Found by MS4 and GF2 in the full run. *Proof:* newleader NL2 on two phone sizes, MS4, GF2.
 - [ ] **SUB-GIG-RUN-ON** In the sub-gig lesson at 1:03 two sentences are 0.09 s apart and likely sound run together. *Who notices:* a leader
   watching it. *Proof:* a re-cut with the second line 0.35 s later passes the timing review.
+- [x] **WN-OTHER-BANDS** What's new offered every band "Earlier: the original Out of Time app (434 updates)". *Who got mixed up:* any new band, and
+  every phone downloaded the list (54 KB). Now only the band it was made for has it, fetched when opened. *Proof:* whatsnew WN1 and WN-R968.

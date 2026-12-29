@@ -65,11 +65,10 @@ test('WN1 What\'s New: dated plain-language notes newest first, the original app
   const text = await page.innerText('#oot-whatsnew');
   for (const n of NOTES.RELEASES[0].notes) assert.ok(flat(text).includes(flat(n)), 'shows: ' + n.slice(0, 40));
   assert.doesNotMatch(text, /Beta dashboard|administrator|betaAdmins|bandStarters|Upload index/i, 'nothing for the administrator or the developer');
-  // The original app's history is kept, folded underneath, and can be opened.
-  const legacy = page.locator('#oot-whatsnew .wn-legacy');
-  assert.match(await legacy.locator('summary').innerText(), /Earlier: the original Out of Time app \(\d+ updates\)/);
-  await legacy.locator('summary').click();
-  assert.match(await legacy.innerText(), /July 17, 2026 · Flyer template-pack contract/);
+  // The original app's history belongs to the band it was made for: this band never sees it, or downloads it.
+  assert.equal(await page.locator('#oot-whatsnew .wn-legacy').count(), 0);
+  assert.doesNotMatch(text, /Out of Time/);
+  assert.equal(await page.locator('script[src*="oot-r968-notes"]').count(), 0);
   await page.click('#oot-whatsnew .wn-close');
   await page.waitForSelector('#oot-whatsnew', { state: 'detached' });
   item = await openMenu(page);
@@ -103,4 +102,18 @@ test('WN1 What\'s New: dated plain-language notes newest first, the original app
   await page.click('#oot-whatsnew .wn-close');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
   await pat.ctx.close(); await sam.ctx.close();
+});
+
+test('WN-R968 the original app\'s band can still open its history, fetched only then', { timeout: 240000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('WN-old');
+  await J.startBand(pat, 'Pat Rivera', 'pat.wnold@example.test', 'Harbor Street Band');
+  const page = pat.page;
+  await page.evaluate(() => { window.OOT_R968_BAND_IDS = [String(_ootBandIdNow())]; });   // SHORTCUT: the deploy names the original band's ID
+  await (await openMenu(page)).click();
+  const legacy = page.locator('#oot-whatsnew .wn-legacy');
+  assert.equal(await page.locator('script[src*="oot-r968-notes"]').count(), 0, 'not fetched yet');
+  await legacy.locator('summary').click();
+  await page.waitForSelector('#oot-whatsnew .wn-legacy li');
+  assert.match(await legacy.innerText(), /July 17, 2026 · Flyer template-pack contract/);
 });
