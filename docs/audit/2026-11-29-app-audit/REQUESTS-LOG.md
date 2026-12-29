@@ -2060,3 +2060,8 @@ it in other places too: sentence structure and word choice.
 - "Keep working, publish everything when the full test passes": band chat choices, the invitation fix, the centered windows, the eight fixes and the phone calendar lesson.
 - The combined tablet design is finished (all seven tabs, sideways and upright, dark and light, a musician's Calendar and Pay, a brand-new band) with a tap-through sample the bandleader can open on a tablet. Not built in the app; it waits for their yes.
 - The Stage mode on a tablet check is finished; its findings are STAGE-TABLET-1 to 8 in CHECKLIST.md.
+
+## 539 — Dec 29: "Build it" (the combined tablet design)
+
+- The bandleader's yes to build the combined tablet design, one piece at a time, phones unchanged. Each piece still needs their yes before it goes live. "Keep working" while they are flying.
+- Order: the tablet size rule with proof that phones don't change, the shared frame (side tabs, short header), Setlists and Chat, Calendar, Home, Songs, Mates and Pay, then Help and the forms. The screens not drawn yet are drawn and shown before they are built.
