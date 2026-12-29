@@ -396,6 +396,21 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await shot(p, 'pay-person-leader');
   await p.click('#oot-pay-person .pp-settle');
   await p.waitForSelector('#oot-pay-mark .pm-link');
+  // PAY-LINK-AMOUNT: with the amount changed, Venmo opens with the new one, and so does the question; with none, it can't open.
+  await p.fill('#oot-pay-mark .pm-amt', '50');
+  assert.equal(flat(await p.innerText('#oot-pay-mark .pm-link')), 'Open Venmo to pay $50.00');
+  const part = p.context().waitForEvent('request', (r) => /venmo\.com/.test(r.url()));
+  await p.click('#oot-pay-mark .pm-link');
+  assert.match((await part).url(), /[?&]amount=50\.00&/);
+  await p.bringToFront();
+  await p.waitForSelector('#oot-pay-mark .pm-ask:not([hidden])');
+  assert.match(flat(await p.innerText('#oot-pay-mark .pm-ask')), /You opened Venmo to pay Sam Okafor \$50\.00\./);
+  await p.click('#oot-pay-mark .pm-notyet');
+  await p.fill('#oot-pay-mark .pm-amt', '');
+  assert.equal(await p.isDisabled('#oot-pay-mark .pm-link'), true);
+  assert.equal(flat(await p.innerText('#oot-pay-mark .pm-link')), 'Open Venmo: add the amount first');
+  await p.fill('#oot-pay-mark .pm-amt', '75.71');
+  assert.equal(flat(await p.innerText('#oot-pay-mark .pm-link')), 'Open Venmo to pay $75.71');
   const venmo = p.context().waitForEvent('request', (r) => /venmo\.com/.test(r.url()));
   await p.click('#oot-pay-mark .pm-link');
   assert.equal((await venmo).url(), 'https://venmo.com/sam-drums-fictional?txn=pay&amount=75.71&note=Settle%20up%20%C2%B7%20' + encodeURIComponent(BAND));

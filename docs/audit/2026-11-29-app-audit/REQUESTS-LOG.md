@@ -1994,3 +1994,8 @@ it in other places too: sentence structure and word choice.
   *Decided and built (not live yet):* it never comes back by itself (all three). 📣 keeps it through its last day; with no last day, 7 days for a bandmate (two said 7, one 14), and for a leader as long as the band can see it.
   📣 stays gold with no glow or number (it has only things already seen). "Keep on Home" is gone; Announcements → Show on my Home does the same. *Not taken:* a list of ended announcements for bandmates, and renaming "Hidden for me".
 - "It took a long time to open, like 3 seconds, and it opened in sections … not real fast nor smooth." Being measured, then fixed, on the side (local branch open-smooth).
+
+## 526 — Dec 29: publish the Venmo amount fix without waiting for the lessons
+
+- "Post without waiting for lesson for venmo." A yes to publish PAY-LINK-AMOUNT as soon as the full test passes. The Quietly fix (524) and the closed-announcement change (525) are in the same version and go with it.
+- Asked which model to use: stay on the current one. A separate check of the whole app on the strongest model before selling is a proposal only (CHECKLIST PRESALE-REVIEW).

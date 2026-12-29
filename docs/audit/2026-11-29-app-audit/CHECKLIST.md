@@ -7487,6 +7487,10 @@ pictures caught the opening logo, so those two screens still need looking at.
   The film is fixed in its recorder. *Ready idea for the selling update, not approved:* a smoother shrunk copy in the preview, with its own test, on a local branch.
 - [ ] **STAGE-AHEAD-HINT** (Dec 29, truth review of the Stage mode lesson) Stage mode's hint "tap your line to catch up" covers lyrics that fall behind. When they get ahead, a quick tap on an earlier line does nothing (it needs a short press), and
   nothing on screen says so. *Who gets stuck:* a singer whose lyrics ran ahead mid-song. *Idea, not approved:* the hint says so, and the lesson adds "If they get ahead, press and hold your line." *Proof:* a two-way catch-up browser test and the hint read at a glance.
+- [ ] **PRESALE-REVIEW** (Dec 29, proposal; not started, needs the bandleader's OK) Before selling: one independent check of the whole app by a fresh reviewer on the strongest model available, covering payments, privacy and who can
+  see what. *Who gets hurt without it:* paying bands, by a money or privacy mistake we didn't spot. *Proof:* a written report, with each finding confirmed or dismissed.
+- [ ] **PAY-LINK-AMOUNT** (Dec 29, truth review of the pay lesson; confirmed in the code) In Settle up and Mark paid, changing the amount didn't change the Venmo, Cash App or PayPal link: $300 changed to $150 opened Venmo at $300 and
+  recorded $150. *Who gets hurt:* a leader paying part of what's owed. *Built, not live:* the link, its label and the "Did the payment go through?" words follow the amount in the box. The bandleader said yes (request 526): goes live when the full test passes, without waiting for the lessons. *Proof:* PAYS1.
 - [ ] **MENU-LOGO-LATE** (Dec 29, seen frame by frame in the films) The first time Home ⋮ opens, the GigLine logo in it shows a moment after the menu (`icon-192.png` and the gold wordmark aren't loaded before
   then). *Who notices:* every member, once per opening of the app; longer on a slow signal. *Fix to propose:* load both once Home is quiet. *Proof:* on a slowed connection the logo is there in the menu's first frame, and
   the first screen isn't slower.

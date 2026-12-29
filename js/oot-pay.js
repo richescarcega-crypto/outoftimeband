@@ -772,6 +772,20 @@
     ov.querySelectorAll('.pm-how button').forEach(function (b) { b.onclick = function () { pick(b.getAttribute('data-m')); }; });
     var cp = ov.querySelector('.pm-copy');
     if (cp) cp.onclick = function () { try { navigator.clipboard.writeText(h.zelle); } catch (e) {} toast('Copied ' + h.zelle + ': paste it in your bank’s Zelle', { tone: 'success' }); pick('zelle'); };
+    // PAY-LINK-AMOUNT (Dec 29): the links always pay the amount in the box, which is what Mark paid records. They used to keep
+    // the first amount: $300 changed to $150 opened Venmo at $300 and recorded $150. No amount: nothing to open yet.
+    var amtBox = ov.querySelector('.pm-amt');
+    function amtNow() { return amtBox ? M().toCents(amtBox.value) : p0.cents; }
+    function syncLinks() {
+      var c = amtNow(), now = c > 0 ? L().payLinks(h, c, note) : [];
+      ov.querySelectorAll('.pm-link').forEach(function (b) {
+        var l = now.find(function (x) { return x.method === b.getAttribute('data-m'); });
+        b.disabled = !l;
+        b.setAttribute('data-url', l ? l.url : '');
+        b.textContent = 'Open ' + L().methodLabel(b.getAttribute('data-m')) + (l ? ' to pay ' + fmt(c) : ': add the amount first');
+      });
+    }
+    if (amtBox && links.length) amtBox.addEventListener('input', syncLinks);
     // A pay link: open the payment app, then ask (the sheet waits with the question for when the leader is back).
     ov.querySelectorAll('.pm-link').forEach(function (b) {
       b.onclick = function () {
@@ -782,7 +796,7 @@
         try { window.open(b.getAttribute('data-url'), '_blank', 'noopener'); } catch (e) {}
         ov.querySelector('.pm-form').hidden = true;
         var ask = ov.querySelector('.pm-ask'); ask.hidden = false;
-        ov.querySelector('.pm-ask-why').textContent = 'You opened ' + label + ' to pay ' + p0.name + ' ' + fmt(p0.cents) + '. ' + window.OOT_BRAND.name + ' can’t see whether it went through: check ' + label + ', then answer here.';
+        ov.querySelector('.pm-ask-why').textContent = 'You opened ' + label + ' to pay ' + p0.name + ' ' + fmt(amtNow()) + '. ' + window.OOT_BRAND.name + ' can’t see whether it went through: check ' + label + ', then answer here.';
         ov.querySelector('.pm-yes').textContent = 'Yes, mark paid (' + label + ')';
       };
     });
@@ -968,7 +982,7 @@
     var keep = { amt: amt ? amt.value : null, date: dt ? dt.value : null, focus: document.activeElement && w.ov.contains(document.activeElement) ? document.activeElement.className : '' };
     markPaid(w.people, w.g, w.opts);
     var ov = document.getElementById('oot-pay-mark'); if (!ov) return;
-    if (keep.amt != null && ov.querySelector('.pm-amt')) ov.querySelector('.pm-amt').value = keep.amt;
+    if (keep.amt != null && ov.querySelector('.pm-amt')) { ov.querySelector('.pm-amt').value = keep.amt; ov.querySelector('.pm-amt').dispatchEvent(new Event('input')); }   // the links pay it too
     if (keep.date != null && ov.querySelector('.pm-date')) ov.querySelector('.pm-date').value = keep.date;
     var b = picked && ov.querySelector('.pm-how button[data-m="' + picked + '"]'); if (b) b.click();
     if (keep.focus === 'onb-input pm-amt' || keep.focus === 'onb-input pm-date') { try { ov.querySelector('.' + keep.focus.split(' ')[1]).focus(); } catch (e) {} }
