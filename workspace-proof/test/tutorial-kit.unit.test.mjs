@@ -340,6 +340,11 @@ test('TK-SOFT a blurred frame between two sharp ones is left out; a real change 
   assert.equal(withoutSoft([5.12, 40], 0, 10), "select='not(between(t,5.101,5.139))',");
   assert.equal(withoutSoft([5.12], 5.1, 10), '', 'a section keeps its first frame');
 });
+test('SECTION-TIME sections add up to the clock: none starts more than half a frame off, however many there are', async () => {
+  const { sectionFrames } = await import('../browser/tutorial-kit.mjs');
+  let off = 0, frames = 0;
+  for (let i = 0; i < 40; i++) { const len = 1.7 + (i * 0.413) % 9; frames += sectionFrames(off, len); off += len; assert.ok(Math.abs(frames / 30 - off) <= 0.5 / 30 + 1e-9, `section ${i}`); }
+});
 test('NOTE-CLEAR a tap may be made while the app\'s note shows only when its target is well clear of it', async () => {
   const { clearOfNote, NOTE_GAP } = await import('../browser/tutorial-kit.mjs'), note = { y: 8, height: 60 };
   assert.ok(clearOfNote({ y: 68 + NOTE_GAP, height: 40 }, note));

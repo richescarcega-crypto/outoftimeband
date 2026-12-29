@@ -616,6 +616,9 @@ export function cut(L, src, cues, plan) {
 }
 
 // ── Template 2 (eval3 §7, Dec 9): see the top of this file. ─────────────────────────────────────────────────────────
+/** SECTION-TIME (short films, Dec 29): how many frames a section gets, so that where it starts on film never drifts from
+ *  the times the voice is laid to. Cut one by one, each section came out up to a frame long: 0.4 s late by the 15th. */
+export const sectionFrames = (off, len, fps = 30) => Math.round((off + len) * fps) - Math.round(off * fps);
 export const T2 = { W: 824, H: 1780, BAR: 80, PHONE_H: 1700, FPS: 30, CAP_CHARS: 42, CAP_LINES: 2, CUE_MIN: 1.5, CUE_MAX: 6, WORDS: 15, CARD_MAX: 2 };
 export const CTX2 = { viewport: { width: 412, height: 850 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'America/Chicago', locale: 'en-US' };
 export const CLOCK = '2026-12-10T18:20:00-06:00';
@@ -1223,7 +1226,7 @@ export function cut2(L, src, cues, plan, zooms = []) {
     }).filter(Boolean).join(',');
     // NO-SPLASH (Rich, Dec 13): no big whose-phone banner when the phone changes; the badge at the top already says
     // whose phone it is (the Dec 12 WHOSE-PHONE splash is gone). Checked on the file below.
-    ff(['-ss', String(g.s), '-to', String(g.e), '-i', src[g.who], '-an', '-vf', `${withoutSoft(soft[g.who], g.s, g.e)}fps=${T2.FPS},scale=${T2.W}:${T2.PHONE_H}:flags=lanczos${zoomFilter(zs)},pad=${T2.W}:${T2.H}:0:${T2.BAR}:0x0a1020${badge ? ',' + badge : ''}`, '-r', String(T2.FPS), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'slow', path.join(VID, g.name)]);
+    ff(['-ss', String(g.s), '-to', String(g.e), '-i', src[g.who], '-an', '-vf', `${withoutSoft(soft[g.who], g.s, g.e)}fps=${T2.FPS}:start_time=0,tpad=stop_mode=clone:stop=6,scale=${T2.W}:${T2.PHONE_H}:flags=lanczos${zoomFilter(zs)},pad=${T2.W}:${T2.H}:0:${T2.BAR}:0x0a1020${badge ? ',' + badge : ''}`, '-r', String(T2.FPS), '-frames:v', String(sectionFrames(g.off, g.len, T2.FPS)), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'slow', path.join(VID, g.name)]);
     const got = Number(probe(path.join(VID, g.name)).format.duration);
     assert.ok(got > g.len - 1, `${g.who}'s section ${i} (${g.s.toFixed(1)}–${g.e.toFixed(1)} s) is ${got || 0} s long: the phone's recording doesn't reach it`);
     g.zooms = zs.length; off += g.len;
@@ -1231,6 +1234,8 @@ export function cut2(L, src, cues, plan, zooms = []) {
   fs.writeFileSync(path.join(VID, 'list.txt'), plan.map((x) => `file '${x.name}'`).join('\n'));
   const silent = path.join(VID, 'silent.mp4');
   ff(['-f', 'concat', '-safe', '0', '-i', path.join(VID, 'list.txt'), '-c', 'copy', silent]);
+  { const got = Number(probe(silent).format.duration); console.log(`# SECTION-TIME ${slug}: ${plan.length} sections, ${got.toFixed(2)} s on film, ${off.toFixed(2)} s by the clock`);
+    assert.ok(Math.abs(got - off) < 0.07, `SECTION-TIME ${slug}: the picture is ${(got - off).toFixed(2)} s off the times the voice is laid to`); }
   const timed = [];
   for (const c of cues) { const g = plan.find((x) => x.who === c.who && c.t >= x.s && c.t < x.e); if (g) timed.push({ id: c.id, at: g.off + (c.t - g.s) }); }
   timed.sort((a, b) => a.at - b.at);
@@ -1347,7 +1352,7 @@ export function cut2(L, src, cues, plan, zooms = []) {
         let m = 0; for (let k = 0; k < out.length; k++) if (Math.abs(out[k] - raw[k]) > 60) m++;
         moved = Math.min(moved, m); if (moved / out.length < 0.04) break;
       }
-      assert.ok(moved / out.length < 0.04, `NO-SPLASH: ${(100 * moved / out.length).toFixed(1)}% of the middle of the screen is covered ${d} s into ${CAST[g.who].badge} (section ${i}); nothing may be drawn over the phone at a phone change`);
+      assert.ok(moved / out.length < 0.04, `NO-SPLASH: ${(100 * moved / out.length).toFixed(1)}% of the middle of the screen is covered ${d} s into ${CAST[g.who].badge} (section ${i}, film ${(g.off + d).toFixed(2)} s, recording ${(g.s + d).toFixed(3)} s); nothing may be drawn over the phone at a phone change`);
     }
   });
   // The format, checked on the file itself.
