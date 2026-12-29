@@ -42,6 +42,7 @@ Prices below are from search extracts of each maker's own pages; the pages could
 | [BandHelper](https://www.bandhelper.com/main/pricing.html) | Pro $8 (2 to 5 users), $12 (6 to 20) | included; the user limit is for the whole account |
 | [Band Mule](https://www.bandmule.com/register.html) | $9.99, 30-day trial | included: all the bands the owner creates |
 | [Back On Stage](https://backonstageapp.com/pages/pricing-plans) | $29 / $49 / $79 ($19 / $40 / $63 paid yearly); musicians free | its pages conflict |
+| [Bandlio](https://www.bandlio.com/) | $20, 14-day trial, no card (from a search summary; its site not opened) | priced by band; no several-band price found; has an AI helper, "Nix" |
 | [BandSlate](https://www.bandslate.com/) | $9 / $19 / $39 for 1 / 2 / 3 bands ($7 and $15 paid yearly; three bands $31 or $39) | priced by band; small free tier |
 | [Band Pencil](https://bandpencil.com/pricing) | $29 / $49 / $99 ($24 / $40 / $80 paid yearly) | reports disagree on what the first plan allows |
 | [Gigwell](https://www.gigwell.com/pricing) | artists $49, agencies from $99, paid yearly | a booking tool, not a direct rival |
@@ -61,7 +62,7 @@ Prices below are from search extracts of each maker's own pages; the pages could
 - **Final round, all three agree (each changed their first answer): $9 a month for the first band, $3 for each extra band the payer owns**
   ($90 and $30 a year). Two $12, three $15, four $18, five $21. $9 rather than $7.99. *Why:* $15 made the second band a $6 jump, where
   most multi-band leaders are; this needs no plan names and no limit. *Loses:* leaders of four or more pay more than under the $15 plan.
-  **Waiting on the bandleader:** it changes the Dec 6 "no multi-band discount" decision. Nobody outside has paid yet, so test it first.
+  **The bandleader said yes Dec 29 ("Let's go with your pricing").** It replaces the Dec 6 "no multi-band discount" decision. Nobody outside has paid yet, so test it first.
 - **The other AI's own final pick:** $7.99 for one band, $3 more for the second and third, $2 more from the fourth ($17.99 for five, $27.99 for ten);
   yearly at ten months' price. It agrees with the team on who pays, free musicians, every feature in every plan, a 30-day trial and testing first.
   With its own example of 1,000 paying leaders: $10,890 a month at its prices, $12,225 at $9 plus $3 (made-up customer counts, before fees).
