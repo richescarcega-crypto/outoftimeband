@@ -189,7 +189,7 @@ test('TUT-MUSICIANS What musicians do: Sam answers an offer, gets the setlist, p
   await W.also(sam, 'practice', s.locator('#song-info-modal.on #si-more'), 'three dots', () => pr.waitFor({ state: 'visible' }), 900); await look('songmenu');
   await R.sameLabel(sam, pr.getByText('Practice this song', { exact: true }).first(), 'Practice this song');
   await W.tapAt(sam, 'practice', pr, 'Practice this song', up('#oot-playalong .rec-stub'), 150); await look('practice');
-  if (RECORD) { await W.practice(sam); await R.until(1, 0); await s.waitForTimeout(1500); await R.unspot(sam); }
+  await W.practice(sam, 'practice', 'to hear it', 'the lyrics', 1500);
   await end();
 
   // ── Saturday night: Tonight. ──
@@ -212,9 +212,15 @@ test('TUT-MUSICIANS What musicians do: Sam answers an offer, gets the setlist, p
   await W.tapAt(sam, 'tonight', gig, 'tap the gig', async () => { await up('#oot-show .sv-loadin')(); if (RECORD) { await s.waitForTimeout(300); await glide(s, s.locator('#oot-show .sv-maps'), { margin: 16, ms: 500 }); } else await s.locator('#oot-show .sv-maps').scrollIntoViewIfNeeded(); }, 200); await look('show');
   console.log('[TUT-MUSICIANS page]', flat(await s.locator('#oot-show .sv-grid').innerText()), '|', flat(await s.locator('#oot-show .sv-maps').innerText()), '|', flat(await s.locator('#oot-show .sv-saved').innerText()));
   R.say(sam, 'page');
-  await RR.along(sam, 'page', [[s.locator('#oot-show .sv-grid'), 'the times'], [s.locator('#oot-show .sv-maps'), 'directions'], [s.locator('#oot-show .sv-saved'), 'Saved for tonight']]);
-  await W.off(sam);   // the page goes back to its top with nothing ringed, then the X is ringed
-  if (RECORD) await glide(s, s.locator('#oot-show .sv-loadin'), { to: 0, ms: 400 });
+  if (RECORD) {
+    const at = (t) => R.until(t / L.dur('page'), 0);
+    await at(W.start('page', 'the times')); await R.spot(sam, s.locator('#oot-show .sv-grid'));
+    await at(W.start('page', 'directions')); await R.spot(sam, s.locator('#oot-show .sv-maps'));
+    await at(W.end('page', 'directions') + 0.35); await W.off(sam);   // the page goes back to its top with nothing ringed
+    await glide(s, s.locator('#oot-show .sv-saved'), { to: 0, ms: 400 });
+    await at(W.start('page', 'Saved for tonight')); await R.spot(sam, s.locator('#oot-show .sv-saved'));
+    await R.until(1, 0); await s.waitForTimeout(400); await W.off(sam);
+  }
   await W.move(sam, s.locator('#oot-show .sv-close'), up('#oot-twin .oot-pill-gig'), 150);
   await W.move(sam, tab('sets'), () => sc.waitFor({ state: 'visible' }), 200); await look('sets');
   R.say(sam, 'stage');
@@ -257,7 +263,8 @@ test('TUT-MUSICIANS What musicians do: Sam answers an offer, gets the setlist, p
 
   // Off camera: Pat pays Sam and records it.
   await J.closeOverlays(s); await J.openTab(s, 'home', '#home-menu-btn');
-  await openMarkPaid(p); await p.click('#oot-pay-mark .pm-go');
+  await openMarkPaid(p, 'venmo');   // the way Sam just gave
+  await p.click('#oot-pay-mark .pm-go');
   await waitForToast(p, (t) => /^Paid: Sam Okafor \$300\.00/.test(t.text));
   await s.waitForFunction(() => /marked you paid \$300\.00/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 }).catch(fail);
   await quiet();

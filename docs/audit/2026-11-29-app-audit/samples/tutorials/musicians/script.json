@@ -129,7 +129,13 @@
     {
       "id": "page",
       "who": "sam",
-      "text": "It has the times and directions. Saved for tonight means it opens without a signal."
+      "text": "It has the times and directions. Saved for tonight means it opens without a signal.",
+      "pause": [
+        [
+          "directions",
+          0.8
+        ]
+      ]
     },
     {
       "id": "stage",

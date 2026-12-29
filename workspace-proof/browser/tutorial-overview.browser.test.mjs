@@ -147,7 +147,9 @@ test('TUT-OVERVIEW Watch the overview: one gig on Pat\'s and Sam\'s phones, from
   await end(pat);
   await p.click('#reh-sheet .gof-book'); await nameGig(p);
   const add = addGigBtn(p), named = p.locator('#gd-name');
-  await named.fill(''); await named.scrollIntoViewIfNeeded(); await quiet(p);
+  await named.fill('');
+  await named.evaluate((e) => { let q = e.parentElement; while (q && !(q.scrollHeight > q.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(q).overflowY))) q = q.parentElement; if (q) q.scrollTop = 0; });   // the form's top, so the name's ring is clear of its header
+  await quiet(p);
   // Pat names the gig on camera: it's the name Sam sees next.
   await scene(pat, 'pat', 300); if (RECORD) await R.spot(pat, named);
   await R.type(pat, named, PIER.name, 45); await look(p, 'newgig');
@@ -186,7 +188,7 @@ test('TUT-OVERVIEW Watch the overview: one gig on Pat\'s and Sam\'s phones, from
   await scene(sam, 'sam'); await look(s, 'practice');
   R.say(sam, 'practice');
   await W.tapAt(sam, 'practice', play, 'Sam plays', () => s.waitForFunction((w) => ((document.querySelector('#oot-playalong .cur') || {}).textContent || '').includes(w), CFG.words[0], { timeout: 10000 }), 0); await look(s, 'gold');
-  if (RECORD) { await R.until(W.start('practice', 'and the lyrics') / L.dur('practice'), 0); await W.practice(sam); await R.until(1, 0); await s.waitForTimeout(1400); await R.unspot(sam); }
+  await W.practice(sam, 'practice', 'the recording', 'the lyrics', 1400);
   await end(sam);
   await s.locator('#oot-playalong .pa-x').click(); await s.waitForTimeout(400);
   for (let i = 0; i < 3 && await s.locator('.song-menu').count(); i++) await s.locator('.song-menu .songs-sheet-x').first().click().catch(() => {});
@@ -227,7 +229,9 @@ test('TUT-OVERVIEW Watch the overview: one gig on Pat\'s and Sam\'s phones, from
   R.say(sam, 'times');
   await RR.along(sam, 'times', [[s.locator('#oot-show .sv-loadin').locator('xpath=..'), 'load-in time'], [s.locator('#oot-show .sv-settime').locator('xpath=..'), 'show time'], [async () => { await R.unspot(sam); await R.spot(sam, maps); }, 'directions']]);
   await W.off(sam);
-  if (RECORD) await glide(s, saved, { margin: 60, ms: 600 }); else await saved.scrollIntoViewIfNeeded();
+  // Back to the top of the page: its pinned heading would cover the line.
+  if (RECORD) await glide(s, saved, { to: 0, ms: 600 });
+  else await saved.scrollIntoViewIfNeeded();
   await look(s, 'saved');
   R.say(sam, 'saved');
   await RR.along(sam, 'saved', [[saved, 'Saved for tonight']]);
@@ -286,12 +290,12 @@ test('TUT-OVERVIEW Watch the overview: one gig on Pat\'s and Sam\'s phones, from
   const banner = s.locator('#oot-home-notices');
   await s.waitForFunction(() => /marked you paid \$300\.00/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
   await quiet(s);
-  await scene(sam, 'sam', 1300); await look(s, 'note');
+  await scene(sam, 'sam', 1750); await look(s, 'note');
   R.say(sam, 'note');
   await RR.along(sam, 'note', [[banner, 'a note']]);
   await W.move(sam, tab(s, 'pay'), up(s, '#pay-owe')); await look(s, 'own');
   R.say(sam, 'own');
-  await RR.along(sam, 'own', [[s.locator('.pay-sum-mine'), 'their own pay'], [s.locator('#sc-pay').getByText(/Only you and your bandleaders see your pay/).first(), 'unless']]);
+  await RR.along(sam, 'own', [[s.locator('.pay-sum-mine'), 'their own pay'], [s.locator('.pay-vis-t', { hasText: 'Only you and your bandleaders see your pay' }).first().locator('xpath=..'), 'unless']]);
   await end(sam);
 
   // ── Help, and the close. ──
@@ -300,13 +304,13 @@ test('TUT-OVERVIEW Watch the overview: one gig on Pat\'s and Sam\'s phones, from
   R.say(pat, 'help');
   const hb = p.locator('#home-menu-popup button', { hasText: 'Send feedback' }).first();
   if (RECORD) R.afterNextTap(async () => { await hb.waitFor({ state: 'visible' }); await p.waitForTimeout(900); });
-  if (RECORD) R.earlyNextTap(0.25);
+  if (RECORD) R.earlyNextTap(0.1);
   await P.quick(pat, p.locator('#home-menu-btn'));
   await hb.waitFor({ state: 'visible' }); await look(p, 'menu');
   if (RECORD) await glide(p, hb, { margin: 120, ms: 600 });
   R.say(pat, 'feedback');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-fb', { state: 'visible' }); await p.waitForTimeout(900); });
-  if (RECORD) R.earlyNextTap(0.25);
+  if (RECORD) R.earlyNextTap(0.1);
   await P.tap(pat, hb, 'Send feedback', hb.getByText('Send feedback', { exact: true }).first());
   await up(p, '#oot-fb')(); await look(p, 'fb');
   await end(pat);
