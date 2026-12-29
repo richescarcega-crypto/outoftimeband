@@ -11139,7 +11139,7 @@ function _ootRehCard(p, st, opts){
   html += '<div class="reh-status-lead" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.22);">' +
     '<div class="reh-count" style="font-family:Russo One,sans-serif;font-size:15px;color:#fff;">' + _ootRehEsc(s.countText) + '</div>' +
     // REH-VOTE-BY: the "Answer by" day while the vote is open (as the gig offer's status shows its own).
-    (open && p.answerBy ? '<div class="reh-vote-by" style="font-size:12px;color:#ffe08a;margin-top:3px;">Vote by ' + _ootRehEsc(R.prettyDate(p.answerBy)) + '</div>' : '') +
+    (open && p.answerBy ? '<div class="reh-vote-by" style="font-size:12px;color:#ffe08a;margin-top:3px;">' + (R.answerByPassed(p, Date.now()) ? 'Voting was due ' : 'Vote by ') + _ootRehEsc(R.prettyDate(p.answerBy)) + '</div>' : '') +
     (open ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:4px;"><span class="reh-owed" style="font-size:12px;color:' + (s.owed.length ? '#f5c518' : '#06d6a0') + ';">' + (s.owed.length ? 'Still to respond: ' + _ootRehEsc(_ootRehNames(s.owed)) : 'Everyone has responded') + '</span><span class="reh-nudge-slot"></span></div>' : '') +
     (s.cant && s.cant.length ? '<div class="reh-cant-all" style="font-size:11.5px;color:#ffb4bd;margin-top:4px;">Can\'t make any date: ' + _ootRehEsc(_ootRehNames(s.cant)) + '</div>' : '') +
     '</div>';
@@ -11274,7 +11274,7 @@ function _ootRehCard(p, st, opts){
   rem.style.cssText = 'margin-top:8px;font-size:10.5px;color:#8aa8d6;line-height:1.4;';
   var stop = R.reminderStopReason(p, _ootRehVoterIds(), Date.now());
   if(stop){
-    rem.textContent = 'Reminders stopped — ' + ({ canceled:'proposal canceled', confirmed:'rehearsal confirmed', 'dates-passed':'every date has passed', 'everyone-responded':'everyone has responded' })[stop] + '.';
+    rem.textContent = 'Reminders stopped — ' + ({ canceled:'proposal canceled', confirmed:'rehearsal confirmed', 'dates-passed':'every date has passed', 'answer-by-passed':'the vote-by day has passed', 'everyone-responded':'everyone has responded' })[stop] + '.';
   } else {
     var next = R.nextReminders(p, _ootRehVoterIds());
     var sentCount = Object.keys(p.reminderState || {}).reduce(function(n, k){ return n + Number((p.reminderState[k] || {}).count || 0); }, 0);
@@ -11628,6 +11628,11 @@ function _ootRehAnswerAfterEdit(st, id, mineFor, tries){
   });
   if(!complete) return Promise.resolve(false);
   return st.vote(id, answers, (p.options || []).map(function(o){ return o.id; })).then(function(){ return true; }, function(){ return false; });
+}
+/** REMINDED-BY: the last nudge on a gig offer or song suggestion, so another leader doesn't send a second one: "Reminded Dec 29 by Pat". */
+function _ootNudgeLine(ask, cls){
+  var n = _ootRehNudgeHistory(ask)[0];
+  return n ? '<div class="' + cls + '">Reminded ' + _ootE(new Date(n.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) + ' by ' + _ootE(String(n.by) === String(ME) ? 'you' : _ootRehName(n.by)) + ': ' + _ootE(_ootRehNames(n.to)) + '</div>' : '';
 }
 /** Manual nudges on a proposal, newest first: { by, at, to:[memberId], note } (one per send). */
 function _ootRehNudgeHistory(p){
@@ -14131,6 +14136,7 @@ function _ootSuggAskHtml(x, voters, lead){
       : 'A week has passed and not everyone has voted. Accept it, decline it, or re-propose it to ask again.') + '</span></div>';
   } else if(owe.length){
     var next = S.nextReminders(x, voters);
+    h += _ootNudgeLine(x, 'sg-rem sg-nudged');
     h += '<div class="sg-rem">' + (next.length ? 'Next automatic reminder goes to ' + _ootE(_ootRehName(next[0].memberId)) + ' · ' + _ootE(_ootRehWhen(next[0].dueAt)) : 'Both automatic reminders sent') +
       (lead ? ' · Your call ' + _ootE(_ootRehWhen(S.leaderDueAt(x))) : '') + '</div>';
   }
@@ -21490,8 +21496,23 @@ function _ootBandWrite(fn, noun){
   if(!_ootIsBandMode()) return fn();
   var p;
   try { p = fn(); } catch(err){ _ootBandWriteFailed(err, noun); return Promise.reject(err); }
+  _ootSlowSave(p);
   p.catch(function(err){ _ootBandWriteFailed(err, noun); });
   return p;
+}
+/** SAVING-SAID: a save the server hasn't answered says so, once, however many saves are waiting; the save's own
+ *  "saved" note (or "Not saved") follows when it lands. Nothing shows on a normal connection. */
+var _ootSlowSaves = 0, _ootSlowSaid = false;
+function _ootSlowSave(p){
+  if(!p || typeof p.then !== 'function') return;
+  _ootSlowSaves++;
+  var t = setTimeout(function(){
+    if(_ootSlowSaid || document.querySelector('.ps-slow, .er-slow')) return;   // a sheet that says it in place
+    _ootSlowSaid = true;
+    toast('Not sent yet. It goes by itself when your signal is back, so there\u2019s no need to tap again.', {tone:'info', duration:6000});
+  }, 5000);
+  var end = function(){ clearTimeout(t); _ootSlowSaves--; if(!_ootSlowSaves) _ootSlowSaid = false; };
+  p.then(end, end);
 }
 
 // FIREBASE SAVES
@@ -23218,6 +23239,11 @@ function _ootOpenSchedShare(only){
         ov.remove();
       }; });
     };
+    // COPY-SAYS-COPIED: "Copied" only when it was; otherwise the words are there to copy by hand.
+    var copyBody = function(body, then){
+      var no = function(){ appPrompt({ title: 'Copy the schedule', message: 'Select it all and copy:', defaultValue: body }); };
+      try { navigator.clipboard.writeText(body).then(function(){ toast('Copied — paste it into a text or email', {tone:'success'}); if(then) then(); }, no); } catch(e){ no(); }
+    };
     var shareText = function(body, subject){
       window._ootLastShareText = { subject: subject, text: body };
       if(navigator.share){
@@ -23225,10 +23251,10 @@ function _ootOpenSchedShare(only){
         navigator.share({ title: subject, text: body }).then(function(){ _ootShareSheetClosed(); ov.remove(); }, function(err){
           _ootShareSheetClosed();
           if(err && err.name === 'AbortError') return; // back to the preview, quietly
-          try { navigator.clipboard.writeText(body).then(function(){ toast('Copied — paste it into a text or email', {tone:'success'}); }); } catch(e){}
+          copyBody(body);
         });
       } else {
-        try { navigator.clipboard.writeText(body).then(function(){ toast('Copied — paste it into a text or email', {tone:'success'}); ov.remove(); }); } catch(e){ toast(body, {duration:8000}); }
+        copyBody(body, function(){ ov.remove(); });
       }
     };
     var subject = only ? _ootBandName() + ' — ' + (items[0] ? items[0].title + ' · ' + _ootSchedRange(items) : kindWord) : _ootBandName() + ' — band schedule';
@@ -25258,8 +25284,13 @@ function saveGigSheet(evId, isNew, opts){
     // NOTIF-RULES: a new gig alerts the band's phones (the sender reads the event; a leader only).
     if(isNew && !opts.noPush && _ootIsBandMode() && saved && saved.then){ var gigBand = _ootBandIdNow(); saved.then(function(){ _ootPushEvent('event-added', 'id', id, null, gigBand); }, function(){}); }
     gigDetails[String(id)] = det;
-    _ootBandScopedCollection('gigdetails').doc(String(id)).set(det);
+    var savedDet = _ootBandScopedCollection('gigdetails').doc(String(id)).set(det);
     if(!opts.quiet) clM('gig-detail-modal');
+    // ADD-SAYS-ADDED: the band's save answers with what happened, its load-in and times included.
+    if(_ootIsBandMode() && saved && saved.then) saved.then(function(){
+      return Promise.resolve(savedDet).then(function(){ if(!opts.quiet) toast(isNew ? 'Gig added: ' + fmtGigDateForNotif(dateStr) : 'Gig saved', {tone:'success'}); },
+        function(){ toast('The gig is on the Calendar, but its times and details weren\u2019t saved. Open it and tap Edit gig to add them again.', {tone:'error', duration:8000}); });
+    }, function(){ Promise.resolve(savedDet).catch(function(){}); });
     var prettyDate = fmtGigDateForNotif(dateStr);
     var msgTail = prettyDate + (det.venue && !_ootSameName(det.venue, name) ? ' — ' + det.venue : '');
     notifyBand('gigs',
@@ -25466,13 +25497,16 @@ function saveRehearsalSheet(evId, isNew){
     ag.focus     = v.focus;
     ag.notes     = v.notes;
     ag.songs     = v.songs;
-    _ootBandScopedCollection('agendas').doc(String(id)).set(ag).catch(function(){});
+    var savedAg = _ootBandScopedCollection('agendas').doc(String(id)).set(ag);
+    var agFailed = function(){ if(_ootIsBandMode()) toast('The rehearsal is on the Calendar, but its times and notes weren\u2019t saved. Open it and edit it to add them again.', {tone:'error', duration:8000}); };
+    savedAg.catch(function(){});
 
     if(isNew){
       clM('gig-detail-modal');
+      if(_ootIsBandMode() && pendingReh && pendingReh.then) pendingReh.then(function(){ return savedAg.then(function(){ toast('Rehearsal added: ' + fmtGigDateForNotif(dateStr), {tone:'success'}); }, agFailed); }, function(){});   // ADD-SAYS-ADDED
     } else {
       var _rret = _ootEditReturnFor(evId);
-      _ootAfterWrite(pendingReh, function(){ toast(fromDate && fromDate !== dateStr ? 'Moved to ' + fmtGigDateForNotif(dateStr) : 'Rehearsal saved', {tone:'success'}); });
+      _ootAfterWrite(pendingReh, function(){ savedAg.then(function(){ toast(fromDate && fromDate !== dateStr ? 'Moved to ' + fmtGigDateForNotif(dateStr) : 'Rehearsal saved', {tone:'success'}); }, agFailed); });
       if(_rret && _rret.to === 'details'){ clM('gig-detail-modal'); }
       else if(_rret){ clM('gig-detail-modal'); _ootFollowEvent(evId, dateStr); }
       else clM('gig-detail-modal');   // opened from its details (or directly): back to the details

@@ -5618,8 +5618,9 @@ about it: resend, cancel, etc."
   2:00 to 2:24). *Next:* list every published lesson that shows a moved window and retake them together. *Proof:* frames against the app.
 - [ ] **STAGE-OPEN-SLIDE** (Dec 29, seen on film frames) As Stage mode opens, the lyrics can slide into place for under 0.2 s with the first line cut off
   at the top. *Who notices:* anyone opening Stage on a song with lyrics. *Proof of a fix:* frames from the tap on, first line whole in each.
-- [ ] **TAP-SAFETY** (Dec 29; built on a side branch, waiting for the bandleader's yes to go live) PAY-DOUBLE-TAP, CANCEL-SKIPS-NEW,
-  EDIT-GIG-OFFLINE-LOCK, GOT-IT-STUCK, FOLLOWUP-FALSE-ACK, NOTE-BEHIND-SHEET (Pay and feedback) and the gig half of REMINDED-BY. *Proof:*
+- [ ] **TAP-SAFETY** (Dec 29; built on a side branch; the bandleader's yes to go live, Dec 29) PAY-DOUBLE-TAP, CANCEL-SKIPS-NEW,
+  EDIT-GIG-OFFLINE-LOCK, GOT-IT-STUCK, FOLLOWUP-FALSE-ACK, NOTE-BEHIND-SHEET (Pay and feedback) REMINDED-BY, SAVING-SAID (the shared
+  save), ADD-SAYS-ADDED, COPY-SAYS-COPIED (Zelle, schedule), VOTE-BY-PASSED and DECLINE-WORDS. *Proof:* RH-BY2, TAP5 and
   `tapsafety.browser.test.mjs` TAP1 to TAP4. A gig already played no longer counts under the bell.
 - [ ] **RESEND-AUDIT** (Dec 29, requests 529/530) Two independent read-only checks (one from the code, one following each person) agree on the items
   below. Read from the code, not yet reproduced; none needs a rules change unless it says so. Waiting for the bandleader's yes.

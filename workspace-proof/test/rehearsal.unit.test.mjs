@@ -274,8 +274,21 @@ test('RH-BY1 the optional "Answer by" day (REH-VOTE-BY): stored when set, checke
   assert.equal('answerBy' in R.newProposal({ id: 'p1', by: 'a1', now: T0, options: OPTS, answerBy: '  ' }), false);
   assert.throws(() => R.newProposal({ id: 'p1', by: 'a1', now: T0, options: OPTS, answerBy: 'next Friday' }), (e) => e.code === 'invalid-date');
   assert.throws(() => R.newProposal({ id: 'p1', by: 'a1', now: T0, options: OPTS, answerBy: '2026-12-05' }), (e) => e.code === 'answer-by-late');
-  assert.match(R.reminderMessage(by, 2).message, /^Run-through · 2 dates: Thu, Dec 3, Fri, Dec 4 · Studio B · vote by Wed, Dec 2 · Reminder #2$/);
+  assert.match(R.reminderMessage(by, 2, T0).message, /^Run-through · 2 dates: Thu, Dec 3, Fri, Dec 4 · Studio B · vote by Wed, Dec 2 · Reminder #2$/);
   // An edit never touches it.
   const e = R.editPatch(by, { title: 'Run-through 2' }, 'a1', T0 + 1000);
   assert.equal('answerBy' in e.patch, false);
+});
+
+test('RH-BY2 VOTE-BY-PASSED: after the vote-by day automatic reminders stop and no reminder names it; a leader can still nudge', () => {
+  const by = R.newProposal({ id: 'p1', by: 'a1', now: T0, title: 'Run-through', options: OPTS, expectedResponderIds: IDS, answerBy: '2026-12-02' });
+  const on = new Date('2026-12-02T18:00:00').getTime(), late = new Date('2026-12-03T10:00:00').getTime();
+  assert.equal(R.answerByPassed(by, on), false, 'the day itself still counts');
+  assert.equal(R.answerByPassed(by, late), true);
+  const owes = R.nextReminders(by, IDS)[0].memberId;
+  assert.equal(R.reminderDue(by, owes, late, IDS), null);
+  assert.equal(R.reminderStopReason(by, IDS, late), 'answer-by-passed');
+  assert.doesNotMatch(R.reminderMessage(by, 2, late).message, /vote by/);
+  const nudge = R.planReminder(by, owes, { mode: 'manual', actionId: 'n1', now: late, by: 'a1', rosterIds: IDS });
+  assert.equal(nudge.send, true); assert.doesNotMatch(nudge.outbox.message, /vote by/);
 });

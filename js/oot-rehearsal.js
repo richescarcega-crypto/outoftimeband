@@ -372,6 +372,8 @@
     if (isExpired(p, now)) return 'expired';
     return str(p.status);
   }
+  /** VOTE-BY-PASSED: the vote-by day is over (voting itself stays open; only automatic reminders stop, as on a gig offer). */
+  function answerByPassed(p, now) { return !!(p && DATE_RE.test(str(p.answerBy)) && str(p.answerBy) < todayKey(now)); }
   /** Still asking the band for answers: open and at least one date not passed. */
   function isLive(p, now) { return isOpen(p) && !allDatesPassed(p, now); }
   /**
@@ -383,7 +385,7 @@
     now = Number(now);
     var mid = str(memberId);
     if (!isOpen(p)) return null;
-    if (allDatesPassed(p, now)) return null;
+    if (allDatesPassed(p, now) || answerByPassed(p, now)) return null;
     if (owedIds(p, rosterIds).indexOf(mid) < 0) return null;
     return ASKS.reminderDue(POLICY, p, mid, now);
   }
@@ -402,6 +404,7 @@
     if (p.status === 'confirmed') return 'confirmed';
     if (allDatesPassed(p, now)) return 'dates-passed';
     if (!owedIds(p, rosterIds).length) return 'everyone-responded';
+    if (answerByPassed(p, now)) return 'answer-by-passed';
     return '';
   }
   function sanitizeToken(v) {
@@ -411,12 +414,12 @@
   function reminderId(propId, memberId, reminderNumber, actionId) {
     return ASKS.reminderId(POLICY, propId, memberId, reminderNumber, actionId);
   }
-  function reminderMessage(p, reminderNumber) {
+  function reminderMessage(p, reminderNumber, now) {
     var opts = (p && p.options) || [];
     var msg = str(p && p.title || 'Rehearsal') + ' · ' + (opts.length === 1 ? optionLabel(opts[0]) : opts.length + ' dates: ' + opts.map(function (o) { return prettyDate(o.date); }).join(', '));
     if (p && p.location) msg += ' · ' + p.location;
     // REH-VOTE-BY: as the gig offer's reminder names its "answer by" day.
-    if (p && DATE_RE.test(str(p.answerBy))) msg += ' · vote by ' + prettyDate(p.answerBy);
+    if (p && DATE_RE.test(str(p.answerBy)) && !answerByPassed(p, now === undefined ? Date.now() : now)) msg += ' · vote by ' + prettyDate(p.answerBy);
     if (reminderNumber > 1) msg += ' · Reminder #' + reminderNumber;
     return { title: 'Rehearsal proposal waiting for your response', message: msg };
   }
@@ -452,7 +455,7 @@
     var note = opts.mode === 'manual' ? clip(str(opts.note).trim(), 200) : '';
     var nextState = ASKS.nextState(POLICY, prior, { reminderNumber: reminderNumber, now: now, by: opts.by, mode: opts.mode === 'manual' ? 'manual' : 'auto',
       notificationId: notificationId, note: note, actionId: opts.actionId }, HISTORY_MAX);
-    var msg = reminderMessage(fresh, reminderNumber);
+    var msg = reminderMessage(fresh, reminderNumber, now);
     var outbox = {
       to: mid, proposalId: str(fresh.id), reminderNumber: reminderNumber,
       mode: opts.mode === 'manual' ? 'manual' : 'auto', title: msg.title, message: msg.message,
@@ -1040,7 +1043,7 @@
     EXPIRED_TEXT: EXPIRED_TEXT,
     isExpired: isExpired,
     reproposePatch: reproposePatch,
-    isLive: isLive,
+    answerByPassed: answerByPassed, isLive: isLive,
     displayStatus: displayStatus,
     reminderDue: reminderDue,
     nextReminders: nextReminders,

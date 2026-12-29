@@ -237,8 +237,8 @@
     return owedIds(o, voters).map(function (mid) { return { memberId: mid, dueAt: ASKS.nextDue(POLICY, base, ((o.reminderState || {})[mid])) }; })
       .filter(function (r) { return r.dueAt; }).sort(function (a, b) { return a.dueAt - b.dueAt; });
   }
-  function reminderMessage(o, n) {
-    var msg = headline(o) + (o && o.answerBy ? ' · answer by ' + prettyDate(o.answerBy) : '');
+  function reminderMessage(o, n, now) {
+    var msg = headline(o) + (o && o.answerBy && !answerByPassed(o, now === undefined ? Date.now() : now) ? ' · answer by ' + prettyDate(o.answerBy) : '');
     if (n > 1) msg += ' · Reminder #' + n;
     return { title: 'Gig offer: are you in?', message: msg };
   }
@@ -269,7 +269,7 @@
     var nid = ASKS.reminderId(POLICY, fresh.id, mid, n, manual ? opts.actionId : '');
     if (opts.outboxExists) return { send: false, reason: 'duplicate' };
     var note = manual ? clip(opts.note, 200) : '';
-    var msg = reminderMessage(fresh, n);
+    var msg = reminderMessage(fresh, n, now);
     var outbox = { to: mid, offerId: str(fresh.id), reminderNumber: n, mode: manual ? 'manual' : 'auto', title: msg.title, message: msg.message,
       createdBy: str(opts.by), createdAt: now, push: 'disabled' };
     if (note) outbox.note = note;

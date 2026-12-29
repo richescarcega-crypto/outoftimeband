@@ -798,7 +798,12 @@
     function pick(m) { method = m; ov.setAttribute('data-picked', m); ov.querySelectorAll('.pm-how button').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-m') === m)); }); }
     ov.querySelectorAll('.pm-how button').forEach(function (b) { b.onclick = function () { pick(b.getAttribute('data-m')); }; });
     var cp = ov.querySelector('.pm-copy');
-    if (cp) cp.onclick = function () { try { navigator.clipboard.writeText(h.zelle); } catch (e) {} toast('Copied ' + h.zelle + ': paste it in your bank’s Zelle', { tone: 'success' }); pick('zelle'); };
+    if (cp) cp.onclick = function () { 
+      // COPY-SAYS-COPIED: only when it was.
+      var no = function () { toast('Not copied. Press and hold the Zelle address to copy it.', { tone: 'error' }); };
+      try { navigator.clipboard.writeText(h.zelle).then(function () { toast('Copied ' + h.zelle + ': paste it in your bank’s Zelle', { tone: 'success' }); }, no); } catch (e) { no(); }
+      pick('zelle');
+     };
     // PAY-LINK-AMOUNT (Dec 29): the links always pay the amount in the box, which is what Mark paid records. They used to keep
     // the first amount: $300 changed to $150 opened Venmo at $300 and recorded $150. No amount: nothing to open yet.
     var amtBox = ov.querySelector('.pm-amt');

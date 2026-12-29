@@ -288,7 +288,7 @@ test('GOD1 Pat sends a gig offer (phone alerts to the band; Jo\'s opens it; the 
   // GIGOFFER-SHEET-ACTIONS (DELETE-CENTRED): Pat's own answer changes from "Change" in the card; Book it · Decline,
   // an equal centred pair, Decline solid grey; the help line; the trash can last, centred. No Delete word or pill, and
   // no "All gig offers" (GIG-OFFER-ALL-LINK-REMOVED: Calendar ⋮ → Gig offers).
-  assert.match(sheet, /Your answer: In Change .*Book it Decline Book it opens New gig .* isn’t happening\.$/);
+  assert.match(sheet, /Your answer: In Change .*Book it Decline Book it opens New gig .* Decline closes the offer, and your band sees that in Gig offers\.$/);
   assert.doesNotMatch(sheet, /Delete|Change my answer|All gig offers/);
   assert.deepEqual(await trashSpot(p), { trash: true, label: 'Delete gig offer', last: true, centred: true, noLine: true, notByClose: true, looks: true, tap: true,
     solid: ['Book it', 'Decline'], acts: ['Book it 140x44', 'Decline 140x44'], actsCentred: true, declineGrey: ['rgb(79, 102, 136)'] });
@@ -374,7 +374,7 @@ test('GOD2 Decline, the bandleader\'s exact path: Home → the offer → Decline
   const ask = flat(await p.innerText('#reh-sheet .reh-sheet-box'));
   console.log('[GOD2 decline question]', ask);
   assert.match(ask, /^DECLINE THIS GIG OFFER\?|^Decline this gig offer\?/i);
-  assert.match(ask, /The band is told you passed, and reminders stop\./);
+  assert.match(ask, /Your band sees it as declined in Gig offers, and reminders stop\./);
   assert.deepEqual(await smallText(p, '#reh-sheet .reh-sheet-box'), []);
   // Keep it: back to the offer, nothing changed.
   await p.click('#reh-sheet .gof-keep');
@@ -385,12 +385,12 @@ test('GOD2 Decline, the bandleader\'s exact path: Home → the offer → Decline
   await shoot(p, 'leader-decline-question');
   const alertsBefore = sender.alerts.length;
   await p.click('#reh-sheet .gof-decline-ok');
-  assert.equal(await toastSays(p, /declined/), 'Gig offer declined · the band was told');
+  assert.equal(await toastSays(p, /declined/), 'Gig offer declined · your band sees it in Gig offers');
   await p.waitForSelector('#reh-sheet .gof-status .gof-done');
   const after = flat(await p.innerText('#reh-sheet .reh-sheet-box'));
   console.log('[GOD2 Pat after decline]', after);
   assert.match(after, /Declined/);
-  assert.match(after, /✓ Gig offer declined · the band was told/);
+  assert.match(after, /✓ Gig offer declined · your band sees it in Gig offers/);
   assert.equal(await p.locator('#reh-sheet .gof-book, #reh-sheet .gof-status-acts .gof-decline').count(), 0, 'no more Book it or Decline');
   // The green line sits where the buttons were, inside the screen.
   const box = await p.locator('#reh-sheet .gof-done').boundingBox();
@@ -583,6 +583,9 @@ test('GOD5 a tap on an offer in the Gig offers list opens it and sends nothing; 
   await p.waitForSelector('#app-confirm[style*="flex"]');
   await p.click('#app-confirm-ok');
   assert.match(await toastSays(p, /Reminder sent/), /^Reminder sent to /);
+  // REMINDED-BY: the offer itself says who was reminded, by whom and when, so another leader doesn't send a second one.
+  await p.waitForFunction(() => /^Reminded \w+ \d+ by you: /.test(((document.querySelector('#reh-sheet .gof-nudged') || {}).textContent || '')), null, { timeout: 15000 });
+  await shoot(p, 'leader-reminded-by');
   const rem = await waitFor(() => sender.alerts.slice(alertsBefore).find((a) => /please answer/.test(a.title)), 'the reminder alert', 20000);
   const to = sender.alerts.slice(alertsBefore).filter((a) => /Old Mill Taproom/.test(a.title + a.message)).flatMap((a) => a.to).map(String).sort();
   assert.deepEqual(to, [uid.eli, uid.jo, uid.dana].map(String).sort(), 'only the bandmates who haven\'t answered: ' + rem.title);

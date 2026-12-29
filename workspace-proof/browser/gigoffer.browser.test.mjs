@@ -424,17 +424,17 @@ test('GO2 the assistant opens the Gig offer form filled in (nothing sent before 
   await p.waitForSelector('#reh-sheet .gof-decline-ask');
   const ask = flat(await p.innerText('#reh-sheet .reh-sheet-box'));
   console.log('[GO2 decline question]', ask);
-  assert.match(ask, /Decline this gig offer\?.*The band is told you passed, and reminders stop\. A note for the band \(optional\) Decline offer Keep it/);
+  assert.match(ask, /Decline this gig offer\?.*Your band sees it as declined in Gig offers, and reminders stop\. A note for the band \(optional\) Decline offer Keep it/);
   await p.fill('#reh-sheet .gof-decline-note', 'They booked a DJ');
   await shoot(p, 'leader-decline-question');
   await p.click('#reh-sheet .gof-decline-ok');
-  assert.equal(await toastSays(p, /declined/), 'Gig offer declined · the band was told');
+  assert.equal(await toastSays(p, /declined/), 'Gig offer declined · your band sees it in Gig offers');
   // The page itself changes where Pat is looking: Declined, no Book it or Decline, a green line where they were.
   await p.waitForSelector('#reh-sheet .gof-status .gof-done');
   const after = flat(await p.innerText('#reh-sheet .reh-sheet-box'));
   console.log('[GO2 Pat after decline]', after);
   assert.match(after, /Declined/);
-  assert.match(after, /✓ Gig offer declined · the band was told/);
+  assert.match(after, /✓ Gig offer declined · your band sees it in Gig offers/);
   assert.equal(await p.locator('#reh-sheet .gof-book, #reh-sheet .gof-status-acts .gof-decline').count(), 0, 'no Book it or Decline');
   const d = (await bandDocs(B, 'gigOffers'))[oid];
   assert.deepEqual([d.status, d.declineNote], ['declined', 'They booked a DJ']);

@@ -4,6 +4,7 @@
 //   TAP3 Got it on the newest change leaves the earlier one to answer (gig page), and the leader sees who still owes it; a
 //        gig deleted with a notice open clears when it is tapped.
 //   TAP4 Cancel gig ticks everyone, a bandmate who joined after the last change too.
+//   TAP5 a new gig says it was added; an announcement with no signal says it isn't sent yet, then that it was posted.
 // Shortcuts a customer can't take: accounts and invitation links made by journeys.mjs on the emulator; "no signal" is
 // Playwright's setOffline; TAP3's setlist notice is written by the test (a real one comes from Publish for the gig,
 // setlist-publish.browser.test.mjs), as are the counts read straight from the database.
@@ -137,4 +138,28 @@ test('TAP1-4 slow signal, one payment; Edit gig can be closed; every notice can 
   assert.equal(await p.locator('#oot-gc .gc-r:checked').count(), 2, 'Ana, who joined after the last change, is ticked too');
   assert.equal(await p.innerText('#oot-gc .gc-save'), 'Cancel gig and notify 2');
   for (const s of [pat, sam, ana]) await s.ctx.close();
+});
+
+test('TAP5 Add gig says it was added; an announcement posted with no signal says so, once, and says Posted when it is back', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('TAP5-pat', [], null, PHONE), p = pat.page;
+  await J.startBand(pat, 'Pat Rivera', 'pat5@example.test', BAND);
+  const t0 = Date.now(), d = new Date(t0 + 20 * 864e5), n = new Date();
+  await J.addGig(p, { months: (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(), day: d.getDate(), name: 'Dock Party', venue: 'Pier Street Hall', settime: '8:00 PM' });
+  await waitForToast(p, (t) => /^Gig added: /.test(t.text) && t.at > t0);
+  await J.closeOverlays(p);
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await p.click('#home-menu-btn'); await p.locator('#home-menu-popup button', { hasText: 'Announcements' }).first().click();
+  await p.waitForSelector('.ann-composer');
+  if (!(await p.locator('.ann-new').isVisible())) await p.click('.ann-composer summary');
+  await p.fill('.ann-new', 'Bring black shirts');
+  await pat.ctx.setOffline(true);
+  const t1 = Date.now(); await p.click('.ann-post');
+  await waitForToast(p, (t) => /^Not sent yet\./.test(t.text) && t.at > t1);
+  await shot(p, 'tap5-not-sent-yet');
+  await pat.ctx.setOffline(false);
+  await waitForToast(p, (t) => /^Posted to the band/.test(t.text) && t.at > t1);
+  const B = await theBandId();
+  assert.equal((await rows(`bands/${B}/announcements`)).length, 1, 'posted once');
+  await pat.ctx.close();
 });

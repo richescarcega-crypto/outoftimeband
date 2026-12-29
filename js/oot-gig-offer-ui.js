@@ -26,7 +26,7 @@
  * Answer for each date keep their own jobs (their taps never also open the offer).
  *
  * After Decline or Delete the page itself changes where the leader is looking (DECLINE-FEEDBACK, Dec 25): Decline
- * redraws the offer as Declined with a green "Gig offer declined · the band was told" line where its buttons were;
+ * redraws the offer as Declined with a green "Gig offer declined · your band sees it in Gig offers" line where its buttons were;
  * Delete closes the sheet. A bandmate whose sheet shows an offer that was deleted sees it close, with a short note.
  *
  * Book it opens the normal New gig form, filled in from the offer (OOT_ASSIST 'gig'), so its own Add gig sends the
@@ -289,7 +289,7 @@
       mode = 'answer:' + mine.id;
       var rem = (store.reminders() || []).filter(function (r) { return String(r.offerId) === String(mine.id); });
       html = '<div class="gof-k"><span>Gig offer — are you in?</span>' + go(mine) + '</div><div class="gof-what">' + esc(GO().headline(mine)) + '</div>' +
-        '<div class="gof-sub">From ' + esc(first(mine.createdBy)) + (mine.answerBy ? ' · answer by ' + esc(GO().prettyDate(mine.answerBy)) : '') + ' · not booked yet</div>' +
+        '<div class="gof-sub">From ' + esc(first(mine.createdBy)) + (mine.answerBy ? (GO().answerByPassed(mine, Date.now()) ? ' · answers were due ' : ' · answer by ') + esc(GO().prettyDate(mine.answerBy)) : '') + ' · not booked yet</div>' +
         (rem.length ? '<div class="gof-rem">🔔 Reminder received ' + esc(when(rem[rem.length - 1].createdAt)) + '</div>' : '') +
         ((mine.options || []).length === 1
           ? '<div class="gof-btns">' + GO().ANSWERS.map(function (a) { return '<button type="button" class="gof-ans" data-answer="' + a + '" style="border:1.5px solid ' + C[a] + ';color:' + C[a] + '">' + GO().LABEL[a] + '</button>'; }).join('') + '</div>'
@@ -522,12 +522,12 @@
       '<span class="reh-badge gof-badge" role="status" style="flex-shrink:0;display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:' + color + ';"><span aria-hidden="true" style="font-size:13px;">' + (isOpen ? '◌' : '●') + '</span>' + esc(badge) + '</span></div>';
     var t = G.timesText(o);
     if (t) h += '<div class="gof-note-line" style="color:#dbe9ff;margin-top:6px;">' + esc(t) + '</div>';
-    if (o.answerBy && isOpen) h += '<div class="gof-note-line gof-answer-by" style="color:#ffe08a;margin-top:3px;">Answer by ' + esc(G.prettyDate(o.answerBy)) + '</div>';
+    if (o.answerBy && isOpen) h += '<div class="gof-note-line gof-answer-by" style="color:#ffe08a;margin-top:3px;">' + (G.answerByPassed(o, Date.now()) ? 'Answers were due ' : 'Answer by ') + esc(G.prettyDate(o.answerBy)) + '</div>';
     if (o.notes) h += '<div class="gof-note-line" style="color:#b8c7e0;margin-top:4px;font-style:italic;">' + esc(o.notes) + '</div>';
     h += '<div class="reh-status-lead" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.22);"><div class="reh-count gof-count" style="font-family:Russo One,sans-serif;font-size:15px;color:#fff;">' + esc(s.countText) + '</div>' +
       (isOpen ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:4px;"><span class="reh-owed gof-owed" style="font-size:13px;color:' + (s.owed.length ? '#f5c518' : '#06d6a0') + ';">' + esc(s.owed.length ? 'Still to answer: ' + names(s.owed) : 'Everyone has answered') + '</span><span class="gof-nudge-slot"></span></div>' : '') + '</div>';
     if (o.status === 'booked') h += '<div class="reh-closed gof-closed" style="margin-top:8px;font-size:13px;color:#06d6a0;">✓ Booked by ' + esc(name(o.bookedBy)) + ' for ' + esc(G.prettyDate(((o.options || []).filter(function (x) { return x.id === o.bookedOptionId; })[0] || {}).date)) + ' · on the Calendar.</div>';
-    if (o.status === 'declined') h += '<div class="reh-closed gof-closed" style="margin-top:8px;font-size:13px;color:#c5cee0;">Declined by ' + esc(name(o.declinedBy)) + ' · ' + esc(when(o.declinedAt)) + '. ' + esc(G.declineText(o).message) + '</div>';
+    if (o.status === 'declined') h += '<div class="reh-closed gof-closed" style="margin-top:8px;font-size:13px;color:#c5cee0;">Declined by ' + esc(name(o.declinedBy)) + ' · ' + esc(when(o.declinedAt)) + '. ' + esc(G.declineText(o).message) + (o.declineNote ? '<div class="gof-decline-said" style="margin-top:4px;font-style:italic;">“' + esc(o.declineNote) + '”</div>' : '') + '</div>';
     if (shown === 'expired') h += '<div class="reh-closed gof-closed" style="margin-top:8px;font-size:13px;color:#c5cee0;">Every date passed before it was booked.</div>';
     c.innerHTML = h;
     s.options.forEach(function (row) {
@@ -561,9 +561,11 @@
     if (isOpen && lead) {
       var next = G.nextReminders(o, voters(), Date.now()).filter(function (r) { return r.memberId !== me(); });
       var stop = G.reminderStopReason(o, voters(), Date.now());
+      var line = inList ? '' : call('_ootNudgeLine', o, 'gof-nudged');   // REMINDED-BY
+      if (line) { var nl = doc.createElement('div'); nl.innerHTML = line; nl.firstChild.style.cssText = 'margin-top:6px;font-size:13px;color:#b8c7e0;'; c.appendChild(nl.firstChild); }
       var rl = doc.createElement('div'); rl.className = 'gof-reminders'; rl.style.cssText = 'margin-top:6px;font-size:13px;color:#b8c7e0;';
       rl.textContent = next.length ? 'Next automatic reminder: ' + name(next[0].memberId) + ' · ' + when(next[0].dueAt) + ' (at most two each)'
-        : stop === 'answer-by-passed' ? 'Automatic reminders stopped: the answer-by day has passed.' : stop === 'everyone-answered' ? 'Everyone has answered.' : 'Both automatic reminders have gone out.';
+        : stop === 'answer-by-passed' ? 'Automatic reminders stopped: the answer-by day has passed.' : stop === 'everyone-answered' ? 'Everyone has answered.' : !s.owed.some(function (id) { return id !== me(); }) ? 'Only your answer is missing.' : 'Both automatic reminders have gone out.';
       c.appendChild(rl);
       var fee = doc.createElement('div'); fee.className = 'gof-fee'; fee.hidden = true; c.appendChild(fee);
       store.readTerms(o.id).then(function (terms) {
@@ -626,7 +628,7 @@
       if (acts.children.length) box.appendChild(acts);
       if (isOpen && leader()) {
         var tip = doc.createElement('div'); tip.className = 'gof-help gof-tip';
-        tip.textContent = 'Book it opens New gig filled in from this offer; Add gig puts it on the Calendar and alerts the band. Decline tells the band it isn\u2019t happening.';
+        tip.textContent = 'Book it opens New gig filled in from this offer; Add gig puts it on the Calendar and alerts the band. Decline closes the offer, and your band sees that in Gig offers.';
         box.appendChild(tip);
       }
       // GIG-OFFER-DELETE (leaders and the offer's sender, any status), drawn the app's one way (DELETE-CENTRED): the
@@ -660,7 +662,7 @@
       box.classList.add('gof-answer');
       tag(box, o.id);
       var info = doc.createElement('div'); info.className = 'gof-help';
-      info.textContent = GO().headline(o) + '. ' + (o.answerBy ? 'Answer by ' + GO().prettyDate(o.answerBy) + '. ' : '') + 'Not booked yet: ' + booker(o) + ' books it once the band has answered.';
+      info.textContent = GO().headline(o) + '. ' + (o.answerBy ? (GO().answerByPassed(o, Date.now()) ? 'Answers were due ' : 'Answer by ') + GO().prettyDate(o.answerBy) + '. ' : '') + 'Not booked yet: ' + booker(o) + ' books it once the band has answered.';
       box.appendChild(info);
       (o.options || []).forEach(function (opt) {
         var row = doc.createElement('div'); row.className = 'reh-vote-row gof-vote-row'; row.setAttribute('data-option-id', opt.id);
@@ -765,7 +767,7 @@
       box.classList.add('gof-decline-ask');
       tag(box, o.id);
       var info = doc.createElement('div'); info.className = 'gof-help';
-      info.textContent = GO().headline(o) + '. The band is told you passed, and reminders stop.';
+      info.textContent = GO().headline(o) + '. Your band sees it as declined in Gig offers, and reminders stop.';
       box.appendChild(info);
       var lab = doc.createElement('label'); lab.className = 'oot-form-label';
       lab.style.cssText = 'display:block;font-size:13px;color:#aab;font-family:Russo One,sans-serif;letter-spacing:.5px;margin-bottom:8px;';
@@ -783,9 +785,9 @@
           overlay[o.id] = { status: 'declined', declinedBy: me(), declinedAt: Date.now() };
           if (note.value.trim()) overlay[o.id].declineNote = note.value.trim().slice(0, 200);
           apply();
-          flash = { id: o.id, text: 'Gig offer declined · the band was told' };
+          flash = { id: o.id, text: 'Gig offer declined · your band sees it in Gig offers' };
           openOffer(o.id);
-          toast('Gig offer declined · the band was told', 'success');
+          toast('Gig offer declined · your band sees it in Gig offers', 'success');
         }, function (err) { ok.disabled = false; keep.disabled = false; ok.textContent = 'Decline offer'; fail('Not declined', err); });
       };
       acts.appendChild(ok); acts.appendChild(keep); box.appendChild(acts);

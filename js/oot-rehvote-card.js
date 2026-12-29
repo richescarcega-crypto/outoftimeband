@@ -152,7 +152,7 @@
     var more = v.more ? '<button type="button" class="rvc-lnk rvc-more">' + v.more + ' more open ›</button>' : '';
     if (v.mode === 'owe') {
       html = '<div class="rvc-k"><span>Rehearsal vote — can you make it?</span><span class="rvc-tag">Vote needed</span>' + go + '</div>' + what +
-        '<div class="rvc-sub">From ' + esc(first(p.proposedBy)) + ' · ' + (p.answerBy && R().prettyDate ? '<span class="rvc-by">vote by ' + esc(R().prettyDate(p.answerBy)) + '</span>' : esc(count(s)) + ' answered') + '</div>' +
+        '<div class="rvc-sub">From ' + esc(first(p.proposedBy)) + ' · ' + (p.answerBy && R().prettyDate ? '<span class="rvc-by">' + (R().answerByPassed(p, Date.now()) ? 'votes were due ' : 'vote by ') + esc(R().prettyDate(p.answerBy)) + '</span>' : esc(count(s)) + ' answered') + '</div>' +
         (single
           ? '<div class="rvc-btns">' + ['yes', 'maybe', 'no'].map(function (a) { return '<button type="button" class="rvc-ans" data-answer="' + a + '">' + LABEL[a] + '</button>'; }).join('') + '</div>'
           : '<button type="button" class="rvc-open rvc-choose">Choose dates <span aria-hidden="true">›</span></button>') +
