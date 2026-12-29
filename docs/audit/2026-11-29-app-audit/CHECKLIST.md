@@ -7422,3 +7422,6 @@ pictures caught the opening logo, so those two screens still need looking at.
   booked gig by the name typed at booking ("Pier Street Social"). *Who gets stuck:* a musician who answered one name and then sees another under Next gig, and wonders
   if it's a second gig. *Fix to propose:* an optional gig name on the offer, carried into New gig by Book it. *Proof:* a browser test sends a named offer, books it, and
   reads the same name on the offer, the Calendar and Home on both phones.
+- [ ] **LYRICS-ROW-SLIVER** (found filming, Dec 29) On Set lyrics to scroll, tapping a line to fix it scrolls the list to an exact third of the way down (`place()` in
+  js/oot-lyrics-ui.js), which can leave a thin slice of the row above showing under "Move this line, or tap again from here." *Who sees it:* anyone fixing a line's time; nothing is
+  blocked. *Fix to try:* start the list on a whole row. *Proof:* a browser test finds no part-row at the list's top after a tap, at 360 and 412 px.
