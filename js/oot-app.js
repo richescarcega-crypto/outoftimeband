@@ -11283,7 +11283,7 @@ function _ootRehSheet(title, build, proposalId){
   if(!ov){
     ov = document.createElement('div');
     ov.id = 'reh-sheet';
-    ov.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;';
     ov.onclick = function(e){ if(e.target === ov) _ootRehCloseSheet(); };
     document.body.appendChild(ov);
   }

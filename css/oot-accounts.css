@@ -30,7 +30,7 @@ body.light .onb-logo.is-small{box-shadow:0 0 0 1px rgba(0,0,0,.06),0 1px 2px rgb
 #oot-onboard .onb-band-mark{float:left;width:38px;height:38px;margin:0 12px 0 0;border-radius:10px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;background:rgba(245,197,24,.16);border:1.5px solid #f5c518;font:normal 13px/1 'Russo One',sans-serif;font-style:normal;overflow:hidden;}
 #oot-onboard .onb-band-mark.has-logo{background:transparent;border-color:transparent;}
 #oot-onboard .onb-band-mark img{width:100%;height:100%;object-fit:contain;display:block;}
-#oot-invite{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box;}
+#oot-invite{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;}
 #oot-invite .inv-card{max-height:86vh;overflow-y:auto;}
 #oot-invite .inv-close{width:32px;height:32px;border-radius:50%;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.35);color:#dbe9ff;font-size:20px;cursor:pointer;}
 .inv-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;padding:7px 0;border-top:1px solid rgba(255,255,255,.07);}
@@ -57,7 +57,7 @@ body.light #oot-invite .inv-row .inv-off{color:#0b6b4f;}
 .mbr-nj .onb-primary{margin-top:8px;padding:10px;font-size:13px;border-radius:10px;}
 body.light .mbr-nj{background:rgba(245,197,24,.13);border-color:#c99a1c;}
 body.light .mbr-nj-t{color:#1a2a4a;}
-#oot-r968-links{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box;}
+#oot-r968-links{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;}
 #oot-r968-links .r968-card{max-height:86vh;overflow-y:auto;}
 #oot-r968-links .inv-close{width:32px;height:32px;border-radius:50%;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.35);color:#dbe9ff;font-size:20px;cursor:pointer;}
 .r968-row{padding:9px 0;border-top:1px solid rgba(255,255,255,.07);font-size:13px;}
@@ -68,7 +68,7 @@ body.light .mbr-nj-t{color:#1a2a4a;}
 .r968-row .onb-primary,.r968-row .onb-secondary{margin-top:7px;padding:8px 10px;font-size:13px;}
 .oot-r968-btn{margin-top:8px;}
 /* DUPE-H: one musician, one row. Pick which original-app musician an account is; the claim prompt on Mates. */
-#oot-r968-pick{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box;}
+#oot-r968-pick{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;}
 #oot-r968-pick .r968-card{max-height:86vh;overflow-y:auto;}
 #oot-r968-pick .inv-close{width:32px;height:32px;border-radius:50%;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.35);color:#dbe9ff;font-size:20px;cursor:pointer;}
 #oot-r968-pick .r968-pick{text-align:left;font-family:system-ui,-apple-system,Roboto,sans-serif;font-size:14px;}
@@ -279,8 +279,10 @@ body.light :is(.ann-b-nav,.ann-section-title){color:#425678;}
 body.light :is(.ann-b-more,.ann-b-step,.ann-personal,.ann-composer>summary,.ann-history>summary,.ann-manage>summary){color:#204f8a;}
 body.light .ann-b-step:hover,body.light .ann-b-step:focus-visible{background:#e3ebf8;}
 body.light .ann-down{color:#c8102e;border-color:#c8102e;}
-/* Band images and gig flyers (private bands). */
-#oot-media,#oot-flyer,#oot-venue,.oot-sheet-ov{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box;}
+/* Band images and gig flyers (private bands).
+   WINDOWS-CENTRED (the bandleader, Dec 29): every window opens mid-screen, as the ⋮ menus do; none sits on the tab bar.
+   workspace-proof/test/windows-centred.unit.test.mjs fails on a new one at the bottom. */
+#oot-media,#oot-flyer,#oot-venue,.oot-sheet-ov{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;}
 #oot-venue{z-index:9992;}
 #oot-media{z-index:9994;}
 .oot-sheet-card{max-height:88vh;overflow-y:auto;width:100%;max-width:520px;box-sizing:border-box;}
@@ -1415,8 +1417,7 @@ body.light #cal-agenda .ag-t small{opacity:1;}
 #cal-agenda .ag-filter[data-active="true"] .ag-funnel{color:#f5c518;}
 /* Event-type icons and names: js/oot-event-types.js (one SVG per type, the same in the key, + Event, Agenda, the filter, Month and day cards). */
 body.light #cal-agenda .ag-filter{background:#fff;color:#1a2a4a;}
-#ag-filter-sheet{align-items:flex-end;}
-#ag-filter-sheet .ag-filter-card{width:min(480px,100%);border-radius:16px 16px 0 0;margin:0;padding-bottom:calc(14px + env(safe-area-inset-bottom));}
+#ag-filter-sheet .ag-filter-card{width:min(480px,100%);margin:0;}
 #ag-filter-sheet .agf-list{display:flex;flex-direction:column;gap:4px;margin:10px 0 6px;}
 #ag-filter-sheet .agf-row{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 10px;border-radius:10px;border:1px solid rgba(74,158,255,.25);background:#0a1628;color:#e8f0ff;font-size:15px;}
 #ag-filter-sheet .agf-row:has(.agf-cb:checked){border-color:var(--c);}
@@ -1600,7 +1601,7 @@ body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;fon
 
 /* Design review follow-up (2026-12-04): active controls and the last near-misses read at AA. */
 /* Beta study notice (same dark card in both themes) */
-#oot-beta-notice{position:fixed;inset:0;z-index:9700;background:rgba(3,8,20,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+#oot-beta-notice{position:fixed;inset:0;z-index:9700;background:rgba(3,8,20,.72);display:flex;align-items:center;justify-content:center;padding:12px}
 #oot-beta-notice .bn-card{background:#0b1d40;border:1.5px solid #f5c518;border-radius:16px;max-width:480px;width:100%;max-height:88vh;overflow:auto;padding:16px 16px 12px;color:#e8f0ff;font-size:14.5px;line-height:1.45}
 #oot-beta-notice h2{font-family:Russo One,sans-serif;color:#ffd84a;font-size:17px;margin:0 0 8px;letter-spacing:.3px}
 #oot-beta-notice p{margin:0 0 8px} #oot-beta-notice ul{margin:0 0 8px;padding-left:20px} #oot-beta-notice li{margin:2px 0}
@@ -1612,8 +1613,8 @@ body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;fon
 #oot-beta-notice .bn-copy{min-height:36px;padding:0 12px;margin-left:6px;font-size:13px}
 #oot-onboard .bt-box{background:rgba(10,22,40,.45);border:1px solid rgba(245,197,24,.45);border-radius:12px;padding:10px 12px;margin:10px 0;} #oot-onboard .bt-list{margin:4px 0 8px;padding-left:20px;} #oot-onboard .bt-list li{margin:2px 0;}
 #oot-beta-notice .bn-msg{color:#b7f5d3;font-size:13px;min-height:1em;margin-top:6px}
-#oot-fb{position:fixed;inset:0;z-index:30000;background:rgba(2,8,20,.72);display:flex;align-items:flex-end;justify-content:center;}
-#oot-fb .fb-card{background:#0b1d40;color:#e8f0ff;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;border:1px solid #2b4f94;padding:12px 16px 18px;font-size:15px;line-height:1.4;box-shadow:0 -10px 30px rgba(0,0,0,.5);}
+#oot-fb{position:fixed;inset:0;z-index:30000;background:rgba(2,8,20,.72);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;}
+#oot-fb .fb-card{background:#0b1d40;color:#e8f0ff;width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:16px;border:1px solid #2b4f94;padding:12px 16px 18px;font-size:15px;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.5);}
 #oot-fb .fb-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
 #oot-fb .fb-head b{font-family:Russo One,sans-serif;color:#f5c518;font-size:17px;letter-spacing:.4px;font-weight:400;}
 #oot-fb .fb-x{background:none;border:none;color:#c9d8f5;font-size:26px;min-width:44px;min-height:44px;cursor:pointer;}

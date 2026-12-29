@@ -144,7 +144,7 @@
 
   var CSS = [
     /* The overlay: a bottom sheet like the other module sheets. */
-    '#contact-modal.ov{align-items:flex-end;padding:12px;}',
+    '#contact-modal.ov{align-items:center;padding:12px;}',
     '#contact-modal .ct-card{position:relative;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;padding:16px 16px calc(18px + env(safe-area-inset-bottom));}',
     '#contact-modal .ct-card > .ct-top{margin:0 0 6px;}',
     '#contact-modal .onb-label{margin-top:14px;}',

@@ -94,9 +94,8 @@
     var s = document.createElement('style'); s.id = 'oot-stageset-css';
     s.textContent = [
       // Always dark, like Stage mode itself (it opens over it, and before a show).
-      '#oot-stageset{position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;font-family:"Exo 2",system-ui,sans-serif}',
-      '#oot-stageset .ss-card{background:#0b1424;color:#e8f0ff;width:100%;max-width:560px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;border:1px solid #2b3f66;padding:10px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 30px rgba(0,0,0,.6)}',
-      '@media (min-width:700px) and (min-height:600px){#oot-stageset{align-items:center}#oot-stageset .ss-card{border-radius:18px;max-height:90vh}}',
+      '#oot-stageset{position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;font-family:"Exo 2",system-ui,sans-serif}',
+      '#oot-stageset .ss-card{background:#0b1424;color:#e8f0ff;width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px;border:1px solid #2b3f66;padding:10px 16px 16px;box-shadow:0 10px 30px rgba(0,0,0,.6)}',
       '#oot-stageset .ss-head{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:-10px;background:#0b1424;padding:4px 0 6px;z-index:1}',
       '#oot-stageset .ss-head b{font:400 20px "Russo One",sans-serif;color:#ffd84a;letter-spacing:.3px}',
       '#oot-stageset button{font:inherit;cursor:pointer;color:#e8f0ff;-webkit-text-fill-color:#e8f0ff;background:#10213f;border:1px solid #2b3f66;border-radius:12px;min-height:48px;min-width:48px;box-shadow:none}',
