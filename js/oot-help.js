@@ -88,6 +88,8 @@
     'lyrics-import': 'lyrics folder files chordpro word pdf text csv excel spreadsheet dropbox drive import',
     'lyrics-timing': 'match fix lyrics timing scroll speed sync set the timing',
     'vote-song': 'vote song suggestion thumbs yes no',
+    'find-your-way': 'find way around tabs menu three dots red mark badge bell notices start new basics help',
+    musicians: 'musician member player bandmate what do i do offer answer practice gig pay basics new',
     'stage-mode': 'stage mode lyrics scroll scrolling teleprompter count in click metronome pedal stomp box airturn bluetooth big text',
     'play-along': 'play along practice practise home scrolling lyrics teleprompter karaoke words',
     'offline-show': 'offline no signal wifi venue no internet airplane',
@@ -96,6 +98,8 @@
   // HELP-COMBINATION (request 402, Dec 22): what each lesson does, in one line under its title.
   var DESC = {
     overview: 'An app for the whole band: plan it once, everyone knows what\'s next.',
+    'find-your-way': 'The tabs, the red marks, the bell, the three dots and Help.',
+    musicians: 'One gig, from the offer to getting paid, on a musician\'s phone.',
     'phone-setup': 'Add it to your Home Screen, then turn on alerts and test them.',
     notifications: 'What reminders and red marks mean, and how to choose which alerts you get.',
     'quick-start': 'Your first songs, first gig and invites, in order.',
@@ -164,6 +168,13 @@
     overview: { id: 'overview', title: 'Watch the overview', sub: 'An app for the whole band: plan it once, everyone knows what\'s next.', aud: ALL,
       file: 'tutorials/overview', len: '9:10', rev: '5edb8405', burned: false },   // narrated, no captions in the picture
     topics: [
+      // FIRST-VIDEOS (Dec 29): the short films to watch first, right under the overview's gold card, in the order each
+      // one names the next. The Stage mode lesson is listed here, not under its own heading, so nothing is listed twice.
+      { id: 'first', title: 'Videos to get started', lessons: [
+        { id: 'find-your-way', title: 'Find your way around', aud: ALL },
+        { id: 'musicians', title: 'What musicians do in ' + NAME, aud: ALL },
+        { id: 'stage-mode', title: 'Scroll your lyrics on stage, start to finish', aud: ALL }
+      ] },
       // START-HERE (the bandleader, Dec 25: "Go with your recommendation"; TUTORIALS-REORG.md): what a new member does
       // first, on their own phone. Owners and admins also see Set up your band at the top (JOB_GROUPS' leadOnly); it
       // stays under Your band & members for everyone. Find anything needs no row (Help's search box is it), and the
@@ -176,9 +187,8 @@
         { id: 'pay-me', title: 'Tell the band how to pay you', aud: ALL, file: 'tutorials/pay-me', len: '1:16', rev: 'c5f28cf3', burned: false }
       ] },
       // STAGE-FIRST (request 504, Rich Dec 28: "one of the better features of this app … it needs to be promoted and
-      // highlighted"): everything about lyrics that scroll, in one heading right under Your first steps. The whole road first.
-      { id: 'stage', title: 'Stage mode & scrolling lyrics', lessons: [
-        { id: 'stage-mode', title: 'Scroll your lyrics on stage, start to finish', aud: ALL },
+      // highlighted"): everything about lyrics that scroll, in one heading right under Your first steps.
+      { id: 'stage', title: 'Stage mode & scrolling lyrics', lessons: [   // the whole road ('stage-mode') is in Videos to get started
         { id: 'lyrics-import', title: 'Import your lyrics files', aud: ALL },   // LYR-FOLDER
         { id: 'lyrics-timing', title: 'Set lyrics to scroll', aud: ALL },
         { id: 'play-along', title: 'Practice a song with scrolling lyrics', aud: ALL }
@@ -275,7 +285,7 @@
   // Getting started. TUTORIALS keeps its plan topics (the lesson data); this map only says where each lesson is listed.
   // A recorded lesson not named here is listed under More at the end, so nothing ever goes missing.
   var GROUPS = [
-    { id: 'start', title: 'Getting started', sub: 'Your first steps', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['phone-setup', 'profile-photo', 'invite', 'invite-again', 'notifications', 'quick-start'] },
+    { id: 'start', title: 'Getting started', sub: 'Your first steps', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['find-your-way', 'musicians', 'phone-setup', 'profile-photo', 'invite', 'invite-again', 'notifications', 'quick-start'] },
     { id: 'home', title: 'Home', ico: '🏠', c: '#f5a623', d: '#936415', ids: ['gig-day', 'offline-show', 'band-look', 'band-pictures', 'announcement', 'second-band', 'assistant', 'leave-band', 'feedback'] },
     { id: 'cal', title: 'Calendar', ico: '📅', c: '#4f7bff', d: '#2f4a99', ids: ['phone-calendar', 'bandmate-busy', 'gig-offer', 'book-gig', 'change-gig', 'propose-rehearsal', 'share-rehearsal', 'flyer', 'sub-gig', 'unavailable', 'personal-event', 'answer-offer'] },
     { id: 'songs', title: 'Songs', ico: '📀', c: '#14b8a6', d: '#0c6e64', ids: ['propose-song', 'vote-song', 'add-song', 'import-songs', 'fill-details', 'lyrics-import', 'lyrics-timing', 'play-along'] },
@@ -288,6 +298,7 @@
   // same lessons as TUTORIALS.topics, in the same order; a heading shows only lessons that are recorded (or have a Show
   // me walkthrough), and is dropped while empty.
   var JOB_GROUPS = [
+    { id: 'first', title: 'Videos to get started', sub: 'Watch these first', ico: '▶', c: '#2f80ed', d: '#1c4d8f', feat: true },
     // Set up your band leads Your first steps for a band's owners and admins only (it's under Your band & members for all).
     { id: 'start', title: 'Your first steps', sub: 'Get set up', ico: '🚀', c: '#e866b4', d: '#9c2f74', lead: ['quick-start'] },
     { id: 'stage', title: 'Stage mode & scrolling lyrics', sub: 'Never lose your place', ico: '📜', c: '#b07f00', d: '#5e4300', feat: true },
@@ -574,7 +585,7 @@
     var old = doc.getElementById('oot-help'); if (old) old.remove();
     var st = { open: '', top: 0 }, placed = get('session', 'oot_help_place'), J = jobs(env);
     if (placed) { try { st = Object.assign(st, JSON.parse(placed)); } catch (e) {} }
-    else if (!get('local', 'oot_help_seen')) st.open = 'start';   // the first time: Your first steps is open
+    else if (!get('local', 'oot_help_seen')) st.open = J ? 'first,start' : 'start';   // the first time: the first videos and Your first steps are open
     // The jobs layout lets several groups be open at once: st.open is then a comma list of group ids.
     var isOpen = function (id) { return J ? (',' + st.open + ',').indexOf(',' + id + ',') >= 0 : st.open === id; };
     set('local', 'oot_help_seen', '1');
@@ -610,7 +621,7 @@
     var vIn = function (l, sr) { return img(l) + plIco + '<span class="hlp-tlen hlp-len" aria-hidden="true">' + esc(l.len) + '</span>' + (sr ? '<span class="hlp-sr">Watch, ' + esc(l.len) + '. </span>' : ''); };
     var gIn = '<span class="hlp-gh" aria-hidden="true">☝</span><span class="hlp-gw">Show me</span>';
     var row = function (l, g) {
-      var chip = J && !(g && g.id === 'start');
+      var chip = J && !(g && (g.id === 'start' || g.id === 'first'));
       // No video yet, but a walkthrough: the whole row runs it.
       if (!l.file && guided(l)) return '<button type="button" class="hlp-item hlp-guideonly" data-g="' + esc(l.id) + '">' +
         '<span class="hlp-tile hlp-gtile">' + gIn + tick(l) + '</span>' + tx(l, { chip: chip, guide: true }) + '</button>';
@@ -933,6 +944,6 @@
   /** Has this phone started the overview? (Home's "New here?" line, the Home ⋮ dot.) */
   function overviewWatched() { return get('local', 'oot_overview_watched') === '1'; }
   /** HELP-TAB-LESSONS: which Help sections hold each tab's lessons. */
-  var TAB_GROUPS = { home: ['start', 'band'], calendar: ['cal', 'gigs'], songs: ['songs', 'stage'], setlists: ['sets', 'stage', 'night'], chat: ['talk'], mates: ['band'], pay: ['pay'] };
+  var TAB_GROUPS = { home: ['first', 'start', 'band'], calendar: ['cal', 'gigs'], songs: ['songs', 'stage'], setlists: ['sets', 'stage', 'night'], chat: ['talk'], mates: ['band'], pay: ['pay'] };
   return { lessonShown: lessonShown, TAB_GROUPS: TAB_GROUPS, KEYWORDS: KEYWORDS, DESC: DESC, isNew: isNew, overviewWatched: overviewWatched, TUTORIALS: TUTORIALS, AUD: AUD, fmtLen: fmtLen, posterOf: posterOf, groups: groups, GROUPS: GROUPS, JOB_GROUPS: JOB_GROUPS, tabOf: tabOf, order: order, nextOf: nextOf, byId: byId, parseVtt: parseVtt, cueAt: cueAt, CSS: CSS, open: open };
 });
