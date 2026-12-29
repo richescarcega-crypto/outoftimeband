@@ -211,5 +211,22 @@ test('NP1 a musician mutes routine chat and goes on stage in one band: chatter s
   await avery.page.fill('#cin', 'soundcheck moved up, see the gig');
   await avery.page.click('#send-btn');
   await dana.page.waitForFunction(() => window.__banners.some((b) => /soundcheck moved up/.test(b)), null, { timeout: 15000 });
+  // NOTIF-QUIETLY: Quietly keeps a message in Chat with no pop-up, as the words say (it used to pop up like Alert me).
+  await J.openTab(dana.page, 'home', '#home-menu-btn');
+  await dana.page.click('#home-menu-btn');
+  await dana.page.locator('button', { hasText: 'My notifications' }).click();
+  for (const c of ['chatter', 'direct']) await dana.page.locator(`#oot-prefs .np-row[data-cat="${c}"] .np-opt[data-v="quiet"]`).click();
+  await dana.page.click('#oot-prefs .np-test');
+  const quietOut = await dana.page.innerText('#oot-prefs .np-test-out');
+  assert.match(quietOut, /Direct message: kept quietly in Chat/); assert.match(quietOut, /Band chat: kept quietly in Chat/);
+  assert.match(quietOut, /Schedule change: would pop up/);
+  await dana.page.click('#oot-prefs .np-save');
+  await dana.page.waitForSelector('#oot-prefs', { state: 'detached' });
+  await avery.page.fill('#cin', 'spare strings are in the van');
+  await avery.page.click('#send-btn');
+  await dana.page.waitForTimeout(2500);
+  assert.deepEqual(await dana.page.evaluate(() => window.__banners.filter((b) => /spare strings/.test(b))), [], 'Quietly does not pop up');
+  await J.openBandChat(dana.page);
+  await dana.page.waitForFunction(() => /spare strings/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
   for (const s of [avery, dana]) await s.ctx.close();
 });

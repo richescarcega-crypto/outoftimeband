@@ -16450,7 +16450,7 @@ function _ootNotifAllows(cat){
   if(!_ootIsBandMode()) return true;
   var p = (_ootPrefs.bandId === _ootBandIdNow() && _ootPrefs.v) ? _ootPrefs.v : OOT_NOTIF_DEFAULTS;
   var mode = p[cat] || 'alert';
-  if(mode === 'mute' || mode === 'record') return false;
+  if(mode === 'mute' || mode === 'record' || mode === 'quiet') return false;   // Quietly: kept in the app, no pop-up (NOTIF-QUIETLY; as the push worker does)
   var onStage = p.onStageUntil && p.onStageUntil > Date.now();
   if(onStage && cat !== 'schedule') return false;
   if(_ootInQuiet(p) && cat !== 'schedule') return false;
