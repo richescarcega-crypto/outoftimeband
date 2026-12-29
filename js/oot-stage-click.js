@@ -90,6 +90,7 @@
     var a = ctx(); if (!a) return;
     if (a.state === 'suspended') { try { a.resume(); } catch (e) {} }
     if (root.OOT_STAGE_VOICE) root.OOT_STAGE_VOICE.load(a);
+    else if (root._ootLater) root._ootLater().then(function () { if (root.OOT_STAGE_VOICE) root.OOT_STAGE_VOICE.load(a); });   // still on its way (js/oot-later.js)
   }
   var log = [];
   function note(o) { log.push(o); if (log.length > 400) log.splice(0, log.length - 400); }

@@ -1216,17 +1216,17 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
 <script src="js/oot-toast-time.js"></script><script src="js/oot-money.js"></script><script src="js/oot-pay-ledger.js"></script><script src="js/oot-pay.js"></script><script src="js/oot-pay-edit.js"></script><script src="js/oot-pay-terms.js"></script><script src="js/oot-pay-open.js"></script>
 <script src="js/oot-band-setup.js"></script>
 <script src="js/oot-media.js"></script>
-<script src="js/vendor/qrcode-generator.js"></script>
+<script type="oot/later" src="js/vendor/qrcode-generator.js"></script>
 <script src="js/oot-band-flyer.js"></script>
 <script src="js/oot-practice-art.js"></script>
 <script src="js/oot-drafts.js"></script>
 <script src="js/oot-gig-change.js"></script>
 <script src="js/oot-assist.js"></script><!-- ASSIST-P0: any form opens filled in from a prefill (no AI here) -->
-<script src="js/oot-assist-parse.js"></script><script src="js/oot-assist-schema.js"></script><script src="js/oot-assist-ui.js"></script><!-- ASSIST-P2: the Assistant box (staging builds only, window.OOT_STAGING) -->
+<script type="oot/later" src="js/oot-assist-parse.js"></script><script type="oot/later" src="js/oot-assist-schema.js"></script><script type="oot/later" src="js/oot-assist-ui.js"></script><!-- ASSIST-P2: the Assistant box (staging builds only, window.OOT_STAGING) -->
 <script src="js/oot-ics.js"></script>
 <script src="js/oot-setlist-publish.js"></script>
   <script src="js/oot-stage-mode.js"></script><!-- Setlists → a setlist → Stage mode: one song at a time, big text, screen stays on (STAGE-MODE) -->
-  <script src="js/oot-lyrics.js"></script><script src="js/oot-chordpro.js"></script><script src="js/oot-lyrics-ui.js"></script><script src="js/oot-lyrics-files.js"></script><script src="js/oot-lyrics-import.js"></script><script src="js/oot-lyrics-play.js"></script><script src="js/oot-stage-voice.js"></script><script src="js/oot-stage-click.js"></script><script src="js/oot-stage-settings.js"></script><script src="js/oot-stage-tempo.js"></script><script src="js/oot-stage-lyrics.js"></script><!-- The band's lyrics: paste in Song details, line by line in Stage mode, Set the timing, the click (STAGE-LYRICS) -->
+  <script src="js/oot-lyrics.js"></script><script src="js/oot-chordpro.js"></script><script src="js/oot-lyrics-ui.js"></script><script src="js/oot-lyrics-files.js"></script><script src="js/oot-lyrics-import.js"></script><script src="js/oot-lyrics-play.js"></script><script type="oot/later" src="js/oot-stage-voice.js"></script><script src="js/oot-stage-click.js"></script><script src="js/oot-stage-settings.js"></script><script src="js/oot-stage-tempo.js"></script><script src="js/oot-stage-lyrics.js"></script><!-- The band's lyrics: paste in Song details, line by line in Stage mode, Set the timing, the click (STAGE-LYRICS) -->
 <script src="js/oot-availability.js"></script>
 <script src="js/oot-asks.js"></script>
 <script src="js/oot-rehearsal.js"></script>
@@ -1242,7 +1242,7 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
 <script src="js/oot-chat-store.js"></script>
 <script src="js/oot-beta-study.js"></script>
 <script src="js/oot-beta-feedback.js"></script>
-<script src="js/oot-beta-dashboard.js"></script>
+<script type="oot/later" src="js/oot-beta-dashboard.js"></script>
 <script src="js/oot-release-notes.js"></script><script src="js/oot-home-fit.js"></script>
 <script src="js/oot-contact-format.js"></script>
 <script src="js/oot-photo-choices.js"></script>
@@ -2075,6 +2075,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
 })(window, document);
 </script>
   <script src="oot_compat_r941.js"></script>
+  <script src="js/oot-later.js"></script><!-- the "oot/later" parts above load after the first screen -->
 
 </body>
 </html>

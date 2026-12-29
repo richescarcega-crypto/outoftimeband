@@ -15111,7 +15111,7 @@ function _ootFollowDeepLink(tries){
   if(d.open === 'feedback'){
     // A new-feedback alert (request 325) opens that report in the Beta dashboard's Feedback inbox, for the team only.
     // No band in the link: the sender's band is one the team usually isn't in, so whichever band is showing stays.
-    if(!_ootBetaRun.admin && tries < 40){ setTimeout(function(){ _ootFollowDeepLink(tries + 1); }, 250); return; }
+    if((!_ootBetaRun.admin || !window.OOT_BETA_DASH) && tries < 40){ setTimeout(function(){ _ootFollowDeepLink(tries + 1); }, 250); return; }
     _ootDeepLinkDone = true; _ootClearDeepLink();
     window._ootUserNavAt = Date.now(); try { _cancelForceHomeDefaultTimers(); } catch(e){}
     if(_ootBetaRun.admin && window.OOT_BETA_DASH) window.OOT_BETA_DASH.open(db, { feedback: /^fb[a-z0-9]{10,30}$/.test(d.fb) ? d.fb : '' });
