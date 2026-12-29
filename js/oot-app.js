@@ -16822,7 +16822,7 @@ function _ootOpenPortraitView(m){
   ov.innerHTML = '<div class="onb-card oot-sheet-card pv-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Profile photo</div>' + _ootCloseBtn('inv-close pv-close') + '</div>' +
     '<div class="pv-stage"><span class="pv-slot">' + (ps ? '<img class="pv-photo" alt="' + _ootE(m.name) + '" src="' + ps + '">' : initials) + '</span>' +
     '<div class="pv-name">' + _ootE(m.name) + '</div>' + (m.inst ? '<div class="pv-inst">' + _ootE(m.inst) + '</div>' : '') +
-    (!ps && !m.portraitAssetId ? '<div class="onb-muted">No profile photo yet: initials show until ' + (self ? 'you add' : _ootE(m.name) + ' adds') + ' one.</div>' : '') +
+    (!ps && !m.portraitAssetId && !subMe ? '<div class="onb-muted">No profile photo yet: initials show until ' + (self ? 'you add' : _ootE(m.name) + ' adds') + ' one.</div>' : '') +
     '<div class="onb-muted pv-why">' + _ootE(why) + '</div></div>' + change +
     '<button type="button" class="onb-secondary pv-done">Close</button></div>';
   var close = function(){ ov.remove(); document.removeEventListener('keydown', onKey, true); };

@@ -7314,7 +7314,7 @@ theme and to show the import toast, the reminder banner and the suggestion notic
   the film opens. How long the overview should be is waiting for the bandleader's choice.
 - [ ] **CONTACTS-NEXT-FILM** (lesson reviews, Dec 29; polish only) Next time Call, text or email from band contacts is filmed: show and say Save changes
   after an edit, ring the green note once it has settled, ring the whole email row with Copy, and break the closing caption after "Next:".
-- [~] **SUB-PHOTO** (found by a lesson's truth review, Dec 29) A sub was offered Add photo in Mates (the card, the ⋮, their own row and the
+- [x] **SUB-PHOTO** (found by a lesson's truth review, Dec 29) A sub was offered Add photo in Mates (the card, the ⋮, their own row and the
   large view) and as a first step in Help, but the database rules refuse a sub's new photo, so Save failed. Nothing offers it to a sub
   now. *Proof:* GUEST-UI (a sub's own phone; a musician keeps it) and U-GUEST (the table matches the rules). Letting subs add a photo
   instead would need a permissions change, which is the bandleader's call.

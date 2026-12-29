@@ -113,7 +113,7 @@ test('GUEST-UI a guest is offered only what a guest may do; a musician keeps eve
   // SUB-PHOTO (Dec 29): the rules refuse a guest's new photo, so nothing offers one (it used to fail on Save).
   assert.equal(guest.photoCard, false, 'no Add photo card for a guest');
   assert.ok(!guest.matesMenu.includes('My profile photo'), 'no My profile photo: ' + guest.matesMenu);
-  assert.match(guest.photoView, /Subs show by name and initials here/); assert.doesNotMatch(guest.photoView, /Add my profile photo/);
+  assert.match(guest.photoView, /Subs show by name and initials here/); assert.doesNotMatch(guest.photoView, /Add my profile photo|until you add one/);
   assert.ok(!guest.steps.includes('Add your profile photo'), 'not one of a guest\'s first steps: ' + guest.steps);
 
   const musician = await offers(sp);
