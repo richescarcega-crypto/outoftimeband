@@ -1972,6 +1972,10 @@ it in other places too: sentence structure and word choice.
 ## 523 — Dec 29: the Assistant's logo is chosen (goes with 522)
 
 - Logo Concept #01 of the eight made outside: a letter mark with a guitar neck, a cyan sound wave through it, deep navy, bold modern type, and a matching rounded-square icon.
-  Keep that design; don't draw a different one. The artwork files haven't been received yet.
+  Keep that design; don't draw a different one. The files came later the same day.
 - Wanted: wide logo, the mark alone, transparent PNG, vector, dark and light versions, small icon sizes. Button and welcome wording are in the chat, with the name, until clearance.
 - Nothing goes into the app until the bandleader approves it.
+- Artwork received the same day. A traced, scalable copy (light, dark, mark alone, app icon) was sent back beside the original; it matches, and stays readable at 32 px. The files stay out
+  of this repository until the name is cleared.
+- Final artwork report (Dec 29): use the supplied production files, not the traced copy; navy #002042, cyan #00C7E6, white #FFFFFF; the simplified mark where space is tight; no
+  font to license. Made with AI, so it may not be protectable by copyright: the name and logo need a trademark search before launch. Production files not received yet.
