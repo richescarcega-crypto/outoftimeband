@@ -7403,7 +7403,9 @@ pictures caught the opening logo, so those two screens still need looking at.
     One "My other bands" row in Calendar ⋮ shows or hides them and holds the sharing choice. Another band's date opens a small read-only
     sheet with "Open in [band]". *Watch:* one band's events load at a time today; personal events already share as Busy by default; two bands
     can share initials; the calendar key needs the new marks.
-- [ ] **CAL-ACTION-STRIP** (seen while drawing the all-bands calendar, Dec 29; to confirm on screen) In light mode Calendar's ACTION NEEDED strip is
+- [ ] **STAGE-SETLIST-NEXT-FILM** (passed both reviews Dec 29, rev f79c8acf; these wait for its next film) "The next gig's setlist has 12 songs.";
+  "Or download the setlist: ..."; scroll the message box to song 12 while saying so; ring Print (Letter) alone; a closer view of the revision line.
+- [ ] **CAL-ACTION-STRIP** (seen while drawing the all-bands calendar, Dec 29; the code confirms 7.5 and 10.5 px text) In light mode Calendar's ACTION NEEDED strip is
   reported as nearly unreadable, and it says the same as the Vote needed button right under it. *Who gets stuck:* a musician with a vote waiting
   sees two notices, one hard to read. *Proof:* a light-mode picture and a contrast check; dropping one of the two needs the bandleader's yes.
 - [ ] **ARCHIVE-BAND (request 508, with the payment work)** A leader whose project stops playing can only hand it over or delete it. *Fix to propose:* archive it: records

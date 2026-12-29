@@ -283,7 +283,7 @@ phone-calendar (fd675e7), cancel-invite and propose-rehearsal (9386b9a).
   stools under string lights, as in book-gig, notifications, profile-photo, chat, change-gig). A viewer who watches two
   lessons in a row sees the band's Home change. Lessons with the old photo: band-look, invite, change-role,
   remove-member, cancel-invite, contacts, phone-calendar, propose-rehearsal, share-rehearsal, sub-gig, flyer,
-  import-songs, propose-song, build-setlist, republish-setlist, stage-setlist, announcement, pay, pay-me, settle-up.
+  import-songs, propose-song, build-setlist, announcement, pay, pay-me, settle-up.
   **Posters** with the old photo: announcement, band-look, propose-rehearsal (the rest open on another tab).
 - **Old drummer.** "Ed Brooks" (and the "Ed's phone" label) where the lesson band's drummer is **Eli Brooks**:
   change-role, propose-rehearsal, republish-setlist, pay (also in the overview's Chat list and remove-member's Mates).

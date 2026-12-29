@@ -52,6 +52,9 @@ export const QA_PAGE = String.raw`
       for (var i = 0; i < rs.length; i++) {
         var q = rs[i]; if (q.width < 2 || q.height < 4) continue;
         var g = { x: q.left + 1, y: q.top + q.height * 0.18, r: q.right - 1, b: q.bottom - q.height * 0.12, t: n.nodeValue.trim().slice(0, 40), el: p };
+        // Stage-setlist take 2 (Dec 29): the share message scrolls inside its own box; its lines past the box's edge aren't on
+        // screen, so a ring round the box doesn't cross them. Only the part of a line inside the box counts.
+        if ((g.b > pb.bottom + 1 || g.y < pb.top - 1) && getComputedStyle(p).overflowY !== 'visible') { g.b = Math.min(g.b, pb.bottom); g.y = Math.max(g.y, pb.top); if (g.b - g.y < 2) continue; }
         if (g.r < L || g.x > R || g.b < T || g.y > B) continue;
         // Timing review (Dec 28): a word partly under the app's note shows beyond the note's edge, and a ring there
         // crosses it. Only the part outside the note counts (check A missed "Home" and "Pay" beside a saved note).
@@ -198,6 +201,22 @@ export const QA_PAGE = String.raw`
       if (e && (e === im || e.contains(im) && e.getBoundingClientRect().width <= r.width + 8)) out.push('logo picture (' + (im.id || im.className || im.alt || 'img') + ')');
     });
     return out;
+  }
+  function plainCover() {
+    return [].some.call(document.body.children, function (e) {
+      if (e.firstElementChild) return false;   // it holds something (an app sheet in its own backdrop)
+      var cs = getComputedStyle(e); if (cs.position !== 'fixed' || cs.pointerEvents !== 'none' || cs.display === 'none' || cs.visibility === 'hidden') return false;
+      var c = cs.backgroundColor.match(/[\d.]+/g); if (!c) return false;
+      var a = (c.length > 3 ? +c[3] : 1) * +cs.opacity; if (a < 0.1 || a > 0.95 || Math.max(+c[0], +c[1], +c[2]) > 60) return false;
+      var r = e.getBoundingClientRect(); if (!(r.left <= 1 && r.top <= 1 && r.right >= innerWidth - 1 && r.bottom >= innerHeight - 1)) return false;
+      // It lies over everything taught: an open sheet's own backdrop, dark behind a bright sheet, holds the sheet (above) or is
+      // under it, and is not a dim (cancel-invite, Dec 29).
+      var z = function (x) { return parseInt(getComputedStyle(x).zIndex, 10) || 0; };
+      return [0.1, 0.3, 0.5, 0.7, 0.9].every(function (f) {
+        var u = document.elementFromPoint(innerWidth / 2, innerHeight * f); while (u && u.parentElement && u.parentElement !== document.body) u = u.parentElement;
+        return !u || u === document.body || u === document.documentElement || u !== e && !e.contains(u) && (z(e) > z(u) || z(e) === z(u) && !!(u.compareDocumentPosition(e) & 4));
+      });
+    });
   }
   // A, boxes (sub-gig review, Dec 28: the "all of this" ring's foot cut straight across the Directions button): a ring's edge
   // may not run through a button or a card on the page. Walked along each edge: the box on top there that reaches
@@ -445,7 +464,10 @@ export const QA_PAGE = String.raw`
     // M SCROLL-UNDER-RING (sub-gig review, Dec 28: Rosa's gig page glided while "place" was lit): nothing scrolls while
     // a ring is up (scroll first, then ring).
     if (lit && window.__ringR && window.__scrolledAt && now() - window.__scrolledAt < 120) begin('scrollring', 'scrollring', 'the page scrolls under a ring');
-    if ((document.getElementById('__holddim') && !s) || (s && !lit)) begin('dim', 'dim', 'dimmed with nothing lit');
+    // Any dim laid over the whole screen counts, whatever it's called (stage-setlist, Dec 29: the recorder's own plain dim,
+    // up for 0.7 to 1.3 s while the sheet scrolled, wasn't the one name looked for): fixed, dark, see-through, and letting
+    // taps through (the app's own backdrops take them).
+    if (!lit && (s || plainCover())) begin('dim', 'dim', 'dimmed with nothing lit');
     if (lit) begin('lit', 'lit', '');   // G: when a ring is up (for the ring-at-line-start check)
     document.querySelectorAll(PH).forEach(function (e) { if (shown(e)) { var v = ph.get(e); if (!v) ph.set(e, v = { a: now() }); v.b = now(); } });
     {

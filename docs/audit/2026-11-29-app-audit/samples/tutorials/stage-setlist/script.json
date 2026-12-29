@@ -16,7 +16,7 @@
   {
    "id": "open",
    "who": "pat",
-   "text": "To open Pier Street Set, with its twelve songs, tap it."
+   "text": "This gig's setlist has 12 songs. To open it, tap Pier Street Set."
   },
   {
    "id": "dots",
@@ -49,7 +49,7 @@
   {
    "id": "page",
    "who": "pat",
-   "text": "Every page shows its revision number, so nobody plays an old version."
+   "text": "Every page says which version it is, so you can spot an old copy."
   },
   {
    "id": "print",
@@ -59,7 +59,8 @@
   {
    "id": "save",
    "who": "pat",
-   "text": "Or download the pages: Save as images, Text, or Spreadsheet."
+   "text": "Or download the pages: Save as images, Text, or Spreadsheet.",
+   "speed": 0.94
   },
   {
    "id": "phone",
@@ -91,7 +92,7 @@
   {
    "id": "message",
    "who": "pat",
-   "text": "Here's the message it sends, with the first songs in order."
+   "text": "Here's the message it sends. It lists all 12 songs in order."
   },
   {
    "id": "ways2",
@@ -101,7 +102,7 @@
   {
    "id": "ways",
    "who": "pat",
-   "text": "In the band app: Send to Harbor Street Band chat, or Send to a member."
+   "text": "In the band app, send it to the band's chat, or to one member."
   },
   {
    "id": "ways3",
@@ -113,5 +114,20 @@
    "who": "pat",
    "text": "Next: Band chat and direct messages."
   }
+ ],
+ "keep": [
+  "Pier Street Set",
+  "Printable setlist",
+  "Published revision 2",
+  "Working draft",
+  "Print (Letter)",
+  "Save as images",
+  "Share setlist",
+  "Text message",
+  "Other apps",
+  "Copy text",
+  "Send to a member",
+  "Word document",
+  "Text file"
  ]
 }

@@ -31,12 +31,24 @@ export function flashProblems(file) {
  *  only changes wholly more than MAX_LAG later (a viewer reads a tap that didn't work). taps: [{ t (film s, the press),
  *  line }] from the take's own tap log. A tap that changes nothing big (a toggle) never trips it. */
 export const LATE_S = 3;
-export function lateAnswers(file, taps) {
-  const { fps, fr } = frames(file), out = [];
+export function lateAnswers(file, taps) { return lateAnswersIn(frames(file), taps); }
+/** Each tap with the next tap's time (`next`) and the next ring's (`ring`) on the film, where there are any. */
+export const withNext = (taps, presses, rings) => taps.map((x) => {
+  const after = (xs, by) => { const ys = xs.filter((y) => y > x.t + by); return ys.length ? Math.min(...ys) : undefined; };
+  return { ...x, next: after(presses, 0.3), ring: after(rings, 0.1) };
+});
+/** The same over small grey frames already read: { fps, fr(i) } (the unit test's made-up films come in here). */
+export function lateAnswersIn({ fps, fr }, taps) {
+  const out = [];
   for (const tp of taps) {
     const i0 = Math.round((tp.t - 0.15) * fps), base = fr(i0);
-    for (let i = i0 + 1; i <= Math.round((tp.t + LATE_S) * fps); i++) {
-      if (shape(base, fr(i)) >= ANSWER && shape(base, fr(i + 1)) >= ANSWER && shape(base, fr(i + 2)) >= ANSWER) {
+    // Whose change is it? (lyrics-timing, Dec 29: Pause and Play answered at once in small parts of a dark screen, then the
+    // next ring, and the next tap on the beat, were read as answers 2.4 s late.) From the next tap on (its log runs up to 0.1 s late), a change is that
+    // tap's. From the next ring on, the ring itself redraws parts, so only a whole new screen counts as this tap's answer.
+    const end = Math.min(tp.t + LATE_S, (tp.next ?? Infinity) - 0.1), ringAt = tp.ring == null ? Infinity : tp.ring - 0.2;   // its log runs late too
+    const ans = (i) => (i / fps >= ringAt ? shape(base, fr(i)) >= ANSWER : answered(base, fr(i)));
+    for (let i = i0 + 1; i <= Math.round(end * fps); i++) {
+      if (ans(i) && ans(i + 1) && ans(i + 2)) {
         const lag = i / fps - tp.t;
         if (lag > MAX_LAG) out.push(`L TAP-NO-ANSWER ${tp.line} at ${tp.t.toFixed(2)} s: the screen only answers the tap ${lag.toFixed(2)} s later`);
         break;
@@ -52,6 +64,24 @@ export function lateAnswers(file, taps) {
 export const MARK = 0.008, ANSWER = 0.15, MAX_LAG = 1.0;   // the app's own slowest answers on film (a tab switch) take ~0.6 s
 const shape = (a, b) => { const n = a.length; let ma = 0, mb = 0; for (let k = 0; k < n; k++) { ma += a[k]; mb += b[k]; } ma /= n; mb /= n;
   let sab = 0, saa = 0, sbb = 0; for (let k = 0; k < n; k++) { const x = a[k] - ma, y = b[k] - mb; sab += x * y; saa += x * x; sbb += y * y; } return 1 - sab / Math.sqrt(saa * sbb + 1e-9); };
+/** An answer: the whole screen changes shape, or a quarter of its parts do. Stage-setlist take 2 (Dec 29): tapping Phone
+ *  redrew the setlist page under the buttons 0.4 s after the tap, but the page is mostly white and the top of the sheet
+ *  stayed, so the whole screen's figure was only 0.04 until the sheet scrolled, and the answer was timed at 1.43 s. Parts
+ *  are 8 × 6 px of the small copy, flat ones left out. Measured on 15 taps of two films: the tap's mark and the ring
+ *  going change at most 4 of 44 parts (9 %); the Phone tap's answer 13 of 42 (31 %); every other answer 39 % or more. */
+export const PART = 0.3, PARTS = 0.25;
+const CW = 8, CH = 6, FLAT = 20;
+export function answered(a, b) {
+  if (shape(a, b) >= ANSWER) return true;
+  let n = 0, ch = 0;
+  for (let r = 0; r + CH <= H; r += CH) for (let c = 0; c + CW <= W; c += CW) {
+    const p = [], q = []; for (let y = r; y < r + CH; y++) for (let x = c; x < c + CW; x++) { p.push(a[y * W + x]); q.push(b[y * W + x]); }
+    const vary = (v) => { const m = v.reduce((s, x) => s + x, 0) / v.length; return v.reduce((s, x) => s + (x - m) ** 2, 0) / v.length; };
+    if (Math.max(vary(p), vary(q)) < FLAT) continue;
+    n++; if (shape(p, q) >= PART) ch++;
+  }
+  return n > 0 && ch / n >= PARTS;
+}
 export function tapLags(file, taps) {
   const { fps, fr } = frames(file), out = [];
   for (const tp of taps) {
@@ -59,7 +89,7 @@ export function tapLags(file, taps) {
     let mark = null, ans = null;
     for (let i = i0 + 1; i <= Math.round((tp.t + LATE_S) * fps); i++) {
       const x = shape(base, fr(i));
-      if (x >= ANSWER && shape(base, fr(i + 1)) >= ANSWER && shape(base, fr(i + 2)) >= ANSWER) { ans = i / fps; break; }
+      if (answered(base, fr(i)) && answered(base, fr(i + 1)) && answered(base, fr(i + 2))) { ans = i / fps; break; }
       if (mark == null && x >= MARK) mark = i / fps;
     }
     out.push({ line: tp.line, cap: tp.t, mark, ans, lag: mark != null && ans != null ? ans - mark : null });

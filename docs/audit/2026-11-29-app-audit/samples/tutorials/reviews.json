@@ -80,6 +80,11 @@
    "rev": "27c397c2",
    "timing": "2026-12-29",
    "truth": "2026-12-29"
+  },
+  "stage-setlist": {
+   "rev": "f79c8acf",
+   "timing": "2026-12-29",
+   "truth": "2026-12-29"
   }
  },
  "earlier": {
@@ -94,7 +99,6 @@
   "propose-song": "9cf0b6fc",
   "build-setlist": "eaf0c78d",
   "gig-day": "38651dd2",
-  "stage-setlist": "8c6a076f",
   "chat": "85c17ea1",
   "announcement": "be7ce15f",
   "pay": "1a81c022",

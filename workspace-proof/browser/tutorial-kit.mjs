@@ -33,7 +33,7 @@
 // so the Share button a Galaxy shows appears. Template 2 also sets the phones' clock with an init script (both runs).
 // Seeding: template 2's phones (L.INIT) start with Home's "New here?" banner already dismissed (localStorage
 // oot_newhere_off, as its ✕ leaves it), so it never covers a lesson; a lesson that shows the banner opts out with L.INIT_NEWHERE.
-import { flashProblems, lateAnswers, markerProblems } from './tutorial-flash.mjs';
+import { flashProblems, lateAnswers, markerProblems, withNext } from './tutorial-flash.mjs';
 import { measureTaps, tapShifts, lateTapProblems, untimedTaps, LATE_TAP, WARN_TAP } from './tutorial-align.mjs';
 import { READ_LABELS, isAppLabel } from './tutorial-labels.mjs';
 import { brandStamp, photoStamp } from './tutorial-logo.mjs';   // TS-LOGO, TS-PHOTO: the logo pack and band photos this take was filmed with
@@ -877,6 +877,8 @@ export function captionCues(text, at, end, ends, labels = []) {
   // ROW-BALANCE (change-gig review, Dec 28: "A canceled gig stays on the / band's calendar, marked" then "Canceled, and the
   // band is / told."): narrowing the wrap left uneven rows and a lone short word. The rows are now shared out as evenly as
   // the words allow, no row a single short word when there's room, a new cue starting after a comma or full stop if it can.
+  // CUE-SENTENCE (stage-setlist review, Dec 29: "Published revision 2 is / chosen. Working draft" then "shows changes…"): a
+  // cue doesn't end a few words into a new sentence when its rows can be shared out to end at the full stop.
   const lone = (r) => !/[ \u00a0]/.test(r) && r.length < 12;
   if (lines.length > 1 && ((lines.length > 2 && lines.length % 2) || lines.some(lone))) {
     const w = hold.split(/ +/), n = lines.length > 2 && lines.length % 2 ? lines.length + 1 : lines.length, mean = (hold.length + 1) / n - 1, best = new Map();
@@ -888,7 +890,7 @@ export function captionCues(text, at, end, ends, labels = []) {
         const row = w.slice(k, e).join(' '); if (row.length > T2.CAP_CHARS) break;
         const rest = from(e, rows - 1); if (!rest) continue;
         const cueEnds = (n - rows) % T2.CAP_LINES === T2.CAP_LINES - 1 && rows > 1;
-        const cost = (row.length - mean) ** 2 + (lone(row) ? 1000 : 0) + (cueEnds && !/[.,:;!?]$/.test(row) ? 40 : 0) + rest.cost;
+        const cost = (row.length - mean) ** 2 + (lone(row) ? 1000 : 0) + (cueEnds && !/[.,:;!?]$/.test(row) ? 40 : 0) + (cueEnds && /[.!?] /.test(row) && !/[.!?]$/.test(row) ? 400 : 0) + rest.cost;
         if (!b || cost < b.cost) b = { cost, ls: [row, ...rest.ls] };
       }
       best.set(key, b); return b;
@@ -1287,9 +1289,11 @@ export function cut2(L, src, cues, plan, zooms = []) {
   // TAKE-QA K and L (Dec 28, phone-calendar 0:40.5): read from the finished film. K: a frame that blinks away and back;
   // L: a tap mark with no answer on screen for over a second (the phone's recorder lagging behind the app).
   { const taps = (L.__tapRaw || []).map((x) => { const g = plan.find((y) => y.who === x.who && x.t >= y.s && x.t < y.e); return g ? { line: x.line, t: g.off + (x.t - g.s) } : null; }).filter(Boolean);
+    // Film times of what the pages logged: presses, and rings going up.
+    const onFilm = (kind) => (L.__qaC ? [...L.__qaC.items.values()] : []).filter((x) => x.k === kind).map((x) => { const who = L.__qaC.whoOf.get(x.s), g = plan.find((y) => y.who === who && x.a >= y.s && x.a < y.e); return g ? g.off + (x.a - g.s) : null; }).filter((x) => x != null);
     const tapsSeen = VOICES.length ? measureTaps(final, timed, namedTaps, dur) : [];
     console.log(`# TAP-SEEN ${slug} ${tapsSeen.map((m) => `${m.line} ${m.d == null ? '?' : (m.d >= 0 ? '+' : '') + m.d.toFixed(2)}`).join(', ')}`);
-    const kl = [...flashProblems(final), ...markerProblems(final), ...lateAnswers(final, taps), ...lateTapProblems(tapsSeen)];
+    const kl = [...flashProblems(final), ...markerProblems(final), ...lateAnswers(final, withNext(taps, onFilm('press').concat(taps.map((x) => x.t)), onFilm('span'))), ...lateTapProblems(tapsSeen)];
     for (const x of kl) console.log('# ' + x);
     for (const m of tapsSeen) if (m.d != null && Math.abs(m.d) > WARN_TAP && Math.abs(m.d) <= LATE_TAP) console.log(`# WARN LATE-TAP ${m.line} ${m.d.toFixed(2)} s`);
     takeCheck(kl, `TAKE-QA ${slug}: the film blinks (K), a tap isn't answered on screen (L) or lands off its words (Y) or the drift marker shows (X) (tutorial-flash.mjs)`); }

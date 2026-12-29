@@ -1,20 +1,44 @@
 {
- "seconds": 93.5,
+ "seconds": 94.4,
  "voices": [
   "af_bella"
  ],
- "len": "1:33",
- "rev": "8c6a076f",
+ "len": "1:34",
+ "rev": "f79c8acf",
  "logo": "786adb65",
  "photo": "ae908326",
- "cues": 19,
+ "cues": 20,
  "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 93.5,
+   "len": 94.4,
    "zooms": 0
   }
+ ],
+ "labels": [
+  "Band song notes",
+  "Bands",
+  "Keys",
+  "Mates",
+  "My private cues (only on my copy)",
+  "Owner",
+  "Phone",
+  "Phone image (PNG)",
+  "Print (Letter)",
+  "Save as images",
+  "Send to a member…",
+  "Spreadsheet (.csv)",
+  "Stage",
+  "Tempos",
+  "Text (.txt)",
+  "Timings",
+  "Working draft",
+  "↗ Other apps…",
+  "✉ Email",
+  "⧉ Copy text",
+  "💬 Text message",
+  "🖨 Print"
  ]
 }

@@ -19,13 +19,23 @@ export async function rollCamera(s) {
   return s;
 }
 
+/** A recording's length (s). Take of Dec 29 (notifications): the recorder closed Sam's file without writing its length, and
+ *  a finished take was thrown away on "NaN". Then it's read from the file's last frame; no readable frame is still NaN. */
+export function videoSeconds(file) {
+  const probe = (...a) => String(execFileSync('ffprobe', ['-v', 'error', ...a, '-of', 'csv=p=0', file])).trim();
+  const d = parseFloat(probe('-show_entries', 'format=duration'));
+  if (Number.isFinite(d)) return d;
+  const ts = probe('-select_streams', 'v', '-show_entries', 'packet=pts_time').split('\n').map(parseFloat).filter(Number.isFinite);
+  return ts.length ? Math.max(...ts) : NaN;
+}
+
 /** Call with Date.now() taken just before the phone's context is closed, once its video file exists. */
 // `marked`: the phone's footage is checked by cut2's drift markers (VIDEO-DRIFT), which find each segment in the
 // recording itself. Then a short file is only noted: Dec 17, an idle phone (Sam, one segment early in the overview)
 // lost ~7 s of its tail before the close while its markers still lined up; the markers, not the length, decide.
 export function checkRoll(s, file, closedAt, { marked = false } = {}) {
   if (!RECORD) return;
-  const got = Number(String(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file])).trim());
+  const got = videoSeconds(file);
   const want = (closedAt - s.t0) / 1000;
   // Dec 24 (flyer take 40, overview take 40): a marked phone's file also ran 10.6 s and 178 s past its close (Playwright
   // padding the tail while the machine was busy); its markers still decide, as cut2 checks each one right after this.

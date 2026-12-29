@@ -250,6 +250,13 @@ test('ROW-BALANCE a caption shares its words out evenly, with no lone short word
   for (const c of [...got, ...rows('New to the app, Sam taps Create an account and join.', ['Create an account and join'])]) assert.ok(c.length <= 2 && c.every((r) => r.length <= 42 && /\s/.test(r)), c.join(' / '));
 });
 
+test('CUE-SENTENCE a caption cue ends at the full stop, not a few words into the next sentence', () => {
+  const cues = (t, labels) => captionCues(t, 0, 5.4, null, labels).map((c) => c.text.replace(/\n/g, ' '));
+  assert.deepEqual(cues("Published revision 2 is chosen. Working draft shows changes you haven't sent.", ['Published revision 2', 'Working draft']),
+    ['Published revision 2 is chosen.', "Working draft shows changes you haven't sent."]);
+  assert.deepEqual(cues('Every musician sets their own profile photo. Song art arrives by itself, and Chat shows the flyers your band shares.')[0], 'Every musician sets their own profile photo.');
+});
+
 // FAILED-KEEP (Dec 29): a take stopped by a fault in allQuotedChecked (here F, tap timing) still fails, and first leaves
 // a cut.json a re-cut can use, marked failed, with the cues, segments, taps and the pages' ring log.
 test('FAILED-KEEP a failing F still fails the run and leaves a usable cut.json marked failed', async () => {
@@ -279,4 +286,47 @@ test('FAILED-KEEP a failing F still fails the run and leaves a usable cut.json m
   const d2 = fs.mkdtempSync(path.join(os.tmpdir(), 'tk-failkeep-')); let kept2 = false;
   assert.equal(keepOnFault(() => 7, () => { kept2 = true; }), 7); assert.equal(kept2, false);
   fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(d2, { recursive: true, force: true });
+});
+
+import { lateAnswersIn, withNext } from '../browser/tutorial-flash.mjs';
+test('L TAP-NO-ANSWER times the first answer, a redrawn part of the screen too, and still lists a tap left unanswered', () => {
+  // Made-up films, 32 × 66 grey, 30 frames a second, a tap at 1 s. A "screen" is fixed blocks from a seed.
+  const W = 32, H = 66, noise = (s) => { let x = s; return () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648; };
+  const screen = (seed) => { const r = noise(seed), o = new Uint8Array(W * H); for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { const v = 40 + Math.floor(r() * 60); for (const k of [0, 1, W, W + 1]) o[y * W + x + k] = v; } return o; };
+  const from = (a, b, y0) => a.map((v, k) => (Math.floor(k / W) >= y0 ? b[k] : v));   // b from row y0 down
+  const mark = (a) => a.map((v, k) => { const x = k % W, y = Math.floor(k / W); return x >= 20 && x < 25 && y >= 22 && y < 27 ? 200 : Math.round(v * 1.3); });   // the tap's mark, the dim lifting
+  const A = screen(7), B = screen(99), part = from(A, B, 44);
+  const film = (steps) => ({ fps: 30, fr: (i) => { let f = A; for (const [t, x] of steps) if (i / 30 >= t) f = x; return f; } });
+  const got = (...steps) => lateAnswersIn(film(steps), [{ t: 1, line: 'phone' }]);
+  assert.deepEqual(got([1, mark(A)], [1.4, part], [2.43, B]), []);   // a third of the screen answers at 0.4 s, the rest scrolls later
+  assert.match(got([1, mark(A)], [2.43, B]).join(), /phone at 1.00 s: the screen only answers the tap 1.43 s later/);   // only the mark until then
+  assert.match(got([1, mark(A)], [2.43, part]).join(), /1.43 s later/);   // a late answer in part of the screen is late too
+  assert.deepEqual(got([1, mark(A)], [1.4, B]), []);
+  assert.deepEqual(got([1, mark(A)]), []);   // nothing big ever changes (a toggle): not judged, as before
+  // Whose change it is (lyrics-timing, Dec 29): the next ring redraws parts of a screen, and the next tap answers itself.
+  const at = (next, ring, ...steps) => lateAnswersIn(film(steps), [{ t: 1, line: 'pause', next, ring }]);
+  // A ring on faint buttons: their parts change (a quarter of the screen's), the whole screen's figure stays low.
+  const faint = (a) => a.map((v, k) => (Math.floor(k / W) >= 48 ? 40 + Math.round((v - 40) / 2) : v)), F = faint(A), ringed = from(F, faint(B), 48);
+  const onF = (ring, t) => lateAnswersIn({ fps: 30, fr: (i) => (i / 30 >= t ? ringed : i / 30 >= 1 ? mark(F) : F) }, [{ t: 1, line: 'pause', ring }]);
+  assert.match(onF(undefined, 3.36).join(), /2.3[67] s later/);   // as listed before the ring was known
+  assert.deepEqual(onF(3.36, 3.36), []);   // Pause: only the next ring's own parts, 2.36 s on
+  assert.deepEqual(at(3.2, undefined, [1, mark(A)], [3.3, B]), []);   // Play: the next tap's own answer
+  assert.match(at(undefined, 2.6, [1, mark(A)], [2.43, part]).join(), /pause at 1.00 s: .* 1.43 s later/);   // late, before the next ring
+  assert.match(at(undefined, 2.43, [1, mark(A)], [2.43, B]).join(), /1.43 s later/);   // a whole new screen as the ring goes up is still late
+  assert.match(at(3.2, undefined, [1, mark(A)], [2.43, B]).join(), /1.43 s later/);   // late, before the next tap
+  assert.deepEqual(withNext([{ t: 1, line: 'a' }], [1.02, 0.5, 3.2, 4], [0.4, 3.36]), [{ t: 1, line: 'a', next: 3.2, ring: 3.36 }]);
+});
+
+// ROLL-LENGTH (notifications take, Dec 29): a recording closed without its length written is measured from its frames.
+test('ROLL-LENGTH a recording with no length in its header is measured, and a short one still fails', async () => {
+  const { videoSeconds } = await import('../browser/tutorial-roll.mjs');
+  const { execFileSync } = await import('node:child_process'), fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'oot-roll-')), f = path.join(d, 'live.webm'), whole = path.join(d, 'whole.webm');
+  try {
+    const src = ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=gray:s=64x64:r=10:d=4', '-c:v', 'libvpx'];
+    execFileSync('ffmpeg', [...src, whole]); fs.writeFileSync(f, execFileSync('ffmpeg', [...src, '-f', 'webm', '-'], { maxBuffer: 1 << 26 }));   // to a pipe: no length can be written back
+    assert.match(String(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f])), /N\/A/);
+    for (const x of [f, whole]) assert.ok(Math.abs(videoSeconds(x) - 4) < 0.25, x + ' ' + videoSeconds(x));
+    assert.ok(!(videoSeconds(f) > 6 - 1.5), 'a phone open 6 s would still be found short');
+  } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });

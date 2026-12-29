@@ -200,7 +200,7 @@ test('TS-QUIET no lesson is quiet for more than 3.5 s', () => {
 // unmeasured.
 // Videos measured over the limit and already queued for a re-film in request 480, each at the exact rev measured.
 // The list only shrinks: a lesson leaves it when its new take passes; nothing is added without a re-film queued.
-const AUDIO_PENDING = { 'overview': '5edb8405', 'build-setlist': 'eaf0c78d', 'stage-setlist': '8c6a076f', 'second-band': 'fad5d126',
+const AUDIO_PENDING = { 'overview': '5edb8405', 'build-setlist': 'eaf0c78d', 'second-band': 'fad5d126',
   // Measured Dec 28 on the films in the app; each has a new cut waiting for its two fresh reviews.
  };
 test('TS-QUIET-AUDIO no lesson\'s sound is silent for more than 3.5 s', () => {

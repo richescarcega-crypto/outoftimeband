@@ -19,7 +19,8 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
-      'On a new phone, the sign-in screen shows straight away instead of a long opening picture.'
+      'On a new phone, the sign-in screen shows straight away instead of a long opening picture.',
+      'In Help, the Print or share a setlist lesson is newly filmed.'
     ] },
     { date: '2026-12-29-3', notes: [
       'The app opens faster the first time on a new phone, most of all on a slow signal.',
