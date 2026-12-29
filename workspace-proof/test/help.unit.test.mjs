@@ -16,8 +16,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const T = H.TUTORIALS;
 const all = [T.overview, ...T.topics.flatMap((t) => t.lessons)];
 
-test('HELP-U1 the menu (TUTORIALS-REORG, Dec 25): Start here and ten headings; every topic is for every band (none about the original app)', () => {
-  assert.deepEqual(T.topics.map((t) => t.title), ['Start here', 'Stage mode & scrolling lyrics', 'Your band & members', 'Calendar & rehearsals', 'Gigs', 'Songs', 'Setlists', 'Gig night', 'Chat & announcements', 'Getting paid', 'Your bands & account']);
+test('HELP-U1 the menu (TUTORIALS-REORG, Dec 25): Your first steps and ten headings; every topic is for every band (none about the original app)', () => {
+  assert.deepEqual(T.topics.map((t) => t.title), ['Your first steps', 'Stage mode & scrolling lyrics', 'Your band & members', 'Calendar & rehearsals', 'Gigs', 'Songs', 'Setlists', 'Gig night', 'Chat & announcements', 'Getting paid', 'Your bands & account']);
   assert.equal(all.some((l) => /original app/i.test(l.title)), false, 'no lesson title mentions the original app');
   // START-HERE (the bandleader, Dec 25: "Go with your recommendation"): the phone, the photo, the dates, how to pay you.
   assert.deepEqual(T.topics[0].lessons.map((l) => l.id), ['phone-setup', 'profile-photo', 'unavailable', 'pay-me']);
@@ -83,15 +83,15 @@ test('HELP-U3 Next follows the listed order (TUTORIALS-REORG keeps the filmed le
 });
 
 test('HELP-U5 HELP-JOBS (TUTORIALS-REORG, Dec 25): eleven headings; every lesson listed once (none left for More); each has its tab chip', () => {
-  assert.deepEqual(H.JOB_GROUPS.map((g) => g.title), ['Start here', 'Stage mode & scrolling lyrics', 'Your band & members', 'Calendar & rehearsals', 'Gigs', 'Songs', 'Setlists', 'Gig night', 'Chat & announcements', 'Getting paid', 'Your bands & account']);
+  assert.deepEqual(H.JOB_GROUPS.map((g) => g.title), ['Your first steps', 'Stage mode & scrolling lyrics', 'Your band & members', 'Calendar & rehearsals', 'Gigs', 'Songs', 'Setlists', 'Gig night', 'Chat & announcements', 'Getting paid', 'Your bands & account']);
   const shown = H.groups(T, { planned: true });
   assert.equal(shown.some((g) => g.id === 'more'), false, 'every lesson, recorded or planned, is in a group: ' + JSON.stringify((shown.find((g) => g.id === 'more') || { lessons: [] }).lessons.map((l) => l.id)));
-  assert.equal(shown.flatMap((g) => g.lessons).length, all.length - 2, 'each lesson is listed once (no role: no Set up in Start here; no Assistant here: it is off without a page)');
+  assert.equal(shown.flatMap((g) => g.lessons).length, all.length - 2, 'each lesson is listed once (no role: no Set up in Your first steps; no Assistant here: it is off without a page)');
   const ids = H.JOB_GROUPS.flatMap((g) => g.ids);
-  // The one repeat on purpose: Set up your band leads Start here for owners and admins, and stays under Your band.
+  // The one repeat on purpose: Set up your band leads Your first steps for owners and admins, and stays under Your band.
   assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), ['quick-start'], 'no lesson id is listed under two headings, but Set up your band');
   assert.deepEqual(H.JOB_GROUPS[0].lead, ['quick-start']);
-  // START-HERE: Start here as each person sees it (walkthrough rows show once their Show me loads, so `planned` here).
+  // START-HERE: Your first steps as each person sees it (walkthrough rows show once their Show me loads, so `planned` here).
   const start = (role) => H.groups(T, { planned: true, role }).find((g) => g.id === 'start').lessons.map((l) => l.id);
   assert.deepEqual(start('member'), ['phone-setup', 'profile-photo', 'unavailable', 'pay-me'], 'a musician: four rows, no Set up');
   assert.deepEqual(start(''), start('member'), 'no role known: no Set up');

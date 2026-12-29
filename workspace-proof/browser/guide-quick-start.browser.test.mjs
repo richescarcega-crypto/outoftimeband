@@ -1,5 +1,5 @@
 // Browser story GD-QS ("Show me": Bandleader quick start). Pat Rivera starts Harbor Street Band through the app's own
-// sign-up, then opens Home ⋮ → Help & tutorials → Start here → "Bandleader quick start" (a leader's lesson). A tour that
+// sign-up, then opens Home ⋮ → Help & tutorials → Your first steps → "Bandleader quick start" (a leader's lesson). A tour that
 // moves on by itself (the bandleader's notes, Dec 14): no Next button, Back and Pause instead, and a gold bar while a
 // card waits to be read. Inviting comes first and is shown step by step: Mates ⋮ (rung), the menu open on Invite a
 // musician, the invitation sheet on Create invitation link; then Songs ⋮ and the menu on Add new song; today's date on

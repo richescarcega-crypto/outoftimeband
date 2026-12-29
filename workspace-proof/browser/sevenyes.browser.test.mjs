@@ -49,11 +49,11 @@ async function start(p) {
   await p.waitForSelector('#oot-help .hlp-list');
   if (await p.getAttribute('#hlp-t-start', 'aria-expanded') !== 'true') await p.click('#hlp-t-start');
 }
-/** Help's Start here: the count, and the steps marked Done. */
+/** Help's Your first steps: the count, and the steps marked Done. */
 async function steps(p, want, n) {
   await start(p);
   await p.waitForFunction((w) => document.querySelector('#hlp-t-start .hlp-tsub').textContent.includes(w), want, { timeout: 10000 }).catch(() => {});
-  assert.equal(await p.innerText('#hlp-t-start .hlp-tsub'), 'Your first steps · ' + want);
+  assert.equal(await p.innerText('#hlp-t-start .hlp-tsub'), 'Get set up · ' + want);
   const done = await p.$$eval('#hlp-p-start .hlp-item', (rs) => rs.filter((r) => /✓ Done/.test(r.innerText)).map((r) => r.querySelector('b').textContent));
   if (n) await shot(p, n);
   await p.click('#oot-help .hlp-close');
@@ -72,7 +72,7 @@ async function band(name) {
   return pat;
 }
 
-test('SY1 Start here ticks each step when it is really done, on that person\'s phone', { timeout: 300000 }, async () => {
+test('SY1 Your first steps ticks each step when it is really done, on that person\'s phone', { timeout: 300000 }, async () => {
   const pat = await band('SY1'), p = pat.page;
   assert.deepEqual(await steps(p, '0 of 5 done'), []);
 
