@@ -291,7 +291,11 @@ test('LST3 the count is for the version Stage mode plays', { timeout: 240000 }, 
   await k.click('#sll .sl-stage-need');
   assert.deepEqual(await k.$$eval('#oot-scrollset .ss-song b', (e) => e.map((x) => x.textContent)), ['Paper Lanterns']);
   await k.click('#oot-scrollset .ss-close');
-  await k.click('#sll .sl-stage-go'); await k.waitForSelector(SM + ' .sl');
+  await k.click('#sll .sl-stage-go');
+  // STAGE-UNSENT-CHANGES: Kit's added song never went to the band, so Stage mode asks first. The sent version is what the count was for.
+  await k.waitForSelector('#app-confirm', { state: 'visible' });
+  assert.equal(await k.innerText('#app-confirm-title'), 'The band doesn\'t have the latest changes');
+  await k.click('#app-confirm-cancel'); await k.waitForSelector(SM + ' .sl');
   assert.doesNotMatch(await k.innerText(SM), /Copper kettle/i); await k.click(SM + ' .sm-x'); await k.waitForSelector(SM, { state: 'detached' });
 });
 
