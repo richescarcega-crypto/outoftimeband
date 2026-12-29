@@ -53,8 +53,12 @@ Prices below are from search extracts of each maker's own pages; the pages could
 - **All three agree:** $9 or $90 for one band; every feature in every plan; no free tier for leaders; musicians and subs free; no card for the
   trial; founding bands get a promise of the price for two years, not a discount; the owner can download everything free for the full
   12 months after stopping (the Dec 6 plan hides records from day 91; that has to change).
-- **They differ on several bands:** $15 or $150 for up to five bands you own (two of three), or $5 for each extra band (one).
+- **First answers differed on several bands:** $15 or $150 for up to five bands you own (two of three), or $5 for each extra band (one).
 - **Trial:** 30 days, plus 30 more if the band hasn't played a gig yet (two of three); 60 days (one).
 - **Biggest risk, all three:** leaders like it and don't pay. Test with about ten outside bands and a hand-sent payment link before building billing.
-- **The owner's second opinion (another AI, Dec 28; two of its four columns seen so far):** $7.99 for one band; two $10.99 to $11.99; three
-  $13.99 to $14.99; four $15.99 to $17.99; five $17.99 to $19.99. *Open question for the team:* $12 for two bands, since $9 to $15 is a big step.
+- **The owner's second opinion (another AI's four proposals, Dec 28), average a month:** one band $7.99 (range $6.99 to $8.99); two $11.49; three
+  $14.49; four $17.24; five $19.74.
+- **Final round, all three agree (each changed their first answer): $9 a month for the first band, $3 for each extra band the payer owns**
+  ($90 and $30 a year). Two $12, three $15, four $18, five $21. $9 rather than $7.99. *Why:* $15 made the second band a $6 jump, where
+  most multi-band leaders are; this needs no plan names and no limit. *Loses:* leaders of four or more pay more than under the $15 plan.
+  **Waiting on the bandleader:** it changes the Dec 6 "no multi-band discount" decision. Nobody outside has paid yet, so test it first.
