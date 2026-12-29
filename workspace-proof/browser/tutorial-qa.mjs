@@ -497,9 +497,10 @@ export function qaCollector() {
   const drain = (s) => {
     if (!s || !s.page || s.page.isClosed()) return Promise.resolve();
     const t1 = Date.now();
-    return s.page.evaluate(() => ({ pt: window.__qaNow ? window.__qaNow() : 0, xs: window.__qaDrain ? window.__qaDrain() : [] })).then(({ pt, xs }) => {
+    return s.page.evaluate(() => ({ load: performance.timeOrigin, pt: window.__qaNow ? window.__qaNow() : 0, xs: window.__qaDrain ? window.__qaDrain() : [] })).then(({ load, pt, xs }) => {
       const off = (t1 + Date.now()) / 2 - pt;   // page clock → the kit's
-      for (const x of xs) items.set(s.t0 + ':' + x.id, { ...x, s, a: (x.a + off - s.t0) / 1000, b: (x.b + off - s.t0) / 1000 });
+      // A page numbers its faults from 1 at each load: keyed by the load too, a reload mid-film keeps the earlier ones.
+      for (const x of xs) items.set(s.t0 + ':' + load + ':' + x.id, { ...x, s, a: (x.a + off - s.t0) / 1000, b: (x.b + off - s.t0) / 1000 });
     }).catch(() => {});
   };
   return { drain, whoOf, items };

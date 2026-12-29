@@ -372,10 +372,15 @@ export function recorder(L) {
   // A frame review's "the tap lands +0.15 s after its words": the next tap's press is armed `sec` earlier (one tap only).
   let nextEarly = 0;
   const earlyNextTap = (sec) => { nextEarly = sec; };
+  // First-films timing review (Dec 29): a tap named in a line's first words landed 0.2–0.6 s after them, the ring's own
+  // time being longer than the words. The next tap's line starts `sec` after its ring goes up (one tap only).
+  let nextLead = 0;
+  const leadNextTap = (sec) => { nextLead = Math.max(0, sec); };
   let badgeAtTap = null;
   const pressed = async (s, el) => {
     const settleFn = nextSettle; nextSettle = null;
     const early = nextEarly; nextEarly = 0;
+    const askedLead = nextLead; nextLead = 0;
     const finish = early ? async () => { commit(); if (!RECORD) return; const left = cur.t + spoken(cur.id) - TAP_EARLY - 0.18 - early - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); } : untilSpoken;
     // A toast tap (settleFn) isn't timed for the after-hold: its toast's line starts at once, over the new screen.
     const free = freeTap; freeTap = false;
@@ -386,7 +391,7 @@ export function recorder(L) {
       if (badgeAtTap && badgeAtTap.s === s) { (badgeAtTap.g.badges = badgeAtTap.g.badges || []).push({ t: (r.tapAt - s.t0) / 1000, text: badgeAtTap.text }); badgeAtTap = null; }
       return r;
     };
-    const fresh = cur && cur.c.t == null, lead = fresh ? tapLead() : 0;
+    const fresh = cur && cur.c.t == null, lead = fresh ? Math.max(tapLead(), askedLead) : 0;
     const rung = () => commit(true, lead);
     // Lesson review (Dec 23): the press lands on the line's last words, not after them (it ran 0.5–1 s past the voice).
     if (!L.v2) return t(await performLessonTap(s.page, el, finish, settleFn, rung));
@@ -527,7 +532,7 @@ export function recorder(L) {
     , (e) => { if (RECORD) keepFailed(L, vidPaths, { cues, segs, tapRaw: L.__tapRaw || [], tapTimes }, e); });
   /** TAKE-QA: read every phone's fault log now (await it before a phone is closed early). */
   const qaDrain = (s) => (RECORD ? qa.drain(s) : Promise.resolve());
-  return { at, say, commit, closing, until, untilWords, untilPause, sameLabel, spot, unspot, tap, quick, closeTap, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap, earlyNextTap, freeNextTap, qaDrain, saveArmed, noSaveCut, noResultRing, saveCheck, plainNextTap };
+  return { at, say, commit, closing, until, untilWords, untilPause, sameLabel, spot, unspot, tap, quick, closeTap, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap, earlyNextTap, leadNextTap, freeNextTap, qaDrain, saveArmed, noSaveCut, noResultRing, saveCheck, plainNextTap };
 }
 
 // ── Cutting the clip (footage only): phone segments in story order, a name label when the phone changes, a closing
