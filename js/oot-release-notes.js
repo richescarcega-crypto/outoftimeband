@@ -22,7 +22,7 @@
       'Leaving a band, or removing someone, now says plainly what stays: messages and setlists do; votes on rehearsal and gig dates no longer count.',
       'Search for “move a gig” or “reschedule” and it now takes you to Edit gig, where you change the date.',
       'Follow up on a gig change now tells you who got a phone alert and who only got the reminder in the app.',
-      'New lessons in Help: Invite your musicians, Remove someone from the band, and Change or cancel a gig, all made again to match the app today.'
+      'New lessons in Help: Invite your musicians, Remove someone from the band, See when a bandmate is busy, and Change or cancel a gig, all made again to match the app today.'
     ] },
     { date: '2026-12-28-6', notes: [
       'New lessons in Help: Add your band\'s logo and photo, Book a gig, and Bring in a sub for a gig, all made again to match the app today.',

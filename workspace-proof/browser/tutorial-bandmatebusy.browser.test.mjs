@@ -25,7 +25,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, CTX2, trimNextTap } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, CTX2, trimNextTap, imagesReady } from './tutorial-kit.mjs';
 import { lessonBand, BUSY, D } from './lesson-band.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { keepCut } from './tutorial-recut.mjs';
@@ -91,6 +91,7 @@ test('TUT-BUSY See when a bandmate is busy: the silver mark, the day\'s busy lin
   R.say(pat, 'hook');   // the opening line: no ring
   await P.settle(pat);
   R.say(pat, 'cal');
+  trimNextTap(R, pat, hold, async () => { await p.waitForSelector('#sc-cal.on .dc'); await imagesReady(p); await p.waitForTimeout(150); });
   await P.tap(pat, '#tb-cal', 'Calendar');
   await p.waitForSelector('#sc-cal .dc');
   if (await p.locator('#cal-drawer').isVisible()) await J.closeOverlays(p);
@@ -115,16 +116,16 @@ test('TUT-BUSY See when a bandmate is busy: the silver mark, the day\'s busy lin
   await RR.along(pat, 'who', [[card, 'Sam Okafor']]);
   R.say(pat, 'only');
   await RR.along(pat, 'only', [[card, 'Only the time']]);
+  // Word check (Dec 28): where busy time comes from. The day's own Personal choice is ringed, not tapped.
+  const personal = p.locator('#evm button[data-type="personal"]');
+  await personal.waitFor({ state: 'visible' });
+  R.say(pat, 'own');
+  await RR.along(pat, 'own', [[personal, 'as a personal event']]);
   await P.settle(pat);
   const gigBtn = p.locator('#evm button', { hasText: 'Show, performance' }).first();
   assert.match(flat(await gigBtn.innerText()), /^gig show, performance, paid event$/i, 'the option reads Gig');
   R.say(pat, 'gig');
-  // Timing review (request 480, 34.45 s): Gig was ringed only at the line's end, so the tap came ~1 s after the words.
-  // The line now names Gig offer first (ringed from the line's start), then Gig is ringed from "but owners" on, well
-  // over a second before the tap, which lands as the words end.
-  const offerBtn = p.locator('#evm button', { hasText: 'A venue offered this date' }).first();
-  assert.ok(await offerBtn.isVisible(), 'Gig offer is on the sheet, as the line says');
-  if (RECORD) { await R.spot(pat, offerBtn); await RR.untilWord(pat, 'gig', ', but owners'); }
+  // Timing review (request 480, 34.45 s): Gig is ringed from the line's start (who can book), and tapped on its last word.
   // Timing review polish (35.83 s): the near-black frames between the sheet and the warning are cut.
   const dlg0 = p.locator('#app-confirm-card');
   trimNextTap(R, pat, hold, async () => { await dlg0.waitFor({ state: 'visible', timeout: 10000 }); await p.waitForFunction(() => { const c = document.getElementById('app-confirm-card'); return c && c.getAnimations({ subtree: true }).every((a) => a.playState !== 'running'); }, null, { timeout: 5000 }).catch(() => {}); });
@@ -138,11 +139,13 @@ test('TUT-BUSY See when a bandmate is busy: the silver mark, the day\'s busy lin
   assert.equal(flat(await p.innerText('#app-confirm-cancel')), 'Choose different date');
   assert.doesNotMatch(await p.innerText('#app-confirm'), SECRET);
   R.say(pat, 'warn');
-  await RR.along(pat, 'warn', [[title, 'a note']]);
+  await RR.along(pat, 'warn', [[title, 'a note says']]);
   R.say(pat, 'warn2');
-  await RR.along(pat, 'warn2', [[msg, 'Sam is busy']]);
+  await RR.along(pat, 'warn2', [[p.locator('#app-confirm-ok'), 'Book anyway']]);
   await P.settle(pat);
   R.say(pat, 'choose');
+  // Timing review (48.1 s): the screen went nearly black for 0.1 s after this tap; cut from the tap to the day's sheet.
+  trimNextTap(R, pat, hold, async () => { await dlg.waitFor({ state: 'hidden', timeout: 10000 }); await p.waitForFunction(() => { const c = document.getElementById('app-confirm'); return (!c || !c.getClientRects().length || +getComputedStyle(c).opacity < 0.01) && !!document.querySelector('#evm.on'); }, null, { timeout: 10000 }); await p.waitForTimeout(300); });
   await P.tap(pat, p.locator('#app-confirm-cancel'), 'Choose different date');
   await dlg.waitFor({ state: 'hidden', timeout: 10000 });
   assert.equal(await p.locator('#evm.on').count(), 1, 'back on the day\'s sheet: nothing was booked');
@@ -163,7 +166,7 @@ test('TUT-BUSY See when a bandmate is busy: the silver mark, the day\'s busy lin
   R.say(pat, 'row');
   await RR.along(pat, 'row', [[aday, 'December 18']]);
   R.say(pat, 'chip');
-  await RR.along(pat, 'chip', [[busyRow.locator('.oot-busy-chip'), 'silver Busy chip']]);
+  await RR.along(pat, 'chip', [[busyRow.locator('.oot-busy-chip'), 'silver Busy label']]);
   await P.settle(pat);
   await R.closing(pat, 'next');
   R.seg.end(hold.g, pat);

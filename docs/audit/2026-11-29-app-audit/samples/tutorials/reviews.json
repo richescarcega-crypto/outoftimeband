@@ -30,6 +30,11 @@
    "rev": "300c9c73",
    "timing": "2026-12-29",
    "truth": "2026-12-29"
+  },
+  "bandmate-busy": {
+   "rev": "bb4f3a67",
+   "timing": "2026-12-29",
+   "truth": "2026-12-29"
   }
  },
  "earlier": {
@@ -40,7 +45,6 @@
   "cancel-invite": "b084a4db",
   "contacts": "24e2301f",
   "phone-calendar": "e17bba48",
-  "bandmate-busy": "1591aea8",
   "propose-rehearsal": "b1d035d9",
   "share-rehearsal": "c04b2f6a",
   "gig-offer": "33735d29",
