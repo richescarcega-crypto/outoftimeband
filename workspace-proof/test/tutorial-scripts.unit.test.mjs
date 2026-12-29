@@ -319,3 +319,30 @@ test('TS-NAME2 no lesson line says the same name twice (HARD RULE 20)', () => {
   }
   assert.deepEqual(bad, [], 'HARD RULE 20: say it the way a person would; reword without repeating the name');
 });
+
+// TS-WORDING (Dec 29): the bandleader's wording rules (checkWording in tutorial-richrules.mjs) were checked only when a
+// lesson's recorder ran, so a script could reach a take with a line the recorder then refused. Every script is checked
+// here. Lines of films already live that fail are listed by lesson:line with their exact text until each is reworded
+// and re-filmed; a listed line that's reworded drops off (the rule itself isn't weakened).
+const WORDING_PENDING = new Map([
+  ['gig-flyer:open', 'Got a gig? Make a flyer. On Calendar, tap the gig\'s date.'],   // live as tutorials/flyer
+  ['overview-tour:cal', 'Calendar has every gig and rehearsal, and who can make it.'],   // live as tutorials/overview
+]);
+test('TS-WORDING every lesson script follows the bandleader\'s wording rules (checkWording)', async () => {
+  const { checkWording } = await import('../browser/tutorial-richrules.mjs');
+  const bad = [];
+  for (const dir of fs.readdirSync(SAMPLES).sort()) {
+    const f = path.join(SAMPLES, dir, 'script.json');
+    if (!fs.existsSync(f)) continue;
+    const lines = JSON.parse(fs.readFileSync(f, 'utf8')).lines.filter((l) => WORDING_PENDING.get(`${dir}:${l.id}`) !== l.text);
+    try { checkWording(lines); } catch (e) { bad.push(`${dir}: ${JSON.stringify(e.actual)}`); }
+  }
+  assert.deepEqual(bad, [], 'reword the line (or, for a film already live, list it in WORDING_PENDING until it is re-filmed)');
+});
+test('TS-WORDING-PENDING each waiting line is still in its script as listed', () => {
+  for (const [key, text] of WORDING_PENDING) {
+    const [dir, id] = key.split(':');
+    const l = JSON.parse(fs.readFileSync(path.join(SAMPLES, dir, 'script.json'), 'utf8')).lines.find((x) => x.id === id);
+    assert.ok(l && l.text === text, `${key} was reworded: take it off WORDING_PENDING`);
+  }
+});
