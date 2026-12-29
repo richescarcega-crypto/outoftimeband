@@ -19,6 +19,11 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'In more than one band? Your calendar now shows every band\'s gigs and rehearsals together. Only you see your other bands.',
+      'You\'re told before you save, vote Yes or answer In on a date that clashes with another of your bands.',
+      'You choose, band by band, whether your bandmates see that you\'re busy with another band. They see only the times: Calendar ⋮ → My other bands.'
+    ] },
+    { date: '2026-12-29-4', notes: [
       'On a new phone, the sign-in screen shows straight away instead of a long opening picture.',
       'Naming a new setlist: start typing straight away and no letters go missing.',
       'In Help, the Print or share a setlist lesson is newly filmed.'
