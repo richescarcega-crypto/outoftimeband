@@ -18,7 +18,7 @@
   'use strict';
 
   var RELEASES = [
-    { date: 'unreleased', notes: [
+    { date: '2026-12-29-5', notes: [
       'In more than one band? Your calendar now shows every band\'s gigs and rehearsals together. Only you see your other bands.',
       'You\'re told before you save, vote Yes or answer In on a date that clashes with another of your bands.',
       'You choose, band by band, whether your bandmates see that you\'re busy with another band. They see only the times: Calendar ⋮ → My other bands.',

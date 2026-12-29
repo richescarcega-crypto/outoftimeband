@@ -7390,7 +7390,7 @@ pictures caught the opening logo, so those two screens still need looking at.
   printed. *Suggested:* one line in Share when they differ ("Includes changes you haven't sent the band"). A new line on that sheet is a visible
   change: picture first. *Proof:* change a sent setlist, open Share and Printable, compare. (Found reviewing the stage-setlist film, Dec 29.)
 
-- [ ] **ALL-BANDS-CAL (request 508, Dec 29; pictures first, then the bandleader's yes)** A musician in several bands has to switch bands to see each
+- [x] **ALL-BANDS-CAL (request 508, Dec 29; pictures first, then the bandleader's yes; live in version 1023)** A musician in several bands has to switch bands to see each
   calendar, and nothing warns about a clash (MB-5, MB-6; ROADMAP 8.3).
   - *Who gets stuck:* a drummer in three bands who says yes to a rehearsal on the night of another band's gig; a leader of two bands who books the same
     Saturday twice; a leader who books a gig without knowing that a bandmate is already playing elsewhere.
@@ -7449,7 +7449,7 @@ pictures caught the opening logo, so those two screens still need looking at.
 - [ ] **TONIGHT-STAGESET-PLAIN** (seen filming the overview, Dec 29) On Tonight's page "⚙ Stage settings: click, text size, pedal" has no colours of its own (`.sv-stageset`, js/oot-app.js),
   so in dark mode the phone draws it as a plain white button among the blue cards. *Who notices:* every musician, on gig night, on the page they look at most. *Fix to propose*
   (a visual change: pictures and a yes first): the same outlined look as Directions on that page. *Proof:* side-by-side pictures in dark and light.
-- [x] **STAGE-UNSENT-CHANGES** (Dec 29; built with the bandleader's yes, not live yet) Once a setlist has been sent, Stage mode plays the last sent version on every phone, the leader's too
+- [x] **STAGE-UNSENT-CHANGES** (Dec 29; built with the bandleader's yes, live in version 1023) Once a setlist has been sent, Stage mode plays the last sent version on every phone, the leader's too
   (`_ootOpenStageMode`, js/oot-app.js). A song added afterwards shows in the leader's setlist but not in Stage mode, and neither "Added to ..." nor Stage mode says so. *Who gets
   stuck:* a leader who adds a song before the show and finds it missing on stage; the band sees "is editing" on Setlists, not in Stage mode. *Fix to propose (needs the
   bandleader's yes):* tapping Stage with unsent changes asks first: send them, or play the version the band has. *Proof:* a two-phone test adds a song to a sent setlist, taps
