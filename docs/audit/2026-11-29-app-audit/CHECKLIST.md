@@ -7449,11 +7449,12 @@ pictures caught the opening logo, so those two screens still need looking at.
 - [ ] **TONIGHT-STAGESET-PLAIN** (seen filming the overview, Dec 29) On Tonight's page "⚙ Stage settings: click, text size, pedal" has no colours of its own (`.sv-stageset`, js/oot-app.js),
   so in dark mode the phone draws it as a plain white button among the blue cards. *Who notices:* every musician, on gig night, on the page they look at most. *Fix to propose*
   (a visual change: pictures and a yes first): the same outlined look as Directions on that page. *Proof:* side-by-side pictures in dark and light.
-- [ ] **STAGE-UNSENT-CHANGES** (Dec 29, read in the code, not yet run) Once a setlist has been sent, Stage mode plays the last sent version on every phone, the leader's too
+- [x] **STAGE-UNSENT-CHANGES** (Dec 29; built with the bandleader's yes, not live yet) Once a setlist has been sent, Stage mode plays the last sent version on every phone, the leader's too
   (`_ootOpenStageMode`, js/oot-app.js). A song added afterwards shows in the leader's setlist but not in Stage mode, and neither "Added to ..." nor Stage mode says so. *Who gets
   stuck:* a leader who adds a song before the show and finds it missing on stage; the band sees "is editing" on Setlists, not in Stage mode. *Fix to propose (needs the
   bandleader's yes):* tapping Stage with unsent changes asks first: send them, or play the version the band has. *Proof:* a two-phone test adds a song to a sent setlist, taps
   Stage, is asked, sends, and both phones' Stage mode have the song.
+  *Proven:* STAGE2 (`stagemode.browser.test.mjs`), two phones from sign-up, dark and light looked at. The note a musician without sending rights sees is not walked by a test.
 - [ ] **ADD-TO-PAST-SETLIST** (Dec 29) + Setlist on a song also lists setlists from gigs already played, and lets you check them. *Who gets stuck:* a leader who picks an old gig's
   setlist by mistake. *Fix to propose:* upcoming ones first, past ones apart. *Proof:* a browser test with one of each.
 - [ ] **STAGE-LESSON-FIND-AGAIN** (Dec 29) The Stage mode lesson leaves out "where to find it again", because the link in Stage settings shows only once the lesson is in Help. *Who
@@ -7462,3 +7463,6 @@ pictures caught the opening logo, so those two screens still need looking at.
   Calendar on screen. *Who got stuck:* a musician who opens the app on Home and goes to Calendar later, usually never asked; and one who had just opened a day, with the
   question landing on top of it. Now opening Calendar asks, and never over an open day. *Proof:* AB2 waits on Home, then is asked on Calendar; it opens a day first, isn't
   asked for 5 s, and is asked on the next visit.
+- [ ] **CAL-DAY-BEFORE-LOADED** (Dec 29, read in the code, not run) Tap a day in Calendar before the band's dates have arrived (first second or two, or a weak signal) and the app
+  treats it as empty: the add-event form opens instead of the day. *Who gets stuck:* a musician on a bad connection who thinks the night is free. *Fix to propose:* until the
+  dates have loaded, say they're still loading instead of opening the form. *Proof:* hold the band's dates back three seconds, tap a gig's day, see the loading line, then the gig.

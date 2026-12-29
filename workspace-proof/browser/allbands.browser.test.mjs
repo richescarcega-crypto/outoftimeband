@@ -308,6 +308,10 @@ test('AB2 Rich leads two bands: booking the same Saturday twice is caught before
 
   // Light mode, the same screens.
   await light(p, true); await openIn(p, 'Silver Street');
+  // A real tap on Home first: until a person taps, the app keeps returning to Home for its first second, and a script's tap doesn't count
+  // as a person's (js/oot-app.js _ootUserNavAt), so the day it opened was closed again on a slow machine.
+  await p.click('#tb-home');
+  await p.waitForFunction((d) => events.some((e) => e.date === d) && OOT_ALL_BANDS_UI.dayItems(d).length === 1, ymd(day(16)), { timeout: 30000 });
   // ASK-NOT-OVER-A-DAY: Silver Street now has a gig Fictional Fridays would learn of, so the app has a question. Rich opens a day
   // straight away (a script picks the month and taps, quicker than a hand, so the day is always first): the question waits.
   await p.evaluate((n) => {

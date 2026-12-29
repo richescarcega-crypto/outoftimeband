@@ -21,7 +21,8 @@
     { date: 'unreleased', notes: [
       'In more than one band? Your calendar now shows every band\'s gigs and rehearsals together. Only you see your other bands.',
       'You\'re told before you save, vote Yes or answer In on a date that clashes with another of your bands.',
-      'You choose, band by band, whether your bandmates see that you\'re busy with another band. They see only the times: Calendar ⋮ → My other bands.'
+      'You choose, band by band, whether your bandmates see that you\'re busy with another band. They see only the times: Calendar ⋮ → My other bands.',
+      'Changed a setlist after sending it? Tap Stage and you\'re told the band doesn\'t have the changes yet. Owners and admins can send them right there.'
     ] },
     { date: '2026-12-29-4', notes: [
       'On a new phone, the sign-in screen shows straight away instead of a long opening picture.',

@@ -16176,9 +16176,9 @@ function _ootStageUnsent(s, pub){
   if(!pub || !_ootIsBandMode() || SP().sameSongs(pub.songs, _ootPlaySongs(s.songs))) return Promise.resolve(true);
   var gig = s.linkedGigId && (events || []).some(function(e){ return String(e.id) === String(s.linkedGigId); });
   var can = _ootIsBandAdmin() && gig;
-  return appConfirm({ title: 'The band doesn\'t have your changes', infoOnly: !can, destructive: false, icon: false,
-    message: can ? 'You changed this setlist after it was sent. Stage mode plays the sent version, on every phone.'
-      : 'You changed this setlist after it was sent. Stage mode plays the sent version. An owner or admin can send your changes.',
+  return appConfirm({ title: 'The band doesn\'t have the latest changes', infoOnly: !can, destructive: false, icon: false,
+    message: can ? 'This setlist was changed after it was sent. Stage mode plays the sent version, on every phone.'
+      : 'This setlist was changed after it was sent. Stage mode plays the sent version. An owner or admin can send the changes.',
     okLabel: can ? 'Send changes first' : 'OK', cancelLabel: 'Play the sent version' }).then(function(send){
     if(!can || !send) return true;
     _ootOpenPublish(s, function(){ _ootOpenStageMode(s); });

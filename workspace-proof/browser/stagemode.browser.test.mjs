@@ -286,16 +286,17 @@ test('STAGE2 Stage mode asks a bandleader whose later changes the band never got
   await k.locator('#oot-song-pick').getByText('Dockside Set').first().click();
   await k.click('#oot-song-pick .sp-add');
   await waitForToast(k, (t) => /^Added to Dockside Set/.test(t.text));
-  await J.closeOverlays(k);
-  await J.openTab(k, 'sets', '#setlists-menu-btn');
+  if (await k.locator('#oot-song-pick').count()) await k.click('#oot-song-pick .sp-close');
+  await k.goBack();   // the phone's Back closes the song's page
+  await k.waitForFunction(() => !document.querySelector('#song-info-modal.on'), null, { timeout: 10000 });
   await setlistMenu(k, 'Dockside Set', 'Stage mode');
   await k.waitForSelector('#app-confirm', { state: 'visible' });
-  assert.equal(await k.innerText('#app-confirm-title'), 'The band doesn\'t have your changes');
+  assert.equal(await k.innerText('#app-confirm-title'), 'The band doesn\'t have the latest changes');
   assert.equal(await k.locator('#oot-stagemode').count(), 0, 'asked before Stage mode opens');
   await themeShots(k, 'stage-unsent');
   await k.click('#app-confirm-cancel');   // Play the sent version
   await k.waitForSelector('#oot-stagemode');
-  assert.equal(await where(k), 'Set 1 · Song 1 of 1', 'the version the band has');
+  assert.equal(await where(k), 'Song 1 of 1', 'the version the band has');
   await k.click('#oot-stagemode .sm-x');
   // Send changes first: the usual Publish sheet, then Stage mode opens by itself with the new song.
   await setlistMenu(k, 'Dockside Set', 'Stage mode');
@@ -303,14 +304,14 @@ test('STAGE2 Stage mode asks a bandleader whose later changes the band never got
   await k.click('#app-confirm-ok');
   await k.click('#oot-pub .pub-save');
   await k.waitForSelector('#oot-stagemode', { timeout: 15000 });
-  assert.equal(await where(k), 'Set 1 · Song 1 of 2');
+  assert.equal(await where(k), 'Song 1 of 2');
   await k.click('#oot-stagemode .sm-x');
   // Rue, never asked anything, has it too.
   await J.openTab(p, 'sets', '#setlists-menu-btn');
   await p.waitForFunction(() => (_ootPubs[String(sets[0].id)] || [])[0].rev === 2, null, { timeout: 15000 });   // read-only: the new version reached this phone
   await setlistMenu(p, 'Dockside Set', 'Stage mode'); await p.waitForSelector('#oot-stagemode');
   assert.equal(await p.locator('#app-confirm').isVisible(), false);
-  assert.equal(await where(p), 'Set 1 · Song 1 of 2');
+  assert.equal(await where(p), 'Song 1 of 2');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
   await kit.ctx.close(); await rue.ctx.close();
 });
