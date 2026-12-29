@@ -86,9 +86,10 @@ export function byWord(R, P, L) {
   const start = (id, word) => { const t = L.wordStart(id, at(id, word)); return t != null ? t : L.dur(id) * at(id, word) / L.LINE[id].text.length; };
   const end = (id, word) => { const i = at(id, word) + word.length, t = L.wordEnd(id, i); return t != null ? t : L.dur(id) * i / L.LINE[id].text.length; };
   /** The line's tap, its press landing as `word` is said (not at the line's end); `ready` waits for its result. */
-  const tapAt = async (s, id, loc, word, ready, beat = 250, tap = P.quick) => {
+  /** `late`: s after the word, in a pause of the line's own (a line whose first words are the tap: its ring is seen first). */
+  const tapAt = async (s, id, loc, word, ready, beat = 250, tap = P.quick, late = 0) => {
     if (RECORD) {
-      R.freeNextTap(); R.earlyNextTap(L.spoken(id) - end(id, word)); R.leadNextTap(Math.min(0.75, 1.2 - end(id, word)));
+      R.freeNextTap({ word, at: end(id, word) }); R.earlyNextTap(L.spoken(id) - end(id, word) - late, 'TAP_EARLY: not a correction; it aims this tap at its own word, inside the line'); R.leadNextTap(Math.min(0.75, 1.2 - end(id, word)));
       R.afterNextTap(async () => { if (ready) await ready(); await s.page.waitForTimeout(beat); });
     } else at(id, word);
     await tap(s, loc);

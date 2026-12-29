@@ -45,7 +45,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { keepCut, saveToast } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, FOOTAGE2 } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, FOOTAGE2, cleanScreen } from './tutorial-kit.mjs';
 import { lessonBand, HARBOR_SONGS } from './lesson-band.mjs';
 import { glide, holdDim, holdDimProof } from './tutorial-holddim.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
@@ -226,7 +226,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await sp.waitForFunction((n) => document.querySelectorAll('#library-list .song-lib-card').length === n, SONGS_AT_REST, { timeout: 20000 });
   await J.openTab(p, 'home', '#home-menu-btn');
   await artShows(p);   // rule 7 and 10: the video starts on Home, with its logo and photo
-  if (RECORD) await p.waitForTimeout(6500);   // the "saved" toasts have gone
+  if (RECORD) { await cleanScreen(p); await p.waitForTimeout(6500); }   // the "saved" toasts have gone; no off-camera tap's mark (K)
 
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
@@ -256,8 +256,8 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
       if (log.frames < 600) requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
   });
-  // Take-20 review: the tap's mark landed 0.23 s before "Add new song" ended; it is armed 0.2 s later.
-  R.earlyNextTap(-0.2);
+  // Take-20 review: the tap's mark landed 0.23 s before "Add new song" ended, so it was armed 0.2 s later. Take of Dec 29
+  // (F): with the kit's own aim since (TAP_EARLY), that made it 0.23 s late; the kit's timing alone is used.
   await P.tap(pat, addItem, 'Add new song', addItem.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#song-info-modal.on #si-find .af-q');
   await pinSheet(p);   // SHORTCUT (named above): the sheet stays put when a box takes focus
@@ -427,12 +427,18 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   // after "empty too"), over 1 s before.
   await walk(R, pat, 'tempo', [[p.locator('#si-bpm'), 'beats per minute box'], [tt, 'the Tap button']], { tail: 150 });   // language review: the empty box, then Tap tempo
   // NO DEAD AIR (lead, Dec 13): the taps have their own line, said while they run.
+  // Take of Dec 29 (G: first ring 2.68 s into this line): Tap tempo's ring from the line before had come down by then;
+  // it is put up again as this line starts.
+  if (RECORD) await R.spot(pat, tt);
   R.say(pat, 'tapping');
   R.commit();   // Tap tempo is still ringed from the line before (take 21: it blinked off and on): the voice starts now
   // Take-21 review: eight taps ran 1 s past this line and the readings swung. Five taps, 625 ms apart (96 BPM, not the
   // box's own 120 placeholder: calsongs review, Dec 14), start on "Tap" and end inside the line (2.5 s). Each is timed
   // from the first and pressed at the button's centre with the mouse (no per-click checks), so the beat stays even.
   const ttBox = await tt.boundingBox(), TAPS = 5;
+  // Take of Dec 29 (G again, 2.63 s: the first tap's press takes the ring down, at the line's start): the taps start on
+  // "Tap along" (0.7 s in), Tap tempo ringed until then; they end by "shows" (3.2 s), and the box with 96 is ringed on it.
+  if (RECORD) await untilWordAt(R, 'tapping', ' on', 0.07);
   // Take-61/62 review: on film the box read 95 twice: the app times the first tap to the last, and the last wait ran
   // 13 ms+ long under the recorder. Each tap now waits to 30 ms short of its beat, then holds to the beat exactly.
   // Take 2 of Dec 29 (95 again, the machine busier): each tap is timed on the page's own clock against the app's own
@@ -496,39 +502,65 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   // it shows (saveToast; its TOAST-HELD check is toastLine's). Take 1 of Dec 29: a hand-made wait after the cut let the
   // note go before its line ended.
   const h = { g };
-  await saveToast(R, P, pat, h, '#si-save-btn', 'Save', 'added', /^Saltwater Shuffle added · 3:29$/, () => !document.querySelector('#song-info-modal.on'));
+  // TOAST-HELD diagnosis (take of Dec 29, the fourth to fail on it): when the note shows and goes, against the tap.
+  await pat.page.evaluate(() => { const T = window.__toastLog = []; const t0 = T.t0 = performance.now(); const el = document.getElementById('app-toast');
+    let was = null; (function f() { const on = !!el && el.getClientRects().length > 0 && +getComputedStyle(el).opacity > 0.5;
+      if (on !== was) { T.push([Math.round(performance.now() - t0), on, el ? el.textContent.trim() : '']); was = on; } if (T.length < 40) requestAnimationFrame(f); })(); });
+  // Marks on the same page clock: the press (segment end), the footage again (segment start), the line, the ring.
+  const mark = (k) => pat.page.evaluate((k) => { const T = window.__toastLog; if (T) T.push([Math.round(performance.now() - T.t0), k]); }, k).catch(() => {});
+  const w = { end: R.seg.end, start: R.seg.start, say: R.say, spot: R.spot };
+  R.seg.end = (g2, s2) => { if (s2 === pat) mark('press'); return w.end(g2, s2); };
+  R.seg.start = (s2, who) => { if (s2 === pat) mark('footage'); return w.start(s2, who); };
+  R.say = (s2, id, ...a) => { if (id === 'added') mark('line'); return w.say(s2, id, ...a); };
+  R.spot = (s2, ...a) => { if (s2 === pat) mark('ring'); return w.spot(s2, ...a); };
+  // The note's line, then 0.8 s on its screen (not the usual 2 s hold): QUIET-PLAN, take of Dec 29.
+  const P2 = { ...P, settle: async (s2) => { await R.until(1, 0); if (RECORD) await s2.page.waitForTimeout(800); } };
+  const t0 = Date.now();
+  // Trial of Dec 29 (page clock, ms from the note showing): footage again +1389, line +1699, ring and voice +2092, note
+  // gone +4867; the line ended 0.4 s before the note went, under the 0.5 s asked. The note was up 1.4 s before the
+  // footage came back, so its line and ring now start at once (opts.settled); the note's own time is the app's.
+  try { await saveToast(R, P2, pat, h, '#si-save-btn', 'Save', 'added', /^Saltwater Shuffle added · 3:29$/, () => !document.querySelector('#song-info-modal.on'), null, undefined, { settled: true }); await mark('ok'); }
+  finally { await mark('after'); Object.assign(R.seg, { end: w.end, start: w.start }); R.say = w.say; R.spot = w.spot;
+    console.log('[TUT-ADD toast log ms]', JSON.stringify(await pat.page.evaluate(() => window.__toastLog)), 'node ms', Date.now() - t0); }
+  // Short trial (coordinator, Dec 29): OOT_TUT_TRIAL_UNTIL=added stops right after the note's line; never a take.
+  if (process.env.OOT_TUT_TRIAL_UNTIL === 'added') { console.log('# TRIAL stopped after "added": nothing is cut or installed'); return; }
   g = h.g;
   await J.openTab(p, 'songs', '#song-search');
   const card = p.locator('#library-list .song-lib-card', { hasText: 'Saltwater Shuffle' }).first();
   await card.waitFor({ state: 'attached', timeout: 10000 });
   // 45 songs: the new one is mid-list, so the list glides to it before it's named (a person would swipe; R2).
   assert.equal(await p.locator('#library-list .song-lib-card').count(), SONGS_AT_REST + 1, 'TRUTH: song 45 is in Songs');
-  console.log('[TUT-ADD Pat list glide px]', await glide(p, card, { ms: RECORD ? 900 : 0, margin: 120, maxMs: 1200 }));
+  // QUIET-PLAN, take of Dec 29: 3.66 s of quiet from "added" to "result" and 4.16 s from "result" to Sam. The note's
+  // screen now holds 0.8 s after its words, not the tap's 2 s (P2 above); the glide is 0.7 s and "It's in Songs now"
+  // starts once the list is still (rule 9: no moving text read). Pat's screen holds 1 s after the words, and Sam's scene
+  // starts 0.4 s before its line.
+  console.log('[TUT-ADD Pat list glide px]', await glide(p, card, { ms: RECORD ? 700 : 0, margin: 120, maxMs: 900 }));
   await card.waitFor({ state: 'visible', timeout: 10000 });
   assert.match(flat(await card.innerText()), /Saltwater Shuffle/);
   R.say(pat, 'result');
   await RR.along(pat, 'result', [[card, 'It']]);   // frame review (Dec 23): ringed as the line names it
-  await P.settle(pat);
+  await R.until(1, 0); if (RECORD) await p.waitForTimeout(1000);
   R.seg.end(g, pat);
 
   // ── Sam's phone. ──
   const scard = sp.locator('#library-list .song-lib-card', { hasText: 'Saltwater Shuffle' }).first();
   await scard.waitFor({ state: 'attached', timeout: 20000 });
   assert.equal(await sp.locator('#library-list .song-lib-card').count(), SONGS_AT_REST + 1, 'TRUTH: Sam has the same 45 songs');
+  if (RECORD) { await cleanScreen(sp); await sp.waitForTimeout(1500); }   // K: no off-camera tap's mark. The short-videos lane (Dec 29): a scene starting under ~1 s after off-camera work can show its end; 1.5 s off camera
   g = R.seg.start(sam, 'sam');
-  await P.hold(sam, 1200);
-  R.say(sam, 'sam');
-  R.commit();   // the voice starts now; the list glides under "Everyone gets it in Songs."
-  // Take-20 review: Sam's list snapped to the new song in one frame (an off-camera jump caught by the cut's pre-roll).
-  // It glides on camera, as Pat's does, and the song is ringed at "Here it is".
+  // Take of Dec 29 (G: the line's first ring 1.09 s in, after the glide): as on Pat's phone, the list glides first and
+  // the line starts on a still list (rule 9), its song ringed at "Here it is".
   console.log('[TUT-ADD Sam list glide px]', await glide(sp, scard, { ms: RECORD ? 700 : 0, margin: 120, maxMs: 900 }));
   await scard.waitFor({ state: 'visible', timeout: 20000 });
+  R.say(sam, 'sam');
   await RR.along(sam, 'sam', [[scard, 'Here it is']]);
   await P.settle(sam);
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();
   console.log('[TUT-ADD taps]', JSON.stringify(P.taps()));
+  // Dry take (coordinator, Dec 29): OOT_TUT_TRIAL_UNTIL=checks records the whole lesson and runs its checks (F, QUIET-PLAN...), then stops: nothing is cut or installed.
+  if (process.env.OOT_TUT_TRIAL_UNTIL === 'checks') { console.log('# TRIAL stopped after the checks: nothing is cut or installed'); return; }
 
   // What it left behind.
   let row, det;

@@ -39,6 +39,18 @@ When a review goes to the design team, every designer covers ALL areas of the re
 areas between them). Bring back each designer's full viewpoint, compare them side by side, and recommend the best one or
 a combination.
 
+## Bring the best answer first (the bandleader's rule, Dec 29)
+
+"Can't we make it a rule that you come up with all the good ideas and stop giving me simplistic solutions." The
+bandleader shouldn't have to supply the better process or the better idea after seeing the work.
+- Before showing anything, ask: "What would an expert in this field do next, and what will the bandleader ask for when
+  they see this?" Do that first, then show the result.
+- Never hand over a round of raw options to pick from. For design or any big choice: several independent makers, then
+  fresh experts who had no part in it judge them, then the best of all is combined into one, checked again and fixed.
+  Show that one finished answer, what came from where, and only the choices that are truly the bandleader's.
+- Look past the first workable answer. Name the stronger idea even when it is more work, and say what it costs.
+- When the bandleader does improve on something, don't praise the idea: do it, and write down here what was missed.
+
 ## Say when you're not the right tool
 
 If a request needs something you can't do well here (for example painted or photo-real artwork, video or voice beyond what the repo's tools make, or anything needing an account or device you don't have), say so at the start. Name a better tool, then offer what you can do with its result. Don't hand over a weak substitute without saying it's one.

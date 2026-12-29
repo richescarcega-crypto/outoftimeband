@@ -1,20 +1,56 @@
 {
- "seconds": 141.8,
+ "seconds": 182.9,
  "voices": [
   "af_bella"
  ],
- "len": "2:21",
- "rev": "e17bba48",
+ "len": "3:02",
+ "rev": "1b264cf4",
  "logo": "786adb65",
  "photo": "ae908326",
- "cues": 30,
+ "cues": 42,
  "zooms": 0,
  "segments": [
   {
    "who": "sam",
    "off": 0,
-   "len": 141.8,
+   "len": 51.2,
+   "zooms": 0
+  },
+  {
+   "who": "sam",
+   "off": 51.2,
+   "len": 77.4,
+   "zooms": 0
+  },
+  {
+   "who": "sam",
+   "off": 128.6,
+   "len": 3.2,
+   "zooms": 0
+  },
+  {
+   "who": "sam",
+   "off": 131.7,
+   "len": 23.6,
+   "zooms": 0
+  },
+  {
+   "who": "sam",
+   "off": 155.3,
+   "len": 27.6,
    "zooms": 0
   }
- ]
+ ],
+ "labels": [],
+ "recut": {
+  "from": "take 5 kept footage (no re-filming)",
+  "changes": [
+   "0:51.2: two frames with the Pier Street tap mark over the new day sheet are left out (clock 122.625-122.70)",
+   "2:11.8: one frame where the Share sheet jumps with the old ring up is left out (clock 203.00-203.035); the onetime line, which started on that frame, starts on the next one (same film moment)",
+   "2:28.9 on: the ringed green-note frame (video 219.52 s) is held 7.07 s (a lossless copy of the footage with that frame held: lf-keep4 sam.mkv); dlnote, the new dlwhere and andr6 are said over it, ring up until andr6's words end; then a cut straight to the first Android drawing (the plain month with the note fading is left out)",
+   "the ILLUSTRATION badge starts with the drawing's first frame",
+   "the 1290c3be hold (0.25 s more of the still full-schedule result, ring up) is kept: segs 2 and 3 overlap 199.83-200.08",
+   "Up next card at 0.52 of the height (was 0.36), in the empty space under the drawing's list"
+  ]
+ }
 }

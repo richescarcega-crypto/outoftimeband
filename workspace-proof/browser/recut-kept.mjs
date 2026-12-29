@@ -28,4 +28,5 @@ anchors(marks);
 // A whose-phone badge the test added at run time (kept with the take since Dec 13), or given in the kept cut.json.
 for (const [who, c] of Object.entries(kept.cast || {})) if (c && !CAST[who]) CAST[who] = c;
 const L = lesson(slug, { v2: true });
+if (kept.upNextAt) L.upNextAt = kept.upNextAt;   // UP-NEXT-AT, kept with the take or set in its cut.json
 console.log(`[RECUT ${slug}]`, JSON.stringify(cut2(L, kept.src, kept.cues, kept.segs)));

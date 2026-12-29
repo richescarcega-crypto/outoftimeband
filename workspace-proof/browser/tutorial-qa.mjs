@@ -20,8 +20,10 @@
 // Times in the page log are wall-clock ms (performance.timeOrigin + now: the lesson clock only changes Date).
 import assert from 'node:assert/strict';
 
+/** JUMP: 40 px of film (20 px of the page) in one frame. */
 export const QA_PAGE = String.raw`
 (function () {
+  var JUMP = 20;
   // The page's own monotonic clock (the lesson fakes Date.now()). The kit converts it to its clock at each read
   // (pageClock), as it drifts from the kit's wall clock by tenths of a second.
   var now = window.__qaNow = function () { return performance.timeOrigin + performance.now(); };
@@ -410,6 +412,32 @@ export const QA_PAGE = String.raw`
     requestAnimationFrame(menuFrame);
   };
   requestAnimationFrame(menuFrame);
+  // M JUMP (Dec 29, two timing reviews: musicians 1:08.9, the song page moved 280 px of film in one frame with a ring up;
+  // overview 2:10.2, the menu went from its foot to its top in one frame with none). Check M above reads every 0.1 s, so
+  // it never saw one. Every frame, what scrolls under three points of the screen is compared with the frame before. Under
+  // a ring any such step counts. With no ring, a step on its own counts: a glide moves in the frames beside it too, and
+  // a new screen just after a tap may start at its top.
+  var jp = new Map();
+  var jumpFrame = function () {
+    if (document.body) {
+      var sp = document.getElementById('__spot'), up = !!sp && sp.style.borderColor !== 'transparent', seen = new Map(), t = now();
+      [0.25, 0.5, 0.75].forEach(function (f) {
+        for (var e = document.elementFromPoint(innerWidth / 2, innerHeight * f); e; e = e.parentElement) if (!seen.has(e) && e.scrollHeight > e.clientHeight + 1) seen.set(e, e.scrollTop);
+      });
+      var next = new Map();
+      seen.forEach(function (y, e) {
+        var p = jp.get(e), d = p ? Math.abs(y - p.y) : 0;
+        var tell = function (px, at, ring) { log.push({ id: ++seq, k: 'jump', a: at, b: at + 100, info: 'the page moves ' + Math.round(px) + ' px in one frame' + (ring ? ' under a ring' : '') + ' (glide it, then ring)' }); };
+        if (p && p.wait && d < 2) tell(p.wait, p.at, false);
+        var fresh = window.__qaDownAt && t - window.__qaDownAt < 700, wait = 0;
+        if (d > JUMP) { if (up) tell(d, t, true); else if (p.d < 2 && !fresh) wait = d; }
+        next.set(e, { y: y, d: d, wait: wait, at: t });
+      });
+      jp = next;
+    }
+    requestAnimationFrame(jumpFrame);
+  };
+  requestAnimationFrame(jumpFrame);
   var tick = 0, noteWas = '';
   setInterval(function () {
     if (!document.body) return;
@@ -508,6 +536,7 @@ export const QA_PAGE = String.raw`
     // up for 0.7 to 1.3 s while the sheet scrolled, wasn't the one name looked for): fixed, dark, see-through, and letting
     // taps through (the app's own backdrops take them).
     if (!lit && (s || plainCover())) begin('dim', 'dim', 'dimmed with nothing lit');
+    if (document.querySelector('.__ripple')) begin('mark', 'mark', '');   // K: when a tap's mark is up (markProblems)
     if (lit) begin('lit', 'lit', '');   // G: when a ring is up (for the ring-at-line-start check)
     document.querySelectorAll(PH).forEach(function (e) { if (shown(e)) { var v = ph.get(e); if (!v) ph.set(e, v = { a: now() }); v.b = now(); } });
     {
@@ -521,8 +550,8 @@ export const QA_PAGE = String.raw`
 // How long a fault may show in the kept footage before the take fails (s).
 // B: a ring taken away keeps its dim 0.26 s (TUT-RING-FLICKER), so 0.35 s; the book-gig review (Dec 27) flagged 0.53 s.
 // S: no frame of a save's or pick's old screen may stay after the press.
-const LIMIT = { noteleft: 0.001, bars: 0.001, addr: 0.001, setup: 0.001, scrollring: 0.1, ring: 0.1, clip: 0.25, dim: 0.35, pop: 0.07, swap: 0.07, loading: 0.07, stale: 0.001, short: 0.1, tabs: 0.1, noteover: 0.1 };
-const NAME = { noteleft: 'O RING-AFTER-NOTE', bars: 'P PHOTO-BARS', addr: 'U ADDRESS-SHOWN', setup: 'I SETUP-TEXT', scrollring: 'M SCROLL-UNDER-RING', ring: 'A RING-TEXT', clip: 'D RING-CLIPPED', dim: 'B DIM-UNLIT', pop: 'C NOT-LOADED', swap: 'C NOT-LOADED', loading: 'C NOT-LOADED', stale: 'S STALE-AFTER-SAVE', short: 'H RING-SHORT', tabs: 'T RING-ON-TABS', noteover: 'N RING-ON-NOTE' };
+const LIMIT = { noteleft: 0.001, bars: 0.001, addr: 0.001, setup: 0.001, scrollring: 0.1, jump: 0.05, ring: 0.1, clip: 0.25, dim: 0.35, pop: 0.07, swap: 0.07, loading: 0.07, stale: 0.001, short: 0.1, tabs: 0.1, noteover: 0.1 };
+const NAME = { noteleft: 'O RING-AFTER-NOTE', bars: 'P PHOTO-BARS', addr: 'U ADDRESS-SHOWN', setup: 'I SETUP-TEXT', scrollring: 'M SCROLL-UNDER-RING', jump: 'M JUMP', ring: 'A RING-TEXT', clip: 'D RING-CLIPPED', dim: 'B DIM-UNLIT', pop: 'C NOT-LOADED', swap: 'C NOT-LOADED', loading: 'C NOT-LOADED', stale: 'S STALE-AFTER-SAVE', short: 'H RING-SHORT', tabs: 'T RING-ON-TABS', noteover: 'N RING-ON-NOTE' };
 
 /** The kit's side: read each phone's log as the lesson runs (fire and forget; `wait` to await it). */
 /** A page-clock time (ms) read now, in the kit's clock (ms). */
@@ -565,6 +594,19 @@ export function qaProblems(qa, plan) {
   return out;
 }
 
+/** K MARK-AT-START (musicians timing review, Dec 29, 1:21.8: a scene opened with the gold mark of a tap made off camera): no
+ *  tap's mark is up as a kept segment starts. MARK_LAG: the footage shows the page a little late. */
+export const MARK_LAG = 0.25;
+export function markProblems(qa, plan) {
+  if (!qa) return [];
+  const out = [];
+  let off = 0;
+  for (const g of plan) {
+    for (const x of qa.items.values()) if (x.k === 'mark' && qa.whoOf.get(x.s) === g.who && x.a < g.s && x.b > g.s - MARK_LAG) out.push(`K MARK-AT-START ${g.who} at film ${off.toFixed(1)} s: the scene opens with the mark of a tap made before it (clear it, and wait 0.5 s more, before the scene starts)`);
+    off += g.e - g.s;
+  }
+  return [...new Set(out)];
+}
 /** J MENU-SEEN (HARD RULE 1; musicians timing review, Dec 29): the time each menu shows in the kept footage, undimmed, before
  *  the first ring over it. A menu whose ring goes up off camera isn't judged. MENU_SLACK: the log's frame and the film's. */
 export const MENU_MIN = 0.8, MENU_SLACK = 0.05;
@@ -695,6 +737,15 @@ export function tapProblems(taps) {
   return taps.filter((t) => !t.free && Math.abs(t.d) > TAP_TOL).map((t) => `F TAP-TIME ${t.line}: the tap lands ${t.d > 0 ? (t.d.toFixed(2) + ' s after') : ((-t.d).toFixed(2) + ' s before')} the line's last word` + (t.d > 0 && t.ringUp < 1.0 ? ` (its ring went up only ${t.ringUp.toFixed(2)} s before the words ended: ring it earlier in the line)` : ''));
 }
 
+/** F, for a tap named inside a line ("tap its three dots, then…"): against its own words (`own`, s). Musicians timing review
+ *  (Dec 29): such taps were logged against the line's END and marked "(free)", so "tap Got it", 1.1 s late, passed unseen.
+ *  From 0.5 s a viewer waits for it. A closing X with no words of its own has no `own` and isn't judged. */
+export const OWN_TOL = 0.5, OWN_WARN = 0.3;
+/** From 0.3 s: printed, to put right before the film is filed. */
+export const ownTapWarnings = (taps) => taps.filter((t) => t.own != null && Math.abs(t.own) >= OWN_WARN && Math.abs(t.own) < OWN_TOL).map((t) => `TAP-OWN-WARN ${t.line}: the tap on "${t.word}" lands ${Math.abs(t.own).toFixed(2)} s ${t.own > 0 ? 'after' : 'before'} those words (aim for under ${OWN_WARN} s)`);
+export function ownTapProblems(taps) {
+  return taps.filter((t) => t.own != null && Math.abs(t.own) >= OWN_TOL).map((t) => `F TAP-OWN ${t.line}: the tap on "${t.word}" lands ${Math.abs(t.own).toFixed(2)} s ${t.own > 0 ? 'after' : 'before'} those words (under ${OWN_TOL} s: a pause after the words before it, or its own sentence)`);
+}
 /** E: the picture holds 1.5–3 s after the last word, measured on the mixed audio of the finished file. */
 export function endHoldProblem(tail) {
   if (tail == null) return 'E END-HOLD: no speech found in the audio';
@@ -705,9 +756,13 @@ export { assert };
 /** D, before a ring goes up: if `loc` is not wholly in view in its sheet (an edge, a pinned header or footer), glide it
  *  in (eased, the way a person scrolls), so its line never starts on a half-hidden control. */
 export async function intoView(page, loc, glide) {
-  await loc.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
+  // Musicians timing review (Dec 29, 1:08.9): the browser's own scroll-into-view came first, and it jumps, up to half a
+  // screen in one frame, even for a box already in view. In footage only the glide moves the page, with no ring up.
+  const footage = await page.evaluate(() => !!window.__qaClip).catch(() => false);
+  if (!footage) await loc.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
   const why = await loc.evaluate((el) => (window.__qaClip ? window.__qaClip(el.getBoundingClientRect()) : null)).catch(() => null);
   if (!why) return null;
+  await page.evaluate(() => { if (document.getElementById('__spot')) window.__spot(null, true); });
   await glide(page, loc, { margin: 24, ms: 600 });
   return why;
 }

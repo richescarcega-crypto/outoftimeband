@@ -89,7 +89,7 @@ export const tapRipple = (fill, border, size = 52, grow = 1.7) => `(function () 
 function mark(x, y, el) {
   var sp = document.getElementById('__spot'); if (sp) sp.remove();
   var d = document.createElement('div'), t0 = performance.now(), gone = false;
-  d.className = '__ripple';
+  d.className = '__ripple'; window.__lastTap = { x: x, y: y };
   d.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;left:' + (x - ${size / 2}) + 'px;top:' + (y - ${size / 2}) + 'px;width:${size}px;height:${size}px;border-radius:50%;background:${fill};border:${border};box-shadow:0 0 0 2px rgba(10,22,48,.9);transition:transform .6s ease-out,opacity .6s ease-out;';
   (document.body || document.documentElement).appendChild(d);
   var r0 = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;

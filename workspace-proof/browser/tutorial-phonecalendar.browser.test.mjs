@@ -37,27 +37,63 @@ import { lessonBand, BUSY, PIER, D } from './lesson-band.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { keepCut, toastTap } from './tutorial-recut.mjs';
 import { glide } from './tutorial-holddim.mjs';
-/** Footage only: a plain illustration of what an Android phone shows after Download calendar file (CAL-ICS-P1), with
- *  the lesson band's fictional dates. Drawn in GigLine's own simple style, not another app's. */
-async function illustration(pg, step) {
-  await pg.evaluate((st) => {
+/** Footage only: five plain ILLUSTRATIONS of what an Android phone shows after Download calendar file (CAL-ICS-P1, as
+ *  proven on the bandleader's Galaxy with Google Calendar, Dec 28), with the lesson band's fictional dates and the file
+ *  the app really names (Harbor-Street-Band-schedule.ics). Drawn in GigLine's own simple style, not another app's look;
+ *  each says "Your phone may look different". Steps: 'dl' (File downloaded, Open), 'open' (Open with: Google Calendar,
+ *  Just once), 'list' (Google Calendar lists the file's events, Add all), 'which' (which calendar), 'added'. */
+export const ILL_FILE = 'Harbor-Street-Band-schedule.ics';
+// The drawn list (Dec 29): the events as the downloaded file gives them to a phone (title, day, start to end, place),
+// not typed in by hand. A gig's calendar entry starts at the time a person arrives, its load-in (js/oot-ics.js timing),
+// and ends at the app's estimate; the drawing shows exactly that. ICS_FALLBACK only serves stills drawn without a run.
+const ICS_FALLBACK = [['Tue, Dec 15', 'Run-through for Pier Street', '7:00 – 9:00 PM · The Garage'], ['Sat, Dec 19', 'Pier Street Social', '5:30 – 10:00 PM · Pier Street Hall'], ['Thu, Dec 31', "New Year's Eve at The Anchor", '7:00 – 11:00 PM · The Anchor Taproom']];
+export function icsRows(text) {
+  const un = String(text).replace(/\r?\n[ \t]/g, '');
+  const t12 = (h, m) => ((h % 12) || 12) + ':' + String(m).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM');
+  return [...un.matchAll(/BEGIN:VEVENT([\s\S]*?)END:VEVENT/g)].map((m) => {
+    const get = (k) => { const x = m[1].match(new RegExp('^' + k + '(?:;[^:\\n]*)?:(.*)$', 'm')); return x ? x[1].trim().replace(/\\([,;\\])/g, '$1').replace(/\\n/gi, ' ') : ''; };
+    const ds = get('DTSTART'), de = get('DTEND'), d = ds.match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d))?/), e = de.match(/T(\d\d)(\d\d)/);
+    const day = new Date(Date.UTC(+d[1], +d[2] - 1, +d[3])).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const sh = d[4] != null ? +d[4] : null, sm = d[5] != null ? +d[5] : 0, eh = e ? +e[1] : null, em = e ? +e[2] : 0;
+    let when = sh == null ? 'All day' : t12(sh, sm);
+    if (sh != null && eh != null) when = ((sh < 12) === (eh < 12) ? t12(sh, sm).replace(/ [AP]M$/, '') : t12(sh, sm)) + ' – ' + t12(eh, em);
+    const place = get('LOCATION').split(',')[0].trim();
+    return [day, get('SUMMARY'), when + (place ? ' · ' + place : '')];
+  });
+}
+async function illustration(pg, step, rows) {
+  await pg.evaluate(({ st, file, ev }) => {
+    // Take 4 (A and H on "Always", film 159.6-160.0 s; frames at raw 234.9-235.3 s): the ring round the last drawing's
+    // Open button stayed up for 0.4 s over the next drawing, where Always sits. Takes 1-3 failed the same way. The
+    // ring goes in the same frame the drawing changes.
+    if (window.__spot) window.__spot(null, true);
     let c = document.getElementById('pc-ill');
     if (!c) { c = document.createElement('div'); c.id = 'pc-ill'; document.body.appendChild(c); }
     c.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#eef1f6;font:16px/1.35 system-ui,sans-serif;color:#1d2433;display:flex;flex-direction:column';
-    const ev = [['Tue, Dec 15', 'Run-through for Pier Street', '7:00 – 9:00 PM · The Garage'], ['Sat, Dec 19', 'Pier Street Social', '5:30 PM · Pier Street Hall'], ['Thu, Dec 31', "New Year's Eve at The Anchor", '7:00 PM · The Anchor Taproom']];
-    const row = (e) => '<div style="display:flex;gap:12px;padding:12px 4px;border-bottom:1px solid #d5dae3"><div style="width:86px;font-weight:600">' + e[0] + '</div><div><div style="font-weight:600">' + e[1] + '</div><div style="color:#5b6475;font-size:14px">' + e[2] + '</div></div></div>';
-    if (st === 'open') {
-      c.innerHTML = '<div style="flex:1;background:rgba(0,0,0,.35)"></div><div class="pi-sheet" style="background:#fff;border-radius:22px 22px 0 0;padding:22px 20px 28px"><div style="font-size:20px;font-weight:600;margin-bottom:14px">Open with</div>' +
-        '<div class="pi-app" style="display:flex;align-items:center;gap:12px;padding:12px 6px"><div style="width:40px;height:40px;border-radius:10px;background:#3b6fd8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">31</div>Your calendar app</div>' +
-        '<div style="display:flex;align-items:center;gap:12px;padding:12px 6px;color:#5b6475"><div style="width:40px;height:40px;border-radius:10px;background:#c9ced8"></div>Another app</div>' +
-        '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px"><span class="pi-once" style="padding:10px 16px;font-weight:600;color:#3b6fd8">Just once</span><span style="padding:10px 16px;font-weight:600;color:#3b6fd8">Always</span></div></div>';
+    const row = (e, i) => '<div style="display:flex;gap:12px;padding:12px 4px' + (i ? ';border-top:1px solid #d5dae3' : '') + '"><div style="width:100px;flex:none;white-space:nowrap;font-weight:600">' + e[0] + '</div><div><div style="font-weight:600">' + e[1] + '</div><div style="color:#5b6475;font-size:14px">' + e[2] + '</div></div></div>';
+    const note = '<div class="pi-note" style="text-align:center;font-size:13px;color:#5b6475;padding:10px 0 0">Your phone may look different</div>';
+    const gcal = '<div style="width:40px;height:40px;border-radius:10px;background:#3b6fd8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none">31</div>';
+    const head = (title, right) => '<div style="display:flex;align-items:center;gap:10px;padding:14px 18px 10px;background:#fff;box-shadow:0 1px 0 #d5dae3"><div style="flex:1"><div style="font-size:13px;color:#5b6475">Google Calendar</div><div style="font-size:20px;font-weight:600">' + title + '</div></div>' + (right || '') + '</div>';
+    const list = (mark) => '<div class="pi-list" style="margin:14px;background:#fff;border-radius:14px;padding:4px 12px' + (mark ? ';box-shadow:inset 4px 0 0 #3b6fd8' : '') + '">' + ev.map(row).join('') + '</div>';
+    if (st === 'dl') {
+      c.innerHTML = note + '<div style="flex:1"></div><div class="pi-dl" style="margin:0 12px 24px;background:#2b3140;color:#fff;border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px"><div style="flex:1;min-width:0"><div style="font-weight:600">File downloaded</div><div style="font-size:14px;color:#c9ced8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + file + '</div></div><span class="pi-open" style="font-weight:700;color:#8fb3ff;padding:8px 6px">Open</span></div>';
+    } else if (st === 'open') {
+      c.innerHTML = note + '<div style="flex:1;background:rgba(0,0,0,.35);margin-top:10px"></div><div class="pi-sheet" style="background:#fff;border-radius:22px 22px 0 0;padding:22px 20px 28px"><div style="font-size:20px;font-weight:600;margin-bottom:14px">Open with</div>' +
+        '<div style="padding:8px 0"><div class="pi-app" style="display:flex;align-items:center;gap:12px;padding:4px 6px">' + gcal + 'Google Calendar</div></div>' +
+        '<div style="padding:12px 6px"><div style="display:flex;align-items:center;gap:12px;color:#5b6475"><div style="width:40px;height:40px;border-radius:10px;background:#c9ced8"></div>Another app</div></div>' +
+        '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px"><span style="padding:6px 10px;font-weight:600;color:#3b6fd8;display:inline-block"><span class="pi-once" style="display:inline-block;padding:4px 6px">Just once</span></span><span style="padding:10px 16px;font-weight:600;color:#3b6fd8">Always</span></div></div>';
+    } else if (st === 'list') {
+      c.innerHTML = head('Harbor Street Band schedule', '<span class="pi-addall" style="font-weight:700;color:#3b6fd8;padding:8px 6px">Add all</span>') + list(false) + note;
+    } else if (st === 'which') {
+      c.innerHTML = head('Harbor Street Band schedule') + list(false) + note + '<div style="position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;padding-top:400px"><div class="pi-which" style="background:#fff;border-radius:18px;padding:20px;width:78%">' +
+        '<div style="font-size:18px;font-weight:600;margin-bottom:10px">Add to which calendar?</div>' +
+        '<div style="padding:8px 0"><div class="pi-cal" style="display:flex;align-items:center;gap:10px;padding:2px 4px"><span style="width:18px;height:18px;border-radius:50%;border:5px solid #3b6fd8;box-sizing:border-box"></span>Sam Okafor</div></div>' +
+        '<div style="padding:10px 4px"><div style="display:flex;align-items:center;gap:10px;color:#5b6475"><span style="width:18px;height:18px;border-radius:50%;border:2px solid #9aa2b1;box-sizing:border-box"></span>Family</div></div>' +
+        '</div></div>';   // no OK button: the real Galaxy's notes show only the "which calendar" box (script review, Dec 29)
     } else {
-      const added = st === 'added';
-      c.innerHTML = '<div style="display:flex;align-items:center;padding:18px 18px 10px;background:#fff;box-shadow:0 1px 0 #d5dae3"><div style="flex:1;font-size:20px;font-weight:600">Harbor Street Band schedule</div>' +
-        '<span class="pi-addall" style="font-weight:700;color:#3b6fd8;padding:8px 6px">' + (added ? 'Added' : 'Add all') + '</span></div>' +
-        '<div class="pi-list" style="margin:14px;background:#fff;border-radius:14px;padding:4px 12px' + (added ? ';box-shadow:inset 4px 0 0 #3b6fd8' : '') + '">' + ev.map(row).join('') + '</div>';
+      c.innerHTML = head('Harbor Street Band schedule', '<span class="pi-addall" style="font-weight:700;color:#1f8a4c;padding:8px 6px">✓ Added</span>') + list(true) + note;
     }
-  }, step);
+  }, { st: step, file: ILL_FILE, ev: rows || ICS_FALLBACK });
 }
 const inViewNow = (l) => l.evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });   // read-only
 import { richRules } from './tutorial-richrules.mjs';
@@ -67,6 +103,9 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('phone-calendar', { v2: true });
+// Timing review of 1290c3be (Dec 29): the Up next card cut through "Taproom" in the drawing's last row; it sits in the
+// empty space under the list.
+L.upNextAt = 0.52;
 const GIG = PIER.name;
 // Sam's own plan, the night before the gig (lesson-band.mjs BUSY): made off camera; new personal events start shared.
 const MINE = BUSY.find((b) => b.rid === 'busy-sam-dec18'), MINE_DAY = D(MINE.n).day;
@@ -139,7 +178,7 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   // Take of Dec 28 (check R at the hook): on a busy machine the Saved note was still up as the film began; it's waited out.
   // The app holds its note while the pointer rests on it (the Save click left it there), so the pointer moves off first.
   await sp.mouse.move(2, 2);
-  await toastsGone(sp); if (RECORD) await sp.waitForTimeout(500);
+  await toastsGone(sp); if (RECORD) await sp.waitForTimeout(1500);   // the short-videos lane (Dec 29): a scene starting under ~1 s after off-camera work can show its end; 1.5 s off camera
 
   let g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
@@ -283,7 +322,7 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
     const x0 = Math.min(...bs.map((b) => b.x)), y0 = Math.min(...bs.map((b) => b.y));
     await sp.evaluate((b) => window.__spot(b), { x: x0, y: y0, width: Math.max(...bs.map((b) => b.x + b.width)) - x0, height: Math.max(...bs.map((b) => b.y + b.height)) - y0 });
     R.commit(true);
-    await sp.waitForTimeout(1000);
+    await sp.waitForTimeout(800);   // QUIET-PLAN, take 4: 3.25 s of quiet after "full" with 1 s here (limit 3.5, flag 3.2); take 5: 0.6 s left the ring up 0.58 s (W needs 0.7 s)
   }
   assert.match(flat(await sheet.locator('.ss-sum').innerText()), /^Full band schedule · Upcoming .* · 3 events$/);
   R.say(sam, 'fullnone');
@@ -300,7 +339,9 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   const dl = sheet.locator('.ss-icsdl');
   if (RECORD && !(await inViewNow(dl))) await glide(sp, dl, { margin: 24, ms: 700 });
   R.say(sam, 'dl');
-  sp.on('download', () => {});   // the phone saves the file; the test browser takes the download and drops it
+  // The phone saves the file; the test browser takes it, and its name and events are checked against the drawings.
+  const icsSeen = { name: null, events: null, rows: null };
+  sp.on('download', async (d) => { icsSeen.name = d.suggestedFilename(); try { const f = await d.path(); const txt = require('node:fs').readFileSync(f, 'utf8'); icsSeen.events = (txt.match(/BEGIN:VEVENT/g) || []).length; icsSeen.rows = icsRows(txt); console.log('[TUT-CAL ics rows]', JSON.stringify(icsSeen.rows)); } catch (e) { icsSeen.events = -1; } });
   // The button's own words come before its small print ("Save it on this phone"); checked here, as the line says them.
   assert.equal(await dl.evaluate((b) => b.firstChild.textContent.trim()), 'Download calendar file');
   assert.ok(L.LINE.dl.text.includes('Download calendar file'));
@@ -321,23 +362,62 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   // two plain ILLUSTRATIONS (labelled so on the badge), drawn over Sam's phone with the lesson band's own fictional
   // dates; no real phone's screenshot, no other app's look copied. Footage only (page.evaluate, named).
   const ill = sp.locator('#pc-ill');
-  // The illustration is drawn over the download's note as it fades (check N counts only a note that's on top).
+  // Truth and timing reviews of 1290c3be (Dec 29, 2:24-2:34): nobody was told where the file is if it doesn't open by
+  // itself, and "On an iPhone…" played over a plain month once the note had faded. Where to look (dlwhere) and the
+  // iPhone line are said over the download's note, ringed until the words end; then straight to the Android drawing.
+  // The note lasts about 5 s, less than the three lines: take 5 was re-cut with its ringed-note frame held (a still,
+  // lf-keep4), and a new take needs the same hold in its cut. Here the note must still be up as each line starts.
+  const dlNote = sp.locator('#app-toast');
+  for (const id of ['dlwhere', 'andr6']) {
+    R.say(sam, id);
+    if (RECORD) { assert.ok(await dlNote.isVisible().catch(() => false), `${id}: the download's note is still up (else hold its ringed frame in the cut)`); await R.spot(sam, dlNote); }
+    if (id === 'dlwhere') await R.until(1, 0);
+  }
+  await R.until(1, 0); if (RECORD) await R.unspot(sam);
+  // Review Dec 28 (2:14) and the coordinator's correction (Dec 29: exactly five Android drawings, no iPhone drawing):
+  // what an Android phone shows next can't be filmed in a test browser, so five plain ILLUSTRATIONS follow, labelled so
+  // on the badge, drawn over Sam's phone. Footage only (page.evaluate, named).
   R.seg.badge(g, sam, 'ILLUSTRATION · an Android phone');
-  await illustration(sp, 'open');
-  await P.hold(sam, 500);
+  // Each drawing change, on the footage's clock (the short trial and take 5 are stepped through frame by frame there).
+  const illAt = async (step, rows) => { const t = R.at(sam); await illustration(sp, step, rows); console.log(`# [TUT-CAL drawing] ${step} raw ${t.toFixed(2)}-${R.at(sam).toFixed(2)} s`); };
+  for (let i = 0; i < 50 && !icsSeen.rows; i++) await sp.waitForTimeout(100);
+  assert.equal((icsSeen.rows || []).length, 3, 'the drawings list the downloaded file\'s own 3 events');
+  await illAt('dl', icsSeen.rows);
+  await P.hold(sam, 400);
+  R.say(sam, 'andr2b');
+  await RR.along(sam, 'andr2b', [[ill.locator('.pi-dl'), 'File downloaded'], [ill.locator('.pi-open'), 'Open']]);
+  await illAt('open', icsSeen.rows);
+  await P.hold(sam, 400);
   R.say(sam, 'andr1');
-  await R.show(sam, ill.locator('.pi-sheet'));
-  await P.settle(sam);
-  R.say(sam, 'andr2');
-  await RR.along(sam, 'andr2', [[ill.locator('.pi-app').first(), 'Google Calendar'], [ill.locator('.pi-once'), 'Just once']]);
-  await illustration(sp, 'list');
-  await P.hold(sam, 700);
+  // Take 3 (A and H again, 0.4 s, frames at raw 235.4-236.6 s): the ring around Just once's padded box (16 px each side)
+  // reached into Always's padded box beside it. Just once's own words are ringed now; the layout is unchanged.
+  // Takes 1-2 of Dec 29 (A and H on "Always", 0.3-0.4 s): the ring slid from the Google Calendar row to Just once and its
+  // edge swept across Always beside it. The ring is cleared after the row and comes up fresh on Just once.
+  const onceFresh = async () => { await R.unspot(sam); await sp.waitForTimeout(120); await R.spot(sam, ill.locator('.pi-once')); };
+  await RR.along(sam, 'andr1', [[ill.locator('.pi-sheet'), 'Open with'], [ill.locator('.pi-app').first(), 'Google Calendar'], [onceFresh, 'Just once']]);
+  // Short trial (coordinator, Dec 29): OOT_TUT_TRIAL_UNTIL=andr1 stops after the Open with drawing and keeps Sam's footage.
+  if (process.env.OOT_TUT_TRIAL_UNTIL === 'andr1') {
+    await R.until(1, 0); await sp.waitForTimeout(1500);
+    const v = sp.video(); await sp.context().close(); const f = v ? await v.path() : null;
+    const keep = process.env.OOT_TUT_TRIAL_KEEP;
+    if (f && keep) { (await import('node:fs')).copyFileSync(f, keep); }
+    console.log('# TRIAL stopped after "andr1": nothing is cut or installed; footage', keep || f); return;
+  }
+  await illAt('list', icsSeen.rows);
+  await P.hold(sam, 400);
   R.say(sam, 'andr3');
   await RR.along(sam, 'andr3', [[ill.locator('.pi-list'), 'every gig'], [ill.locator('.pi-addall'), 'Add all']]);
+  await illAt('which', icsSeen.rows);
+  await P.hold(sam, 400);
   R.say(sam, 'andr4');
-  await R.show(sam, ill.locator('.pi-list'));
-  await illustration(sp, 'added');
+  await RR.along(sam, 'andr4', [[ill.locator('.pi-which'), 'where to put'], [ill.locator('.pi-cal'), 'pick a calendar']]);
+  await illAt('added', icsSeen.rows);
+  await P.hold(sam, 400);
+  R.say(sam, 'andr5');
+  await RR.along(sam, 'andr5', [[ill.locator('.pi-list'), "band's dates"]]);
   await P.settle(sam);
+  assert.equal(icsSeen.name, ILL_FILE, 'the drawings name the file the app downloads');
+  assert.equal(icsSeen.events, 3, 'the downloaded file holds the 3 events the drawings list');
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();

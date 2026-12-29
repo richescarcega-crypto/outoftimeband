@@ -145,13 +145,15 @@ export async function toastLine(R, P, s, id, re, result = null, opts = {}) {
   // Timing review (Dec 28): a ring round a note floating over the tab bar crossed the bar's words ("Home", "Pay"). The
   // note is bright green and its line names it, so it isn't ringed there (TAKE-QA T). The note isn't moved: the app
   // shows it there.
-  await s.page.waitForTimeout(250);   // its slide up (translateY) is over
+  // opts.settled (add-song trial, Dec 29): the note has been up over a second already (a save cut off camera), so it
+  // is ringed and its line starts at once; the slide wait and the stillness check below are for a note just shown.
+  if (!opts.settled) await s.page.waitForTimeout(250);   // its slide up (translateY) is over
   const overTabs = await t.evaluate((el) => { const tb = document.getElementById('tabs'); if (!tb || !tb.getClientRects().length) return false; return el.getBoundingClientRect().bottom > tb.getBoundingClientRect().top + 1; });
   if (overTabs) console.log(`# NOTE-OVER-TABS ${id}: not ringed${result ? '; the change is ringed instead' : ''}`);
   if (!process.env.OOT_RECORD_TUTORIAL) return;
   // Flyer re-film review (Dec 26): "Flyer saved" was ringed while it still slid into place, so the ring sat on empty
   // space under it. The ring waits (at most 0.8 s, the line already playing) until the note stops moving.
-  for (let i = 0, prev = null; i < 8; i++) {
+  for (let i = 0, prev = null; !opts.settled && i < 8; i++) {
     const b = await t.boundingBox();
     if (b && prev && Math.abs(b.x - prev.x) < 1 && Math.abs(b.y - prev.y) < 1 && Math.abs(b.height - prev.height) < 1) break;
     prev = b; await s.page.waitForTimeout(100);
@@ -176,10 +178,14 @@ export async function toastLine(R, P, s, id, re, result = null, opts = {}) {
   else if (result) await R.spot(s, result);
   // Propose-rehearsal film (Dec 23): timed from the clip's length, its quiet tail counted as speech and the check failed
   // on a note that was still up when the words ended. The words' measured end is what counts.
-  await R.untilWords();
+  // pay-me review (Dec 29, 42.4 s): the ring's fade-out ran into the note's own fade. opts.offEarly (s) takes the ring
+  // down that long before the words end, so it is gone before the note starts to go; the 0.3 s check is unchanged.
+  const early = Math.max(0, +opts.offEarly || 0);
+  await R.untilWords(-early);
   // Invite take-6 review: the note starts sliding away as its words end; the ring comes off at that moment, then the
   // note is checked still up 0.3 s later.
   await R.unspot(s);
+  if (early) await R.untilWords();
   await s.page.waitForTimeout(300);
   if (!(await t.isVisible())) {
     // Say what replaced it, so a failed take shows the cause (another note, or the note hidden).

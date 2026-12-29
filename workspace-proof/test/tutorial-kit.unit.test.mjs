@@ -1,7 +1,7 @@
 // The tutorial kit's script lint (checkScript): the rules a lesson's script.json must follow before it is filmed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calendarUnqualified, checkScript, closeXWrong, splashProblems, SPLASH_PREROLL_MS } from '../browser/tutorial-kit.mjs';
+import { calendarUnqualified, checkScript, closeXWrong, splashProblems, SPLASH_PREROLL_MS , layCues, quietGaps, QUIET_WARN } from '../browser/tutorial-kit.mjs';
 
 const script = (...texts) => ({ lines: texts.map((text, i) => ({ id: 'l' + i, who: 'pat', text })) });
 
@@ -168,6 +168,49 @@ test('TK-QA a fault fails a take only where the kept footage shows it, past its 
   assert.equal(got.length, 2, got.join('\n'));
   assert.match(got[0], /^D RING-CLIPPED pat at film 15\.0–16\.0 s/);   // second pat segment starts at film 10 + 4 = 14
   assert.match(got[1], /^C NOT-LOADED pat at film 9\.9–10\.0 s/);
+});
+test('TK-QA K a scene never opens with an off-camera tap\'s mark; M a one-frame jump fails a take', async () => {
+  const { markProblems } = await import('../browser/tutorial-qa.mjs');
+  const s = {}, qa = { items: new Map(), whoOf: new WeakMap([[s, 'sam']]) }, plan = [{ who: 'sam', s: 10, e: 20 }, { who: 'sam', s: 30, e: 40 }];
+  qa.items.set('1', { k: 'mark', a: 15, b: 15.9, s, info: '' });      // a tap on camera
+  qa.items.set('2', { k: 'mark', a: 25, b: 25.9, s, info: '' });      // off camera, long gone
+  assert.deepEqual(markProblems(qa, plan), []);
+  qa.items.set('3', { k: 'mark', a: 29.6, b: 30.5, s, info: '' });    // off camera, still up as the scene starts
+  assert.equal(markProblems(qa, plan).length, 1); assert.match(markProblems(qa, plan)[0], /^K MARK-AT-START sam at film 10\.0 s/);
+  const one = { items: new Map([['1', { k: 'jump', a: 31, b: 31.1, s, info: 'the page moves 140 px in one frame' }]]), whoOf: qa.whoOf };
+  assert.match(qaProblems(one, plan)[0], /^M JUMP sam at film 11\.0/);
+});
+test('TK-QA K the picture check finds a gold tap ring round the last tap, and not a plain or gold-lit tab', async () => {
+  const { tapMarkIn } = await import('../browser/tutorial-kit.mjs');
+  const w = 412, h = 850, pic = (f) => { const a = Buffer.alloc(w * h * 3); for (let y = 700; y < h; y++) for (let x = 0; x < 120; x++) { const c = f(Math.hypot(x - 29, y - 815)); a.set(c, 3 * (y * w + x)); } return a; };
+  const dark = [6, 14, 36];
+  assert.equal(tapMarkIn(pic(() => dark), w, h, 29, 815), 0);
+  assert.equal(tapMarkIn(pic((d) => (d < 20 ? [245, 197, 24] : dark)), w, h, 29, 815), 0, 'the tab lit gold');
+  assert.ok(tapMarkIn(pic((d) => (d > 30 && d < 35 ? [170, 140, 40] : d <= 30 ? [80, 70, 34] : dark)), w, h, 29, 815) > 0, 'a fading mark, its left side off the screen');
+});
+test('TK-QA M the page part tells a lone jump from a glide and from a new screen after a tap', async () => {
+  const { QA_PAGE } = await import('../browser/tutorial-qa.mjs');
+  const from = QA_PAGE.indexOf('  var jp = new Map();'), to = QA_PAGE.indexOf('  requestAnimationFrame(jumpFrame);\n  var tick');
+  assert.ok(from > 0 && to > from);
+  const run = (ys, { ring = false, tapAt = null } = {}) => {
+    const el = { scrollHeight: 900, clientHeight: 500, scrollTop: 0, parentElement: null }, log = []; let t = 0;
+    const doc = { body: {}, getElementById: () => (ring ? { style: { borderColor: 'gold' } } : null), elementFromPoint: () => el };
+    const step = new Function('document', 'window', 'log', 'now', 'innerWidth', 'innerHeight', 'requestAnimationFrame', 'JUMP', 'var seq = 0;' + QA_PAGE.slice(from, to) + 'return jumpFrame;')(doc, { __qaDownAt: tapAt }, log, () => t, 400, 800, () => {}, 20);
+    for (const y of ys) { t += 1000; el.scrollTop = y; step(); }
+    return log.length;
+  };
+  assert.equal(run([300, 300, 0, 0, 0]), 1, 'the overview\'s menu: foot to top in one frame');
+  assert.equal(run([0, 0, 140, 140], { ring: true }), 1, 'the musicians\' song page, under a ring');
+  assert.equal(run([0, 5, 30, 70, 105, 118, 120, 120]), 0, 'a glide');
+  assert.equal(run([0, 1, 12, 40, 41]), 0, 'a short glide');
+  assert.equal(run([300, 300, 0, 0], { tapAt: 2900 }), 0, 'a new screen just after a tap');
+});
+test('TK-QA F a tap named inside a line is judged against its own words', async () => {
+  const { ownTapProblems, ownTapWarnings } = await import('../browser/tutorial-qa.mjs');
+  assert.deepEqual(ownTapProblems([{ line: 'a', own: 0.18, word: 'the banner' }, { line: 'b', own: null, free: true }, { line: 'c', d: 0.1 }]), []);
+  const late = ownTapProblems([{ line: 'gotit', own: 1.11, word: 'Got it' }]);
+  assert.equal(ownTapWarnings([{ line: 'a', own: 0.18, word: 'x' }, { line: 'view', own: 0.39, word: 'tap a song' }, { line: 'gotit', own: 1.11, word: 'Got it' }]).length, 1, 'from 0.3 s a warning, from 0.5 s a fault');
+  assert.equal(late.length, 1); assert.match(late[0], /^F TAP-OWN gotit: the tap on "Got it" lands 1\.11 s after/);
 });
 test('TK-QA taps land within 0.15 s of the last word; the hold after the words is 1.5–3 s', () => {
   assert.deepEqual(tapProblems([{ line: 'a', d: 0.1, ringUp: 2 }, { line: 'b', d: -0.15, ringUp: 2 }, { line: 'c', d: 0.9, ringUp: 2, free: true }]), []);
@@ -370,4 +413,43 @@ test('TK-SOFT the cut keeps its length, and every other picture its place, so th
     assert.ok(moved.every((i) => Math.abs(i / 30 + 1.3 - 5.15) < 0.08), 'and it is at 5.12 s');
     assert.ok(kept.findIndex((x) => x > 200) > 0 && kept.findIndex((x) => x > 200) === plain.findIndex((x) => x > 200), 'the flash after it is on the same frame');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+// QUIET-PLAN (Dec 29): the report finds, from line times and word ends alone, the quiet that TS-QUIET-AUDIO later
+// measured in the sound of pay-me take 5 (ff974f1a): 3.69 s at 57.4–61.1 s and 3.54 s at 75.4–79.0 s.
+test('QUIET-PLAN finds pay-me take 5\'s two quiet stretches from its line times', () => {
+  const take5 = [['hook', 0.752, 3.977], ['hook2', 5.675, 1.364], ['dots', 9.502, 2.934], ['open', 15.727, 0.911], ['type', 18.997, 3.319],
+    ['type2', 23.454, 2.806], ['prefer', 27.311, 3.73], ['prefer3', 33.281, 1.054], ['save', 35.145, 4.829], ['saved', 41.515, 2.429],
+    ['pat', 47.064, 4.732], ['patsam', 54.263, 3.122], ['patsettle', 61.097, 1.061], ['patvenmo', 64.85, 4.795], ['patyes', 72.493, 2.979],
+    ['patnever', 78.921, 3.808], ['next', 84.7, 1.878]];
+  const ends = Object.fromEntries(take5.map(([id, , e]) => [id, e]));
+  const timed = take5.map(([id, at]) => ({ id, at })), sp = (id) => ends[id];
+  // The two the sound measured, within 0.1 s of their measured lengths (the estimate ran 0.07 s long and 0.04 s short).
+  const g = Object.fromEntries(quietGaps(timed, sp, 88.633).gaps.map((x) => [x.after, x.len]));
+  assert.ok(Math.abs(g.patsam - 3.69) < 0.1 && Math.abs(g.patyes - 3.54) < 0.1, JSON.stringify(g));
+  // Flagged at 3.2 s: those two, and the near miss after "dots" (3.3 s: under the limit in the sound, inside the margin).
+  assert.deepEqual(quietGaps(timed, sp, 88.633).over.map((g) => `${g.after}>${g.before}`), ['dots>open', 'patsam>patsettle', 'patyes>patnever']);
+  assert.equal(QUIET_WARN, 3.2);
+});
+test('QUIET-PLAN lays lines onto film time as the cut does (segments in order, each phone\'s own clock)', () => {
+  const segs = [{ who: 'sam', s: 10, e: 20 }, { who: 'pat', s: 50, e: 60 }];
+  const cues = [{ id: 'a', who: 'sam', t: 12 }, { id: 'b', who: 'pat', t: 51 }, { id: 'x', who: 'pat', t: 40 }, { id: 'y', who: 'sam', t: null }];
+  assert.deepEqual(layCues(segs, cues), { timed: [{ id: 'a', at: 2 }, { id: 'b', at: 11 }], end: 20 });
+  const { gaps } = quietGaps([{ id: 'a', at: 2 }, { id: 'b', at: 11 }], () => 1, 20);
+  assert.deepEqual(gaps.map((g) => +g.len.toFixed(2)), [8.05, 8]);   // a's end to b, and b's end to the video's end
+});
+
+// HAND-SHIFT (Dec 29): the kit refuses R.earlyNextTap without a note that the shift was measured with TAP_EARLY on.
+// This finds such calls before a take starts. Recorders of other lanes not yet checked wait here by file and count;
+// the list only shrinks.
+const SHIFT_PENDING = { 'tutorial-bandlook.browser.test.mjs': 2, 'tutorial-bookgig.browser.test.mjs': 1, 'tutorial-chat.browser.test.mjs': 1,
+  'tutorial-overview.browser.test.mjs': 2, 'tutorial-removemember.browser.test.mjs': 1 };
+test('HAND-SHIFT every earlyNextTap says it was measured with TAP_EARLY on', async () => {
+  const fs = await import('node:fs'), path = await import('node:path'), url = await import('node:url');
+  const dir = path.join(path.dirname(url.fileURLToPath(import.meta.url)), '..', 'browser'), bad = [];
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.browser.test.mjs')).sort()) {
+    const n = [...fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/earlyNextTap\(([^)]*)\)/g)].filter((m) => !/TAP_EARLY/.test(m[1])).length;
+    if (n && SHIFT_PENDING[f] !== n) bad.push(`${f}: ${n} untagged`);
+  }
+  assert.deepEqual(bad, []);
 });

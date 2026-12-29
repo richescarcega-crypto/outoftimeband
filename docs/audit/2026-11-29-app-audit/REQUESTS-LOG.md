@@ -2045,3 +2045,12 @@ it in other places too: sentence structure and word choice.
 
 - "I want to build out the whole app for tablets because while that's my use case it may not be the same for others." Replaces the Dec 25 plan to leave tablets as a phone-width column until the selling update (TABLET-LAYOUT-APP).
 - Next: the design team, each covering the whole app, then side-by-side pictures for the bandleader to choose from. Phones stay exactly as they are. Nothing goes live without a yes.
+
+## 536 — Dec 29: combine the best of the three tablet designs
+
+- The bandleader doesn't want to pick one of the three: "have some other people look at these designs, different experts … there's good and bad in all, so master consultants to combine the best of all … I want to arrive at the best possible look."
+- Under way: four fresh experts judge every screen of all three; a lead designer combines the best into one; two more people check it against the three and today's app; the lead fixes what they find. The bandleader sees one finished design. Nothing is built until they say yes.
+
+## 537 — Dec 29: bring the best ideas without being asked
+
+- "Can't we make it a rule that you come up with all the good ideas and stop giving me simplistic solutions." Added to CLAUDE.md as "Bring the best answer first". What was missed on the tablet designs: a fresh expert review and one combined design should have come before anything was shown.

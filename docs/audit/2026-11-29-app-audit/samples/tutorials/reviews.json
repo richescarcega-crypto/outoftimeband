@@ -85,12 +85,16 @@
    "rev": "7b3db6dc",
    "timing": "2026-12-29",
    "truth": "2026-12-29"
+  },
+  "phone-calendar": {
+   "rev": "1b264cf4",
+   "timing": "2026-12-29",
+   "truth": "2026-12-29"
   }
  },
  "earlier": {
   "overview": "5edb8405",
   "pay-me": "c5f28cf3",
-  "phone-calendar": "e17bba48",
   "propose-rehearsal": "b1d035d9",
   "share-rehearsal": "c04b2f6a",
   "flyer": "fb3889c8",

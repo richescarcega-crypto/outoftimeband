@@ -5616,6 +5616,10 @@ about it: resend, cancel, etc."
 - [ ] **WINDOWS-LESSONS** (Dec 29) Published lessons filmed before WINDOWS-CENTRED show some windows on the tab bar; the app opens them
   mid-screen. Same buttons, words and order, so nobody is sent wrong, but the picture differs. Known: phone-calendar (Share band schedule,
   2:00 to 2:24). *Next:* list every published lesson that shows a moved window and retake them together. *Proof:* frames against the app.
+- [x] **PHONE-CAL-FILM** (Dec 29) Put band dates in your phone's calendar, rev 1b264cf4 (3:02): both independent reviews passed. Its Share
+  band schedule window is still in the old place (WINDOWS-LESSONS). *Not checked:* the voice by ear (2:24 to 2:36), a real iPhone.
+- [ ] **PHONE-CAL-HOME-FLAG** (Dec 29, truth review) Home also flags a downloaded date that changes or is canceled; the film only says to check
+  the Calendar. Add it at the next retake.
 - [ ] **STAGE-OPEN-SLIDE** (Dec 29, seen on film frames) As Stage mode opens, the lyrics can slide into place for under 0.2 s with the first line cut off
   at the top. *Who notices:* anyone opening Stage on a song with lyrics. *Proof of a fix:* frames from the tap on, first line whole in each.
 - [ ] **TAP-SAFETY** (Dec 29; built on a side branch; the bandleader's yes to go live, Dec 29) PAY-DOUBLE-TAP, CANCEL-SKIPS-NEW,

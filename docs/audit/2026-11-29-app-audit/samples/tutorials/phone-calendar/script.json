@@ -1,5 +1,5 @@
 {
- "title": "Your band's calendar",
+ "title": "Put band dates in your phone's calendar",
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
  "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
@@ -74,7 +74,7 @@
   {
    "id": "isgig",
    "who": "sam",
-   "text": "Here's the gig: setlist, venue, address and load-in."
+   "text": "This page has the gig's setlist, venue, address and load-in time."
   },
   {
    "id": "close",
@@ -124,7 +124,7 @@
   {
    "id": "psclose",
    "who": "sam",
-   "text": "Tap the X to close it."
+   "text": "Tap the X to close this screen."
   },
   {
    "id": "pdayclose",
@@ -160,12 +160,12 @@
   {
    "id": "onetime",
    "who": "sam",
-   "text": "This calendar file for your phone is a one-time copy. For changes, check GigLine's Calendar."
+   "text": "The calendar file for your phone is a one-time copy. Check GigLine's Calendar for changes."
   },
   {
    "id": "dl",
    "who": "sam",
-   "text": "To save the dates on your phone, tap Download calendar file.",
+   "text": "To save that file on your phone, tap Download calendar file.",
    "taps": [
     "Download calendar file"
    ]
@@ -173,22 +173,27 @@
   {
    "id": "dlnote",
    "who": "sam",
-   "text": "The green note says the file is downloaded. Next, open it."
+   "text": "The green note says the file is downloaded."
   },
   {
-   "id": "andr1",
+   "id": "dlwhere",
    "who": "sam",
-   "text": "On an Android phone, you may see Open with."
+   "text": "If it doesn't open by itself, look in your phone's Downloads."
   },
   {
-   "id": "andr2",
+   "id": "andr6",
    "who": "sam",
-   "text": "Pick Google Calendar, then tap Just once."
+   "text": "On an iPhone, open the downloaded file to add the dates."
   },
   {
    "id": "andr2b",
    "who": "sam",
-   "text": "If you see File downloaded instead, tap Open."
+   "text": "On an Android phone, if you see File downloaded, tap Open."
+  },
+  {
+   "id": "andr1",
+   "who": "sam",
+   "text": "If you see Open with, pick Google Calendar, then tap Just once."
   },
   {
    "id": "andr3",
@@ -198,17 +203,12 @@
   {
    "id": "andr4",
    "who": "sam",
-   "text": "If the app asks which of your phone's calendars to use, pick one."
+   "text": "If Google Calendar asks where to put the dates, pick a calendar."
   },
   {
    "id": "andr5",
    "who": "sam",
    "text": "Now the band's dates are in your phone's calendar app."
-  },
-  {
-   "id": "andr6",
-   "who": "sam",
-   "text": "On an iPhone, open the downloaded file to add the dates."
   },
   {
    "id": "next",

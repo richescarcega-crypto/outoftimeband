@@ -38,7 +38,7 @@ import { measureTaps, tapShifts, lateTapProblems, untimedTaps, LATE_TAP, WARN_TA
 import { READ_LABELS, isAppLabel } from './tutorial-labels.mjs';
 import { brandStamp, photoStamp } from './tutorial-logo.mjs';   // TS-LOGO, TS-PHOTO: the logo pack and band photos this take was filmed with
 import { performLessonTap, pointerStyle, tapRipple, HOLD_MS } from './tutorial-action.mjs';
-import { QA_PAGE, pageClock, qaCollector, qaProblems, unarmedSaveProblems, resultRingProblems, ringBriefWarnings, ringLateProblems, noRingProblems, menuSeenProblems, tapProblems, endHoldProblem, intoView, imagesReady } from './tutorial-qa.mjs';
+import { QA_PAGE, pageClock, qaCollector, qaProblems, unarmedSaveProblems, resultRingProblems, ringBriefWarnings, ringLateProblems, noRingProblems, menuSeenProblems, markProblems, ownTapProblems, ownTapWarnings, tapProblems, endHoldProblem, intoView, imagesReady } from './tutorial-qa.mjs';
 import { glide } from './tutorial-holddim.mjs';
 export { imagesReady };
 // OOT_TUTORIAL_LISTALL=1 (a check sweep's trial takes only, Dec 28): the take checks print every fault and fail at the
@@ -186,6 +186,17 @@ export async function clearTapRing(page) {
   if (!RECORD) return;
   await page.evaluate(() => document.querySelectorAll('.__tapring, .__ripple').forEach((d) => d.remove()));
 }
+/** Before a scene, off camera: no tap's mark, and the screen drawn afresh. Musicians timing review (Dec 29, 1:21.8): the
+ *  mark of a tap made 7 s earlier had gone from the page, but the recording never got the frame without it, and showed it
+ *  until the next change. Wait 0.6 s or more after this before R.seg.start. */
+export async function cleanScreen(page) {
+  if (!RECORD) return;
+  await clearTapRing(page);
+  await page.evaluate(() => new Promise((ok) => {
+    const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:2147483646;pointer-events:none;background:#000;opacity:.004'; document.body.appendChild(d);
+    let n = 0; const f = () => { d.style.opacity = n % 2 ? '.004' : '.008'; if (++n < 12) requestAnimationFrame(f); else { d.remove(); ok(); } }; requestAnimationFrame(f);
+  }));
+}
 /** Rich, Dec 13: a toast is never hidden by the kit; a tap waits for the app's toast to fade on its own. */
 /** NOTE-CLEAR: a target (its ring included) clear of the app's note, above it or below. */
 export const NOTE_GAP = 24;
@@ -241,6 +252,34 @@ export function trimNextTap(R, s, holder, ready) {
     holder.g = R.seg.start(s, holder.g.who);
     await s.page.waitForTimeout(300);
   });
+}
+/** QUIET-PLAN (Dec 29, report only: no timing, picture or check changes): the quiet between one line's last word and the
+ *  next line's start, from the times the recorder laid the lines to and their measured word ends, so a take that would
+ *  fail TS-QUIET-AUDIO (3.5 s of sound under -40 dB, measured on the filed video) shows it before it is filed. Flags
+ *  anything over QUIET_WARN (0.3 s of margin). QUIET_LEAD: the quiet at the start of a clip before its first sound
+ *  (take 5 of pay-me: 0.04 s). Plain runs don't wait for the voice, so they have no times to measure. */
+export const QUIET_WARN = 3.2, QUIET_LEAD = 0.05;
+/** The cut's own laying of lines onto film time: segments in order, each line at its segment's offset. */
+export function layCues(segs, cues) {
+  let off = 0; const timed = [];
+  for (const g of segs) {
+    for (const c of cues) if (c.t != null && c.who === g.who && c.t >= g.s && c.t < g.e) timed.push({ id: c.id, at: off + (c.t - g.s) });
+    off += g.e - g.s;
+  }
+  return { timed: timed.sort((a, b) => a.at - b.at), end: off };
+}
+/** Every gap between a line's last word and the next line's first sound, and from the last line to the end. */
+export function quietGaps(timed, spoken, end, limit = QUIET_WARN) {
+  const gaps = timed.map((c, i) => { const from = c.at + spoken(c.id), next = timed[i + 1];
+    const to = next ? next.at + QUIET_LEAD : end; return { after: c.id, before: next ? next.id : '(end)', from, to, len: to - from }; });
+  return { gaps, over: gaps.filter((g) => g.len > limit) };
+}
+export function quietReport(slug, timed, spoken, end, how) {
+  const { gaps, over } = quietGaps(timed, spoken, end);
+  const worst = gaps.reduce((m, g) => (g.len > m.len ? g : m), { len: 0 });
+  console.log(`# QUIET-PLAN ${slug} (${how}): longest quiet ${worst.len.toFixed(2)} s${worst.after ? ` after "${worst.after}"` : ''}; over ${QUIET_WARN} s: ` +
+    (over.length ? over.map((g) => `${g.len.toFixed(2)} s at ${g.from.toFixed(1)}–${g.to.toFixed(1)} (${g.after} → ${g.before})`).join(', ') : 'none'));
+  return over;
 }
 /** TAKE-QA S (book-gig review, Dec 27: after Add gig, the Calendar showed a frame without the gig just saved): the next
  *  tap is a save, cut to its updated screen. `fresh` is a page function (source text, or a function with no closure)
@@ -299,8 +338,9 @@ export function recorder(L) {
   // TAKE-QA (request 480): each phone's fault log (tutorial-qa.mjs), read as the lesson runs; each narrated tap's time
   // against its line's last word (F).
   const qa = L.__qaC = qaCollector(), tapTimes = [];
-  let freeTap = false;
-  const freeNextTap = () => { freeTap = true; };
+  let freeTap = false, ownNext = null;
+  // F TAP-OWN: `own` = { word, at }: the words this tap goes with, and when they've been said (s into the line).
+  const freeNextTap = (own = null) => { freeTap = true; ownNext = own; };
   const after = () => { if (lastTap) { afters.push({ line: lastTap.line, ms: Date.now() - lastTap.tapAt }); lastTap = null; } };
   // RING-THEN-SPEAK (Dec 14; reviewers often saw the ring arrive a line late): a line's voice starts when the ring
   // for what it names goes up, not when say() is called. Between the two the test may still be waiting (a toast
@@ -375,7 +415,11 @@ export function recorder(L) {
   const afterNextTap = (fn) => { nextSettle = fn; };
   // A frame review's "the tap lands +0.15 s after its words": the next tap's press is armed `sec` earlier (one tap only).
   let nextEarly = 0;
-  const earlyNextTap = (sec) => { nextEarly = sec; };
+  // HAND-SHIFT (Dec 29, add-song: a -0.2 s shift from take 20, made before the kit aimed taps itself (TAP_EARLY), made
+  // the tap 0.23 s late). A hand shift is refused unless its second argument says it was measured with TAP_EARLY on.
+  const earlyNextTap = (sec, measured) => {
+    if (TAP_EARLY && !/TAP_EARLY/.test(String(measured || ''))) throw new Error(`HAND-SHIFT: earlyNextTap(${sec}) needs a note that it was measured with TAP_EARLY on (e.g. 'TAP_EARLY: take of Dec 29, F +0.16 s'); a shift from before it doubles the kit's own aim`);
+    nextEarly = sec; };
   // First-films timing review (Dec 29): a tap named in a line's first words landed 0.2–0.6 s after them, the ring's own
   // time being longer than the words. The next tap's line starts `sec` after its ring goes up (one tap only).
   let nextLead = 0;
@@ -400,11 +444,11 @@ export function recorder(L) {
     const askedLead = nextLead; nextLead = 0;
     const finish = early ? async () => { commit(); if (!RECORD) return; const left = cur.t + spoken(cur.id) - TAP_EARLY - 0.18 - early - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); } : untilSpoken;
     // A toast tap (settleFn) isn't timed for the after-hold: its toast's line starts at once, over the new screen.
-    const free = freeTap; freeTap = false;
+    const free = freeTap, own = ownNext; freeTap = false; ownNext = null;
     const t = (r) => {
       holds.push({ line: cur.id, ms: r.tapAt - r.ringAt }); lastTap = settleFn ? null : { line: cur.id, tapAt: r.tapAt };
       if (RECORD) (L.__tapRaw = L.__tapRaw || []).push({ who: LINE[cur.id] ? LINE[cur.id].who : null, t: (r.tapAt - s.t0) / 1000, line: cur.id, free });   // check L
-      if (RECORD && cur.t != null) { const end = cur.t + spoken(cur.id); tapTimes.push({ line: cur.id, d: (r.tapAt - s.t0) / 1000 - end, ringUp: end - (r.ringAt - s.t0) / 1000, free }); }
+      if (RECORD && cur.t != null) { const end = cur.t + spoken(cur.id); tapTimes.push({ line: cur.id, d: (r.tapAt - s.t0) / 1000 - end, ringUp: end - (r.ringAt - s.t0) / 1000, free, own: own ? (r.tapAt - s.t0) / 1000 - (cur.t + own.at) : null, word: own && own.word }); }
       if (badgeAtTap && badgeAtTap.s === s) { (badgeAtTap.g.badges = badgeAtTap.g.badges || []).push({ t: (r.tapAt - s.t0) / 1000, text: badgeAtTap.text }); badgeAtTap = null; }
       return r;
     };
@@ -507,7 +551,7 @@ export function recorder(L) {
       if (RECORD && !(who in vidPaths)) { vidPaths[who] = null; const v = s.page.video && s.page.video(); if (v) v.path().then((f) => { vidPaths[who] = f; }).catch(() => {}); }
       // SPLASH-PREROLL: is the app's opening screen still in the page, or did it leave less than the 0.5 s pre-roll ago?
       // Read now, checked in the cut (splashProblems). Not awaited, so callers stay unchanged.
-      if (RECORD) s.page.evaluate(() => ({ up: !!document.getElementById('oot-splash'), ago: window.__splashGone == null ? null : Math.round(performance.now() - window.__splashGone) })).then((r) => { g.splash = r; }).catch(() => {});
+      if (RECORD) s.page.evaluate(() => ({ up: !!document.getElementById('oot-splash'), ago: window.__splashGone == null ? null : Math.round(performance.now() - window.__splashGone), tap: window.__lastTap || null })).then((r) => { g.splash = r; g.lastTap = r.tap; }).catch(() => {});
       return g;
     },
     end: (g, s) => { commit(); after(); g.e = at(s); segs.push(g); if (RECORD) { qa.whoOf.set(s, g.who); qa.drain(s); flash(s, g.who, g.endMark = { kind: 'end', e: g.e }, ANCHOR_GAP_MS); } },
@@ -544,8 +588,9 @@ export function recorder(L) {
     if (!process.env.OOT_TAPS_AUDIT) assert.deepEqual(multi, [], 'every tap has its own line');
   };
   const allQuotedChecked = () => keepOnFault(() => { commit(); narratedTaps(); timing();
+    if (RECORD) { const lc = layCues(segs, cues); quietReport(L.slug, lc.timed, spoken, lc.end, 'recorder clock, before the cut'); } else console.log(`# QUIET-PLAN ${L.slug}: not measured on a plain run (it doesn't wait for the voice)`);
     takeCheck(unsaved.map((u) => 'S SAVE-LABEL ' + u), 'TAKE-QA S: each narrated save is cut to its updated screen (saveCut) or says why not (R.noSaveCut)');
-    if (RECORD) { for (const x of tapTimes) console.log(`TAP-TIME ${L.slug} ${x.line} ${x.d >= 0 ? '+' : ''}${x.d.toFixed(2)} s (ring up ${x.ringUp.toFixed(2)} s before the words ended)${x.free ? ' (free)' : ''}`); takeCheck(tapProblems(tapTimes), 'TAKE-QA F: every narrated tap lands within 0.15 s of its line\'s last word'); } for (const l of L.SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t); }
+    if (RECORD) { for (const x of tapTimes) console.log(`TAP-TIME ${L.slug} ${x.line} ${x.d >= 0 ? '+' : ''}${x.d.toFixed(2)} s (ring up ${x.ringUp.toFixed(2)} s before the words ended)${x.own != null ? ` (its own words, "${x.word}": ${x.own >= 0 ? '+' : ''}${x.own.toFixed(2)} s)` : x.free ? ' (free: no words of its own)' : ''}`); for (const x of ownTapWarnings(tapTimes)) console.log('# ' + x); takeCheck(ownTapProblems(tapTimes), 'TAKE-QA F: every tap named inside a line lands within 0.5 s of its own words'); takeCheck(tapProblems(tapTimes), 'TAKE-QA F: every narrated tap lands within 0.15 s of its line\'s last word'); } for (const l of L.SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t); }
     , (e) => { if (RECORD) keepFailed(L, vidPaths, { cues, segs, tapRaw: L.__tapRaw || [], tapTimes }, e); });
   /** TAKE-QA: read every phone's fault log now (await it before a phone is closed early). */
   const qaDrain = (s) => (RECORD ? qa.drain(s) : Promise.resolve());
@@ -1084,6 +1129,31 @@ function zoomFilter(zs) {
  *  in short cues; narration mixed in when there is some; a poster; then the format is checked. Returns the summary. */
 /** The start times (s) of each run of frames showing the VIDEO-DRIFT marker in a raw phone recording: the mean of
  *  the top-left square, in YUV, is magenta (U and V both high; the app never paints that corner magenta). */
+/** K, in the picture itself: is a tap's gold ring drawn round (x, y) in this frame? (rgb: 3 bytes a pixel; the ring is
+ *  52 px across and grows to 88.) The page can have dropped a mark that the recording still shows (musicians, Dec 29). */
+export function tapMarkIn(rgb, w, h, x, y) {
+  const warm = (px, py) => { const i = 3 * (Math.round(py) * w + Math.round(px)); return px < 0 || py < 0 || px > w - 1 || py > h - 1 ? null : rgb[i] - rgb[i + 2]; };
+  for (let r = 22; r <= 46; r += 1) {
+    let n = 0, hit = 0;
+    for (let k = 0; k < 72; k++) { const c = Math.cos(k * Math.PI / 36), s = Math.sin(k * Math.PI / 36), on = warm(x + r * c, y + r * s), out = warm(x + (r + 6) * c, y + (r + 6) * s);
+      if (on == null || out == null) continue; n++; if (on > 45 && on - out > 25) hit++; }
+    if (n >= 24 && hit / n >= 0.75) return r;
+  }
+  return 0;
+}
+/** Each kept segment's first frame, read from the phone's own recording, at the place of the last tap before it. */
+export function firstFrameMarks(plan, src) {
+  const { width: w, height: h } = CTX2.viewport, out = [];
+  let off = 0;
+  for (const g of plan) {
+    if (g.lastTap && src[g.who]) {
+      const r = spawnSync('ffmpeg', ['-v', 'error', '-ss', String(Math.max(0, g.s + 0.02)), '-i', src[g.who], '-frames:v', '1', '-vf', `scale=${w}:${h}`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 26 });
+      if (r.stdout && r.stdout.length >= w * h * 3 && tapMarkIn(r.stdout, w, h, g.lastTap.x, g.lastTap.y)) out.push(`K MARK-AT-START ${g.who} at film ${off.toFixed(1)} s: the recording's first frame shows the mark of a tap made before the scene (cleanScreen(page), then 0.6 s, before R.seg.start)`);
+    }
+    off += g.e - g.s;
+  }
+  return out;
+}
 export function markerTimes(file) {
   const half = Math.round(ANCHOR_PX / 2);
   const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-vf', `crop=${half}:${half}:2:2,showinfo`, '-an', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1 << 28 });
@@ -1185,6 +1255,7 @@ export function cut2(L, src, cues, plan, zooms = []) {
   { const w = ringBriefWarnings(L.__qaC, plan); for (const x of w) console.log('# ' + x); takeCheck(w, `TAKE-QA ${L.slug}: a ring is up under 0.7 s (W)`); }
   // J MENU-SEEN (musicians review, Dec 29): a menu's choices are seen before a ring dims them (HARD RULE 1).
   { const ms = menuSeenProblems(L.__qaC, plan); for (const x of ms) console.log('# ' + x); takeCheck(ms, `TAKE-QA ${L.slug}: a menu is dimmed before its choices are seen (J)`); }
+  { const mk = [...markProblems(L.__qaC, plan), ...firstFrameMarks(plan, src)]; for (const x of mk) console.log('# ' + x); takeCheck(mk, `TAKE-QA ${L.slug}: a scene opens with an off-camera tap's mark (K)`); }
   { const qp = qaProblems(L.__qaC, plan); for (const x of qp) console.log('# ' + x); takeCheck(qp, `TAKE-QA ${L.slug}: the kept footage shows a fault (tutorial-qa.mjs)`); }
   // Dec 28 (change-role and cancel-invite failed review): a save the app answers with its note is cut to its result or
   // excused (S), and the line telling its result rings something (R).
@@ -1251,13 +1322,16 @@ export function cut2(L, src, cues, plan, zooms = []) {
     .map(({ c, end, next }) => `${c.id} (${c.at.toFixed(2)}–${end.toFixed(2)} s) runs ${(end - (next ? next.at : off)).toFixed(2)} s into ${next ? next.id + ' at ' + next.at.toFixed(2) + ' s' : 'the end of the video'}`);
   assert.deepEqual(over, [], `NO-OVERLAP ${slug}: two lines would play at once`);
   console.log(`# NO-OVERLAP ${slug}: ${timed.length} lines, none overlaps (tolerance ${OVERLAP_TOL} s)`);
+  quietReport(slug, timed, spoken, off, 'the cut');
   timed.forEach((c, i) => { c.end = Math.min(i + 1 < timed.length ? timed[i + 1].at - 0.05 : off, c.at + dur(c.id) + 0.6); });
   // UP-NEXT (Rich, Dec 12): "Next: …" is also shown, in a designed card over the last screen, so it registers by eye as well as ear.
   const nextCue = timed.find((c) => /^Next:\s*/.test(LINE[c.id].text));
   if (nextCue) {
     const title = wrap(LINE[nextCue.id].text.replace(/^Next:\s*/, '').replace(/\.$/, ''), 22);
     // UP-NEXT-B (Rich, Dec 12): a designed card (gold gradient, navy Russo One), rendered once as a PNG and faded in.
-    const card = path.join(VID, 'upnext-card.png'), by = Math.round(T2.H * 0.36), t0 = nextCue.at;
+    // UP-NEXT-AT (phone-calendar timing review, Dec 29: the card cut through the last row of a list): a lesson whose last
+    // screen has its content where the card goes sets L.upNextAt (a fraction of the height) to put it in empty space.
+    const card = path.join(VID, 'upnext-card.png'), by = Math.round(T2.H * (L.upNextAt || 0.36)), t0 = nextCue.at;
     execFileSync(process.execPath, [path.join(REPO_ROOT, 'tools/tutorials/upnext-card.cjs'), title, card, String(T2.W - 100)], { stdio: 'pipe' });
     const withNext = path.join(VID, 'silent-next.mp4');
     ff(['-i', silent, '-loop', '1', '-i', card, '-filter_complex',

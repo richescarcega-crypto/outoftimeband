@@ -25,7 +25,8 @@
       'Windows open in the middle of the screen now, not down on the tab bar: the bell, band photo and logo, invitations, rehearsals, contacts and the rest.',
       'With a weak signal, the app says when something isn\u2019t sent yet, so you don\u2019t tap twice. Mark paid records one payment however many times it is tapped, and Edit gig can be closed while it waits.',
       'Every gig alert can be answered: an earlier change you haven\u2019t said Got it to shows on the gig with its own button. Cancel gig starts with everyone ticked.',
-      'Leaders see who was already reminded, and when, on gig changes, gig offers and song suggestions. Rehearsal reminders stop after the vote-by day.'] },
+      'Leaders see who was already reminded, and when, on gig changes, gig offers and song suggestions. Rehearsal reminders stop after the vote-by day.',
+      'In Help, the Put band dates in your phone\u2019s calendar lesson is made again, with where to find the file if it doesn\u2019t open by itself.'] },
     { date: '2026-12-29-7', notes: [
       'In Help, the Print or share a setlist lesson is made again: clearer steps, and a sharper look at the printed page.'] },
     { date: '2026-12-29-6', notes: [
