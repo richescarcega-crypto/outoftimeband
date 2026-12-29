@@ -1,6 +1,6 @@
 // Browser story HELP1 (VID-1, tutorial track): a bandleader finds the tutorials. Home ⋮ → Help & tutorials lists Watch
-// the overview first (title, a benefit line, Everyone · 2:21), then Start here and the jobs in a band's order
-// (HELP-JOBS, Dec 12); the first time, Start here is open; several groups open at once, Open all / Close all; a group you open slides to the top. Every row says who the lesson is for and how long it is. The overview plays with its captions in a strip under
+// the overview first (title, a benefit line, Everyone · 2:21), then Your first steps and the jobs in a band's order
+// (HELP-JOBS, Dec 12); the first time, Your first steps is open; several groups open at once, Open all / Close all; a group you open slides to the top. Every row says who the lesson is for and how long it is. The overview plays with its captions in a strip under
 // the video (a CC button turns them off); a lesson with captions in its picture has no strip and its CC is off. The
 // browser never draws the captions itself. At the end of a lesson an end panel offers Next (in the list's order),
 // Replay and All tutorials. The playing lesson fits one phone screen (TUT-FIT). ‹ Tutorials, ✕ and phone Back return to
@@ -79,7 +79,7 @@ const fitAt = (page) => page.evaluate(() => {
     end: end.hidden ? null : { bottom: end.getBoundingClientRect().bottom, scroll: end.scrollHeight - end.clientHeight } };
 });
 
-test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here open the first time, the caption strip, the end panel, fits a phone', { timeout: 240000 }, async () => {
+test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Your first steps open the first time, the caption strip, the end panel, fits a phone', { timeout: 240000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const s = await J.phone('HELP1', [], null, CTX);
   const page = s.page;
@@ -87,14 +87,14 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await J.openTab(page, 'home', '#home-menu-btn');
   await openHelp(page);
 
-  // ── The list: the overview leads with a benefit line; Start here and the jobs; the first time, Start here is open. ──
+  // ── The list: the overview leads with a benefit line; Your first steps and the jobs; the first time, Your first steps is open. ──
   const ov = page.locator('#oot-help .hlp-overview');
   assert.equal(await ov.locator('b').innerText(), 'Watch the overview');
   assert.match(await ov.getAttribute('aria-label'), /An app for the whole band: plan it once, everyone knows what's next\./);   // the compact card says it to a screen reader
   assert.deepEqual(await rows(page, '#oot-help .hlp-overview'), [['Watch the overview', '', LEN('overview')]]);
-  // HELP-JOBS (Dec 12): grouped by what a musician is doing, in the order a band meets it; Start here open the first time.
-  assert.deepEqual(await topicsOf(page), [['Start here', 'true', false], ['Your band & members', 'false', true], ['Calendar & rehearsals', 'false', true], ['Gigs', 'false', true], ['Songs', 'false', true], ['Setlists', 'false', true], ['Gig night', 'false', true], ['Chat & announcements', 'false', true], ['Getting paid', 'false', true], ['Your bands & account', 'false', true]],
-    'Start here, then the jobs in order; Start here open the first time; no original-app topic for a new band');
+  // HELP-JOBS (Dec 12): grouped by what a musician is doing, in the order a band meets it; Your first steps open the first time.
+  assert.deepEqual(await topicsOf(page), [['Your first steps', 'true', false], ['Your band & members', 'false', true], ['Calendar & rehearsals', 'false', true], ['Gigs', 'false', true], ['Songs', 'false', true], ['Setlists', 'false', true], ['Gig night', 'false', true], ['Chat & announcements', 'false', true], ['Getting paid', 'false', true], ['Your bands & account', 'false', true]],
+    'Your first steps, then the jobs in order; Your first steps open the first time; no original-app topic for a new band');
   assert.equal(await page.innerText('#oot-help .hlp-all'), 'Open all');
   // Every row: who it is for and how long. Only lessons with a video are listed.
   // Lessons with a "Show me" walkthrough and no video yet are listed too (no length: "Show me, step by step").
@@ -109,7 +109,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   // feedback to Your bands & account.
   // Not listed here: phone alerts (no build sets them up yet: GUIDE-ALERTS-NOT-SET-UP). Send feedback is listed for
   // every band since request 277 (Dec 15); before, only beta bands had it.
-  // Each lesson names the tab it happens on, except in Start here, whose lessons span the app (START-HERE).
+  // Each lesson names the tab it happens on, except in Your first steps, whose lessons span the app (START-HERE).
   assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item .hlp-tab', (ts) => ts.map((t) => t.textContent)), []);
   const want = {};
   for (const g of H.groups(H.TUTORIALS, {})) want[g.id] = g.lessons.filter((l) => l.file).map((l) => [l.title, H.AUD[l.aud], l.len]);
@@ -117,7 +117,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   // A lesson with no video yet but a "Show me" walkthrough is listed too, as a Show me row (js/guides/*.js).
   assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-guideonly', (bs) => bs.map((b) => [b.querySelector('b').textContent, b.getAttribute('data-g')])),
     [['Set up your band: songs, a gig, invites', 'quick-start'], ['Get GigLine on your phone', 'phone-setup'], ['Mark the dates you can\'t make', 'unavailable']]);
-  assert.equal(await page.locator('#hlp-p-cal .hlp-guideonly').count(), 0, 'Mark the dates moved to Start here (listed once)');
+  assert.equal(await page.locator('#hlp-p-cal .hlp-guideonly').count(), 0, 'Mark the dates moved to Your first steps (listed once)');
   // A lesson with a walkthrough and no video is listed too, as Show me, step by step (Dec 12: Fill in missing details).
   // Dec 14: Fill in missing details has its video now, so Songs lists no walkthrough-only row.
   assert.deepEqual(await page.$$eval('#hlp-p-songs .hlp-guideonly', (bs) => bs.map((b) => b.getAttribute('data-g'))), []);
@@ -173,7 +173,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await page.locator('#oot-help .hlp-topic[data-t="band"] .hlp-tbtn').click();   // close Your band & members again
 
   // ── The end of a lesson: Next (the list's order), Replay, All tutorials. ──
-  await page.locator('#hlp-t-start').click();   // close Start here
+  await page.locator('#hlp-t-start').click();   // close Your first steps
   await page.locator('#oot-help .hlp-topic[data-t="gigs"] .hlp-tbtn').click();
   assert.deepEqual(await topicsOf(page).then((t) => t.filter((x) => x[1] === 'true').map((x) => x[0])), ['Gigs']);
   // The tab you open slides up toward the top (just under Help's header, or as far as the list scrolls), and its videos are in view.
@@ -230,11 +230,11 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await page.click('#oot-help .hlp-all');
   assert.ok((await topicsOf(page)).every((t) => t[1] === 'false' && t[2]), 'Close all closes every group');
   assert.equal(await page.innerText('#oot-help .hlp-all'), 'Open all');
-  // Not the first time any more: Help opens as it was left (here, every group closed), not on Start here.
+  // Not the first time any more: Help opens as it was left (here, every group closed), not on Your first steps.
   await page.click('#oot-help .hlp-close');
   await page.waitForSelector('#oot-help', { state: 'detached' });
   await openHelp(page);
-  assert.deepEqual((await topicsOf(page)).map((t) => t[1]), Array(10).fill('false'), 'Start here opens by itself only the first time');
+  assert.deepEqual((await topicsOf(page)).map((t) => t[1]), Array(10).fill('false'), 'Your first steps opens by itself only the first time');
   await page.click('#oot-help .hlp-close');
 
   // ── Set up your band lists the roles lessons for every band; no topic is about the original app. ──
@@ -302,7 +302,7 @@ test('HELP2 Search tutorials: typing a word narrows the list to matching lessons
   assert.equal(await box.inputValue(), '');
   assert.ok(await page.locator('#oot-help .hlp-nofind').isHidden());
   assert.ok(await page.locator('#oot-help .hlp-overview').isVisible(), 'overview back');
-  assert.equal(await page.getAttribute('#hlp-t-start', 'aria-expanded'), 'true', 'Start here open again, as before the search');
+  assert.equal(await page.getAttribute('#hlp-t-start', 'aria-expanded'), 'true', 'Your first steps open again, as before the search');
   assert.equal(await page.getAttribute('#hlp-t-gigs', 'aria-expanded'), 'false', 'other groups closed again');
   // A found lesson still plays.
   await box.fill('flyer');
@@ -345,25 +345,25 @@ test('HELP3 no role section; the overview hero (Watch first, then one row); Band
   await openHelp(page);
   assert.equal(await page.locator('#oot-help .hlp-path, #oot-help .hlp-segb, #oot-help .hlp-upnext').count(), 0, 'no role section for a musician');
   // The overview stands alone at the top, with Watch first (HELP-OVERVIEW-ALONE, Dec 26); then All lessons, whose first
-  // row is Start here, right above Your band & members.
+  // row is Your first steps, right above Your band & members.
   const order = await page.$$eval('#oot-help .hlp-list > :not([hidden]):not(.hlp-feats):not(.hlp-nofind)', (els) => els.map((e) => e.className.split(' ')[0] + (e.getAttribute('data-t') ? ':' + e.getAttribute('data-t') : '')));
   assert.deepEqual(order.slice(0, 3), ['hlp-item', 'hlp-allbar', 'hlp-topics'], 'the overview alone, then All lessons: ' + order.join(' '));
   const topics = await page.$$eval('#oot-help .hlp-topics > .hlp-topic', (els) => els.map((e) => e.getAttribute('data-t')));
-  assert.equal(topics[0], 'start', 'Start here is the first row of All lessons: ' + topics.join(' '));
+  assert.equal(topics[0], 'start', 'Your first steps is the first row of All lessons: ' + topics.join(' '));
   const sx = await page.evaluate(() => { const a = document.querySelector('#hlp-t-start').getBoundingClientRect(), b = document.querySelector('#oot-help .hlp-topics > .hlp-topic:nth-child(2) .hlp-tbtn').getBoundingClientRect(); return [Math.round(a.left), Math.round(b.left), Math.round(a.right), Math.round(b.right)]; });
-  assert.ok(Math.abs(sx[0] - sx[1]) <= 1 && Math.abs(sx[2] - sx[3]) <= 1, 'Start here lines up with the rows under it: ' + sx);
+  assert.ok(Math.abs(sx[0] - sx[1]) <= 1 && Math.abs(sx[2] - sx[3]) <= 1, 'Your first steps lines up with the rows under it: ' + sx);
   const hero = page.locator('#oot-help .hlp-overview');
   assert.ok(await hero.evaluate((e) => e.classList.contains('hlp-hero') && !e.classList.contains('hlp-hero-done')));
   assert.equal(await hero.locator('.hlp-first').innerText().then((t) => t.toUpperCase()), 'WATCH FIRST');
   // "go with B but make the overview smaller" (the bandleader, Dec 25): a short gold card, about a third of the first
-  // build's 243 px, so Start here and the headings are on the first screen.
+  // build's 243 px, so Your first steps and the headings are on the first screen.
   const hb = await hero.boundingBox();
   assert.ok(hb.height <= 100 && hb.width >= 340, 'the overview card is compact and full width: ' + JSON.stringify(hb));
   assert.match(await hero.innerText(), /8:17|\d+:\d\d/);
   for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 780 }]) {
     await page.setViewportSize(vp); await page.waitForTimeout(250);
     const first = await page.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); return { start: r('#hlp-t-start').bottom, heading: r('.hlp-allbar').bottom, vh: innerHeight }; });
-    assert.ok(first.start <= first.vh, vp.width + ': Start here is on the first screen ' + JSON.stringify(first));
+    assert.ok(first.start <= first.vh, vp.width + ': Your first steps is on the first screen ' + JSON.stringify(first));
   }
   await page.setViewportSize(CTX.viewport);
   // Every row says in one line what the lesson is for; leader-only lessons say Bandleader.
@@ -426,16 +426,16 @@ test('HELP3 no role section; the overview hero (Watch first, then one row); Band
   await sam.ctx.close(); await pat.ctx.close();
 });
 
-// START-HERE (the bandleader, Dec 25: "Go with your recommendation"): Start here as each person sees it on their own
+// START-HERE (the bandleader, Dec 25: "Go with your recommendation"): Your first steps as each person sees it on their own
 // phone. Sam (a musician) sees four rows: Get GigLine on your phone, Add your profile photo, Mark the dates you can't
-// make, Tell the band how to pay you. Pat (the bandleader) sees Set up your band first, five rows. Start here's line
+// make, Tell the band how to pay you. Pat (the bandleader) sees Set up your band first, five rows. Your first steps' line
 // counts what this phone has done of the rows its person sees ("1 of 4 done"); no lesson is listed twice in Help (only
 // Set up your band repeats, for a leader, on purpose); every lesson row has one design: a same-size tile, the title,
 // its line (HELP-ROW-ONE-TAP, Dec 27: the tile is a ▶ poster with its length, or ☝ SHOW ME; a lesson with both has
 // two tiles side by side, each its own button; no round button on the right).
 // Shortcuts a customer can't take: seekToEnd jumps a video to its last seconds through page.evaluate (as HELP1); the
 // light theme for the size check is set with body.light through page.evaluate. Sam joins through Pat's real invite.
-test('HELP4 Start here: a musician sees four rows, a bandleader five with Set up first; progress; nothing listed twice; one row design', { timeout: 240000 }, async () => {
+test('HELP4 Your first steps: a musician sees four rows, a bandleader five with Set up first; progress; nothing listed twice; one row design', { timeout: 240000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const pat = await J.phone('HELP4-pat', [], null, CTX);
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', 'Harbor Street Band');
@@ -446,15 +446,15 @@ test('HELP4 Start here: a musician sees four rows, a bandleader five with Set up
   const repeats = (ids) => ids.filter((id, i) => ids.indexOf(id) !== i);
   const MUSICIAN = ['Get GigLine on your phone', 'Add your profile photo', 'Mark the dates you can\'t make', 'Tell the band how to pay you'];
 
-  // ── Sam, a musician: four rows, no Set up; "0 of 4 done"; no tab chips in Start here; nothing listed twice. ──
+  // ── Sam, a musician: four rows, no Set up; "0 of 4 done"; no tab chips in Your first steps; nothing listed twice. ──
   const sp = sam.page;
   await J.openTab(sp, 'home', '#home-menu-btn');
   await openHelp(sp);
-  assert.equal(await sp.getAttribute('#hlp-t-start', 'aria-expanded'), 'true', 'the first time, Start here is open');
+  assert.equal(await sp.getAttribute('#hlp-t-start', 'aria-expanded'), 'true', 'the first time, Your first steps is open');
   assert.deepEqual(await startRows(sp), MUSICIAN, 'a musician: four rows, no Set up your band');
-  assert.equal(await sp.innerText('#hlp-t-start .hlp-tsub'), 'Your first steps · 0 of 4 done');
-  assert.equal(await sp.getAttribute('#hlp-t-start', 'aria-label'), 'Start here, Your first steps · 0 of 4 done');
-  assert.equal(await sp.locator('#hlp-p-start .hlp-tab').count(), 0, 'no tab chips in Start here');
+  assert.equal(await sp.innerText('#hlp-t-start .hlp-tsub'), 'Get set up · 0 of 4 done');
+  assert.equal(await sp.getAttribute('#hlp-t-start', 'aria-label'), 'Your first steps, Get set up · 0 of 4 done');
+  assert.equal(await sp.locator('#hlp-p-start .hlp-tab').count(), 0, 'no tab chips in Your first steps');
   assert.equal(await sp.locator('#oot-help .hlp-legend').count(), 0, 'no "Every lesson is open to everyone" line');
   assert.equal(await sp.getAttribute('#hlp-t-band', 'aria-label'), 'Your band & members, 7 lessons', 'other headings count lessons, not videos');
   await sp.click('#oot-help .hlp-all');   // Open all
@@ -507,7 +507,7 @@ test('HELP4 Start here: a musician sees four rows, a bandleader five with Set up
   await sp.click('#oot-guide .gd-x');
   await sp.waitForSelector('#oot-help .hlp-list');
   // Exit isn't done: only Finish on a walkthrough's last card counts (GD-PHONE1 proves a finished one counts).
-  assert.equal(await sp.innerText('#hlp-t-start .hlp-tsub'), 'Your first steps · 0 of 4 done');
+  assert.equal(await sp.innerText('#hlp-t-start .hlp-tsub'), 'Get set up · 0 of 4 done');
   // The poster tile plays the video.
   await sp.locator('#hlp-p-start .hlp-dual[data-id="profile-photo"] .hlp-vtile').click();
   await sp.waitForFunction(() => document.querySelector('#oot-help .hlp-ptitle').textContent === 'Add your profile photo');
@@ -522,7 +522,7 @@ test('HELP4 Start here: a musician sees four rows, a bandleader five with Set up
   assert.match(await sp.innerText('#oot-help .hlp-end-next'), /Next: Add your band's logo and photo/, 'Next follows the new order');
   await sp.click('#oot-help .hlp-end-list');
   await sp.waitForSelector('#oot-help .hlp-list:not([hidden])');
-  assert.equal(await sp.innerText('#hlp-t-start .hlp-tsub'), 'Your first steps · 1 of 4 done', 'the count follows what this phone has watched');
+  assert.equal(await sp.innerText('#hlp-t-start .hlp-tsub'), 'Get set up · 1 of 4 done', 'the count follows what this phone has watched');
   assert.match(await meta('#hlp-p-start [data-id="pay-me"]'), /✓ Watched/);
   assert.equal(await sp.locator('#hlp-p-start [data-id="pay-me"] .hlp-vtile .hlp-tick').count(), 1, 'the small green ✓ on the tile');
   if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'help-start-musician.png') });
@@ -533,9 +533,9 @@ test('HELP4 Start here: a musician sees four rows, a bandleader five with Set up
   await J.openTab(pp, 'home', '#home-menu-btn');
   await openHelp(pp);
   assert.deepEqual(await startRows(pp), ['Set up your band: songs, a gig, invites', ...MUSICIAN], 'a bandleader: Set up first, five rows');
-  assert.equal(await pp.innerText('#hlp-t-start .hlp-tsub'), 'Your first steps · 0 of 5 done', 'counted on Pat\'s phone, for the rows Pat sees');
+  assert.equal(await pp.innerText('#hlp-t-start .hlp-tsub'), 'Get set up · 0 of 5 done', 'counted on Pat\'s phone, for the rows Pat sees');
   await pp.click('#oot-help .hlp-all');
-  assert.deepEqual(repeats(await listed(pp)), ['quick-start'], 'only Set up your band is listed twice (Start here and Your band & members)');
+  assert.deepEqual(repeats(await listed(pp)), ['quick-start'], 'only Set up your band is listed twice (Your first steps and Your band & members)');
   await pp.click('#oot-help .hlp-close');
   await sam.ctx.close(); await pat.ctx.close();
 });

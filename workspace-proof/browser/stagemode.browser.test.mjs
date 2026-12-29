@@ -242,7 +242,7 @@ test('STAGE1 Stage mode: a musician plays the sent setlist one song at a time: N
   await kit.page.click('#oot-stagemode .sm-x'); await openStage(kit.page);
   assert.equal(await kit.page.locator('.sm-tip').count(), 0, 'watched: never offered again');
   await kit.page.click('#oot-stagemode .sm-x');
-  // Help: its own heading above All lessons, right after Start here.
+  // Help: its own heading above All lessons, right after Your first steps.
   await kit.page.evaluate(() => _ootOpenHelp());
   await kit.page.waitForSelector('#oot-help .hlp-feat[data-t="stage"]');
   assert.deepEqual(await kit.page.$$eval('#oot-help .hlp-feat', (e) => e.map((x) => x.getAttribute('data-t'))), ['start', 'stage']);

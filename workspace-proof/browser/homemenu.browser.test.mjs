@@ -124,7 +124,7 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   const i = L.indexOf('Change logo');
   assert.deepEqual(L.slice(i, i + 4), ['Change logo', 'Change band photo', 'Words under the logo', 'Add social links'], 'the tagline moved here from the logo sheet, after the two pictures (MEDIA-SHEET-SIMPLE)');
   assert.equal(await p.locator('#home-action-sheet .hm-help.hm-help-start .hm-new-dot').count(), 1, 'Help is highlighted with a dot before the overview is watched');
-  assert.match(await p.innerText('#home-action-sheet .hm-help .songs-sheet-btn-sub'), /Start here · a quick overview/);
+  assert.match(await p.innerText('#home-action-sheet .hm-help .songs-sheet-btn-sub'), /A quick overview, then your first steps/);
   // HELP-ROW-GOLD: a filled gold card with navy words, in dark and light.
   for (const mode of ['dark', 'light']) {
     if (mode === 'light') await p.evaluate(() => { if (isDarkMode) toggleDarkMode(); });   // SHORTCUT: the app's own toggle, called through page.evaluate

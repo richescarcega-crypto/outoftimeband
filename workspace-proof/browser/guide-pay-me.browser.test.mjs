@@ -47,7 +47,7 @@ test('GD-PAYME Show me: Sam saves how to pay him (Venmo, preferred), step by ste
 
   const G = guideSteps('pay-me'), S = G.steps.map((x) => x.text);
   assert.equal(G.steps.length, 8);
-  assert.ok(await openShowMe(J, sp, 'start', 'pay-me'), 'Tell the band how to pay you is listed in Help under Start here (START-HERE, Dec 25)');
+  assert.ok(await openShowMe(J, sp, 'start', 'pay-me'), 'Tell the band how to pay you is listed in Help under Your first steps (START-HERE, Dec 25)');
   assert.equal((await sp.innerText('#oot-guide .gd-step')).trim().toUpperCase(), 'TELL THE BAND HOW TO PAY YOU · STEP 1 OF 8', 'the card has Help\'s title (START-HERE)');
   await onStep(sp, 'pay-me', 1, S[0]);
   assert.ok(await sp.locator('#sc-pay.on').count(), 'it went to Pay, as a person would');

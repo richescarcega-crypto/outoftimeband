@@ -2,16 +2,16 @@
  * OOT_HELP — Help & tutorials (Home ⋮): the lesson list and the player (moved out of index.html, Dec 9, tutorial track).
  *
  * The list (TUTORIALS-REORG, the bandleader, Dec 25: TUTORIALS-REORG.md): the overview first and big ("Watch first";
- * once watched it folds to one row), then Start here, then nine headings in the order a band learns the app. The
+ * once watched it folds to one row), then Your first steps, then nine headings in the order a band learns the app. The
  * "What … does best" poster shelf that sat under them is gone (HELP-SHELF-REVIEW, the bandleader, Dec 26: "get rid
  * of the thumbnails down below"). No role section: every lesson is for everyone, and a small Bandleader tag marks the ones whose main
- * step is done by whoever runs the band. START-HERE (the bandleader, Dec 25): Start here holds what a new member does
+ * step is done by whoever runs the band. START-HERE (the bandleader, Dec 25): Your first steps holds what a new member does
  * first on their own phone, with Set up your band at its top for the band's owners and admins only, and a progress
  * line ("2 of 5 done"); every lesson row has one design (a same-size tile, title, line, "▶ 1:16" or "☝ Show me").
  * Every video row says how long it is. Only lessons with a video are listed
  * (OOT_HELP_SHOW_PLANNED, a development preview, lists the planned ones too). Every topic shows to every band: the
  * lessons are for brand-new bands (the bandleader, Dec 12), so Members, invitations and roles sits under Running the band.
- * The first time someone opens Help, Start here is open; after that, the topic they had open (and the scroll) is kept.
+ * The first time someone opens Help, Your first steps is open; after that, the topic they had open (and the scroll) is kept.
  *
  * The player: ‹ Tutorials and a CC toggle above the video, the lesson title, the video, and a caption strip under it
  * (the lesson's .vtt, the cue that is playing, at most two lines). Captions are on by default. A lesson whose video
@@ -154,7 +154,7 @@
   function isNew(id, now) { var a = ADDED[id]; if (!a) return false; var t = Date.parse(a + 'T12:00:00'); return (now || Date.now()) - t < 30 * 864e5; }
   var AUD = { leader: 'Bandleader', everyone: '' };
   var audPill = function (l) { return AUD[l.aud] ? '<span class="hlp-aud hlp-aud-' + l.aud + '">' + AUD[l.aud] + '</span>' : ''; };
-  // TUTORIALS-REORG (the bandleader, Dec 25; docs/audit/2026-11-29-app-audit/TUTORIALS-REORG.md): Start here and nine more
+  // TUTORIALS-REORG (the bandleader, Dec 25; docs/audit/2026-11-29-app-audit/TUTORIALS-REORG.md): Your first steps and nine more
   // headings after the overview, in the order a new musician or bandleader learns the app. `title` is what Help shows today and what the
   // lesson before it says in its last line ("Next: <title>.", HARD RULE 2, test TS1). `newTitle` is the agreed,
   // action-led title: when a lesson is re-filmed, its `title` becomes its `newTitle` in the same change that installs
@@ -168,7 +168,7 @@
       // first, on their own phone. Owners and admins also see Set up your band at the top (JOB_GROUPS' leadOnly); it
       // stays under Your band & members for everyone. Find anything needs no row (Help's search box is it), and the
       // Assistant stays out of the catalogue until it's live.
-      { id: 'start', title: 'Start here', lessons: [
+      { id: 'start', title: 'Your first steps', lessons: [
         // 'start-band' (Create your band) and 'invited' (Got an invite?) retired Dec 13 (second-band and invite teach them).
         { id: 'phone-setup', title: 'Get ' + NAME + ' on your phone', aud: ALL },   // Show me: Home Screen, then alerts ('install', 'alerts': ALIASES)
         { id: 'profile-photo', title: 'Add your profile photo', aud: ALL, file: 'tutorials/profile-photo', len: '1:16', rev: 'a7d863d5', burned: false },
@@ -176,7 +176,7 @@
         { id: 'pay-me', title: 'Tell the band how to pay you', aud: ALL, file: 'tutorials/pay-me', len: '1:16', rev: 'c5f28cf3', burned: false }
       ] },
       // STAGE-FIRST (request 504, Rich Dec 28: "one of the better features of this app … it needs to be promoted and
-      // highlighted"): everything about lyrics that scroll, in one heading right under Start here. The whole road first.
+      // highlighted"): everything about lyrics that scroll, in one heading right under Your first steps. The whole road first.
       { id: 'stage', title: 'Stage mode & scrolling lyrics', lessons: [
         { id: 'stage-mode', title: 'Scroll your lyrics on stage, start to finish', aud: ALL },
         { id: 'lyrics-import', title: 'Import your lyrics files', aud: ALL },   // LYR-FOLDER
@@ -284,12 +284,12 @@
     { id: 'mates', title: 'Mates', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['change-role', 'remove-member', 'cancel-invite', 'contacts'] },
     { id: 'pay', title: 'Pay', ico: '💰', c: '#2fbf6a', d: '#1c7340', ids: ['pay', 'pay-me', 'settle-up', 'pay-open'] }
   ];
-  // TUTORIALS-REORG (Dec 25): Start here, then nine headings in the order a band learns the app. The headings hold the
+  // TUTORIALS-REORG (Dec 25): Your first steps, then nine headings in the order a band learns the app. The headings hold the
   // same lessons as TUTORIALS.topics, in the same order; a heading shows only lessons that are recorded (or have a Show
   // me walkthrough), and is dropped while empty.
   var JOB_GROUPS = [
-    // Set up your band leads Start here for a band's owners and admins only (it's under Your band & members for all).
-    { id: 'start', title: 'Start here', sub: 'Your first steps', ico: '🚀', c: '#e866b4', d: '#9c2f74', lead: ['quick-start'] },
+    // Set up your band leads Your first steps for a band's owners and admins only (it's under Your band & members for all).
+    { id: 'start', title: 'Your first steps', sub: 'Get set up', ico: '🚀', c: '#e866b4', d: '#9c2f74', lead: ['quick-start'] },
     { id: 'stage', title: 'Stage mode & scrolling lyrics', sub: 'Never lose your place', ico: '📜', c: '#b07f00', d: '#5e4300', feat: true },
     { id: 'band', title: 'Your band & members', ico: '🎸', c: '#f5a623', d: '#936415' },
     { id: 'cal', title: 'Calendar & rehearsals', ico: '📅', c: '#4f7bff', d: '#2f4a99' },
@@ -321,7 +321,7 @@
     var out = (jobs(env) ? JOB_GROUPS : GROUPS).map(function (g) {
       var ls = [];
       g.ids.forEach(function (id) {
-        if (g.lead && g.lead.indexOf(id) >= 0 && !leads(env)) return;   // Set up your band in Start here: leaders only
+        if (g.lead && g.lead.indexOf(id) >= 0 && !leads(env)) return;   // Set up your band in Your first steps: leaders only
         var l = find(id); if (l) { seen[id] = 1; if (lessonShown(l, env)) ls.push(l); }
       });
       return Object.assign({}, g, { lessons: ls });
@@ -425,7 +425,7 @@
     '#oot-help .hlp-card.hlp-playing .hlp-top .hlp-find{display:none;}',
     // TUTORIALS-REORG: the overview hero. Big until watched ("Watch first"), then one row ("✓ Watched · Watch again").
     // The bandleader (Dec 25): "go with B but make the overview smaller": one short gold card, about a third of the first
-    // build's height, so Start here and the headings show on a phone's first screen.
+    // build's height, so Your first steps and the headings show on a phone's first screen.
     '#oot-help .hlp-list .hlp-overview.hlp-hero,body.light #oot-help .hlp-list .hlp-overview.hlp-hero{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:0;margin:12px 0 8px;padding:8px 10px 8px 8px;border-radius:16px;text-align:left;border:0;background:linear-gradient(135deg,#ffd53d,#f5c518 45%,#e2a900);color:#0d2050;box-shadow:0 4px 12px rgba(0,0,0,.28);font:inherit;cursor:pointer;}',
     'body.light #oot-help .hlp-list .hlp-overview.hlp-hero{box-shadow:0 3px 10px rgba(20,33,61,.16);}',
     '#oot-help .hlp-hpost{position:relative;flex:0 0 auto;}',
@@ -574,7 +574,7 @@
     var old = doc.getElementById('oot-help'); if (old) old.remove();
     var st = { open: '', top: 0 }, placed = get('session', 'oot_help_place'), J = jobs(env);
     if (placed) { try { st = Object.assign(st, JSON.parse(placed)); } catch (e) {} }
-    else if (!get('local', 'oot_help_seen')) st.open = 'start';   // the first time: Start here is open
+    else if (!get('local', 'oot_help_seen')) st.open = 'start';   // the first time: Your first steps is open
     // The jobs layout lets several groups be open at once: st.open is then a comma list of group ids.
     var isOpen = function (id) { return J ? (',' + st.open + ',').indexOf(',' + id + ',') >= 0 : st.open === id; };
     set('local', 'oot_help_seen', '1');
@@ -584,14 +584,14 @@
     var seen = function () { try { return JSON.parse(get('local', 'oot_help_watched') || '{}') || {}; } catch (e) { return {}; } };
     var markWatched = function (id) { if (!id) return; var w = seen(); if (w[id]) return; w[id] = Date.now(); set('local', 'oot_help_watched', JSON.stringify(w)); };
     // START-HERE (Dec 25): a walkthrough finished (or left) counts as done, a video watched as watched.
-    // STARTHERE-AUTOTICK: a Start here step whose result exists (env.stepDone, from the band's own records) is Done.
+    // STARTHERE-AUTOTICK: a Your first steps step whose result exists (env.stepDone, from the band's own records) is Done.
     var stepDone = function (l) { try { return !!(env.stepDone && env.stepDone(l.id)); } catch (e) { return false; } };
     var finished = function (l) { return !!seen()[l.id] || stepDone(l); };
     var badge = function (l) { return finished(l) ? '<span class="hlp-done">✓ ' + (l.file && !stepDone(l) ? 'Watched' : 'Done') + '</span>' : (isNew(l.id) ? '<span class="hlp-new">New</span>' : ''); };
     var guided = function (l) { var g = G_(); return !!(g && g.has(l.id)); };
     var myRole = function () { return doc.body && doc.body.getAttribute('data-band-role'); };
     // START-HERE: one row for every lesson: its tile(s), the title, its one line, and a meta line with the Bandleader tag,
-    // the tab chip (not in Start here, whose lessons span the app), Watched / Done or New.
+    // the tab chip (not in Your first steps, whose lessons span the app), Watched / Done or New.
     // HELP-ROW-ONE-TAP (the bandleader, Dec 27): the tile says what the lesson is (a ▶ poster with its length, or ☝ SHOW
     // ME), so the meta line no longer repeats "▶ 1:15" or "☝ Show me", and no round button sits on the right.
     var meta = function (l, o) {
@@ -632,7 +632,7 @@
       var on = (typeof window !== 'undefined' && window.OOT_ONB && window.OOT_ONB.bands) || [], cur = (typeof window !== 'undefined' && window.OOT_DATA_CONFIG && window.OOT_DATA_CONFIG.setlists && window.OOT_DATA_CONFIG.setlists.bandId) || '';
       return on.filter(function (b) { return (b.role === 'owner' || b.role === 'admin') && String(b.bandId) !== String(cur); });
     };
-    // START-HERE: Start here counts what this person has done of the rows they see ("2 of 5 done"); the other headings
+    // START-HERE: Your first steps counts what this person has done of the rows they see ("2 of 5 done"); the other headings
     // count their lessons (videos and walkthroughs alike).
     var lessonsN = function (n) { return n + (n === 1 ? ' lesson' : ' lessons'); };
     var startSub = function (g) { var d = g.lessons.filter(finished).length; return g.sub + ' · ' + d + ' of ' + g.lessons.length + ' done'; };
@@ -646,7 +646,7 @@
           '<span class="hlp-chev" aria-hidden="true">›</span></button>' +
         '<div class="hlp-panel" id="hlp-p-' + g.id + '" role="region" aria-labelledby="hlp-t-' + g.id + '"' + (on ? '' : ' hidden') + '>' + g.lessons.map(function (l) { return row(l, g); }).join('') + '</div></div>';
     };
-    // Back from a video or a walkthrough: each row's Watched / Done mark, and Start here's count, as they are now.
+    // Back from a video or a walkthrough: each row's Watched / Done mark, and Your first steps' count, as they are now.
     var paintTicks = function () {
       box.querySelectorAll('.hlp-topic .hlp-item').forEach(function (b) {
         var id = b.getAttribute('data-l') || b.getAttribute('data-g') || b.getAttribute('data-id'), l = id && byId(T, id), m = b.querySelector('.hlp-meta'); if (!l || !m) return;
@@ -659,7 +659,7 @@
     };
     var onSteps = function () { if (!box.isConnected) { window.removeEventListener('oot-steps', onSteps); return; } paintTicks(); };
     var gs = groups(T, Object.assign({}, env, { role: myRole() }));
-    // Above All lessons: Start here, then Stage mode & scrolling lyrics (request 504).
+    // Above All lessons: Your first steps, then Stage mode & scrolling lyrics (request 504).
     var feat = gs.filter(function (g) { return g.id === 'start' || g.feat; }).map(group).join('');
     var tabs = gs.filter(function (g) { return g.id !== 'start' && !g.feat; }).map(group).join('');
     var mid = J ? '<div class="hlp-allbar"><h3 class="hlp-section-title">All lessons</h3><button type="button" class="hlp-all"></button></div>'
@@ -682,7 +682,7 @@
         hero() +
         '<div class="hlp-feats" hidden></div>' +
         '<p class="hlp-nofind" role="status" hidden></p>' +
-        // HELP-OVERVIEW-ALONE (the bandleader, Dec 26): the overview stands alone at the top; Start here is the first
+        // HELP-OVERVIEW-ALONE (the bandleader, Dec 26): the overview stands alone at the top; Your first steps is the first
         // row of All lessons, right above Your band & members.
         mid + '<div class="hlp-topics">' + feat + tabs + '</div>' +
       '</div>' +
@@ -750,7 +750,7 @@
     box.querySelectorAll('.hlp-topic button[data-g]').forEach(function (b) {
       b.onclick = function () {
         // GUIDE-RETURN (Rich, Dec 14): Finish or Exit brings the member back to this list, at the same spot and on the tab they left from.
-        // START-HERE (Dec 25): only Finish marks it done (Start here's count); Exit leaves it as it was.
+        // START-HERE (Dec 25): only Finish marks it done (Your first steps' count); Exit leaves it as it was.
         var id = b.getAttribute('data-g'), back = { top: card.scrollTop, tab: curTab() };
         var r = myRole();
         if (leaderGuide(id) && r && r !== 'owner' && r !== 'admin') { leaderGate(id); return; }
