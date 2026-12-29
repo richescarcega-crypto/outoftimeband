@@ -26,7 +26,7 @@ import { startAssistSender } from './assist-sender.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys, homeMenuItem } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, clearTapRing } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, clearTapRing, trimNextTap, saveCut, imagesReady } from './tutorial-kit.mjs';
 import { lessonBand, D , BOOKED_IN_LESSONS } from './lesson-band.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { inView, glide } from './tutorial-holddim.mjs';
@@ -95,8 +95,9 @@ test('TUT-ASSIST Ask the Assistant: Pat types a booked gig, the New gig form fil
   await P.settle(pat);
   R.say(pat, 'dots');
   const asItem = await homeMenuItem(p, 'Assistant');
-  if (RECORD) R.afterNextTap(async () => { await asItem.waitFor({ state: 'visible' }); await clearTapRing(p); await p.waitForTimeout(300); });
-  await P.quick(pat, p.locator('#home-menu-btn'));
+  // Timing review (8.5 s): the menu opened with an empty header, its logo 0.1 s later; the film cuts to the drawn menu.
+  { const h = { g }; trimNextTap(R, pat, h, async () => { await asItem.waitFor({ state: 'visible' }); await clearTapRing(p); await imagesReady(p); await p.waitForTimeout(250); });
+    await P.quick(pat, p.locator('#home-menu-btn')); g = h.g; }
   await asItem.waitFor({ state: 'visible' });
   // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   R.say(pat, 'open');
@@ -110,10 +111,11 @@ test('TUT-ASSIST Ask the Assistant: Pat types a booked gig, the New gig form fil
   // Request 480 (T3): the mic is ringed from the line's first word until "or type it", then the bar.
   await RR.along(pat, 'bar', [[mic, 'Tap'], [bar, 'or type it']]);
   // No ring while typing (overview take-2 review: a ring on the bar stayed behind when the sheet shrank).
+  R.noResultRing('type', 'the words are being typed: the moving text is what to watch, and a ring would be left where the bar was');
   R.say(pat, 'type');
   // Timing review (request 480, 15.7 s): the bar's ring stayed lit where the bar was once the sheet shrank. It's taken
   // away before the typing starts.
-  await R.unspot(pat);
+  if (RECORD) await p.evaluate(() => window.__spot(null, true));   // at once: the kit's unspot leaves the ring up a moment, over a sheet that moves
   await R.type(pat, bar, WORDS, 28);   // SHORTCUT: typed, not spoken
   await p.waitForSelector('#oot-assist .as-results .as-best', { timeout: 10000 });
   await R.untilWords(0.2);
@@ -134,21 +136,33 @@ test('TUT-ASSIST Ask the Assistant: Pat types a booked gig, the New gig form fil
   await R.settle();
   R.say(pat, 'opengig');
   const conf = p.locator('#oot-assist .as-confirm');
-  if (RECORD) R.afterNextTap(async () => { await conf.waitFor({ state: 'visible', timeout: 15000 }); await clearTapRing(p); await p.waitForTimeout(400); });
-  await P.tap(pat, p.locator('#oot-assist .as-open'), 'Open New gig');
+  // Timing review of 24610b20 (31.6 s): the button read "Preparing…" for a moment. The film cuts from the tap to the card.
+  { const h = { g }; trimNextTap(R, pat, h, async () => { await conf.waitFor({ state: 'visible', timeout: 15000 }); await clearTapRing(p); await p.waitForTimeout(400); });
+    await P.tap(pat, p.locator('#oot-assist .as-open'), 'Open New gig'); g = h.g; }
   await conf.waitFor({ state: 'visible', timeout: 15000 });
   assert.match(flat(await conf.innerText()), new RegExp('^Here’s what I understood New gig Sat Dec ' + DAY + ' Lantern Room Load-in 6:00 PM Start 8:00 PM'));
   R.say(pat, 'check');
+  // Timing review of 24610b20: the ring starts at "Here’s what I understood" and ends at "Start 8:00 PM".
+  if (RECORD) await conf.locator('.as-card-items').evaluate((el) => {
+    const q = document.querySelector('#oot-assist .as-confirm .as-q').getBoundingClientRect(), r = el.getBoundingClientRect(), li = el.querySelector('li:last-child').getBoundingClientRect();
+    el.setAttribute('data-tut-ring-pad', [Math.round(r.top - q.top), 0, Math.round(li.bottom - r.bottom), Math.max(0, Math.round(r.left - q.left))].join(',')); });
   await R.show(pat, conf.locator('.as-card-items'));
   await R.settle();
   const notQuite = conf.locator('.as-notquite');
   assert.equal(flat(await notQuite.innerText()), 'Not quite: change type');
   R.say(pat, 'notquite');
-  await RR.along(pat, 'notquite', [[notQuite, 'Not quite']]);
+  await RR.along(pat, 'notquite', [[notQuite, 'Not quite']]);   // named and ringed, not tapped
+  // Truth review of 24610b20: Not quite changes only the kind of form; a wrong date or time is changed in the form.
+  const checkNote = conf.locator('.as-hint', { hasText: 'Check it, then tap Open the form.' });
+  assert.equal(flat(await checkNote.innerText()), 'Check it, then tap Open the form. You can change anything there.');
+  R.say(pat, 'detail');
+  await R.show(pat, checkNote);
+  await R.settle();
   R.say(pat, 'openform');
   const note = p.locator('#gig-detail-modal.on #gd-body .oot-af-note').first();
-  if (RECORD) R.afterNextTap(async () => { await note.waitFor({ state: 'visible', timeout: 15000 }); await clearTapRing(p); await p.waitForTimeout(400); });
-  await P.tap(pat, conf.locator('.as-open-form'), 'Open the form');
+  // Polish: the filled fields light up gold for 1.6 s as the form opens; the film cuts to the form once that has faded.
+  { const h = { g }; trimNextTap(R, pat, h, async () => { await note.waitFor({ state: 'visible', timeout: 15000 }); await clearTapRing(p); await p.waitForTimeout(1700); });
+    await P.tap(pat, conf.locator('.as-open-form'), 'Open the form'); g = h.g; }
   await note.waitFor({ state: 'visible', timeout: 15000 });
   // ASSIST-FIELDS-C/C2: one line, no links, and the empty fields gold.
   assert.equal(flat(await note.innerText()), 'Tap any field to edit.');
@@ -179,7 +193,6 @@ test('TUT-ASSIST Ask the Assistant: Pat types a booked gig, the New gig form fil
   // Takes 1–2 review (TS-QUIET 5.2 s, then 3.9 s after "name"): the tap's hold and the typing came after one long line.
   // Now the tap has its line and the typing its own, said while the name is typed.
   R.say(pat, 'name');
-  await RR.untilWord(pat, 'name', ' tap Gig name');
   await P.quick(pat, name);
   await name.fill('');
   R.say(pat, 'nametype');
@@ -187,12 +200,16 @@ test('TUT-ASSIST Ask the Assistant: Pat types a booked gig, the New gig form fil
   if (RECORD) await R.spot(pat, name);
   await R.type(pat, name, NAME, 90);   // SHORTCUT: typed by the test
   await R.until(1, 0);
-  if (RECORD) { await p.waitForTimeout(1500); await R.unspot(pat); }
+  if (RECORD) { await p.waitForTimeout(1500); await p.evaluate(() => window.__spot(null, true)); }
   const addBtn = p.locator('#gig-detail-modal #gd-body button.oot-add-gig-save');
+  // Sam's phone rolls from here, so its start marker is long gone when the alert comes in; its part of the film starts
+  // at the alert (set below).
+  const samSeg = R.seg.start(sam, 'sam');
   R.say(pat, 'add');
   if (RECORD) await glide(p, addBtn, { margin: 16, ms: 800 });
-  if (RECORD) R.afterNextTap(async () => { await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 }); await clearTapRing(p); await p.waitForTimeout(1500); });   // polish (64 s): Pat's Calendar holds 1.5 s
-  await P.tap(pat, addBtn, 'Add gig');
+  // TAKE-QA S and polish (64 s): the film cuts from the tap to Pat's screen once the gig is added, and holds it 1.5 s.
+  { const h = { g }; saveCut(R, pat, h, () => !document.querySelector('#gig-detail-modal.on'), null, async () => { await clearTapRing(p); });
+    await P.tap(pat, addBtn, 'Add gig'); g = h.g; }
   await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 });
   // TRUTH: one gig on Dec 26, named Winter Ball, at the Lantern Room, load-in 6:00 PM, set 8:00 PM.
   let gigs = [];
@@ -200,24 +217,33 @@ test('TUT-ASSIST Ask the Assistant: Pat types a booked gig, the New gig form fil
   assert.equal(gigs.length, 1, 'the gig is on the band\'s Calendar');
   console.log('[TUT-ASSIST gig]', JSON.stringify(gigs[0]).slice(0, 400));
   const cell = (pg) => pg.locator('#sc-cal .dc', { has: pg.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first();
-  // Request 480 take 1: 4.1 s without words across the change to Sam's phone. Pat's Calendar is seen in the tap's own
-  // 0.9 s after-hold (no extra settle), and Sam's phone is held 1.0 s before its line.
   R.seg.end(g, pat);
 
-  // ── Sam's phone: the Calendar. The new gig's banner (5 s) has gone before Sam's part is filmed. ──
-  await sp.locator('#app-banner').waitFor({ state: 'hidden', timeout: 15000 }).catch(() => {});
-  g = R.seg.start(sam, 'sam');
-  await P.hold(sam, 1000);
+  // ── Sam's phone: the alert (the app's own banner, up for 5 s from when the gig is added), then the Calendar. ──
+  const banner = sp.locator('#app-banner');
+  await banner.waitFor({ state: 'visible', timeout: 15000 });
+  assert.match(flat(await sp.innerText('#app-banner-title')), /New gig/);
+  console.log('[TUT-ASSIST banner]', flat(await banner.innerText()));
+  g = samSeg;
+  if (RECORD) { g.s = R.at(sam) - 0.05; await sp.waitForTimeout(300); }
+  R.say(sam, 'alert');
+  if (RECORD) { await banner.evaluate((el) => el.setAttribute('data-tut-ring-pad', '-4,-4,-4,-4')); await R.spot(sam, banner); }   // just inside its edge: outside it the ring crossed Home's three dots (check A)
+  await R.until(1, 0.1);
+  if (RECORD) assert.ok(await banner.isVisible(), 'the alert is still up when its line ends');
+  await sp.evaluate(() => window.__spot && window.__spot(null, true));
+  await banner.waitFor({ state: 'hidden', timeout: 8000 });
   R.say(sam, 'sam');
-  await P.tap(sam, '#tb-cal', 'Calendar');
+  { const h = { g }; trimNextTap(R, sam, h, async () => { await sp.waitForSelector('#sc-cal.on .dc'); await imagesReady(sp); await sp.waitForTimeout(150); });
+    await P.tap(sam, '#tb-cal', 'Calendar'); g = h.g; }
   await sp.waitForSelector('#sc-cal .dc');
   if (await sp.locator('#cal-drawer').isVisible()) await J.closeOverlays(sp);
   R.say(sam, 'sam2');
   await RR.along(sam, 'sam2', [[cell(sp), 'Saturday, December 26']]);
   R.say(sam, 'sam3');
   const card = sp.locator('#cal-drawer .cal-event-detail-card', { hasText: NAME }).first();
-  if (RECORD) R.afterNextTap(async () => { await card.waitFor({ state: 'visible', timeout: 10000 }); await clearTapRing(sp); await sp.waitForTimeout(600); });
-  await P.quick(sam, cell(sp));
+  // Polish: the 26th's tap mark played on over the sheet's X; the film cuts from the tap to the open sheet.
+  { const h = { g }; trimNextTap(R, sam, h, async () => { await card.waitFor({ state: 'visible', timeout: 10000 }); await clearTapRing(sp); await sp.waitForTimeout(500); });
+    await P.quick(sam, cell(sp)); g = h.g; }
   await card.waitFor({ state: 'visible', timeout: 10000 });
   console.log('[TUT-ASSIST card]', flat(await card.innerText()));
   assert.match(flat(await card.innerText()), /Lantern Room/);
@@ -228,8 +254,13 @@ test('TUT-ASSIST Ask the Assistant: Pat types a booked gig, the New gig form fil
   await R.settle();
   // Timing review polish (85.4 s): the day's details close (the X, no line of its own), and the 26th is ringed.
   const dx = sp.locator('#cal-drawer .cal-drawer-head button.oot-close');
-  if (await dx.isVisible().catch(() => false)) { await R.closeTap(sam, dx); await sp.locator('#cal-drawer').waitFor({ state: 'hidden', timeout: 8000 }); if (RECORD) await sp.waitForTimeout(500); }
-  await R.closing(sam, 'last', cell(sp));   // ends on the result
+  // It has its own line now (5.5 s without words here).
+  R.say(sam, 'samx');
+  { const h = { g }; trimNextTap(R, sam, h, async () => { await sp.locator('#cal-drawer').waitFor({ state: 'hidden', timeout: 8000 }); await sp.waitForTimeout(300); });
+    await P.quick(sam, dx); g = h.g; }
+  R.say(sam, 'last');
+  await R.show(sam, cell(sp));   // ends on the result
+  await P.hold(sam, 1500);   // about 2 s after the last word (2.6 s was long)
   R.seg.end(g, sam);
   R.allQuotedChecked();
   console.log('[TUT-ASSIST taps]', JSON.stringify(P.taps()));

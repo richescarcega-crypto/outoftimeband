@@ -35,6 +35,11 @@
    "rev": "bb4f3a67",
    "timing": "2026-12-29",
    "truth": "2026-12-29"
+  },
+  "assistant": {
+   "rev": "0ba7b7ca",
+   "timing": "2026-12-29",
+   "truth": "2026-12-29"
   }
  },
  "earlier": {
@@ -63,7 +68,6 @@
   "pay": "1a81c022",
   "settle-up": "ad89a367",
   "notifications": "e940b85b",
-  "second-band": "fad5d126",
-  "assistant": "00846328"
+  "second-band": "fad5d126"
  }
 }

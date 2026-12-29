@@ -1,26 +1,96 @@
 {
- "seconds": 92.6,
+ "seconds": 101.8,
  "voices": [
   "af_bella"
  ],
- "len": "1:32",
- "rev": "00846328",
+ "len": "1:41",
+ "rev": "0ba7b7ca",
  "logo": "786adb65",
  "photo": "ae908326",
- "cues": 21,
+ "cues": 24,
  "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 66.6,
+   "len": 8.3,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 8.3,
+   "len": 22.8,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 31.1,
+   "len": 15.7,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 46.7,
+   "len": 23.5,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 70.2,
+   "len": 0.8,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 66.6,
-   "len": 26,
+   "off": 71.1,
+   "len": 7.5,
+   "zooms": 0
+  },
+  {
+   "who": "sam",
+   "off": 78.5,
+   "len": 7.8,
+   "zooms": 0
+  },
+  {
+   "who": "sam",
+   "off": 86.4,
+   "len": 8.6,
+   "zooms": 0
+  },
+  {
+   "who": "sam",
+   "off": 95,
+   "len": 6.6,
    "zooms": 0
   }
+ ],
+ "labels": [
+  "+ Add another date",
+  "+ Add event",
+  "+ Add payment terms",
+  "+ Create another band",
+  "Add gig",
+  "Agenda",
+  "Bands",
+  "Change",
+  "Confirmed",
+  "Date",
+  "Gig name",
+  "Load-in",
+  "Mates",
+  "Month",
+  "Musician",
+  "Not quite: change type",
+  "On hold",
+  "Open in Maps",
+  "Open the form",
+  "Owner",
+  "Paid",
+  "Played here before?",
+  "Set time",
+  "Show everything I can do ›",
+  "Venue",
+  "👥 Pick from Contacts"
  ]
 }

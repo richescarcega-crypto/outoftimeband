@@ -5,8 +5,17 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last lesson in Help: its last line points to Help & tutorials (TS1), said over the app, not a card.",
-  "note": "ASSIST-LESSON-SCRIPT (Dec 26; the bandleader asked for a standalone Assistant lesson with the overview's Assistant section). Pat: Home ⋮ → Assistant → types a booked gig (the words are typed: a phone's speech recognition can't be filmed) → Best match New gig → Open New gig → Here's what I understood (Not quite: change type named) → Open the form → New gig, filled in (Tap any field to edit., gold empty fields) → Gig name edited → Add gig. Sam: Calendar → Sat Dec 26. Wording from js/oot-assist-ui.js; the live build's confirm card (OOT_ASSIST_CONFIRM) is on.",
+  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last lesson in Help: its last line says what the viewer can now do, over the app, not a card (nothing follows it, so no \"Next:\").",
+  "note": "ASSIST-LESSON-SCRIPT (Dec 26; the bandleader asked for a standalone Assistant lesson with the overview's Assistant section). Pat: Home ⋮ → Assistant → types a booked gig (the words are typed: a phone's speech recognition can't be filmed) → Best match New gig → Open New gig → Here's what I understood (Not quite: change type named; a wrong detail is changed in the form) → Open the form → New gig, filled in (Tap any field to edit., gold empty fields) → Gig name edited → Add gig. Sam: the new gig's alert → Calendar → Sat Dec 26. Wording from js/oot-assist-ui.js; the live build's confirm card (OOT_ASSIST_CONFIRM) is on.",
+  "keep": [
+    "Not quite: change type",
+    "Open New gig",
+    "Open the form",
+    "Gig name",
+    "Add gig",
+    "Saturday, December 26",
+    "Tap any field to edit"
+  ],
   "lines": [
     {
       "id": "hook",
@@ -34,17 +43,17 @@
     {
       "id": "type",
       "who": "pat",
-      "text": "Here, Pat types a gig the band just booked."
+      "text": "Here, Pat types a gig the band just booked. Owners and admins can add gigs."
     },
     {
       "id": "best",
       "who": "pat",
-      "text": "The best match is a new gig, with each detail it understood."
+      "text": "The Assistant picked New gig, with the details Pat typed."
     },
     {
       "id": "others",
       "who": "pat",
-      "text": "If it guessed wrong, pick one of these instead."
+      "text": "If the guess is wrong, pick one of these instead."
     },
     {
       "id": "opengig",
@@ -57,17 +66,22 @@
     {
       "id": "check",
       "who": "pat",
-      "text": "It shows what it understood, before anything is filled in."
+      "text": "The Assistant shows what it understood, before anything is filled in."
     },
     {
       "id": "notquite",
       "who": "pat",
-      "text": "If that's wrong, Not quite: change type lets you pick another form."
+      "text": "If it picked the wrong form, tap Not quite: change type."
+    },
+    {
+      "id": "detail",
+      "who": "pat",
+      "text": "If a detail is wrong, open the form and change it there."
     },
     {
       "id": "openform",
       "who": "pat",
-      "text": "It's right, so tap Open the form.",
+      "text": "These details are right, so tap Open the form.",
       "taps": [
         "Open the form"
       ]
@@ -75,12 +89,12 @@
     {
       "id": "form",
       "who": "pat",
-      "text": "The New gig form is filled in. Tap any field to edit."
+      "text": "The form is filled in. Tap any field to edit."
     },
     {
       "id": "gold",
       "who": "pat",
-      "text": "The gold fields are still empty. Fill them in, or leave them."
+      "text": "The gold fields are still empty. You can skip any marked optional."
     },
     {
       "id": "name",
@@ -95,15 +109,20 @@
     {
       "id": "add",
       "who": "pat",
-      "text": "Nothing goes to the band until you tap Add gig.",
+      "text": "To save the gig and alert bandmates with alerts on, tap Add gig.",
       "taps": [
         "Add gig"
       ]
     },
     {
+      "id": "alert",
+      "who": "sam",
+      "text": "On Sam's phone, here's the alert."
+    },
+    {
       "id": "sam",
       "who": "sam",
-      "text": "On Sam's phone, Sam taps Calendar at the bottom.",
+      "text": "To find the gig, Sam taps Calendar at the bottom.",
       "taps": [
         "Calendar"
       ]
@@ -111,7 +130,7 @@
     {
       "id": "sam2",
       "who": "sam",
-      "text": "The Winter Ball is on Saturday, December 26, for the whole band."
+      "text": "Here's the Winter Ball, on Saturday, December 26."
     },
     {
       "id": "sam3",
@@ -121,12 +140,17 @@
     {
       "id": "sam4",
       "who": "sam",
-      "text": "Load-in 6:00 PM, show 8:00 PM, at the Lantern Room, just as Pat typed it."
+      "text": "Load-in is 6:00 PM and the show is 8:00 PM, at the Lantern Room."
+    },
+    {
+      "id": "samx",
+      "who": "sam",
+      "text": "Sam taps the X to close this screen."
     },
     {
       "id": "last",
       "who": "sam",
-      "text": "Now the gig is on the band's Calendar, for everyone."
+      "text": "Now you can tell the Assistant about a gig, and it fills in the form."
     }
   ]
 }

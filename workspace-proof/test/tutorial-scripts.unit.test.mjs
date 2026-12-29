@@ -202,7 +202,7 @@ test('TS-QUIET no lesson is quiet for more than 3.5 s', () => {
 // The list only shrinks: a lesson leaves it when its new take passes; nothing is added without a re-film queued.
 const AUDIO_PENDING = { 'overview': '5edb8405', 'gig-offer': '33735d29', 'build-setlist': 'eaf0c78d', 'stage-setlist': '8c6a076f', 'second-band': 'fad5d126',
   // Measured Dec 28 on the films in the app; each has a new cut waiting for its two fresh reviews.
-  'publish-setlist': '75aa0f74', 'republish-setlist': 'c9465ebc', 'assistant': '00846328' };
+  'publish-setlist': '75aa0f74', 'republish-setlist': 'c9465ebc', };
 test('TS-QUIET-AUDIO no lesson\'s sound is silent for more than 3.5 s', () => {
   const ff = spawnSync('ffmpeg', ['-version']);
   assert.equal(ff.status, 0, 'ffmpeg is needed to measure the videos\' sound');
@@ -271,7 +271,6 @@ const NAME2_KEEP = new Set(['roles:oops']);
 const NAME2_PENDING = new Map([
   ["sub-gig:open", "On Rosa's phone, Rosa has opened the link and made an account."],
   ["sub-gig:pay", "Rosa doesn't see Pay. To add Rosa's fee, watch Split the gig pay."],
-  ["assistant:sam", "On Sam's phone, Sam taps Calendar at the bottom."],
   ["cancel-invite:lee", "Say you invited Lee Park, but Lee isn't joining after all."],
   ["change-role:role", "Eli has no label by the name, so Eli is a Musician."],
   ["change-role:dots", "Let's make Eli an admin. Tap the three dots next to Eli's name."],
