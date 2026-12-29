@@ -1888,3 +1888,8 @@ it in other places too: sentence structure and word choice.
   Four specialists compared; then "Yes start those short videos". Four short films; scripts being written. See SHORT-OVERVIEWS in CHECKLIST.
 - **507 (NEW-LEADER-THREE, Dec 29)** "Yes build all three", from mock-ups: a Home line with the next setup step, Import or paste songs on an
   empty Songs page, and Pay saying what to tap. Proof: newleader NL1 (two phone sizes), payrework.
+
+## 508 — Dec 29: pricing for several bands; one calendar across all of a musician's bands
+- Pricing: three independent views and a second opinion compared in SUBSCRIPTIONS-NEXT.md; waiting for the bandleader's choice.
+- Calendar: each band's calendar should also show the person their other bands' dates and personal events, and catch conflicts across them.
+  Plan in CHECKLIST ALL-BANDS-CAL; pictures before any build.

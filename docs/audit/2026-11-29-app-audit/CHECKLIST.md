@@ -7380,3 +7380,17 @@ pictures caught the opening logo, so those two screens still need looking at.
   says so, while Printable setlist starts on the published revision. *Who gets stuck:* a venue or bandmate can get a different list from the one
   printed. *Suggested:* one line in Share when they differ ("Includes changes you haven't sent the band"). A new line on that sheet is a visible
   change: picture first. *Proof:* change a sent setlist, open Share and Printable, compare. (Found reviewing the stage-setlist film, Dec 29.)
+
+- [ ] **ALL-BANDS-CAL (request 508, Dec 29; pictures first, then the bandleader's yes)** A musician in several bands has to switch bands to see each
+  calendar, and nothing warns about a clash (MB-5, MB-6; ROADMAP 8.3).
+  - *Who gets stuck:* a drummer in three bands who says yes to a rehearsal on the night of another band's gig; a leader of two bands who books the same
+    Saturday twice; a leader who books a gig without knowing that a bandmate is already playing elsewhere.
+  - *Plan:* (1) in any band's Calendar I see that band's dates, my other bands' dates (labelled with the band) and my personal events. Only I see the last two;
+    (2) booking, voting, taking a gig offer or moving a date warns me first when it clashes with any of them; (3) if I agree, each of my bands shows me
+    as Busy for the times I'm booked elsewhere: never the band, venue or pay.
+  - *Already possible under today's rules:* a member may read each of their bands' events, and may write their own busy times. No permission change expected.
+  - *Limit to say plainly:* there is no server. My busy times in a band update when my own app next opens, not the moment another leader books me.
+  - *Proof when built:* two bands, one shared musician, separate phones, no seeding of the clash: the warning shows only to that musician; the other band's leader
+    sees only Busy; canceled gigs, sets past midnight, leaving a band and turning sharing off all clear it; a phone with no signal says its check may be out of date.
+- [ ] **ARCHIVE-BAND (request 508, with the payment work)** A leader whose project stops playing can only hand it over or delete it. *Fix to propose:* archive it: records
+  stay readable, no reminders, and it doesn't count toward the bill.
