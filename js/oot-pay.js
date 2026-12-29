@@ -1445,7 +1445,7 @@
     act.classList.toggle('pay-first', !!isNew); act.classList.toggle('oot-first', !!isNew);
     var t = act.querySelector('.pay-first-t');
     if (isNew && !t) { t = document.createElement('div'); t.className = 'pay-first-t'; act.insertBefore(t, act.firstChild); }
-    if (isNew) t.innerHTML = admin() ? '<b>No pay yet.</b> After a gig, split what the band was paid. Each bandmate sees their own share on their phone, and you see who’s still owed.'
+    if (isNew) t.innerHTML = admin() ? '<b>No pay yet.</b> After a gig, tap <b>+ New transaction</b>, then <b>Split gig pay</b>. Each bandmate sees their own share on their phone, and you see who’s still owed.'
       : '<b>No pay yet.</b> Your pay from each gig shows here once the bandleader splits it. Bought something for the band? Ask to be paid back.';
     else if (t) t.remove();
     if (sum) sum.hidden = !!isNew;

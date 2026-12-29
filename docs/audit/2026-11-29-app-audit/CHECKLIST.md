@@ -7342,8 +7342,15 @@ pictures caught the opening logo, so those two screens still need looking at.
   Show, performance. **Open:** + Plan a rehearsal needs the same; it's on screen in a lesson, so change both together.
 - [x] **NEW-LEADER walk, second half** (Dec 29, emulator, fictional band): paste four songs, book a gig, build its setlist, publish it; the
   bandmate's Home shows the new gig and then the setlist notice. No page errors. Shortcut: the invitation link was opened directly.
-- [ ] **NL-PROPOSALS** Mock-ups sent to the bandleader, waiting for a choice: (1) Home line "Set up your band · Next: …" (songs, gig, setlist,
-  invite) that goes away when done; (2) Import or paste songs on the empty Songs page; (3) the empty Pay card says to tap + New transaction,
-  then Split gig pay. Renaming the Pay button was ruled out: it opens a list of kinds, and Help and the pay lessons name it.
+- [~] **NL-PROPOSALS** Approved by the bandleader on Dec 29, all three: (1) Home line "Set up your band · N of 4 done / Next: …" (songs, gig,
+  setlist, invite) for a new band's owner or admin, for 30 days or until done; (2) Import or paste songs on the empty Songs page; (3) the empty
+  Pay card says to tap + New transaction, then Split gig pay. *Proof:* newleader NL1 taps all four steps on two phone sizes; the bandmate never
+  sees the line. Renaming the Pay button was ruled out: it opens a list of kinds, and Help and the pay lessons name it.
 - [ ] **NL-SETLIST-SEND** After a setlist is made nothing points to sending it: its menu shows only once the card is opened. *Who gets
   stuck:* a new leader whose band never sees the setlist. *Proof:* a first-time leader gets from Done to Publish without help.
+- [x] **SHORT-SCRIPTS** The three short videos' scripts passed a truth and a plain-language review (Dec 29). Film 3 is now called "What musicians
+  do in the app". Before filming: rename Start here to Your first steps; load-in stays 5:30 PM throughout; Practice needs a song with its timing
+  set. To install film 3, the Stage mode lesson must come right after it and have its video. The overview no longer says every task has its own
+  video, because some have only Show me.
+- [ ] **FILL-DETAILS-SUB** Fill in the missing details is listed for subs, who can't do it. *Who gets stuck:* a sub looking for a button that isn't
+  there. *Proof:* a sub's Help doesn't list it.

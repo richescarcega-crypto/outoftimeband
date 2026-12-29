@@ -180,6 +180,7 @@
     var forR968 = Number(opts.forR968);
     if (forR968 >= 1 && forR968 <= 99 && Math.floor(forR968) === forR968) doc.forR968 = forR968;
     return db.doc(bandPath(opts.bandId) + '/invites/' + token).set(doc).then(function () {
+      try { window.dispatchEvent(new CustomEvent('oot-invited', { detail: str(opts.bandId) })); } catch (e) {}   // NL-NEXT-STEP: Home's setup line
       return { token: token, expiresAt: expiresAt, role: doc.role, link: opts.href ? inviteLink(opts.href, opts.bandId, token) : '' };
     });
   }

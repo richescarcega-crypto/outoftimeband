@@ -6201,12 +6201,15 @@ function _ootTwinOpen(x){
   if(x.type === 'gig') _ootOpenShow(x.id);
   else { var ev = (events || []).find(function(e){ return String(e.id) === x.id; }); if(ev) _r382OpenRehearsalDetails(ev); }
 }
+/** NL-BOOK-HINT (new bandleader walk, Dec 29): + Book a gig landed on a bare calendar with no next step. */
+function _ootBookGigFromHome(){
+  try { goToCalendar(); } catch(e){}
+  if(_ootIsBandMode() && _ootCanBookGig() && document.querySelector('#cal-viewseg button[data-v="month"][aria-pressed="true"]')) toast('Tap the day of the gig to book it.', {tone:'info', duration:5000});
+}
 function _ootTwinTap(b){
   var st = b.getAttribute('data-state'), type = b.getAttribute('data-type');
   if(st === 'none'){
-    try { goToCalendar(); } catch(e){}
-    // NL-BOOK-HINT (new bandleader walk, Dec 29): + Book a gig landed on a bare calendar with no next step.
-    if(type === 'gig' && _ootIsBandMode() && _ootCanBookGig() && document.querySelector('#cal-viewseg button[data-v="month"][aria-pressed="true"]')) toast('Tap the day of the gig to book it.', {tone:'info', duration:5000});
+    if(type === 'gig') _ootBookGigFromHome(); else { try { goToCalendar(); } catch(e){} }
     return;
   }
   if(st === 'vote'){ _ootVoteTap(_ootVoteHome()); return; }
@@ -32511,7 +32514,7 @@ function rLib() {
     el.innerHTML = (library.length || q)
       ? '<div class="song-no-results">No songs match your search.</div>'
       : (_ootIsBandMode() && !_ootCan('library.create') ? '<div class="song-no-results oot-first" data-library-state="empty"><b>No songs yet.</b> The band\'s songs show here once a bandmate adds them.</div>'   // GUEST-UI
-      : _ootIsBandMode() ? '<div class="song-no-results oot-first" data-library-state="empty"><b>No songs yet.</b> Add the songs your band plays; then build setlists from them.<button type="button" class="onb-primary oot-first-song" onclick="showAddSongForm()">+ Add new song</button>' + (_ootSampleSongsOffered() ? '<button type="button" class="onb-secondary oot-sample-songs" onclick="_ootAddSampleSongs()">Add 20 sample songs (staging practice band)</button>' : '') + '</div>'
+      : _ootIsBandMode() ? '<div class="song-no-results oot-first" data-library-state="empty"><b>No songs yet.</b> Add the songs your band plays; then build setlists from them.<button type="button" class="onb-primary oot-first-song" onclick="showAddSongForm()">+ Add new song</button><button type="button" class="oot-first-import" onclick="openQuickPasteSongs()">Import or paste songs</button>' + (_ootSampleSongsOffered() ? '<button type="button" class="onb-secondary oot-sample-songs" onclick="_ootAddSampleSongs()">Add 20 sample songs (staging practice band)</button>' : '') + '</div>'
         : '<div class="song-no-results" data-library-state="empty">No songs yet. Use ⋮ → Add new song to add your first song.</div>');
     return;
   }
@@ -34377,6 +34380,21 @@ function _ootStepDone(id){
 }
 /** Has this band invited anyone: a bandmate joined, or an invitation was made (owners and admins can list them). */
 var _ootInvitedFor = {};
+window.addEventListener('oot-invited', function(e){ if(e.detail){ _ootInvitedFor[e.detail] = true; window.dispatchEvent(new Event('oot-steps')); } });
+/** NL-NEXT-STEP (the bandleader's yes, Dec 29): Home's "Set up your band" line for a new band's owner or admin. The steps
+ *  read from the band's own records; null while they load, for anyone else, or once all four are done (js/oot-newhere.js). */
+function _ootSetupSteps(){
+  try {
+    if(!_ootIsBandMode() || !_ootCanInvite() || !_ootSync.at[_ootBandIdNow()]) return null;
+    var steps = [
+      { id: 'songs', next: 'add your songs', done: (library || []).some(function(s){ return s && !s.sample; }), go: function(){ go('songs', document.getElementById('tb-songs')); } },
+      { id: 'gig', next: 'book a gig', done: (events || []).some(function(e){ return e && e.type === 'gig' && !e.sample; }), go: function(){ _ootBookGigFromHome(); } },
+      { id: 'setlist', next: 'make a setlist', done: (sets || []).some(function(s){ return s && !s.sample; }), go: function(){ go('sets', document.getElementById('tb-sets')); } },
+      { id: 'invite', next: 'invite your band', done: _ootHasInvited(), go: function(){ _ootOpenInviteSheet(); } }
+    ];
+    return steps.every(function(s){ return s.done; }) ? null : steps;
+  } catch(e){ return null; }
+}
 function _ootHasInvited(){
   if((members || []).some(function(m){ return String(m.id) !== String(ME) && !m.sample; })) return true;
   var b = String(_ootBandIdNow());

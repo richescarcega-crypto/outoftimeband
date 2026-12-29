@@ -1,0 +1,96 @@
+// Browser story NL: a brand-new bandleader follows Home's "Set up your band" line (NL-NEXT-STEP, Dec 29): songs, a gig,
+// a setlist, an invitation. Each step ticks from the band's own records; the line goes when all four are done, and Sam,
+// who joins through the invitation, never sees it. Songs offers Import or paste songs on its empty page, and Pay says
+// what to tap. SHORTCUT: Sam opens the invitation link directly. NL_OUT saves pictures.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { startTestAppServer } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
+import { configureHarness, waitForToast } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+const OUT = process.env.NL_OUT;
+const snap = async (p, name) => { if (!OUT) return; for (const th of ['dark', 'light']) { await p.evaluate((l) => document.body.classList.toggle('light', l), th === 'light'); await p.waitForTimeout(400); await p.screenshot({ path: path.join(OUT, name + '-' + th + '.png') }); } await p.evaluate(() => document.body.classList.remove('light')); };
+const line = (p) => p.locator('#oot-setup');
+async function says(p, done, next) {
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await p.waitForFunction(([a, b]) => { const e = document.getElementById('oot-setup'); return e && e.style.visibility !== 'hidden' && e.querySelector('.su-n').textContent === a && e.querySelector('.su-next').textContent === b; },
+    ['Set up your band · ' + done + ' of 4 done', 'Next: ' + next], { timeout: 15000 });
+  await clear(p);
+}
+/** The line covers no other control on Home, stays inside its panel, and is a full-size tap. */
+async function clear(p) {
+  const r = await p.evaluate(() => {
+    const el = document.getElementById('oot-setup'), a = el.getBoundingClientRect(), row = document.getElementById('home-social-row').getBoundingClientRect();
+    const hits = [...document.querySelectorAll('#sc-home button, #sc-home a, #sc-home [role="button"]')].filter((c) => {
+      if (c === el || el.contains(c) || !c.getClientRects().length || getComputedStyle(c).visibility === 'hidden') return false;
+      const b = c.getBoundingClientRect(); return b.width && !c.contains(el) && b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top; }).map((c) => c.className || c.id);
+    const box = document.querySelector('.oot-home-photo-add'), bb = box && box.getBoundingClientRect();
+    return { hits, h: a.height, inside: a.top >= row.top && a.bottom <= row.bottom, box: !bb || bb.bottom <= row.bottom };
+  });
+  assert.deepEqual(r.hits, [], 'covers nothing'); assert.ok(r.h >= 44 && r.inside && r.box, JSON.stringify(r));
+}
+for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['small', { width: 360, height: 640 }]]) {
+  test('NL1 ' + name + ': a new bandleader sets up the band from the line on Home; the bandmate never sees it', { timeout: 300000 }, async () => {
+    await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+    const ctx = { ...PHONE, viewport }, pat = await J.phone('NL-pat', [], null, ctx), p = pat.page;
+    await J.startBand(pat, 'Pat Rivera', 'pat@example.test', 'Harbor Street Band');
+    // 1. Songs: the empty page offers the whole list in one go.
+    await says(p, 0, 'add your songs'); await snap(p, name + '-1-home');
+    await line(p).click();
+    await p.locator('.oot-first-import').waitFor({ state: 'visible' }); await snap(p, name + '-2-songs');
+    assert.equal(await p.innerText('.oot-first-import'), 'Import or paste songs');
+    await p.click('.oot-first-import');
+    await p.waitForSelector('#import-songs-textarea', { state: 'visible' });
+    await p.fill('#import-songs-textarea', 'Harbor Lights - The Fictionals\nLantern Song - Mira Holt\nSalt and Copper');
+    await p.click('#import-songs-preview-btn'); await p.click('#import-songs-commit-btn');
+    await p.waitForFunction(() => /Salt and Copper/.test(document.getElementById('library-list').innerText));
+    // Pay's first card says what to tap, and that is what it opens.
+    await J.openTab(p, 'pay', '#pay-menu-btn');
+    assert.match(await p.innerText('#pay-actions'), /After a gig, tap \+ New transaction, then Split gig pay\./); await snap(p, name + '-3-pay');
+    await p.locator('#pay-actions button.ab').click(); await p.locator('.oot-sheet-ov button', { hasText: 'Split gig pay' }).first().waitFor({ state: 'visible' });
+    await p.reload(); await J.homeShows(p, 'Harbor Street Band');
+    // 2. The gig: the Calendar, with what to do next.
+    await says(p, 1, 'book a gig'); await line(p).click();
+    await waitForToast(p, (t) => t.text === 'Tap the day of the gig to book it.');
+    await J.addGig(p, { months: 1, day: 20, name: 'Pier Street Social', venue: 'Pier Street Hall', settime: '8:00 PM' });
+    // 3. The setlist.
+    await says(p, 2, 'make a setlist'); await line(p).click();
+    await p.locator('#sll .oot-needsl .nsl-row .nsl-add').first().click(); await p.waitForSelector('.nsl-new, #r636-setlist-name');
+    if (await p.locator('.nsl-new').count()) await p.locator('.nsl-new').first().click();
+    await p.fill('#r636-setlist-name', 'Pier Street Set'); await p.click('#r636-create-save'); await p.waitForSelector('#r639-empty-add-songs');
+    await p.click('.setlist-edit-x-r886');
+    // 4. The invitation: the line opens it; once it's made, setup is done.
+    await says(p, 3, 'invite your band'); await snap(p, name + '-4-last'); await line(p).click();
+    await p.click('#oot-invite .inv-create'); await p.waitForSelector('#oot-invite .inv-link');
+    const link = await p.inputValue('#oot-invite .inv-link'); await p.click('#oot-invite .inv-close');
+    await line(p).waitFor({ state: 'detached', timeout: 8000 });
+    await p.reload(); await J.homeShows(p, 'Harbor Street Band'); await p.waitForTimeout(4000);
+    assert.equal(await line(p).count(), 0, 'stays gone after reopening');
+    const sam = await J.phone('NL-sam', [], null, ctx);
+    await J.join(sam, link, 'Sam Okafor', 'sam@example.test', 'Harbor Street Band'); await sam.page.waitForTimeout(4000);
+    assert.equal(await line(sam.page).count(), 0, 'a musician is not asked to set up the band');
+    await pat.ctx.close(); await sam.ctx.close();
+  });
+}

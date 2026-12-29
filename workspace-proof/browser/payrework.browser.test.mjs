@@ -60,7 +60,7 @@ test('Pay rework: one button, a calm summary, the owed notice, the log in ⋮, t
   // A new band: the dashed first-time card, the one button inside it; no empty totals.
   await openPay(p);
   await p.waitForSelector('#pay-actions.pay-first .pay-first-t');
-  assert.match(flat(await p.innerText('#pay-actions')), /^No pay yet\. After a gig, split what the band was paid\..*\+ New transaction$/);
+  assert.match(flat(await p.innerText('#pay-actions')), /^No pay yet\. After a gig, tap \+ New transaction, then Split gig pay\..*\+ New transaction$/);
   assert.equal(await p.isVisible('#pay-sum'), false, 'no $0.00 totals on a new band');
   assert.equal(await p.locator('#sc-pay button.ab').count(), 1, 'one button');
   await shot(p, 'empty');
