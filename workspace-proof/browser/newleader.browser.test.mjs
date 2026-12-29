@@ -112,6 +112,12 @@ for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['small'
     const at = await p.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), a = r('#oot-setup'), b = r('#home-social-row'); return (a.top - b.top) / b.height; });
     assert.ok(at > 0.5, 'in the lower half of the photo: ' + at.toFixed(2));
     await snap(p, name + '-5-photo');
+    // With social links on the photo, the line keeps clear of the buttons and of the rim a thumb needs around them.
+    await p.click('#home-menu-btn'); await p.locator('button:visible', { hasText: 'Add social links' }).click();
+    await p.fill('#oot-links .links-fb', 'facebook.com/harborstreetband'); await p.fill('#oot-links .links-ig', '@harborstreetband'); await p.click('#oot-links .links-save');
+    await p.waitForSelector('#oot-home-photo .oot-home-links .oot-link-ig'); await p.click('#oot-newhere .nh-x'); await p.waitForTimeout(9000);
+    const gap = await p.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), a = r('#oot-setup'), b = r('#oot-home-photo .oot-home-links'); const row = r('#home-social-row'), mid = (a.top + a.bottom) / 2 - row.top; return { gap: b.top >= a.bottom ? b.top - a.bottom : a.top - b.bottom, edge: Math.min(mid, row.height - mid) / row.height }; });
+    assert.ok(gap.gap >= 8 && gap.edge < 0.34, 'clear of the social buttons, and off the middle where the faces are: ' + JSON.stringify(gap)); await says(p, 0, 'add your songs'); await snap(p, name + '-6-links');
     await p.click('#oot-setup .su-x'); await line(p).waitFor({ state: 'detached' });
     await p.reload(); await J.homeShows(p, 'Harbor Street Band'); await p.waitForTimeout(4000);
     assert.equal(await line(p).count(), 0, 'stays closed after reopening');

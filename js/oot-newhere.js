@@ -106,12 +106,18 @@
       return !el.contains(c) && c !== box && c.getClientRects().length > 0;
     }).map(function (c) { return c.getBoundingClientRect(); });
     var bx = box && box.getBoundingClientRect();
-    var tops = [8, 48, rb.height - h - 8, rb.height - h - 64];
+    // The band's social buttons, with the clear rim they keep for a thumb: the line stays 8 px or more away from it, so a
+    // tap a little high on Facebook never opens a setup step (HK2).
+    var pad = row.querySelector('.oot-home-links'), pb = pad && pad.getClientRects().length ? pad.getBoundingClientRect() : null;
+    if (pb) ctl.push({ left: pb.left, right: pb.right, top: pb.top - 8, bottom: pb.bottom + 8 });
+    var above = pb ? pb.top - rb.top - h - 9 : rb.height - h - 64;
+    var tops = [8, 48, rb.height - h - 8, above];
     if (nh) tops.unshift(nh.getBoundingClientRect().bottom - rb.top + 8);
     // NL-SETUP-PHOTO: over the band's own photo it goes along the bottom, below the faces, and has a ✕.
     var photo = !!row.querySelector('.oot-home-photo-img');
     setupClose(el, photo);
-    if (photo) tops = [rb.height - h - 8, rb.height - h - 64].concat(tops);
+    // On a short panel, above the social buttons would be right across the faces: the top edge is better there.
+    if (photo) tops = (above > rb.height / 2 ? [rb.height - h - 8, above] : [rb.height - h - 8]).concat(tops);
     for (var i = 0; i < tops.length; i++) {
       var t = rb.top + tops[i], b = t + h, shift = 0;
       if (tops[i] < 0 || b > rb.bottom) continue;
@@ -146,6 +152,22 @@
     el.setAttribute('data-step', next.id);
     el.querySelector('.su-main').onclick = function (e) { e.stopPropagation(); next.go(); };
     if (row.getClientRects().length) placeSetup(row, el);
+    watchPanel(row);
+  }
+  // The photo, the social buttons or the screen's size changed: the line moves with them at once, so it never sits on a
+  // button that has just appeared (the timer below is only a backstop).
+  var panel = null, queued = false;
+  function setupSoon() {
+    if (queued) return; queued = true;
+    requestAnimationFrame(function () { queued = false; try { renderSetup(); } catch (e) {} });
+  }
+  function watchPanel(row) {
+    var slot = document.getElementById('oot-home-photo');
+    if (!slot || panel === slot) return;
+    panel = slot;
+    new MutationObserver(setupSoon).observe(slot, { childList: true, subtree: true });
+    if (window.ResizeObserver) new ResizeObserver(setupSoon).observe(row);
+    window.addEventListener('resize', setupSoon);
   }
   window.addEventListener('oot-steps', function () { try { renderSetup(); } catch (e) {} });
   var css = document.createElement('style');
