@@ -14,7 +14,7 @@
  *   when the rows don't all fit (a 360×640 phone, or a paragraph open) the list scrolls between the heading and the
  *   buttons. The rows are HIGHLIGHTS below, one entry each, so adding one is a one-line change. A row with `when`
  *   shows only when that feature is in this build (the Assistant: staging, or a live build that names its worker).
- *   ▶ Watch the overview   → closes and opens Help & tutorials (the overview is first in the list).
+ *   ▶ Watch the overview   → closes and plays the overview straight away; closing it returns to Home (OVERVIEW-FACTS).
  *   Not now               → a second card: "Open the ⋮ menu at the top of Home and tap Help & tutorials." → Got it.
  * Either way it is done for good on this phone (localStorage oot_tut_welcome = '1'), and the smaller "New here?" line
  * on the Home photo is switched off too, so the same message isn't shown twice.
@@ -181,7 +181,7 @@
         '<div class="tw-foot"><button type="button" class="onb-primary tw-go">▶ Watch the overview</button>' +
         '<button type="button" class="onb-secondary tw-later">Not now</button></div>');
     if (!redone) { ov.querySelector('.tw-card').classList.add('tw-welcome'); wireRows(ov); }
-    ov.querySelector('.tw-go').onclick = function () { if (!preview) done(); close(); try { window._ootOpenHelp(); } catch (e) {} };
+    ov.querySelector('.tw-go').onclick = function () { if (!preview) done(); close(); try { window._ootOpenHelp({ play: 'overview' }); } catch (e) {} };
     ov.querySelector('.tw-later').onclick = function () {
       var left = preview ? TIMES - 1 : TIMES - shows();
       if (left > 0) return again(left, preview);
@@ -201,7 +201,7 @@
       '<button type="button" class="onb-primary tw-ok">Got it</button>' +
       '<button type="button" class="onb-secondary tw-go">▶ Watch the overview</button>');
     ov.querySelector('.tw-ok').onclick = close;
-    ov.querySelector('.tw-go').onclick = function () { if (!preview) done(); close(); try { window._ootOpenHelp(); } catch (e) {} };
+    ov.querySelector('.tw-go').onclick = function () { if (!preview) done(); close(); try { window._ootOpenHelp({ play: 'overview' }); } catch (e) {} };
   }
   function later() {
     var ov = card(

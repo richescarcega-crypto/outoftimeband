@@ -1,32 +1,112 @@
 {
- "seconds": 109.9,
+ "seconds": 121.7,
  "voices": [
   "af_bella"
  ],
- "len": "1:49",
- "rev": "33735d29",
+ "len": "2:01",
+ "rev": "61df8ce3",
  "logo": "786adb65",
  "photo": "ae908326",
- "cues": 24,
+ "cues": 28,
  "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 56.1,
-   "zooms": 0
-  },
-  {
-   "who": "sam",
-   "off": 56.1,
-   "len": 13.4,
+   "len": 7.7,
    "zooms": 0
   },
   {
    "who": "pat",
-   "off": 69.5,
-   "len": 40.4,
+   "off": 7.7,
+   "len": 31.8,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 39.5,
+   "len": 14.8,
+   "zooms": 0
+  },
+  {
+   "who": "sam",
+   "off": 54.3,
+   "len": 14.9,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 69.3,
+   "len": 20.3,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 89.6,
+   "len": 14.3,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 103.9,
+   "len": 17.7,
    "zooms": 0
   }
+ ],
+ "labels": [
+  "+ Add another date",
+  "+ Add another date option",
+  "Add gig",
+  "Agenda",
+  "Amount ($)",
+  "Bands",
+  "Book it",
+  "Booking contact (private)",
+  "Cash",
+  "Change",
+  "Check",
+  "Check mailed",
+  "City",
+  "Clear all",
+  "Collects",
+  "Confirmed",
+  "Date",
+  "Decline",
+  "Deposit ($)",
+  "Deposit due",
+  "Door %",
+  "Each",
+  "Flat",
+  "Gig name",
+  "Invoice",
+  "Load-in",
+  "Mates",
+  "Maybe",
+  "Month",
+  "Musician",
+  "Night of",
+  "No fee",
+  "Not yet",
+  "Notes",
+  "Offered fee · leaders only",
+  "On hold",
+  "Open in Maps",
+  "Other",
+  "Out",
+  "Owner",
+  "Paid",
+  "Payment notes",
+  "Played here before?",
+  "Post to the band",
+  "Remove payment terms",
+  "Set time",
+  "Sound check",
+  "Street address",
+  "TBD",
+  "Venmo",
+  "Venue",
+  "Zelle",
+  "✓ Received",
+  "👥 Pick from Contacts"
  ]
 }

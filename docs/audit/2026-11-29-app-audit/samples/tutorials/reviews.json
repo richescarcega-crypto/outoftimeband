@@ -50,6 +50,11 @@
    "rev": "9e6343e0",
    "timing": "2026-12-29",
    "truth": "2026-12-29"
+  },
+  "gig-offer": {
+   "rev": "61df8ce3",
+   "timing": "2026-12-29",
+   "truth": "2026-12-29"
   }
  },
  "earlier": {
@@ -61,7 +66,6 @@
   "phone-calendar": "e17bba48",
   "propose-rehearsal": "b1d035d9",
   "share-rehearsal": "c04b2f6a",
-  "gig-offer": "33735d29",
   "flyer": "fb3889c8",
   "import-songs": "55ee1539",
   "add-song": "3f810a64",

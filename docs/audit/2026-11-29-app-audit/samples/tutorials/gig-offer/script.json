@@ -7,6 +7,13 @@
   "musician": "Sam Okafor (fictional bass player)",
   "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
   "note": "GIG-OFFER lesson (live since b3833e6; TUTORIALS-REORG queue P2-1). Pat: Calendar → Sat Dec 26 → Gig offer → Willow Creek Barn, 9 Mill Lane, load-in 6:00 PM, set 7:30 PM, fee for leaders only → Post to the band. Sam: Home → In. Pat: Home → the offer → Book it → New gig, filled in → Add gig. Wording from js/oot-gig-offer-ui.js; steps from gigoffer.browser.test.mjs GO1. Draft: the lines name screens to be checked against frames when filmed.",
+  "keep": [
+    "Gig offer",
+    "Post to the band",
+    "Offered fee",
+    "Book it",
+    "Add gig"
+  ],
   "lines": [
     {
       "id": "hook",
@@ -24,7 +31,7 @@
     {
       "id": "day",
       "who": "pat",
-      "text": "The venue offered Saturday, December 12. Tap that day."
+      "text": "Say a venue offers you Saturday, December 12. Tap that day."
     },
     {
       "id": "offer",
@@ -52,7 +59,7 @@
     {
       "id": "fee",
       "who": "pat",
-      "text": "Offered fee is for leaders only. Bandmates never see it."
+      "text": "Type the Offered fee: $450. Only owners and admins can see the fee."
     },
     {
       "id": "send",
@@ -70,7 +77,7 @@
     {
       "id": "status",
       "who": "pat",
-      "text": "The offer shows who has answered, and who still has to."
+      "text": "You already count as In. The offer shows who still has to answer."
     },
     {
       "id": "close",
@@ -80,12 +87,17 @@
     {
       "id": "sam",
       "who": "sam",
-      "text": "On Sam’s phone, a Gig offer card shows up on Home: are you in?"
+      "text": "On Sam’s phone, a Gig offer card shows up on Home."
+    },
+    {
+      "id": "answers",
+      "who": "sam",
+      "text": "Sam can answer In, Maybe or Out."
     },
     {
       "id": "in",
       "who": "sam",
-      "text": "Sam's free that night, so Sam taps In.",
+      "text": "Sam is free that night, and taps In.",
       "taps": [
         "In"
       ]
@@ -93,7 +105,7 @@
     {
       "id": "ans",
       "who": "sam",
-      "text": "A green note says the answer is sent. It isn’t booked yet."
+      "text": "A green note says the answer is sent. The gig isn’t booked yet."
     },
     {
       "id": "pat",
@@ -113,7 +125,7 @@
     {
       "id": "pair",
       "who": "pat",
-      "text": "Book it opens a new gig, filled in. Decline tells the band it isn’t happening."
+      "text": "Owners and admins can tap Book it, or Decline to tell the band no."
     },
     {
       "id": "book",
@@ -131,7 +143,7 @@
     {
       "id": "form",
       "who": "pat",
-      "text": "The new gig form is filled in from the offer."
+      "text": "The form is filled in. At the top, it says: From the gig offer."
     },
     {
       "id": "add",
@@ -144,12 +156,12 @@
     {
       "id": "booked",
       "who": "pat",
-      "text": "A green note says it’s booked, and the band has the new gig."
+      "text": "It’s booked, and the band has the new gig."
     },
     {
       "id": "oncal",
       "who": "pat",
-      "text": "To see it, tap Calendar at the bottom.",
+      "text": "To see the new gig, tap Calendar at the bottom.",
       "taps": [
         "Calendar"
       ]

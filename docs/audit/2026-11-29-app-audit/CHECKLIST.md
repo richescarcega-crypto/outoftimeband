@@ -7309,7 +7309,7 @@ theme and to show the import toast, the reminder banner and the suggestion notic
   *Who gets stuck:* a viewer told to tap "Add picture" when the button says Add photo. **Proof:** each re-filmed; no script says picture.
 - [ ] **OVERVIEW-FACTS** (four-way review of the overview's length, Dec 29) (1) beta.html called the 9:10 film "the 8-minute tour"; now
   9-minute. (2) At 2:52 the overview sends people to a lesson called Your band's calendar, which Help no longer has. (3) "Watch the
-  overview" on the welcome card opens the Help list, not the film. *Who gets stuck:* a new person told to look for a lesson that
+  overview" on the welcome card opened the Help list, not the film: **fixed Dec 29**, proof tutwelcome TW1-TW3. *Who gets stuck:* a new person told to look for a lesson that
   isn't there, or who taps to watch and gets a list. **Proof:** the next overview names no missing lesson; a test taps the card and
   the film opens. How long the overview should be is waiting for the bandleader's choice.
 - [ ] **CONTACTS-NEXT-FILM** (lesson reviews, Dec 29; polish only) Next time Call, text or email from band contacts is filmed: show and say Save changes

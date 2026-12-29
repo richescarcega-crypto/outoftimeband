@@ -88,6 +88,10 @@ async function staysAway(page, why) {
   assert.equal(await page.locator('#oot-tutwelcome').count(), 0, why);
 }
 
+const overviewOpen = async (p) => {
+  await p.waitForFunction(() => { const v = document.querySelector('#oot-help video'); return v && v.getBoundingClientRect().height > 100 && /tutorials\/overview\.mp4/.test(v.currentSrc || v.src || (v.querySelector('source') || {}).src || ''); }, null, { timeout: 15000 });
+  assert.equal(await p.locator('#oot-tutwelcome').count(), 0);
+};
 test('TW1 a one-time tutorials welcome on Home: the leader after starting a band, a bandmate after Join beta; Not now says where Help is; never again', { timeout: 240000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
 
@@ -144,11 +148,9 @@ test('TW1 a one-time tutorials welcome on Home: the leader after starting a band
   await J.betaGate(sam.page, 'join', 'Harbor Street Band');
   await card(sam.page).waitFor({ timeout: 15000 });
   assert.equal(await head(sam.page), LEAD);
-  // ▶ Watch the overview → Help & tutorials, the overview first.
+  // ▶ Watch the overview → the film opens itself, not the Help list; its × goes back to Home (OVERVIEW-FACTS).
   await sam.page.click('#oot-tutwelcome .tw-go');
-  await sam.page.waitForSelector('#oot-help .hlp-overview');
-  assert.equal(await sam.page.locator('#oot-tutwelcome').count(), 0);
-  assert.equal(await sam.page.locator('#oot-help .hlp-overview b').innerText(), 'Watch the overview');
+  await overviewOpen(sam.page);
   await sam.page.click('#oot-help .hlp-close'); await sam.page.waitForSelector('#oot-help', { state: 'detached' }).catch(() => {});
   await staysAway(sam.page, 'done after watching');
   await sam.page.reload(); await J.homeShows(sam.page, 'Harbor Street Band');
@@ -328,8 +330,7 @@ test('TW3 a bandmate sees the card on three opens: Not now says Pat wants them t
   await l.click('#oot-tutwelcome .tw-later');
   assert.equal(await text(l), AGAIN('Pat really wants you to see these', 'two more times'));
   await l.click('#oot-tutwelcome .tw-go');
-  await l.waitForSelector('#oot-help .hlp-overview');
-  assert.equal(await l.locator('#oot-tutwelcome').count(), 0);
+  await overviewOpen(l);
   await l.click('#oot-help .hlp-close'); await l.waitForSelector('#oot-help', { state: 'detached' }).catch(() => {});
   await l.reload(); await J.homeShows(l, 'Harbor Street Band');
   await staysAway(l, 'watching ends it for good');
