@@ -7,11 +7,20 @@
   "musician": "Sam Okafor (fictional bass player)",
   "note": "TUT-RECUT 19; Rich's notes and the coordinator's cut of Dec 13. The gig is booked off camera (Book a gig comes first). Pat: Calendar → the gig's date → the gig → ⋮ → Send a gig change… → load-in 5:30 → Save and notify. Sam: Home banner → Open the gig → Got it. Pat's open gig updates by itself (who's seen it is live).",
   "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
+  "keep": [
+    "Open the gig in Harbor Street Band",
+    "Cancel gig and notify 4",
+    "Follow up",
+    "Send a gig change",
+    "Save and notify 4",
+    "Not opened",
+    "Got it"
+  ],
   "lines": [
     {
       "id": "hook",
       "who": "pat",
-      "text": "Change a gig, tell the band, and see who's got the change."
+      "text": "Change or cancel a gig, tell the band, and see who got the message."
     },
     {
       "id": "cal",
@@ -51,12 +60,12 @@
     {
       "id": "type",
       "who": "pat",
-      "text": "Type the new load-in time: 5:30."
+      "text": "Change the load-in time to 5:30."
     },
     {
       "id": "preview",
       "who": "pat",
-      "text": "The preview shows the change: load-in moves from 6:00 to 5:30."
+      "text": "Your bandmates will see the change: load-in moves from 6:00 to 5:30."
     },
     {
       "id": "who",
@@ -81,7 +90,7 @@
     {
       "id": "notice",
       "who": "sam",
-      "text": "On Sam's phone, a banner shows up on Home. Sam taps it."
+      "text": "On Sam's phone, a banner shows up on Home. One tap opens it."
     },
     {
       "id": "notice2",
@@ -91,7 +100,12 @@
     {
       "id": "ack",
       "who": "sam",
-      "text": "The new load-in is at the top. To tell Pat, Sam taps Got it."
+      "text": "The new load-in is at the top."
+    },
+    {
+      "id": "ack2",
+      "who": "sam",
+      "text": "To confirm the new time with Pat, Sam taps Got it."
     },
     {
       "id": "ackd",
@@ -101,12 +115,12 @@
     {
       "id": "acked",
       "who": "pat",
-      "text": "Back on your phone, the gig has updated by itself: Sam is under Acknowledged."
+      "text": "Back on Pat's phone, the gig updated by itself. Sam is under Acknowledged."
     },
     {
       "id": "acked2",
       "who": "pat",
-      "text": "The other 3 are under Not opened. Follow up asks you first, then reminds them."
+      "text": "The other 3 are under Not opened. Follow up reminds only those three."
     },
     {
       "id": "cancel",
@@ -128,7 +142,12 @@
     {
       "id": "cancel3",
       "who": "pat",
-      "text": "It would stay on the band's calendar, marked Canceled, and the band would be told."
+      "text": "A canceled gig stays on the band's calendar, marked Canceled, and the band is told."
+    },
+    {
+      "id": "cancelbtn",
+      "who": "pat",
+      "text": "To go ahead, you would tap Cancel gig and notify 4."
     },
     {
       "id": "cancel4",
@@ -139,6 +158,11 @@
       "id": "menuclose",
       "who": "pat",
       "text": "The menu is back. Tap the X to close it too."
+    },
+    {
+      "id": "gigclose",
+      "who": "pat",
+      "text": "Tap the X once more, to close the gig."
     },
     {
       "id": "next",

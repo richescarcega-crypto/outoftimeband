@@ -1,32 +1,74 @@
 {
- "seconds": 137.7,
+ "seconds": 144.1,
  "voices": [
   "af_bella"
  ],
- "len": "2:17",
- "rev": "6f09ce7a",
+ "len": "2:24",
+ "rev": "4b2bd571",
  "logo": "786adb65",
  "photo": "ae908326",
- "cues": 28,
+ "cues": 30,
  "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 80.2,
-   "zooms": 0
-  },
-  {
-   "who": "sam",
-   "off": 80.2,
-   "len": 21,
+   "len": 9.9,
    "zooms": 0
   },
   {
    "who": "pat",
-   "off": 101.2,
-   "len": 36.4,
+   "off": 9.9,
+   "len": 48.4,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 58.4,
+   "len": 12.4,
+   "zooms": 0
+  },
+  {
+   "who": "sam",
+   "off": 70.8,
+   "len": 23,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 93.8,
+   "len": 45.3,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 139.1,
+   "len": 4.9,
    "zooms": 0
   }
+ ],
+ "labels": [
+  "+ Add event",
+  "+ Add payment terms",
+  "Agenda",
+  "Bands",
+  "City · public",
+  "Day-of contact · the band only",
+  "Got it",
+  "Load-in · musicians only, never printed",
+  "Make flyer",
+  "Mates",
+  "Month",
+  "Musician",
+  "Note (optional)",
+  "Open in Maps",
+  "Owner",
+  "Sam Okafor",
+  "Select all",
+  "Select none",
+  "Show time · public, on flyers",
+  "Street · public",
+  "Venue · public",
+  "👥 Pick from Contacts"
  ]
 }

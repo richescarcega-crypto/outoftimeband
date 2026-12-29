@@ -29,12 +29,13 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, returnedMenu } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, returnedMenu, trimNextTap, clearTapRing, imagesReady } from './tutorial-kit.mjs';
 import { lessonBand, CLOCK, PIER, BANDS } from './lesson-band.mjs';
 const BAND = BANDS.harbor.name;
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { calendarKey, bothWays, tapToast, gigDetails } from './tutorial-calfind.mjs';
-import { glide, holdDim } from './tutorial-holddim.mjs';
+import { glide, holdDim, inView } from './tutorial-holddim.mjs';
+import { saveToast, toastTap } from './tutorial-recut.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { startPushSender } from './push-sender.mjs';
@@ -107,7 +108,8 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.settle();
   // Language review (Dec 23): the opener says what the lesson does; the tab tap has its own line, ending on its label.
   R.say(pat, 'cal');
-  await R.tap(pat, p.locator('#tb-cal'), 'Calendar');
+  { const h = { g }; trimNextTap(R, pat, h, async () => { await p.waitForSelector('#sc-cal.on .dc'); await imagesReady(p); await p.waitForTimeout(150); });
+    await R.tap(pat, p.locator('#tb-cal'), 'Calendar'); g = h.g; }
   await p.waitForSelector('#sc-cal.on .dc');
   // Take-5 review: the line's quiet tail, the settle and a fixed 900 ms left Calendar still for 4 s; now the words'
   // end and a short look (the kit still holds every new screen 1.9 s after its tap).
@@ -117,8 +119,9 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   // header's Next-gig shortcut ringed while the day is open (ringed only, never tapped); then the gig is tapped. No calendar
   // key (Book a gig shows the ticket). The gig is the band's next gig (asserted), so the shortcut is honest.
   R.say(pat, 'date');
-  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' }); await p.waitForTimeout(600); });
-  await R.quick(pat, dateCell());
+  // Timing review (Dec 28): the tap's mark stayed over the open day for three frames, and "Flyer" turned into "Make flyer".
+  { const h = { g }; trimNextTap(R, pat, h, async () => { await p.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' }); await p.waitForFunction(() => /Make flyer/.test(document.getElementById('cal-drawer').innerText), null, { timeout: 10000 }); await clearTapRing(p); await p.waitForTimeout(600); });
+    await R.quick(pat, dateCell()); g = h.g; }
   const card = p.locator('#cal-drawer .cal-event-detail-card', { has: p.locator('.cal-event-title', { hasText: GIG }) }).first();
   await card.waitFor({ state: 'visible' });
   R.say(pat, 'short');
@@ -128,10 +131,13 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   // Language review (Dec 23): the gig is tapped on its own line, which ends on the gig's name (not under the shortcut line).
   R.say(pat, 'gig');
   // No dead air (Dec 13 review: 3.3 s of a still Gig details): the next line starts ~1.2 s after it opens.
-  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#gig-detail-modal.on #r366-gig-flyer', { state: 'visible' }); await p.waitForTimeout(400); });   // Dec 13 rehearsal: 3.7 s before the details walk at 1.2 s
+  // Dec 28: cut from the tap to the settled details; "Checking who's seen it…" flashed for two frames, then the box grew.
+  const hGig = { g };
+  trimNextTap(R, pat, hGig, async () => { await p.waitForSelector('#gig-detail-modal.on #r366-gig-flyer', { state: 'visible' }); await p.waitForFunction(() => !/Checking who/.test(document.getElementById('gig-detail-modal').innerText), null, { timeout: 10000 }); await p.waitForTimeout(400); });
   // Timing review (request 480, 20.3 s): the ring on the title covered half the GIG label; the whole card is ringed
   // and tapped (the card opens the gig), its title checked against the line.
   await R.tap(pat, card, GIG, 0.85, card.locator('.cal-event-title'));
+  g = hGig.g;
   await p.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
   const kebab = p.locator('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
   // GIG-DETAILS (Rich, Dec 13): what's on Gig details, in screen order, each ringed as it's named; then the action.
@@ -141,7 +147,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
     for (const n of ['Venue', 'Load-in', 'Sound check', 'Set time']) await field(n).waitFor({ state: 'visible', timeout: 10000 });
     if (RECORD) await glide(p, field('Set time'), { margin: 24, ms: 600 });
     R.say(pat, 'det1');
-    await RR.along(pat, 'det1', [[det.locator('.r366-gig-grid').first(), "gig's details"], [field('Venue'), 'venue'], [[field('Load-in'), field('Sound check'), field('Set time')], 'times']]);
+    await RR.along(pat, 'det1', [[det.locator('.r366-gig-grid').first(), "gig's details"], [field('Venue'), 'with the venue'], [[field('Load-in'), field('Sound check'), field('Set time')], 'times']]);
     await R.settle(); }
   // Take-40 review: the ring on the three dots jumped the sheet back to its top (296 px in a frame). It glides there
   // first, in the pause before the line (footage only, page code; a person would swipe).
@@ -196,7 +202,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   R.say(pat, 'send');
   assert.equal(await p.innerText('#oot-gc .gc-save'), 'Save and notify 4', 'the button says how many get it');
   // With alerts on every phone the toast reads "… in the app · phone alert sent to 4", as on a band's phone.
-  await tapToast(R, pat, p.locator('#oot-gc .gc-save'), 'Save and notify 4', 'saved', /^Change saved — notice sent to 4/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
+  { const h = { g }; await saveToast(R, P, pat, h, p.locator('#oot-gc .gc-save'), 'Save and notify 4', 'saved', /^Change saved — notice sent to 4/, () => { const o = document.getElementById('oot-gc'); return (!o || !o.getClientRects().length) && !!document.querySelector('#gig-detail-modal.on #oot-gc-box .gc-status'); }, null, undefined, { within: true }); g = h.g; }   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await p.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-status');   // Pat stays on the gig's details
   await R.settle();
   // Review r1-B: the toast lay over the Load-in box; once it has gone (R.show waits, never hides), the new load-in is
@@ -233,9 +239,10 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   // Got it as "To tell Pat" starts, and the tap lands as the line ends.
   // Timing review (82.1 s): the ring cut the bottom off "GIG CHANGED · FROM PAT RIVERA"; the whole red box is ringed.
   if (RECORD) await R.spot(sam, sp.locator('#oot-gc-box'));
-  await RR.untilWord(sam, 'ack', '. To tell Pat');   // take-3 review: the ring moves as the first sentence ends, so the tap's hold ends with the line
-  if (RECORD) await R.spot(sam, sp.locator('#oot-gc-box .gc-ack'));
-  await tapToast(R, sam, '#oot-gc-box .gc-ack', 'Got it', 'ackd', /^Acknowledged — Pat/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
+  await R.until(1, 0.2);
+  R.say(sam, 'ack2');   // word check (Dec 28): the tap has its own line, with its reason
+  R.noSaveCut('the app answers Got it with its note over the same screen, and the button turns into Acknowledged with it');
+  await toastTap(R, P, sam, '#oot-gc-box .gc-ack', 'Got it', 'ackd', /^Acknowledged — Pat/, undefined, { within: true });   // the note sits over the sheet's header: ringed inside its edge
   await sp.waitForSelector('#oot-gc-box .gc-acked');
   // Change-gig review (Dec 23): 5 s went by with no words here; Sam's part ends as the note leaves.
   await R.until(1, 0);
@@ -274,7 +281,13 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await cbox.waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(flat(await cbox.innerText()), "The gig stays on the calendar marked Canceled, with its history. It leaves Home's next-gig card. The people below get a notice.");
   R.say(pat, 'cancel3');
-  await RR.along(pat, 'cancel3', [[cbox, 'It would stay']]);
+  await RR.along(pat, 'cancel3', [[cbox, 'stays on']]);
+  // Word check (Dec 28): the button that would do it is named and ringed, never tapped (js/oot-pickers.js whoButton).
+  const goBtn = p.locator('#oot-gc .gc-save');
+  assert.equal(flat(await goBtn.innerText()), 'Cancel gig and notify 4');
+  if (RECORD && !(await inView(goBtn))) { await p.evaluate(() => window.__spot(null, true)); await glide(p, goBtn, { margin: 16, ms: 500 }); }
+  R.say(pat, 'cancelbtn');
+  await RR.along(pat, 'cancelbtn', [[goBtn, 'Cancel gig and notify 4']]);
   R.say(pat, 'cancel4');
   await R.quick(pat, p.locator('#oot-gc').getByRole('button', { name: /close/i }).first());
   await p.waitForFunction(() => { const o = document.getElementById('oot-gc'); return !o || !o.offsetParent; }, null, { timeout: 10000 });
@@ -284,9 +297,11 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
     R.say(pat, 'menuclose');
     await R.quick(pat, rm.x);
     await rm.gone(); }
-  // Timing review polish (129 s): it ended with Gig details still open; it closes (the X, no line of its own) first.
+  // Timing review polish (129 s): it ended with Gig details still open; it closes (the X) first. It has its own line now (6.8 s without words here).
   const gx = p.locator('#gig-detail-modal.on').getByRole('button', { name: /close/i }).first();
-  if (await gx.isVisible().catch(() => false)) { await R.closeTap(pat, gx); await p.waitForFunction(() => !document.querySelector('#gig-detail-modal.on'), null, { timeout: 10000 }); if (RECORD) await p.waitForTimeout(500); }
+  R.say(pat, 'gigclose');
+  { const h = { g }; trimNextTap(R, pat, h, async () => { await p.waitForFunction(() => !document.querySelector('#gig-detail-modal.on'), null, { timeout: 10000 }); await p.waitForTimeout(400); });
+    await P.quick(pat, gx); g = h.g; }
   await R.closing(pat, 'next');
   R.seg.end(g, pat);
   R.allQuotedChecked();

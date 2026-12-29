@@ -20,6 +20,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, listDocs, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, isSuccess, shot, forbiddenSeen, gigMenu } from './app-page.mjs';
 import { journeys, flyerText } from './journeys.mjs';
+import { startPushSender } from './push-sender.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -481,4 +482,58 @@ test('GC4 TONIGHT-SYNC-JUMP Sam taps Got it on Tonight: no "waiting to sync" fla
   await sam.page.waitForSelector('#oot-gc-box .gc-mine .gc-acked');
   await inkCheck(sam.page, 'acknowledged', '#oot-gc-box', 'details');
   for (const s of [pat, sam]) await s.ctx.close();
+});
+
+// FOLLOWUP-NO-ALERT. Named shortcuts: the alert sender is the real worker code on localhost with OneSignal stood in
+// (push-sender.mjs), and the app is pointed at it by an injected window.OOT_BAND_PUSH, as a live build's push.json does.
+test('GC-FU Follow up sends a phone alert to the bandmate still waiting, not to the one who tapped Got it, and says who gets none', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const users = {}, sender = await startPushSender({ origin: server.origin, users });
+  try {
+    const F = friday();
+    const avery = await J.phone('GCFU-avery');
+    await avery.ctx.addInitScript((url) => { window.OOT_BAND_PUSH = { url }; }, sender.url);
+    await J.startBand(avery, 'Avery Alpha', 'avery@alpha.example.test', 'ALPHA Crew');
+    const dana = await J.phone('GCFU-dana');
+    await J.join(dana, await J.inviteLink(avery.page), 'Dana Both', 'dana@example.test', 'ALPHA Crew');
+    const casey = await J.phone('GCFU-casey');
+    await J.join(casey, await J.inviteLink(avery.page), 'Casey Alpha', 'casey@alpha.example.test', 'ALPHA Crew');
+    await J.addGig(avery.page, { months: F.months, day: F.day, name: 'Winter Supper Show', venue: 'Harbor Lights Supper Club', loadin: '5:30', settime: '8' });
+    await J.openGig(avery.page, F);
+    await gigMenu(avery.page, 'Send a gig change');
+    await avery.page.waitForSelector('#oot-gc .gc-f[data-k="loadin"]');
+    await avery.page.fill('#oot-gc .gc-f[data-k="loadin"]', '5:00');
+    await avery.page.click('#oot-gc .gc-save');
+    await waitForToast(avery.page, (t) => t.text.startsWith('Change saved — notice sent to 2') && isSuccess(t));
+    // Dana answers; Casey doesn't.
+    await J.openTab(dana.page, 'home', '#oot-home-notices');
+    await dana.page.click('#oot-home-notices');
+    await dana.page.click('#oot-notice-sheet .ns-open');
+    await dana.page.waitForSelector('#oot-gc-box .gc-ack', { timeout: 20000 });
+    await dana.page.click('#oot-gc-box .gc-ack');
+    await dana.page.waitForSelector('#oot-gc-box .gc-acked');
+    const A = await bandId('ALPHA Crew');
+    const uid = Object.values(await listDocs(testEnv, `bands/${A}/members`)).find((m) => m.name === 'Casey Alpha').uid;
+    if (!(await avery.page.locator('#oot-gc-box .gc-follow').isVisible().catch(() => false))) await J.openGig(avery.page, F);
+    await avery.page.waitForFunction(() => /Acknowledged \(1\)/.test((document.querySelector('#oot-gc-box .gc-status') || {}).innerText || ''), null, { timeout: 15000 });
+    const before = sender.alerts.length;
+    const follow = async (re) => {
+      const since = await now(avery.page);
+      await avery.page.click('#oot-gc-box .gc-follow');
+      await avery.page.waitForSelector('#app-confirm-ok');
+      await avery.page.click('#app-confirm-ok');
+      await toastSince(avery.page, since, (t) => re.test(t.text));
+    };
+    await follow(/^Reminded Casey Alpha\. Phone alert sent\.$/);
+    const sent = sender.alerts.slice(before);
+    assert.deepEqual(sent.map((a) => a.to), [[uid]], 'one alert, to Casey only');
+    assert.match(sent[0].message, /^Reminder from Avery Alpha\nLoad-in: 5:30 PM → 5:00 PM\nTap to open it and tap Got it\.$/);
+    // A phone with alerts off: the reminder is in the app, and the note says no alert went out.
+    users[uid] = { subscribed: false };
+    await follow(/^Reminded Casey Alpha in the app\. No phone alert was sent\.$/);
+    assert.equal(sender.alerts.length, before + 1);
+    assert.equal((await rows(`bands/${A}/gigNotices`)).find((n) => !n.ackAt).reminders, 2);
+    await shot(avery.page, 'gcfu-follow-up-note');
+    for (const s of [avery, dana, casey]) await s.ctx.close();
+  } finally { await sender.close(); }
 });

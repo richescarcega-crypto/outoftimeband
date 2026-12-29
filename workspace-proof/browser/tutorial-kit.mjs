@@ -817,6 +817,8 @@ export function checkScript(SCRIPT, id) {
 /** A line's words as caption cues: lines of at most 42 characters, two lines a cue, the line's time shared by length.
  *  `ends` (optional): when each whitespace-separated word of `text` is finished being said, in seconds from `at`
  *  (words.json, via L.wordEnd). See SLOW-LINE below. */
+/** Words a caption never breaks inside: every tapped label, and any the script lists in `keep` (a label said in part, or on another phone). */
+export const keepWhole = (script) => [...script.lines.flatMap((x) => x.taps || []), ...(script.keep || [])];
 export function captionCues(text, at, end, ends, labels = []) {
   // NAME-BREAK (remove-member review, Dec 28): a caption never breaks inside a name ("Harbor Street / Band"), a date, "From
   // Home" or "but / can't": those words are held together while the lines are made up.
@@ -826,14 +828,34 @@ export function captionCues(text, at, end, ends, labels = []) {
   for (const lb of labels) { if (lb.length > T2.CAP_CHARS - 2) continue; for (let p = text.indexOf(lb); p >= 0; p = text.indexOf(lb, p + 1)) { const n = text.slice(0, p).split(/\s+/).length - 1; for (let q = 1; q < lb.split(/\s+/).length; q++) inLabel.add(n + q); } }
   const hold = (() => { const w = text.split(/\s+/); let out = w[0], run = w[0].length;
     for (let i = 1; i < w.length; i++) { const a = w[i - 1], b = w[i];
-      const tie = inLabel.has(i) || !/[.,:;!?]$/.test(a) && ((/^[\p{Lu}]/u.test(a) && /^([\p{Lu}]|\d)/u.test(b)) || (/^but$/i.test(a) && /(n['’]t|not)$/i.test(b.replace(/\W+$/, '')))) && run + 1 + b.length <= 26;
+      const tie = inLabel.has(i) || !/[.,:;!?]$/.test(a) && ((/^[\p{Lu}]/u.test(a) && /^([\p{Lu}]|\d)/u.test(b)) || (/\d$/.test(a) && /^[AP]M\b/.test(b)) || (/^but$/i.test(a) && /(n['’]t|not)$/i.test(b.replace(/\W+$/, '')))) && run + 1 + b.length <= 26;
       run = tie ? run + 1 + b.length : b.length; out += (tie ? '\u00a0' : ' ') + b; }
     return out; })();
   const wrap = (max) => hold.split(/ +/).reduce((ls, w) => { const l = ls[ls.length - 1]; if (l && (l + ' ' + w).length <= max) ls[ls.length - 1] = l + ' ' + w; else ls.push(w); return ls; }, []);
   let lines = wrap(T2.CAP_CHARS);
   // An odd count leaves the last cue one short line (a lone "feedback." flashed for 0.6 s, Dec 16): wrap narrower so the
   // last cue is two lines too, when the words allow it.
-  if (lines.length > 2 && lines.length % 2) for (let m = T2.CAP_CHARS - 1; m >= 16; m--) { const ls = wrap(m); if (ls.length === lines.length + 1) { lines = ls; break; } if (ls.length > lines.length + 1) break; }
+  // ROW-BALANCE (change-gig review, Dec 28: "A canceled gig stays on the / band's calendar, marked" then "Canceled, and the
+  // band is / told."): narrowing the wrap left uneven rows and a lone short word. The rows are now shared out as evenly as
+  // the words allow, no row a single short word when there's room, a new cue starting after a comma or full stop if it can.
+  const lone = (r) => !/[ \u00a0]/.test(r) && r.length < 12;
+  if (lines.length > 1 && ((lines.length > 2 && lines.length % 2) || lines.some(lone))) {
+    const w = hold.split(/ +/), n = lines.length > 2 && lines.length % 2 ? lines.length + 1 : lines.length, mean = (hold.length + 1) / n - 1, best = new Map();
+    const from = (k, rows) => {   // the best way to set words k… in `rows` rows: { cost, ls }
+      if (k === w.length || !rows) return k === w.length && !rows ? { cost: 0, ls: [] } : null;
+      const key = k + ':' + rows; if (best.has(key)) return best.get(key);
+      let b = null;
+      for (let e = k + 1; e <= w.length; e++) {
+        const row = w.slice(k, e).join(' '); if (row.length > T2.CAP_CHARS) break;
+        const rest = from(e, rows - 1); if (!rest) continue;
+        const cueEnds = (n - rows) % T2.CAP_LINES === T2.CAP_LINES - 1 && rows > 1;
+        const cost = (row.length - mean) ** 2 + (lone(row) ? 1000 : 0) + (cueEnds && !/[.,:;!?]$/.test(row) ? 40 : 0) + rest.cost;
+        if (!b || cost < b.cost) b = { cost, ls: [row, ...rest.ls] };
+      }
+      best.set(key, b); return b;
+    };
+    const even = from(0, n); if (even) lines = even.ls;
+  }
   const groups = []; for (let i = 0; i < lines.length; i += T2.CAP_LINES) groups.push(lines.slice(i, i + T2.CAP_LINES).join('\n').replace(/\u00a0/g, ' '));
   const total = groups.reduce((n, g) => n + g.length, 0); let t = at;
   const cues = groups.map((g, i) => { const e = i === groups.length - 1 ? end : t + (end - at) * g.length / total; const c = { at: t, end: e, text: g }; t = e; return c; });
@@ -1187,7 +1209,7 @@ export function cut2(L, src, cues, plan, zooms = []) {
     console.log(`# TAP-ALIGN ${slug}: ${JSON.stringify(sh)}`);
   }
   const endsOf = (id) => { if (!L.wordEnd) return null; const t = LINE[id].text, r = []; for (const m of t.matchAll(/\S+/g)) r.push(L.wordEnd(id, m.index + m[0].length)); return r.every((e) => typeof e === 'number') ? r : null; };
-  const caps = timed.flatMap((c) => captionCues(LINE[c.id].text, c.at, c.end, endsOf(c.id), L.SCRIPT.lines.flatMap((x) => x.taps || [])));
+  const caps = timed.flatMap((c) => captionCues(LINE[c.id].text, c.at, c.end, endsOf(c.id), keepWhole(L.SCRIPT)));
   for (const c of caps) if (c.end - c.at > T2.CUE_MAX) c.end = c.at + T2.CUE_MAX;   // a long pause: the cue leaves after 6 s
   checkCaptions(caps);
   fs.writeFileSync(path.join(OUT, slug + '.vtt'), 'WEBVTT\n\n' + caps.map((c) => `${vtt(c.at)} --> ${vtt(c.end)}\n${c.text}\n`).join('\n'));

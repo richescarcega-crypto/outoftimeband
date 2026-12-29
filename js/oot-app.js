@@ -15590,6 +15590,7 @@ function _ootOpenGigChange(ev, opts){
 }
 /** Follow up: re-check now, then remind only those still without Got it (each checked again as it's written). */
 function _ootFollowUp(ev, changeId){
+  var bandId = _ootBandIdNow();
   _ootBandScopedCollection('gigNotices').where('changeId', '==', changeId).get().then(function(qs){
     var list = []; qs.forEach(function(d){ list.push(Object.assign({ id: d.id }, d.data())); });
     var out = GC().outstanding(list, changeId);
@@ -15608,7 +15609,14 @@ function _ootFollowUp(ev, changeId){
           });
         }).catch(function(){ skipped.push(mid); reminded = reminded.filter(function(x){ return x !== mid; }); });
       })).then(function(){
-        toast((reminded.length ? 'Reminded ' + reminded.map(_ootRehName).join(', ') + '.' : 'Nobody reminded.') + (skipped.length ? ' ' + skipped.map(_ootRehName).join(', ') + ' acknowledged just now — not reminded.' : ''), {tone: reminded.length ? 'success' : 'info', duration:6000});
+        // FOLLOWUP-NO-ALERT: a phone alert too, for whoever was just reminded; the note says who gets none.
+        var say = function(push){
+          var none = push ? reminded.filter(function(x){ return push.sent.indexOf(x) < 0; }) : reminded;
+          var phone = !reminded.length ? '' : none.length === reminded.length ? ' in the app. No phone alert was sent.' : none.length ? '. No phone alert for ' + none.map(_ootRehName).join(', ') + '.' : '. Phone alert sent.';
+          toast((reminded.length ? 'Reminded ' + reminded.map(_ootRehName).join(', ') + phone : 'Nobody reminded.') + (skipped.length ? ' ' + skipped.map(_ootRehName).join(', ') + ' acknowledged just now — not reminded.' : ''), {tone: reminded.length ? 'success' : 'info', duration:6000});
+        };
+        if(!reminded.length || !_ootBandPushConfigured()) return say(null);
+        return _ootBandPushSend({ kind: 'gig-followup', bandId: bandId, changeId: changeId }, reminded).then(say);
       });
     });
   }, function(err){ _ootBandWriteFailed(err, 'follow-up'); });

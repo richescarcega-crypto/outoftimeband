@@ -555,3 +555,45 @@ test('PW23 a gig offer is a Direct alert: muted by Direct off or Quietly, held b
   assert.deepEqual([out.sent, out.muted.sort()], [[], ['dana', 'r968-4']]);
   assert.equal(w.calls.onesignal.length, 0);
 });
+
+test('PW24 Follow up on a gig change: one alert to each bandmate just reminded who still has not tapped Got it', async () => {
+  _test.resetKeys();
+  const ask = async (w, uid = 'u-ed', body = {}) => handle(req(await token(uid), Object.assign({ kind: 'gig-followup', bandId: BAND, changeId: 'c1' }, body)), ENV, w.deps);
+  const n = (over = {}) => Object.assign({ changeId: 'c1', by: 'ed', ackAt: null, supersededBy: null, remindedAt: NOW - 5000, reminders: 1, remindedBy: 'ed' }, over);
+  // The change itself is two hours old: a follow-up is judged by the reminder, not by the change.
+  const old = change({ at: NOW - 120 * MIN });
+  const w = world({ gigChanges: { c1: old }, gigNotices: { 'c1__dana': n({ ackAt: NOW - 1000 }), 'c1__r968-4': n(), 'c1__lee': n(), 'c1__pat': n(), 'c1__ed': n() } });
+  const out = await (await ask(w)).json();
+  assert.deepEqual(out.sent, ['r968-4'], 'Sam only: Dana tapped Got it; Lee left; Pat is a sample; Ed sent it');
+  const a = w.calls.onesignal[0].body;
+  assert.equal(a.headings.en, 'Fictional Fridays: Pier Street Social changed');
+  assert.equal(a.contents.en, 'Reminder from Ed Leader\nLoad-in: 5:30 PM → 5:00 PM\nTap to open it and tap Got it.');
+  assert.ok(a.url.endsWith('?open=gigchange&band=' + BAND + '&change=c1'));
+  assert.equal(a.web_push_topic, 'gig-' + BAND + '-g1', 'it takes the first alert\'s place on the phone');
+  // The same reminder asked for twice is one alert; the next reminder is a new one.
+  await ask(w);
+  assert.equal(w.calls.onesignal[1].body.idempotency_key, a.idempotency_key);
+  const w2 = world({ gigChanges: { c1: old }, gigNotices: { 'c1__r968-4': n({ reminders: 2 }) } });
+  await ask(w2);
+  assert.notEqual(w2.calls.onesignal[0].body.idempotency_key, a.idempotency_key);
+  for (const [notice, why] of [[n({ supersededBy: 'c2' }), 'a newer change'], [n({ remindedAt: NOW - 60 * MIN }), 'reminded an hour ago'], [n({ remindedAt: null, remindedBy: null }), 'never reminded'], [n({ remindedBy: 'dana' }), 'someone else\'s reminder'], [null, 'no notice']]) {
+    const x = world({ gigChanges: { c1: old }, gigNotices: notice ? { 'c1__r968-4': notice } : {} });
+    assert.deepEqual([(await (await ask(x)).json()).sent, x.calls.onesignal.length], [[], 0], why);
+  }
+  const m = world({ gigChanges: { c1: old }, gigNotices: { 'c1__r968-4': n({ remindedBy: 'dana' }) } });
+  assert.equal((await ask(m, 'u-dana')).status, 403, 'a musician can\'t send one');
+  // A published setlist: its own words and topic, and the bandmate's Setlist updates choice decides.
+  const set = { gigChanges: { c1: change({ kind: 'setlist', at: NOW - 120 * MIN, changes: [{ field: 'setlist', from: 'r1', to: 'r2' }] }) }, gigNotices: { 'c1__r968-4': n() } };
+  const s = world(set);
+  assert.deepEqual((await (await ask(s)).json()).sent, ['r968-4']);
+  const sb = s.calls.onesignal[0].body;
+  assert.equal(sb.headings.en, 'Fictional Fridays: setlist for Pier Street Social');
+  assert.match(sb.contents.en, /^Reminder from Ed Leader\nPier Street Social · .*Dec 12.*\nTap to open it and tap Got it\.$/);
+  assert.equal(sb.web_push_topic, 'setlist-' + BAND + '-g1');
+  const off = world(set, { users: { 'u-sam': { tags: { ['oot_' + BAND]: prefTag({ setlist: 'record' }) } } } });
+  assert.deepEqual((await (await ask(off)).json()).muted, ['r968-4']);
+  // A reminder waits for quiet hours, unlike the change itself.
+  const q = world({ gigChanges: { c1: old }, gigNotices: { 'c1__r968-4': n() } }, { users: { 'u-sam': { tags: { ['oot_' + BAND]: prefTag({ quiet: { on: true, from: '09:00', to: '11:00' }, tz: 480 }) } } } });
+  const qo = await (await ask(q)).json();
+  assert.deepEqual([qo.sent, qo.muted], [[], ['r968-4']]);
+});

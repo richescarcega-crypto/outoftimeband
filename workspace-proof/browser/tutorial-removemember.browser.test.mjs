@@ -22,13 +22,10 @@
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, badges in the cut (toasts are never hidden: each is said while up);
-//     the dim held from the Remove from band tap through the dialog's opening until its question is ringed (tutorial-holddim.mjs; the plain run proves it
-//     with the kit's ring put up by the test);
 //   - REMOVE-NO-STALE (take-2 review): a page.evaluate arms a requestAnimationFrame log before the Remove tap (it reads
 //     the dialog, Mates' rows and count each frame from the click on, and changes nothing on screen), to prove no frame
 //     shows Jo's row or "5 members" once the dialog has gone; in the plain run and on film;
-//   - footage only: on "other two bands" the ring is put round Jo's two other bands' rows together (page.evaluate of
-//     the kit's ring, one box round both rows).
+//   - footage only: a sentence of the dialog's message is ringed by its own words' box (page.evaluate of the kit's ring).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -36,12 +33,12 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, FOOTAGE2, trimNextTap, imagesReady } from './tutorial-kit.mjs';
-import { frameWatch, frameStop, holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
+import { RECORD, lesson, recorder, cut2, flat, trimNextTap, saveCut, imagesReady } from './tutorial-kit.mjs';
+import { frameWatch, frameStop } from './tutorial-holddim.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { homeHasArt, keepCut } from './tutorial-recut.mjs';
-import { lessonBand, JO_OTHER_BANDS } from './lesson-band.mjs';
+import { lessonBand, JO_OTHER_BANDS, PIER } from './lesson-band.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -112,8 +109,16 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   R.say(pat, 'hook');   // review (Dec 24): an opening line that names no control rings nothing
   await P.settle(pat);
   R.say(pat, 'lead');   // review (Dec 24): a leader-only step says so
+  // Timing review (Dec 28): Pat's own Owner label is ringed as "owners and admins" is said.
+  assert.equal(flat(await p.innerText('#oot-band-bar .bb-role')), 'Owner');
+  await P.show(pat, p.locator('#oot-band-bar .bb-role'));
   await P.settle(pat);
+  R.say(pat, 'owed');
+  await RR.along(pat, 'owed', [[p.locator('#tb-pay'), 'owes them money']]);
   R.say(pat, 'say1');
+  // Timing review (Dec 28): the band's name is ringed as it's said, then Mates as "From Home" starts.
+  if (RECORD) { await p.locator('#oot-band-bar .bb-name').evaluate((el) => el.setAttribute('data-tut-ring-pad', '0,0,0,-3')); await R.spot(pat, p.locator('#oot-band-bar .bb-name')); await p.locator('#oot-band-bar .bb-name').evaluate((el) => el.removeAttribute('data-tut-ring-pad')); }   // clear of the logo beside it
+  await RR.untilWord(pat, 'say1', ' From Home');
   // Timing review (request 480, 17.6 s): Mates opened with initials, then the photos popped in one by one. The footage
   // is cut from the tap to the roster with every photo drawn (TAKE-QA C).
   rosterPage = p; trimNextTap(R, pat, h1, rosterReady);
@@ -122,23 +127,22 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   R.say(pat, 'jo1');
   await P.show(pat, mate(p, 'Jo Marsh'));
   await P.settle(pat);
-  // The bandleader (Dec 14): before "Jo's other bands", say that one app holds several bands, and show Jo's.
+  // Truth review (Dec 28): the trip to Home and back is gone; Bands is at the top of Mates too.
   R.say(pat, 'home');
-  await P.tap(pat, '#tb-home', 'Home');
-  await p.waitForSelector('#sc-home.on');
-  R.say(pat, 'multi');
-  await P.settle(pat);
+  // Timing review (Dec 28, Z NO-RING): 8 s with nothing ringed. Jo's row, then this band's logo and name in the top bar.
+  await RR.along(pat, 'home', [[mate(p, 'Jo Marsh'), 'someone'], [[p.locator('#oot-band-bar .bb-mark'), p.locator('#oot-band-bar .bb-name')], 'this band']]);
   const patBands = p.locator('#oot-band-bar .bb-switch');
   assert.equal((await patBands.innerText()).trim(), 'Bands', 'TRUTH: the band bar button reads Bands');
   R.say(pat, 'bands');
   await P.show(pat, patBands);
-  await P.settle(pat);
+  await R.until(1, 0.2);   // no full settle: the change to Jo's phone left 3.35 s without words
   R.seg.end(h1.g, pat);
   // Jo's phone: Switch lists Jo's three bands.
   if (RECORD) await jp.waitForTimeout(600);
-  let gj = R.seg.start(jo, 'jo');
+  const hj = { g: R.seg.start(jo, 'jo') };
   await P.hold(jo, 1200);
   R.say(jo, 'jophone');
+  trimNextTap(R, jo, hj, async () => { await J.waitOnb(jp, 'choose-band'); await imagesReady(jp); await jp.waitForTimeout(150); });
   await P.tap(jo, '#oot-band-bar .bb-switch', 'Bands');
   await J.waitOnb(jp, 'choose-band');
   const joBands = jp.locator('#oot-onboard .onb-band');
@@ -149,32 +153,16 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   await P.show(jo, jp.locator('#oot-onboard .onb-bands'));
   await P.settle(jo);
   R.say(jo, 'jostay');
-  // Take-2 review (optional): ring Jo's two other bands while "other two bands" is said (one ring round both rows when
-  // they sit together, else each in turn).
-  if (RECORD) {
-    const others = await Promise.all(JO_BANDS.map((n) => joBands.filter({ hasText: n }).first().boundingBox()));
-    const harbor = await joBands.filter({ hasText: 'Harbor Street Band' }).first().boundingBox();
-    const top = Math.min(...others.map((b) => b.y)), bottom = Math.max(...others.map((b) => b.y + b.height));
-    const together = !(harbor.y > top && harbor.y < bottom);
-    await RR.untilWord(jo, 'jostay', ' other two');
-    if (together) {
-      const x = Math.min(...others.map((b) => b.x)), right = Math.max(...others.map((b) => b.x + b.width));
-      await jp.evaluate((r) => window.__spot(r), { x, y: top, width: right - x, height: bottom - top });
-      await R.until(1, 0); await jp.waitForTimeout(400);
-    } else {
-      for (const n of JO_BANDS) { await R.spot(jo, joBands.filter({ hasText: n }).first()); await jp.waitForTimeout(900); }
-      await R.until(1, 0); await jp.waitForTimeout(400);
-    }
-    await R.unspot(jo);
-  }
+  // Timing review (54–57 s): nothing was ringed at first, then the lower band before the upper. Harbor Street Band is
+  // ringed as it's named, then the other two, top to bottom.
+  { const rows = await Promise.all(JO_BANDS.map(async (n) => { const l = joBands.filter({ hasText: n }).first(); return [l, (await l.boundingBox()).y]; }));
+    rows.sort((a, b) => a[1] - b[1]);
+    await RR.along(jo, 'jostay', [[joBands.filter({ hasText: 'Harbor Street Band' }).first(), 'Harbor Street Band'], [rows[0][0], 'change'], [rows[1][0], 'other two']]); }
   // Request 480 (take of Dec 27): 3.7 s without words at this phone switch (audio check); the settle and the extra
   // 0.6 s before Pat's phone are gone (the ring's own 0.4 s hold stays).
-  R.seg.end(gj, jo);
+  R.seg.end(hj.g, jo);
   const h3 = { g: R.seg.start(pat, 'pat') };
   await P.hold(pat, 300);
-  R.say(pat, 'back');
-  trimNextTap(R, pat, h3, rosterReady);   // the same, back on Mates
-  await P.tap(pat, '#tb-band', 'Mates');
   await mate(p, 'Jo Marsh').waitFor({ timeout: 20000 });
   R.say(pat, 'removedots');
   // Dec 24 wording pass: "find Jo's name" rings Jo's row as it's said, then the ring moves to the three dots.
@@ -182,7 +170,7 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   // three dots on "name", so it's up over a second before the words end and the kit adds no wait.
   await frameWatch(mate(p, 'Jo Marsh').locator('.oot-pop-kebab'));   // take-22 pattern: no one-frame jump through the tap
   if (RECORD) await R.spot(pat, mate(p, 'Jo Marsh'));
-  await RR.untilWord(pat, 'removedots', ' name');
+  await RR.untilWord(pat, 'removedots', ' three dots');
   R.earlyNextTap(0.08);   // take-2 review: the tap landed at +0.15 s after "dots"; armed ~2–3 frames earlier
   await P.quick(pat, mate(p, 'Jo Marsh').locator('.oot-pop-kebab'));
   await frameStop(p, 'TUT-REMOVE', 'the three dots');
@@ -192,13 +180,10 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   // MENU-RULE (the bandleader's hard rule): the menu stays open while this line is said; nothing is ringed or listed.
   // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   R.say(pat, 'remove2');
-  // Frame review pattern (stage-setlist, take 21): the dim is held from the tap, through the dialog's opening, until
-  // the next line rings its question as it starts (no bright frame of Mates, and no ring before its line).
-  if (!RECORD) { await p.addScriptTag({ content: FOOTAGE2 }); await holdDimPrep(p, rm); }
-  await holdDim(p, '#app-confirm-title', '#app-confirm');
+  // Timing review (72.4 s, a dark near-blank moment as the menu went): the film cuts from the tap to the open dialog.
+  trimNextTap(R, pat, h3, async () => { await p.waitForSelector('#app-confirm', { state: 'visible' }); await p.waitForFunction(() => +getComputedStyle(document.getElementById('app-confirm')).opacity > 0.99 && !document.querySelector('.cal-ev-menu'), null, { timeout: 10000 }); await p.waitForTimeout(300); });
   await P.tap(pat, rm, 'Remove from band', rm.locator('.songs-sheet-btn-label'));   // language review: the label is checked
   await p.waitForSelector('#app-confirm', { state: 'visible' });
-  if (!RECORD) await holdDimProof(p, '#app-confirm-title', 'Remove from band', 'TUT-REMOVE');
   const box = flat(await p.innerText('#app-confirm'));
   assert.match(box, /Remove Jo Marsh from Harbor Street Band\?/);
   assert.match(box, /Jo Marsh loses access to Harbor Street Band and stops getting its notices/);
@@ -207,24 +192,36 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   // 1.8 s, mid-line): the question, then what Jo loses and what stays. The ring stays up from line to line until
   // Remove is ringed, so the dim doesn't pulse between them (take-21 pattern).
   assert.equal(flat(await p.innerText('#app-confirm-title')), 'Remove Jo Marsh from Harbor Street Band?');
+  // Timing review (80–95 s): the whole message stayed ringed; now the sentence being said is (its words' own box).
+  const sentence = async (a, b) => {
+    const r = await p.locator('#app-confirm-message').evaluate((el, [a, b]) => {
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), ns = []; let all = '';
+      for (let n = w.nextNode(); n; n = w.nextNode()) { ns.push([n, all.length]); all += n.data; }
+      const i = all.indexOf(a), j = all.indexOf(b, i) + b.length; if (i < 0 || j < b.length) return null;
+      const at = (k) => { const x = ns.filter((q) => q[1] <= k).pop(); return [x[0], k - x[1]]; };
+      const g = document.createRange(); g.setStart(...at(i)); g.setEnd(...at(j - 1)); const q = g.getBoundingClientRect(), m = el.getBoundingClientRect();
+      return { x: m.x, y: q.y - 4, width: m.width, height: q.height + 8 };   // the ring's edge runs in the gap between two lines
+    }, [a, b]);
+    assert.ok(r, `the message says "${a}…${b}"`);
+    if (RECORD) { await p.evaluate((x) => window.__spot(x), r); R.commit(true); }
+  };
   R.say(pat, 'remove3');
   if (RECORD) await R.spot(pat, p.locator('#app-confirm-title'));
   await P.settle(pat);
   R.say(pat, 'access');
-  if (RECORD) await R.spot(pat, p.locator('#app-confirm-message'));
-  await P.settle(pat);
+  await sentence('Jo Marsh loses access', 'phone alerts.');
+  await R.until(1, 0.2);
   // The bandleader (Dec 14): say what "stays" means: the band still sees what Jo sent.
   R.say(pat, 'keep');
-  if (RECORD) await R.spot(pat, p.locator('#app-confirm-message'));
-  await P.settle(pat);
+  // Timing review (Dec 28): a box round one sentence took in the end of the one before it; the paragraph is ringed whole.
+  await sentence('Their account', 'no longer count.');
+  await R.until(1, 0.2);
+  R.say(pat, 'votes');
+  await sentence('Their account', 'no longer count.');
+  await R.until(1, 0.2);
   R.say(pat, 'confirm');
-  // Take-1 review: "Votes and setlists stay too." is still about the message, so its ring stays until " To confirm",
-  // then moves to Remove.
-  if (RECORD) await R.spot(pat, p.locator('#app-confirm-message'));
-  await RR.untilWord(pat, 'confirm', ' To confirm');
   assert.match(flat(await p.innerText('#ml-count')), /5 members$/, 'Mates counts 5 before');
   const note = p.locator('#app-toast').filter({ hasText: /^Jo Marsh removed from Harbor Street Band$/ });
-  R.afterNextTap(() => note.waitFor({ state: 'visible', timeout: 10000 }));
   // REMOVE-NO-STALE (take-2 review, app): one full-bright frame showed the old roster (Jo's row, "5 members") after the
   // dialog closed. Every frame from the click on is logged until a few frames after the new roster shows.
   await p.evaluate(() => {
@@ -241,15 +238,13 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
     };
     requestAnimationFrame(f);
   });
+  // TAKE-QA S: cut from the tap to Mates without Jo. The app's note may go before a line ends after that cut, so the
+  // result is told over what stays: the roster and its count. The note itself is checked.
+  saveCut(R, pat, h3, () => { const ov = document.getElementById('app-confirm'); if (ov && getComputedStyle(ov).display !== 'none' && +getComputedStyle(ov).opacity > 0.01) return false;
+    return !/Jo Marsh/.test(document.getElementById('ml').innerText) && /4 members$/.test(document.getElementById('ml-count').textContent.trim()); });
   await P.tap(pat, '#app-confirm-ok', 'Remove');
-  // Take-1 review (wording, the coordinator's): Jo's row leaving Mates and the count going 5 → 4 is the visible proof,
-  // so the line says it: the note ringed while it's quoted (and still up when its words end), then the count.
-  await note.waitFor({ state: 'visible', timeout: 10000 });
-  R.say(pat, 'removed');
-  if (RECORD) await R.spot(pat, note);
+  await note.waitFor({ state: 'attached', timeout: 10000 });
   await p.waitForFunction(() => !/Jo Marsh/.test(document.getElementById('ml').innerText), null, { timeout: 15000 });
-  await RR.untilWord(pat, 'removed', ', and Mates');
-  if (RECORD) assert.ok(await note.isVisible(), 'TOAST-HELD: the note is still up as its words end');
   assert.match(flat(await p.innerText('#ml-count')), /4 members$/, 'Mates now lists 4 members, as said');
   await p.waitForFunction(() => window.__rmLog && window.__rmLog.done, null, { timeout: 10000 });
   const rmLog = await p.evaluate(() => window.__rmLog.frames);
@@ -258,11 +253,13 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   assert.ok(closedAt >= 0, 'the dialog closed');
   assert.deepEqual(rmLog.slice(closedAt).filter((f) => f.dlg || f.jo || !/4 members$/.test(f.count)), [],
     'REMOVE-NO-STALE: once the dialog is gone, no frame shows it again, Jo\'s row or a count other than 4 members');
-  // Take-2 review: the dim dropped for 3 frames between this line's last ring (the count) and the Chat line. The ring
-  // stays on the count until the Chat tap moves it straight to Chat (the 72.67 hand-off pattern: no unspot between).
-  if (RECORD) { await R.spot(pat, p.locator('#ml-count')); await R.until(1, 0); await p.waitForTimeout(400); }
+  R.say(pat, 'removed');
+  // Timing review (Dec 28): the green note is ringed while it's up (just inside its edge), then the count.
+  if (RECORD) await note.evaluate((el) => el.setAttribute('data-tut-ring-pad', '-6,-6,-6,-6')).catch(() => {});
+  await RR.along(pat, 'removed', [[note, 'off the roster'], [p.locator('#ml-count'), '4 members']], 400, true);   // the dim stays up into the Chat tab's ring
   // What didn't happen: Jo's text is still in Band Chat, marked (left the band).
   R.say(pat, 'chat');
+  trimNextTap(R, pat, h3, async () => { await p.locator('#chat-threads .chat-member-row').first().waitFor({ state: 'visible', timeout: 15000 }); await imagesReady(p); await p.waitForTimeout(200); });
   await P.tap(pat, '#tb-chat', 'Chat');
   const bandRow = p.locator('#chat-threads .chat-band-row');
   await bandRow.waitFor({ state: 'visible', timeout: 15000 });
@@ -275,7 +272,8 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   await P.show(pat, joDm);
   await P.settle(pat);
   R.say(pat, 'open');
-  await P.quick(pat, bandRow.locator('.chat-thread-open'));
+  trimNextTap(R, pat, h3, async () => { await p.waitForSelector('#chat-thread-screen', { state: 'visible' }); await p.locator('[id^="msg-"]', { hasText: JO_TEXT }).last().waitFor({ state: 'visible', timeout: 15000 }); await imagesReady(p); await p.waitForTimeout(400); });
+  await P.quick(pat, bandRow);   // the whole row is ringed, its band logo too
   await p.waitForSelector('#chat-thread-screen', { state: 'visible' });
   const msg = p.locator('[id^="msg-"]', { hasText: JO_TEXT }).last();
   await msg.waitFor({ state: 'visible', timeout: 15000 });
@@ -289,6 +287,13 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   R.seg.end(h3.g, pat);
   R.allQuotedChecked();
   console.log('[TUT-REMOVE taps]', JSON.stringify(P.taps()));
+
+  // TRUTH (off film): Pat's own chat with Jo opens to read, with no way to send ("can't send new messages").
+  await p.locator('#chat-thread-screen .chat-back-btn').first().click();
+  await joDm.waitFor({ state: 'visible', timeout: 15000 });
+  await joDm.click();
+  await p.waitForSelector('#chat-thread-screen', { state: 'visible' });
+  await p.waitForFunction(() => /Jo Marsh left the band\. Your messages stay here, but new ones can't be sent\./.test(document.getElementById('chat-thread-screen').innerText), null, { timeout: 15000 });
 
   const ms = Object.values(await listDocs(testEnv, `bands/${B}/memberships`));
   assert.deepEqual(ms.filter((m) => m.displayName === 'Jo Marsh').map((m) => m.status || m.role), ['removed']);

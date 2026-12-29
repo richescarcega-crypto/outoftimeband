@@ -202,7 +202,7 @@ test('TS-QUIET no lesson is quiet for more than 3.5 s', () => {
 // The list only shrinks: a lesson leaves it when its new take passes; nothing is added without a re-film queued.
 const AUDIO_PENDING = { 'overview': '5edb8405', 'gig-offer': '33735d29', 'build-setlist': 'eaf0c78d', 'stage-setlist': '8c6a076f', 'second-band': 'fad5d126',
   // Measured Dec 28 on the films in the app; each has a new cut waiting for its two fresh reviews.
-  'remove-member': 'c9c7a878', 'publish-setlist': '75aa0f74', 'republish-setlist': 'c9465ebc', 'assistant': '00846328' };
+  'publish-setlist': '75aa0f74', 'republish-setlist': 'c9465ebc', 'assistant': '00846328' };
 test('TS-QUIET-AUDIO no lesson\'s sound is silent for more than 3.5 s', () => {
   const ff = spawnSync('ffmpeg', ['-version']);
   assert.equal(ff.status, 0, 'ffmpeg is needed to measure the videos\' sound');
@@ -273,7 +273,6 @@ const NAME2_PENDING = new Map([
   ["sub-gig:pay", "Rosa doesn't see Pay. To add Rosa's fee, watch Split the gig pay."],
   ["assistant:sam", "On Sam's phone, Sam taps Calendar at the bottom."],
   ["cancel-invite:lee", "Say you invited Lee Park, but Lee isn't joining after all."],
-  ["change-gig:notice", "On Sam's phone, a banner shows up on Home. Sam taps it."],
   ["change-role:role", "Eli has no label by the name, so Eli is a Musician."],
   ["change-role:dots", "Let's make Eli an admin. Tap the three dots next to Eli's name."],
   ["change-role:edmates", "As an admin, Eli can now invite people. To check, Eli taps Mates."],
@@ -298,10 +297,6 @@ const NAME2_PENDING = new Map([
   ["propose-rehearsal:cant2", "Sam isn't free Monday, so Sam taps Can't."],
   ["propose-song:see", "On Pat's phone, a banner on Home asks for a vote. Pat taps the banner."],
   ["publish-setlist:sam", "On Sam's phone, a banner shows up on Home. Sam taps the banner."],
-  ["remove-member:jophone", "On Jo's phone, to see Jo's bands, Jo taps Bands."],
-  ["remove-member:jostay", "Removing Jo from Harbor Street Band leaves Jo's other two bands as they are."],
-  ["remove-member:removedots", "To remove Jo, find Jo's name and tap the three dots."],
-  ["remove-member:keep", "What Jo already sent stays. The band still sees Jo's messages in Band Chat."],
   ["republish-setlist:untick", "Dana already knows, so clear Dana's check mark. Now it says 3 of 4."],
   ["republish-setlist:sam", "On Sam's phone, a banner shows up on Home. Sam taps the banner."],
   ["roles:dots", "Let's make Ed an admin. Tap the three dots next to Ed's name."],

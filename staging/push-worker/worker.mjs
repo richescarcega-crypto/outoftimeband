@@ -52,7 +52,7 @@ export const RATE_PER_HOUR = 60;          // alerts (OneSignal requests) one sen
 const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 // Which My notifications category each kind belongs to. 'schedule' is never silenced by quiet hours or On stage
 // (as in the app); a musician can still choose "Just keep a record" for it.
-export const CATEGORY = { 'gig-change': 'schedule', 'rehearsal-confirmed': 'schedule', 'event-added': 'schedule', 'setlist-published': 'setlist',
+export const CATEGORY = { 'gig-change': 'schedule', 'gig-followup': 'schedule', 'rehearsal-confirmed': 'schedule', 'event-added': 'schedule', 'setlist-published': 'setlist',
   'reminder': 'direct', 'proposal-posted': 'direct', 'proposal-deleted': 'direct', 'offer-posted': 'direct', 'suggestion-posted': 'direct', 'pay-marked': 'direct', 'dm-posted': 'direct', 'announcement-posted': 'direct',
   'chat-posted': 'chatter', 'feedback-posted': 'team' };
 // NOTIF-RULES (ALERTS-PLAN.md): only a change or cancellation of a gig or rehearsal gets through quiet hours and On stage.
@@ -232,6 +232,30 @@ async function eventsFor(ctx, body, me, role) {
       message: lines.join('\n') + (c.note ? '\n“' + c.note + '”' : '') + '\nTap to open it and tap Got it.',
       url: appUrl(ctx.appBase, 'open=gigchange&band=' + ctx.bandId + '&change=' + id), data: { ootCategory: 'gig-change', changeId: id, gigId: String(c.gigId || '') },
       topic: c.gigId ? 'gig-' + ctx.bandId + '-' + String(c.gigId) : '' }];
+  }
+  if (kind === 'gig-followup') {
+    // FOLLOWUP-NO-ALERT: the leader's Follow up on a gig change. Whom it reminds is read from the notices the app just
+    // marked (gigNotices/{changeId}__{memberId}), so only someone this leader reminded a moment ago, who still hasn't
+    // tapped Got it and whose notice no newer change replaced. Not urgent: the change itself was; a reminder waits.
+    if (!lead) return { status: 403, error: 'not-a-leader' };
+    if (!SAFE_ID.test(id)) return { status: 400, error: 'request' };
+    const c = await readDoc(ctx, B + 'gigChanges/' + id);
+    if (!c) return { status: 404, error: 'no-such-change' };
+    // A published setlist is followed up from the same box; it stays a Setlist updates alert, with its own words and topic.
+    const setlist = c.kind === 'setlist', cancel = c.kind === 'cancel';
+    const lines = setlist ? [(c.gigTitle || 'the gig') + (c.gigDate ? ' · ' + REH.prettyDate(c.gigDate) : '')] : cancel ? [c.gigDate ? REH.prettyDate(c.gigDate) : 'Canceled'] : (c.changes || []).map(GC.line);
+    const out = [];
+    for (const mid of Array.from(new Set((c.recipients || []).map(String))).filter((x) => SAFE_ID.test(x)).slice(0, MAX_REMINDERS)) {
+      const n = await readDoc(ctx, B + 'gigNotices/' + id + '__' + mid);
+      if (!n || String(n.remindedBy) !== me || !recent(n.remindedAt) || n.ackAt || n.supersededBy) continue;
+      out.push({ key: 'gigfollow:' + id + ':' + Number(n.reminders || 1), recipients: [mid],
+        category: setlist ? 'setlist' : 'schedule',
+        title: ctx.bandName + ': ' + (setlist ? 'setlist for ' + String(c.gigTitle || 'the gig').slice(0, 60) : (c.gigTitle || (c.eventType === 'rehearsal' ? 'Rehearsal' : 'Gig')) + (cancel ? ' is canceled' : ' changed')),
+        message: (ctx.names[me] ? 'Reminder from ' + ctx.names[me] : 'Reminder') + '\n' + lines.join('\n') + (c.note ? '\n“' + c.note + '”' : '') + '\nTap to open it and tap Got it.',
+        url: appUrl(ctx.appBase, 'open=gigchange&band=' + ctx.bandId + '&change=' + id), data: { ootCategory: setlist ? 'setlist' : 'gig-change', changeId: id, gigId: String(c.gigId || '') },
+        topic: c.gigId ? (setlist ? 'setlist-' : 'gig-') + ctx.bandId + '-' + String(c.gigId) : '' });
+    }
+    return out;
   }
   if (kind === 'reminder') {
     // Reminders the sender's phone just wrote (automatic, Nudge or Re-propose): one alert each, to its recipient.
@@ -519,7 +543,7 @@ export async function handle(request, env, deps) {
       if (u.ok && !subs.length) { result.unavailable.push(r.mid); continue; }
       const tag = tagFor((uj.properties || {}).tags, bandId);
       // The team's own alerts aren't a band's: a band's alert settings don't apply to them.
-      if (!r.team && !allowedNow(tag, category, ctx.now, !!URGENT[body.kind])) { result.muted.push(r.mid); continue; }
+      if (!r.team && !allowedNow(tag, ev.category || category, ctx.now, !!URGENT[body.kind])) { result.muted.push(r.mid); continue; }
       go.push(r);
     }
     if (!go.length) continue;

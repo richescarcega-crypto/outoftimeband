@@ -509,8 +509,16 @@ export function ringBriefWarnings(qa, plan, min = RING_MIN) {
   const out = [];
   let off = 0;
   const offs = plan.map((g) => { const o = off; off += g.e - g.s; return o; });
-  for (const x of qa.items.values()) {
-    if (x.k !== 'span') continue;
+  // A ring that follows its field as the form moves (RING-FIELD; assistant take, Dec 28: Gig name shifted as typing began)
+  // is one ring: boxes that follow on within 0.12 s and share at least 70% of the smaller are counted together.
+  const box = (x) => { const m = String(x.info).match(/(-?\d+),(-?\d+) \((\d+)×(\d+)/); return m ? m.slice(1).map(Number) : null; };
+  const same = (p, q) => { const a = box(p), b = box(q); if (!a || !b) return false; const w = Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]), h = Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]); return w > 0 && h > 0 && w * h >= 0.7 * Math.min(a[2] * a[3], b[2] * b[3]); };
+  const spans = [];
+  for (const x of [...qa.items.values()].filter((y) => y.k === 'span').sort((p, q) => p.a - q.a)) {
+    const prev = spans.find((y) => y.s === x.s && x.a - y.b < 0.12 && x.a >= y.a && same(y.last, x));
+    if (prev) { prev.b = Math.max(prev.b, x.b); prev.last = x; } else spans.push({ s: x.s, a: x.a, b: x.b, info: x.info, last: x });
+  }
+  for (const x of spans) {
     const who = qa.whoOf.get(x.s);
     plan.forEach((g, i) => {
       if (g.who !== who) return;

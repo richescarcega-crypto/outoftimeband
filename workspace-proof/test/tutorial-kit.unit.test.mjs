@@ -217,3 +217,20 @@ test('NAME-BREAK a caption never breaks inside a name or "but can\'t"', () => {
   for (const [t, lb] of [["To make Sam's invitation link, tap Create invitation link.", 'Create invitation link'], ['New to the app, Sam taps Create an account and join.', 'Create an account and join']]) assert.ok(captionCues(t, 0, 5, null, [lb]).some((c) => c.text.split('\n').some((l) => l.includes(lb))), t);
   assert.ok(captionCues("To open the band's messages, tap Band Chat.", 0, 5).every((c) => !/\u00a0/.test(c.text)));
 });
+
+import { ringBriefWarnings } from '../browser/tutorial-qa.mjs';
+test('W RING-BRIEF counts a ring that follows its field as one ring, and still lists one that jumps elsewhere', () => {
+  const s = {}, sp = (a, b, box) => ({ k: 'span', s, a, b, info: `the ring at ${box} px)` });
+  const of = (...xs) => ringBriefWarnings({ whoOf: new Map([[s, 'pat']]), items: new Map(xs.map((x, i) => [i, x])) }, [{ who: 'pat', s: 0, e: 20 }]);
+  assert.equal(of(sp(1, 1.4, '27,258 (358×68'), sp(1.42, 4, '27,250 (358×60')).length, 0);
+  assert.equal(of(sp(1, 1.4, '27,258 (358×68'), sp(1.42, 4, '27,500 (358×60')).length, 1);
+});
+
+test('ROW-BALANCE a caption shares its words out evenly, with no lone short word on a row', () => {
+  const rows = (t, labels) => captionCues(t, 0, 5.4, null, labels).map((c) => c.text.split('\n'));
+  const got = rows("A canceled gig stays on the band's calendar, marked Canceled, and the band is told.", ['Cancel gig']);
+  assert.deepEqual(got, [['A canceled gig stays', "on the band's calendar,"], ['marked Canceled, and', 'the band is told.']]);
+  assert.deepEqual(rows("Pending means the musician hasn't joined yet."), [['Pending means the musician', "hasn't joined yet."]]);
+  assert.ok(rows('Load-in is 6:00 PM and the show is 8:00 PM, at the Lantern Room.').flat().some((r) => /8:00 PM,/.test(r)));
+  for (const c of [...got, ...rows('New to the app, Sam taps Create an account and join.', ['Create an account and join'])]) assert.ok(c.length <= 2 && c.every((r) => r.length <= 42 && /\s/.test(r)), c.join(' / '));
+});

@@ -20,6 +20,16 @@
    "rev": "31220d00",
    "timing": "2026-12-28",
    "truth": "2026-12-28"
+  },
+  "change-gig": {
+   "rev": "4b2bd571",
+   "timing": "2026-12-29",
+   "truth": "2026-12-29"
+  },
+  "remove-member": {
+   "rev": "300c9c73",
+   "timing": "2026-12-29",
+   "truth": "2026-12-29"
   }
  },
  "earlier": {
@@ -27,7 +37,6 @@
   "profile-photo": "d7929f73",
   "pay-me": "c5f28cf3",
   "change-role": "bffc1f18",
-  "remove-member": "c9c7a878",
   "cancel-invite": "b084a4db",
   "contacts": "24e2301f",
   "phone-calendar": "e17bba48",
@@ -35,7 +44,6 @@
   "propose-rehearsal": "b1d035d9",
   "share-rehearsal": "c04b2f6a",
   "gig-offer": "33735d29",
-  "change-gig": "6f09ce7a",
   "flyer": "fb3889c8",
   "import-songs": "55ee1539",
   "add-song": "3f810a64",
