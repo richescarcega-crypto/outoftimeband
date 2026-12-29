@@ -7340,3 +7340,10 @@ pictures caught the opening logo, so those two screens still need looking at.
 - [x] **NL-BOOK-HINT** + Book a gig on Home opened a bare calendar with nothing saying what to do. *Who got stuck:* a leader booking a
   first gig. Now a note says "Tap the day of the gig to book it." *Proof:* homegaps HG1 taps the card, reads the note, taps a day and gets
   Show, performance. **Open:** + Plan a rehearsal needs the same; it's on screen in a lesson, so change both together.
+- [x] **NEW-LEADER walk, second half** (Dec 29, emulator, fictional band): paste four songs, book a gig, build its setlist, publish it; the
+  bandmate's Home shows the new gig and then the setlist notice. No page errors. Shortcut: the invitation link was opened directly.
+- [ ] **NL-PROPOSALS** Mock-ups sent to the bandleader, waiting for a choice: (1) Home line "Set up your band · Next: …" (songs, gig, setlist,
+  invite) that goes away when done; (2) Import or paste songs on the empty Songs page; (3) the empty Pay card says to tap + New transaction,
+  then Split gig pay. Renaming the Pay button was ruled out: it opens a list of kinds, and Help and the pay lessons name it.
+- [ ] **NL-SETLIST-SEND** After a setlist is made nothing points to sending it: its menu shows only once the card is opened. *Who gets
+  stuck:* a new leader whose band never sees the setlist. *Proof:* a first-time leader gets from Done to Publish without help.
