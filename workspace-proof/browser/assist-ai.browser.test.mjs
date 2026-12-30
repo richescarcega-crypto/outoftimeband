@@ -177,10 +177,14 @@ test('AI1 the bandleader tells the Assistant about a gig offer (two possible nig
   await p.click('#home-menu-btn');
   await (await homeMenuItem(p, 'Help & tutorials')).click();
   await p.waitForSelector('#oot-help .hlp-overview');
-  assert.equal(await p.locator('#oot-help [data-l="assistant"]').count(), 1, 'the Assistant lesson is listed');
-  assert.match(await p.locator('#oot-help [data-l="assistant"] b').textContent(), /^Ask Riffley to fill in a form$/);
-  assert.equal(await p.locator('#oot-help [data-l="assistant"] .hlp-vtile .hlp-tlen').textContent(), H.TUTORIALS.topics.flatMap((t) => t.lessons).find((l) => l.id === 'assistant').len, 'its length on the poster tile (HELP-ROW-ONE-TAP)');
-  assert.equal(await p.locator('#hlp-p-account [data-l]').last().getAttribute('data-l'), 'assistant', 'last of its heading\'s playable rows');
+  // ASSIST-LESSON-RIFFLEY: held back until its film says Ask Riffley.
+  if (H.TUTORIALS.topics.flatMap((t) => t.lessons).find((l) => l.id === 'assistant').held) assert.equal(await p.locator('#oot-help [data-l="assistant"]').count(), 0, 'the old Assistant film is not offered');
+  else {
+    assert.equal(await p.locator('#oot-help [data-l="assistant"]').count(), 1, 'the Assistant lesson is listed');
+    assert.match(await p.locator('#oot-help [data-l="assistant"] b').textContent(), /^Ask Riffley to fill in a form$/);
+    assert.equal(await p.locator('#oot-help [data-l="assistant"] .hlp-vtile .hlp-tlen').textContent(), H.TUTORIALS.topics.flatMap((t) => t.lessons).find((l) => l.id === 'assistant').len, 'its length on the poster tile (HELP-ROW-ONE-TAP)');
+    assert.equal(await p.locator('#hlp-p-account [data-l]').last().getAttribute('data-l'), 'assistant', 'last of its heading\'s playable rows');
+  }
   await p.click('#oot-help .hlp-close'); await p.waitForSelector('#oot-help', { state: 'detached' });
 
   // Home ⋮ offers the Assistant first in the band group; the leader's actions as chips.

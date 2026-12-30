@@ -264,7 +264,10 @@
         // last video. Bandleader pill: the film books a gig. Listed only where the Assistant is offered (the same switch
         // as Home ⋮ → Assistant), so no one is taught a feature their app doesn't have.
         { id: 'assistant', title: 'Ask Riffley to fill in a form', aud: LEADER, file: 'tutorials/assistant', len: '1:41', rev: '0ba7b7ca', burned: false,
-          when: function () { return !!(typeof window !== 'undefined' && window.OOT_ASSIST_UI && window.OOT_ASSIST_UI.offered()); } },
+          // ASSIST-LESSON-RIFFLEY (Dec 30): held back while its film still says to tap "Assistant" (the menu says Ask Riffley).
+          // The film made again takes `held` away.
+          held: true,
+          when: function () { return !this.held && !!(typeof window !== 'undefined' && window.OOT_ASSIST_UI && window.OOT_ASSIST_UI.offered()); } },
         { id: 'leave-band', title: 'Leave a band or delete your account', aud: ALL },
         { id: 'feedback', title: 'Send feedback', aud: ALL }
       ] }
