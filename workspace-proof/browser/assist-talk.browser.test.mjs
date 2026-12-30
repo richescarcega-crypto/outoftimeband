@@ -50,10 +50,9 @@ async function openRiffley(page) {
 }
 /** Types in the bar and presses Enter; → the newest answer. */
 async function say(page, words) {
-  const n = await page.locator('#oot-assist .as-turn').count();
   await page.fill('#oot-assist .as-find', words);
   await page.press('#oot-assist .as-find', 'Enter');
-  await page.waitForFunction(([k, w]) => { const t = document.querySelectorAll('#oot-assist .as-turn'), x = t[t.length - 1]; return t.length > k && x.querySelector('.as-you').textContent === w && !x.querySelector('.as-wait'); }, [n, words], { timeout: 15000 });
+  await page.waitForFunction((w) => { const t = document.querySelectorAll('#oot-assist .as-turn'), x = t[t.length - 1]; return !!x && x.querySelector('.as-you').textContent === w && !x.querySelector('.as-wait'); }, words, { timeout: 15000 });   // the newest exchange (the screen keeps the last 12)
   return flat(await page.locator('#oot-assist .as-turn').last().locator('.as-rif').evaluate((e) => e.firstChild.textContent));
 }
 const button = async (page) => { const b = page.locator('#oot-assist .as-goto'); assert.equal(await b.count(), 1, 'one button, on the newest answer only'); return flat(await b.innerText()); };
@@ -64,6 +63,8 @@ async function shoot(page, name) {
     for (const theme of ['dark', 'light']) {
       await page.evaluate((t) => { document.body.classList.toggle('light', t === 'light'); const x = document.getElementById('app-toast'); if (x) x.style.display = 'none'; }, theme);
       await page.waitForTimeout(450);
+      const b = await page.locator('#oot-assist .oot-action-sheet').boundingBox();   // the smaller window: swipe to the end, as after an answer
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.wheel(0, 4000); await page.waitForTimeout(250);
       await page.screenshot({ path: path.join(SHOTS, `${name}-${w}-${theme}.png`) });
     }
   }
@@ -88,7 +89,8 @@ async function addSong(page, title, key) {
   await page.fill('#si-title-edit', title); await page.fill('#si-key', key); await page.click('#si-save-btn');
   await page.waitForFunction((t) => Array.from(document.querySelectorAll('#library-list .song-lib-card')).some((r) => r.innerText.includes(t)), title, { timeout: 15000 });
 }
-async function everything() { const out = {}; await testEnv.withSecurityRulesDisabled(async (ctx) => { const bs = await ctx.firestore().collection('bands').get(); for (const b of bs.docs) for (const c of ['events', 'gigdetails', 'setlists', 'proposals', 'messages', 'announcements', 'suggestions', 'activity', 'busy', 'library']) out[b.id + '/' + c] = await listDocs(testEnv, 'bands/' + b.id + '/' + c); }); return JSON.stringify(out); }
+/** Every band's own records. Not `activity`: the app's count of tabs opened goes up whoever opens a tab, Riffley or not. */
+async function everything() { const out = {}; await testEnv.withSecurityRulesDisabled(async (ctx) => { const bs = await ctx.firestore().collection('bands').get(); for (const b of bs.docs) for (const c of ['events', 'gigdetails', 'setlists', 'proposals', 'messages', 'announcements', 'suggestions', 'activityLog', 'busy', 'setlistPubs', 'pay', 'contacts', 'library']) out[b.id + '/' + c] = await listDocs(testEnv, 'bands/' + b.id + '/' + c); }); return JSON.stringify(out); }
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -233,12 +235,16 @@ test('RT1 a bandleader, a musician and a sub each ask follow-up questions and ge
   assert.equal(await button(t), 'Open Calendar');
   assert.match(await say(t, 'what’s Dana’s phone number?'), /doesn’t show bandmates’ to subs/);
   await readable(t); await shoot(t, 'talk-sub');
+  // The list's own row for questions leads back to the bar (one place to ask), with the conversation still there.
+  const said0 = await t.locator('#oot-assist .as-turn').count();
+  await t.click('#oot-assist .as-all'); await t.locator('#oot-assist .as-task', { hasText: 'Ask about the band' }).click();
+  await t.waitForSelector('#oot-assist .as-step-find:not([hidden]) .as-find');
+  assert.equal(await t.locator('#oot-assist .as-turn').count(), said0);
 
   // ── Another band: the conversation doesn't follow ──
   await t.click('#oot-assist .as-close');
   await J.openTab(t, 'home', '#home-menu-btn'); await t.click('#home-menu-btn');
-  await t.locator('button', { hasText: 'Your bands' }).click();
-  await t.click('#oot-onboard .onb-new');
+  await t.locator('button:visible', { hasText: 'Create another band' }).click();
   await t.waitForSelector('#oot-onboard .onb-band-name'); await t.fill('#oot-onboard .onb-band-name', 'Tin Roof Trio'); await t.click('#oot-onboard .onb-create-band');
   await J.homeShows(t, 'Tin Roof Trio');
   await openRiffley(t);

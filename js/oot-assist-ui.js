@@ -745,7 +745,7 @@
             : '<div class="as-rif as-wait" role="status"><span class="as-spin" aria-hidden="true"></span>Thinking\u2026</div>') + '</div>';
       }).join('');
       var a = end >= 0 && L[end].reply, go1 = log.querySelector('.as-goto');
-      if (go1) go1.onclick = function () { if (!alive(s0)) return; close(); show(a.open.to); };
+      if (go1) go1.onclick = function () { if (!alive(s0)) return; close(); goPlace(a.open.to); };
       log.querySelectorAll('.as-pick').forEach(function (x) { x.onclick = function () { var o = a.options[+x.getAttribute('data-k')]; say1(o.label, o.pick); }; });
       state();
       // The newest exchange under the sheet's head, with the bar below it.
@@ -1091,6 +1091,7 @@
     return { today: today(), events: g('events') || [], details: g('gigDetails') || {}, proposals: st && st.list ? st.list() : [], members: g('members') || [], me: g('ME'),
       owed: function (p) { try { return R.owedIds(p, voters); } catch (e) { return []; } }, sets: g('sets') || [] };
   }
+  function goPlace(w) { show(w); }   // find() has a show() of its own
   function show(where) {
     var w = str(where);
     var evOf = function (id) { return (g('events') || []).filter(function (e) { return String(e.id) === id; })[0]; };
