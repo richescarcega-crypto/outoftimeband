@@ -95,6 +95,11 @@
    "rev": "7be0c49e",
    "timing": "2026-12-30",
    "truth": "2026-12-30"
+  },
+  "announcement": {
+   "rev": "c17a8079",
+   "timing": "2026-12-30",
+   "truth": "2026-12-30"
   }
  },
  "earlier": {
@@ -109,7 +114,6 @@
   "build-setlist": "eaf0c78d",
   "gig-day": "38651dd2",
   "chat": "85c17ea1",
-  "announcement": "be7ce15f",
   "pay": "1a81c022",
   "settle-up": "ad89a367",
   "second-band": "fad5d126"

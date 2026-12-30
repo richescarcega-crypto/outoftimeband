@@ -1,38 +1,51 @@
 {
- "seconds": 114.9,
+ "seconds": 119.9,
  "voices": [
   "af_bella"
  ],
- "len": "1:54",
- "rev": "be7ce15f",
+ "len": "1:59",
+ "rev": "c17a8079",
  "logo": "786adb65",
  "photo": "ae908326",
- "cues": 24,
+ "cues": 26,
  "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 57.4,
+   "len": 61.7,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 57.4,
-   "len": 10.8,
+   "off": 61.7,
+   "len": 23.1,
    "zooms": 0
   },
   {
    "who": "pat",
-   "off": 68.2,
-   "len": 38.1,
+   "off": 84.9,
+   "len": 26.5,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 106.4,
-   "len": 8.5,
+   "off": 111.3,
+   "len": 8.6,
    "zooms": 0
   }
+ ],
+ "labels": [
+  "+ Create another band",
+  "Bands",
+  "Hide for me",
+  "Keep it",
+  "Mates",
+  "Message",
+  "Musician",
+  "Owner",
+  "Post to the band",
+  "Take down",
+  "Take down for everyone"
  ]
 }

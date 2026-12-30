@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional guitarist)",
- "note": "For bandleaders: only owners and admins can post (firestore.rules: announcements create = owner/admin). Home ⋮ → Announcements → ＋ New announcement → Message → Post to the band; the newest shows across the top of every Home; × hides it for one person; a leader takes it down for everyone from the announcement → More actions → Take down for everyone → Take down. Rich's notes: the opener says what an announcement is; the menu's six groups aren't read out; Take down for everyone, then Take down (one tap per line, so two cues). ANN-END (REQUEST 241, Dec 15): Show until (the day of Saturday's gig), it ends by itself the next day. ANN-TUCK (request 257, Dec 15): Pat's X tucks it into the gold 📣 on the band bar (it drops back down twice a day); 📣 → the message opens the announcements, where Pat takes it down early.",
+ "note": "For bandleaders: only owners and admins can post (firestore.rules: announcements create = owner/admin). Home ⋮ → Announcements → ＋ New announcement → Message → Post to the band; the newest shows across the top of every Home. The menu's groups aren't read out. Show until: with a gig in the next two weeks the app has already chosen that gig's day (ANN-UNTIL-GIG, js/oot-app.js _ootAnnUntilHtml), so nothing is picked on camera; it comes down by itself the day after. Request 525 (Dec 29): × keeps an announcement closed for one person; it never comes back by itself. It waits in 📣 on the band bar, through its last day (with no last day: 7 days for a bandmate; a leader keeps it as long as the band can see it; neither is said). 📣 puts it back on Home; a second tap closes it. Sam closes it and brings it back; Pat, who hasn't closed it, opens it from Home and takes it down: More actions → Take down for everyone → Take down. The film's day is Thursday, December 10, so the gig is named by its date (\"Saturday\" would be the 12th). A posted announcement can't be edited (firestore.rules).",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). Paced (tutorial-paced.mjs): each screen up before its line, each target ringed while its line is said and at least 1.5 s, each new screen held 2 s before the next line; no closing card: the last line plays over the app.",
  "lines": [
   {
@@ -16,7 +16,7 @@
   {
    "id": "hook2",
    "who": "pat",
-   "text": "To post one, at the top left of Home, tap the three dots."
+   "text": "To post one, tap the three dots at the top left of Home."
   },
   {
    "id": "menu",
@@ -37,17 +37,22 @@
   {
    "id": "type",
    "who": "pat",
-   "text": "Type your message: Saturday load-in moved to 5:30 PM. Bring the long cables!"
+   "text": "Type your message: December 19 load-in moved to 5:30 PM. Bring the long cables!"
   },
   {
    "id": "until",
    "who": "pat",
-   "text": "It's about Saturday's gig, so under Show until, choose Pier Street Social, Dec 19."
+   "text": "Show until is already set to your next gig, Pier Street Social, December 19."
   },
   {
    "id": "until2",
    "who": "pat",
    "text": "It shows through that day, then comes down by itself the day after."
+  },
+  {
+   "id": "check",
+   "who": "pat",
+   "text": "Check it first. You can't edit an announcement after you post it."
   },
   {
    "id": "post",
@@ -75,32 +80,37 @@
   {
    "id": "sam",
    "who": "sam",
-   "text": "Every bandmate sees it. Here it is on your bandmate Sam's phone."
+   "text": "Every bandmate sees it. Here it is on Sam's phone."
   },
   {
    "id": "samx",
    "who": "sam",
-   "text": "The X tucks it away for Sam only. Everyone else still sees it."
+   "text": "After reading it, Sam closes it with the X."
   },
   {
-   "id": "patx",
-   "who": "pat",
-   "text": "Back on Pat's phone, to tuck the announcement away, tap the X."
+   "id": "samnote",
+   "who": "sam",
+   "text": "It stays closed. The megaphone at the top keeps it through December 19."
   },
   {
-   "id": "strip",
-   "who": "pat",
-   "text": "It's tucked into the gold megaphone at the top. The band still sees it."
+   "id": "sammega",
+   "who": "sam",
+   "text": "To see it again, Sam taps the megaphone."
   },
   {
-   "id": "strip2",
-   "who": "pat",
-   "text": "To take it down before Saturday, tap the megaphone."
+   "id": "samback",
+   "who": "sam",
+   "text": "It's back on Home. Another tap on the megaphone closes it."
   },
   {
-   "id": "open",
+   "id": "still",
    "who": "pat",
-   "text": "It drops down onto Home. To open it, tap the message."
+   "text": "Back on Pat's phone, it's still up. Closing it only affected Sam."
+  },
+  {
+   "id": "early",
+   "who": "pat",
+   "text": "To take it down early, tap the message."
   },
   {
    "id": "more",
@@ -108,7 +118,7 @@
    "taps": [
     "More actions"
    ],
-   "text": "It's under Hidden for me, since you tucked it away. Tap More actions."
+   "text": "To remove it for the whole band, tap More actions."
   },
   {
    "id": "down",
@@ -116,7 +126,7 @@
    "taps": [
     "Take down for everyone"
    ],
-   "text": "Tap Take down for everyone."
+   "text": "Then tap Take down for everyone."
   },
   {
    "id": "confirm",

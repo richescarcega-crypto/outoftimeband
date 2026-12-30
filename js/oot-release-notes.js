@@ -19,7 +19,7 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
-      'In Help, the Read reminders and choose your alerts lesson is made again to match the new My notifications.'] },
+      'In Help, two lessons are made again to match the app as it is now: Read reminders and choose your alerts, and Post an announcement, which shows how to close one and bring it back with the megaphone.'] },
     { date: '2026-12-30', notes: [
       'My notifications is simpler: for Band chat you now choose Alert me or Mute. If you had picked Quietly, it shows as Mute and works the same.',
       'Invitations now show when you send a link again: “Sent Dec 25 · sent again Dec 29”. Musicians from the original app shows it too, with the day the link works until. Old expired links that a newer one replaced no longer clutter the list.',
