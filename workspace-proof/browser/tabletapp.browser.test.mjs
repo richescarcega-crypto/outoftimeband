@@ -917,16 +917,16 @@ test('TA20 windows on a tablet: a song from a setlist, a new song, a new gig, Ed
   // Payment terms opened, each way of being paid: nothing in it lies over anything else, and its words have room.
   await p.click('#gd-body .oot-pt .pt-add'); await pause(p);
   for (const [w, h] of [[1194, 834], [834, 1194], [1024, 768]]) for (const fee of ['Flat', 'Each', 'Door %', 'No fee']) {
-    await size(p, w, h); await p.locator('#gd-body .pt-fee button', { hasText: fee }).click(); await p.locator('#gd-body .pt-bal button', { hasText: 'Net' }).click(); await pause(p, 150);
+    await size(p, w, h); await p.locator('#gd-body .pt-fee button', { hasText: fee }).click(); if (fee === 'No fee') assert.equal(await p.locator('#gd-body .pt-bal').isVisible(), false, 'no fee: nothing to be paid, so no balance to choose'); else await p.locator('#gd-body .pt-bal button', { hasText: 'Net' }).click(); await pause(p, 150);
     const bad = await p.evaluate(() => {
       const seen = Array.from(document.querySelectorAll('#gd-body .oot-pt :is(.pt-lbl, .pt-hint, .pt-seg button, .r366-gig-edit-field, .pt-ownrow, .pt-remove)')).filter((e) => e.getClientRects().length).map((e) => ({ n: (e.className + ' ' + e.textContent).slice(0, 60), e, b: e.getBoundingClientRect() })), out = [];
       seen.forEach((x, i) => seen.slice(i + 1).forEach((y) => { if (!x.e.contains(y.e) && !y.e.contains(x.e) && x.b.left < y.b.right - 1 && y.b.left < x.b.right - 1 && x.b.top < y.b.bottom - 1 && y.b.top < x.b.bottom - 1) out.push(x.n + ' | ' + y.n); }));
-      const own = document.querySelector('#gd-body .pt-ownrow span').getBoundingClientRect(); if (own.width < 300) out.push('Show each player their own pay has ' + Math.round(own.width) + ' px');
+      const own = document.querySelector('#gd-body .pt-ownrow span').getBoundingClientRect(); if (own.width && own.width < 300) out.push('Show each player their own pay has ' + Math.round(own.width) + ' px');
       return out;
     });
     assert.deepEqual(bad, [], 'payment terms, ' + fee + ', ' + w + ' x ' + h);
   }
-  await size(p, 1194, 834); await p.locator('#gd-body .pt-bal').scrollIntoViewIfNeeded(); await shot(p, 'win-gig-terms');
+  await size(p, 1194, 834); await p.locator('#gd-body .pt-fee button', { hasText: 'Flat' }).click(); await p.locator('#gd-body .pt-bal').scrollIntoViewIfNeeded(); await shot(p, 'win-gig-terms');
   // Booked with the keyboard up, from the button in the heading; it is the gig that is open beside the month.
   await windowOn(p, 1194, 480, 1194, 834); await p.fill('#gd-name', 'Breakwater Night'); await p.fill('#gd-venue', 'The Breakwater'); await p.click('#gd-body button.sb'); await p.waitForFunction(() => !document.querySelector('#gig-detail-modal.on')); await size(p, 1194, 834); await pause(p, 500); assert.match(await text(p, '#cal-drawer'), /Breakwater Night/);
   await jo.waitForFunction(() => events.some((e) => e.title === 'Breakwater Night'), null, { timeout: 10000 });
