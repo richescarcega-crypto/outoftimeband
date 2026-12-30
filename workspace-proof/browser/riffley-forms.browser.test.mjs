@@ -365,7 +365,7 @@ test('RE5 with follow-up questions on: Home’s page answers them, a form’s pa
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
   const avery = await phone('RE5-avery', true, true), p = avery.page;
   await J.startBand(avery, 'Avery Lane', 'avery@ckc.example.test', BAND);
-  const home = async () => { await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'Ask Riffley')).click(); await p.waitForSelector('#oot-assist .as-find', { state: 'visible' }); };
+  const home = async () => { await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'Ask Riffley')).click(); await p.locator('#oot-assist .as-find:visible, #oot-assist .as-text:visible').first().waitFor(); };
   const ask = async (w) => { await p.fill('#oot-assist .as-find', w); await p.press('#oot-assist .as-find', 'Enter'); await p.waitForTimeout(1500); };
   await home(); await ask('When’s our next gig?');
   assert.equal(await p.locator('#oot-assist .as-turn .as-rif').count(), 1, 'Home answers');
@@ -381,11 +381,13 @@ test('RE5 with follow-up questions on: Home’s page answers them, a form’s pa
   await p.click('#oot-assist .as-close').catch(() => {});
   await chooser(p); await linkOf(p, 'chooser').click(); await p.waitForSelector('#oot-assist .as-find', { state: 'visible' });
   assert.equal(await p.locator('#oot-assist .as-log, #oot-assist .as-over').count(), 0, 'none from the event list');
-  await p.click('#oot-assist .as-close');
+  await p.click('#oot-assist .as-close'); await p.click('#evm .moh button');
   // The lesson's own path: Home, a gig said, its card.
   for (const [w, h] of [[360, 640], [390, 844], [412, 890]]) for (const theme of ['dark', 'light']) {
     await p.setViewportSize({ width: w, height: h }); await p.evaluate((t) => document.body.classList.toggle('light', t === 'light'), theme);
-    await home(); await ask('Gig at the Lantern Room, Saturday February 6, load-in 6, start at 8'); await p.locator('#oot-assist .as-open').first().click();
+    await home();
+    if (await p.isVisible('#oot-assist .as-text')) await p.click('#oot-assist .as-go');   // closed with ×, the words are kept for next time
+    else { await ask('Gig at the Lantern Room, Saturday February 6, load-in 6, start at 8'); await p.locator('#oot-assist .as-open').first().click(); }
     await p.waitForSelector('#oot-assist .as-confirm'); await p.waitForTimeout(700);
     const r = await cutByHeader(p); console.log('[RE5 card]', w, theme, JSON.stringify(r));
     if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `home-4card-${w}-${theme}.png`) });
