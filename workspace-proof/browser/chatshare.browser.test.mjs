@@ -154,7 +154,10 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
   // must be on screen with every row drawn, and Dana still in it.
   await dp.waitForFunction(() => { const rs = Array.from(document.querySelectorAll('#cmsgs [data-msg-id]')); return document.getElementById('sc-chat').classList.contains('on') && getComputedStyle(document.getElementById('chat-thread-screen')).display !== 'none' && rs.length > 0 && rs.every((r) => r.getClientRects().length > 0); }, null, { timeout: 8000 }).catch(() => {});
   assert.equal(await threadOpen(dp), BAND + ' chat', 'Dana is still in the band chat when both shares have arrived (screen: ' + (await dp.evaluate(() => (document.querySelector('.sc.on') || {}).id + ' / thread ' + getComputedStyle(document.getElementById('chat-thread-screen')).display)) + ')');
-  const bubbles = await dp.$$eval('#cmsgs [data-msg-id]', (rs) => rs.map((r) => r.innerText));   // PROBE (read-only)
+  // Read again if the conversation was being redrawn at that instant (CI Dec 30: raw text once more, the message itself right).
+  const readRows = () => dp.$$eval('#cmsgs [data-msg-id]', (rs) => rs.map((r) => r.innerText));   // PROBE (read-only)
+  let bubbles = await readRows();
+  for (let i = 0; i < 20 && !bubbles.some((t) => /\nopen setlist/i.test(t) && t.includes('\n' + setNames[0] + ' · ')); i++) { await dp.waitForTimeout(250); bubbles = await readRows(); }
   const oneMsg = bubbles.filter((t) => /open setlist/i.test(t)).pop(), allMsg = bubbles.filter((t) => /Setlist 1: /.test(t)).pop();
   const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   assert.match(oneMsg, new RegExp('(^|\\n)' + esc(setNames[0]) + ' · \\d+ songs?( · \\d+:\\d\\d)?( · for [^\\n]+)?\\n1\\. '), 'one setlist: name · songs · length, then numbered songs');
