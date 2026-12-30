@@ -3,7 +3,8 @@
 //   TAB1 A bandleader starts a band on an iPad mini and a musician joins from the invitation on a Galaxy Tab S4 held
 //        sideways. At every tablet size (iPad mini, iPad Pro 11 and Galaxy Tab S4, upright and sideways; iPad gen 7;
 //        an 800 × 1280 Android tablet both ways) each of the seven tabs opens from the tab bar with no sideways scroll,
-//        the tab bar on screen and tappable, and the app in one centred column.
+//        the tab bar on screen and tappable, and the app filling the screen (the layout itself:
+//        tabletapp.browser.test.mjs).
 //   TAB2 The menus and sheets at tablet sizes: every tab's ⋮ menu, Help, Find anything and My notifications open inside
 //        the screen with their × on screen and tappable, and still so after the tablet is turned with one open; the ×
 //        closes each and the tab bar is back.
@@ -120,7 +121,8 @@ function checkLayout(L, where) {
   assert.equal(L.sideways, false, where + ': no sideways scroll');
   assert.ok(L.tabbar.bottom <= L.vh + 1 && L.tabbar.top >= 0, where + ': the tab bar is on screen ' + JSON.stringify(L.tabbar));
   assert.ok(L.tabbar.tappable, where + ': the tab bar can be tapped (nothing over it)');
-  assert.ok(Math.abs(L.app.left + L.app.right - L.vw) <= 2, where + ': the app column is centred ' + JSON.stringify(L.app));
+  if (Math.min(L.vw, L.vh) >= 600) assert.deepEqual([L.app.left, L.app.right], [0, L.vw], where + ': the app fills the screen');   // TABLET-APP
+  else assert.ok(Math.abs(L.app.left + L.app.right - L.vw) <= 2, where + ': the app column is centred ' + JSON.stringify(L.app));
 }
 function checkLayer(t, where) {
   assert.ok(t, where + ': it opened');
@@ -130,7 +132,7 @@ function checkLayer(t, where) {
 }
 
 let S = null;
-test('TAB1 iPad and Android tablets: start a band on an iPad mini, join on a Galaxy Tab S4 held sideways; every tab at every size: no sideways scroll, tab bar on screen and tappable, one centred column', { timeout: 900000 }, async () => {
+test('TAB1 iPad and Android tablets: start a band on an iPad mini, join on a Galaxy Tab S4 held sideways; every tab at every size: no sideways scroll, tab bar on screen and tappable, the app filling the screen', { timeout: 900000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const pat = await J.phone('TAB-pat', [], null, dev('iPad Mini'));
   const sam = await J.phone('TAB-sam', [], null, dev('Galaxy Tab S4 landscape'));

@@ -263,7 +263,7 @@ if (PHONE) {
       await page.waitForSelector('.oot-action-backdrop .oot-action-sheet');
       await look(page, `${k}-setlist-menu`);
       await page.locator('.oot-action-backdrop .songs-sheet-x').first().click();
-      await page.locator('#sll .sl-stage-go').first().click();
+      await page.locator('#sc-sets .sl-stage-go').first().click();
       await page.waitForSelector('#oot-stagemode', { state: 'visible' }); await page.waitForTimeout(1200);
       await look(page, `${k}-stage`);
       console.log('  stage ' + k + ' ' + JSON.stringify(await page.evaluate(() => { const b = document.querySelector('#oot-stagemode .sm-body'); const bx = document.querySelector('#oot-stagemode .sc-box'); const n = document.querySelector('#oot-stagemode .sm-num'); return { body: [b.scrollHeight, b.clientHeight, b.scrollTop, b.className], box: bx && [getComputedStyle(bx).width, Math.round(bx.getBoundingClientRect().bottom)], bodyBottom: Math.round(b.getBoundingClientRect().bottom), num: n && [Math.round(n.getBoundingClientRect().top), getComputedStyle(n).display] }; })));
@@ -407,7 +407,7 @@ async function setlistMenu(page, label) {
   await page.locator('.setlist-expanded-kebab').first().click();
   await page.waitForSelector('.oot-action-backdrop .oot-action-sheet');
   await look(page, 'setlist-menu-' + (await page.evaluate(() => innerWidth)));
-  if (label === 'Stage mode') { await page.locator('.oot-action-backdrop .songs-sheet-x').first().click(); await page.locator('#sll .sl-stage-go').first().click(); return; }
+  if (label === 'Stage mode') { await page.locator('.oot-action-backdrop .songs-sheet-x').first().click(); await page.locator('#sc-sets .sl-stage-go').first().click(); return; }
   await page.locator('button.songs-sheet-btn', { hasText: label }).first().click();
 }
 for (const [page, kp, kl] of [[p, 'ipad-pro11', 'ipad-pro11-land'], [s, 'tab-s4', 'tab-s4-land'], [p, 'ipad-mini', 'ipad-mini-land'], [s, 'android-800x1280', 'android-1280x800']]) {

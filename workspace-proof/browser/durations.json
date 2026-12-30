@@ -36,7 +36,7 @@
  "browser/hometwin.browser.test.mjs": 39,
  "browser/privacy.browser.test.mjs": 37,
  "browser/calendarviews.browser.test.mjs": 27,
-  "browser/calforms.browser.test.mjs": 110,
+ "browser/calforms.browser.test.mjs": 110,
  "browser/sharesched.browser.test.mjs": 19,
  "browser/rehearsalflow.browser.test.mjs": 45,
  "browser/interaction.browser.test.mjs": 47,
@@ -102,7 +102,10 @@
  "browser/menuflash.browser.test.mjs": 95,
  "browser/findreturn.browser.test.mjs": 150,
  "browser/windows.browser.test.mjs": 240,
-  "browser/assist-talk.browser.test.mjs": 90,
-  "browser/stagetablet.browser.test.mjs": 400,
-  "browser/riffley-forms.browser.test.mjs": 420
+ "browser/assist-talk.browser.test.mjs": 90,
+ "browser/stagetablet.browser.test.mjs": 400,
+ "browser/riffley-forms.browser.test.mjs": 420,
+ "browser/phonesame.browser.test.mjs": 3000,
+ "browser/tabletapp.browser.test.mjs": 1000,
+ "browser/tablet-states.browser.test.mjs": 900
 }

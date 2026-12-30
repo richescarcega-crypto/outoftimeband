@@ -152,7 +152,7 @@
   var LINE = 'They see only that you\u2019re busy and when. The app never shows them which band, what it is or where.';
   function calendarFree() {
     var sc = doc.getElementById('sc-cal'); if (!sc || !sc.classList.contains('on')) return false;
-    return !Array.prototype.some.call(doc.querySelectorAll('.oot-sheet-ov,.ov.on,.oot-action-backdrop,#reh-sheet,#app-confirm,#oot-onboard,#cal-drawer'), function (x) { return x.getClientRects().length > 0; });
+    return !Array.prototype.some.call(doc.querySelectorAll('.oot-sheet-ov,.ov.on:not(.oot-docked),.oot-action-backdrop,#reh-sheet,#app-confirm,#oot-onboard,' + (W._ootCalPane && W._ootCalPane() ? '#cal-drawer[data-tapped]' : '#cal-drawer')), function (x) { return x.getClientRects().length > 0; });
   }
   /** On the Calendar with nothing open on it (a day included), once, for each band I'm a member of that would learn something.
    *  Never a band I only sub in. */

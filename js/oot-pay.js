@@ -653,6 +653,7 @@
     var close = function () { ov.remove(); if (opts && opts.onClose) opts.onClose(); };
     ov.querySelector('.ps-close').onclick = close;
     ov.onclick = function (e) { if (e.target === ov) close(); };
+    if (id === 'oot-pay-split' && _ootTab()) OOT_TABLET_PANES.payPlace(ov);   // a tablet: a payout is beside the Pay log
     return ov;
   }
   function statusHtml(x, short) {
@@ -701,12 +702,14 @@
     // once everyone else is paid, the one button left says it is your share.
     var unpaidAll = st.people.filter(function (x) { return x.status === 'owed' || x.status === 'part'; });
     var unpaid = unpaidAll.filter(function (x) { return x.id !== payer; });
-    var body = '<div class="onb-muted" style="margin:4px 0 8px">' + esc(dateLabel(g.date || '')) + ' · Gross ' + fmt(M().toCents(g.gross)) + ' − expenses ' + fmt(M().toCents(g.exp)) + ' = <b>' + fmt(row.netCents) + '</b></div>' +
+    var beside = _ootTab() && OOT_TABLET_PANES.payHere(), plainCost = costs.length === 1 && !costs[0].paidBy && (!costs[0].label || costs[0].label === 'Expenses');
+    var body = (beside ? OOT_TABLET_PANES.paySums(dateLabel(g.date || '') + (canPay && unpaid.length ? ' · ' + unpaid.length + ' to pay' : ''), fmt(M().toCents(g.gross)), fmt(M().toCents(g.exp)), fmt(row.netCents))
+      : '<div class="onb-muted" style="margin:4px 0 8px">' + esc(dateLabel(g.date || '')) + ' · Gross ' + fmt(M().toCents(g.gross)) + ' − expenses ' + fmt(M().toCents(g.exp)) + ' = <b>' + fmt(row.netCents) + '</b></div>') +
       (editHook('bannerHtml', g) || '') +
       '<div class="ps-basis" data-basis="lineup">' + esc(basis) + '</div>' +
       // Pay take-12 review: the expenses taken off the top are stored as "Expenses", so they read "Expenses: $150.00", not
       // "Expenses: Expenses $150.00"; a bandmate's own costs keep their label ("Gas for the PA run $40.00 (Sam, paid back)").
-      (costs.length ? '<div class="ps-costs">Expenses: ' + costs.map(function (k) { return (k.label && k.label !== 'Expenses' ? esc(k.label) + ' ' : '') + fmt(k.cents) + (k.paidBy ? ' (' + esc(k.paidByName || 'a bandmate') + ', paid back)' : ''); }).join(' · ') + '</div>' : '') +
+      (costs.length && !(beside && plainCost) ? '<div class="ps-costs">Expenses: ' + costs.map(function (k) { return (k.label && k.label !== 'Expenses' ? esc(k.label) + ' ' : '') + fmt(k.cents) + (k.paidBy ? ' (' + esc(k.paidByName || 'a bandmate') + ', paid back)' : ''); }).join(' · ') + '</div>' : '') +
       '<div class="ps-rows">' + rows + (editHook('extraRows', g, people) || '') + '</div><div class="ps-actions oot-acts">' +
       // SHEET-ACTIONS: a centred pair, the one solid primary on the left; Share as text is a quiet link.
       // PAY-EDIT-HISTORY (Dec 11): owners and admins correct a payout in place; a musician who played reports a problem.
@@ -846,7 +849,7 @@
         toast(docs.length === 1 ? (docs[0].cents < 0 ? 'Payment from ' : 'Paid: ') + docs[0].toName + ' ' + fmt(Math.abs(docs[0].cents)) + ' · ' + L().methodLabel(method) : docs.length + ' people marked paid', { tone: 'success' });
         pushPaid(docs);
         if (opts.after && open) opts.after();
-        if (g) setTimeout(function () { if (document.getElementById('oot-pay-split')) reopenBreakdown(g.id); }, 50);   // not if it was closed meanwhile
+        if (g) setTimeout(function () { if (document.getElementById('oot-pay-split') && !(_ootTab() && OOT_TABLET_PANES.payAway())) reopenBreakdown(g.id); }, 50);   // not if it was closed meanwhile
       });
     }
     ov.querySelector('.pm-go').onclick = function () { go(this); };
@@ -871,6 +874,7 @@
     return bits.join(' + ');
   }
   function reopenBreakdown(id) {
+    if (_ootTab()) OOT_TABLET_PANES.payPick(id);
     if (privateView()) { partSheet(id); return; }
     var rost = roster(), po = M().payout(entries(), rost);
     var r = po.entries.find(function (x) { return String(x.entry.id) === String(id); });
@@ -1050,10 +1054,10 @@
       { label: 'Pay log', sub: 'Every payout you played, newest first', ico: '📒', action: openLogSheet, cls: 'pay-menu-log' },
       { label: 'My pay report', sub: 'Your pay and payments', ico: '📄', action: function () { reportSheet(who()); } },
       { label: 'How to pay me', sub: 'Your Venmo, Cash App, PayPal or Zelle', ico: '💳', action: handlesSheet, cls: 'pay-menu-handles' }
-    ];
+    ].slice(_ootTab() ? 1 : 0);
     // PAY-REWORK (Dec 26): what used to sit on the page lives here: the Pay log first, then the report, who sees the
     // band's money (leaders), your paid-back requests, how to pay you, past gigs.
-    var canPay = admin(), mine = me();
+    var canPay = admin(), mine = me(), logHere = _ootTab();   // a tablet has the log on the page
     var logSub = logInfo.n ? logInfo.n + (logInfo.n === 1 ? ' payout' : ' payouts') + (logInfo.last ? ' · last ' + shortDate(logInfo.last) : '') + ' · newest first' : 'Every payout, newest first · nothing yet';
     var out = [{ label: 'Pay log', sub: logSub, ico: '📒', action: openLogSheet, cls: 'pay-menu-log' },
       { label: canPay ? 'Pay report' : 'My pay report', sub: canPay ? 'Everyone’s pay, paid back and payments' : 'Your pay, paid back and payments', ico: '📄', action: function () { reportSheet(canPay ? null : mine); } }];
@@ -1062,7 +1066,7 @@
     out.push({ label: 'My paid-back requests', sub: 'Everything you’ve asked for, and what happened', ico: '🧾', action: myRequestsSheet, cls: 'pay-menu-myreq' });
     out.push({ label: 'How to pay me', sub: 'Your Venmo, Cash App, PayPal or Zelle', ico: '💳', action: handlesSheet, cls: 'pay-menu-handles' });
     out.push({ label: 'Past gigs', sub: 'Each past gig with its notes and pay', ico: '🎤', action: pastGigsSheet });
-    return out;
+    return logHere ? out.slice(1) : out;
   }
   var PREFER = [['venmo', 'Venmo'], ['cashapp', 'Cash App'], ['paypal', 'PayPal'], ['zelle', 'Zelle'], ['cash', 'Cash'], ['check', 'Check']];
   function handlesSheet() {
@@ -1480,6 +1484,14 @@
       '</span><span class="pb-chev" aria-hidden="true">›</span>';
     el.onclick = function () { personSheet(me(), null); };
   }
+  /** A tablet's first-time card: the same words, a step to a card, beside the page's heading (css/oot-tablet.css). */
+  function firstSteps(lead) {
+    var ic = { plus: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v9M7.5 12h9"/>', split: '<circle cx="12" cy="12" r="9"/><path d="M12 3v9M12 12l7.8 4.5M12 12l-7.8 4.5"/>', phone: '<rect x="6.5" y="3" width="11" height="18" rx="2"/><path d="M9.5 12l2 2 3.2-3.8"/>' };
+    var step = function (n, t, i) { return '<li>' + (n ? '<i aria-hidden="true">' + n + '</i>' : '') + '<span>' + t + '</span><svg aria-hidden="true" viewBox="0 0 24 24">' + ic[i] + '</svg></li>'; };
+    return '<h2>No pay yet.</h2><ol class="pay-steps">' + (lead
+      ? step(1, 'After a gig, tap <b>+ New transaction</b>.', 'plus') + step(2, 'Then tap <b>Split gig pay</b>.', 'split') + step(3, 'Each bandmate sees their own share on their phone, and you see who’s still owed.', 'phone')
+      : step(0, 'Your pay from each gig shows here once the bandleader splits it.', 'split') + step(0, 'Bought something for the band? Ask to be paid back.', 'plus')) + '</ol>';
+  }
   /** A new band (nothing on Pay yet): the button sits in a dashed first-time card that says what Pay is for. */
   function firstTime(isNew) {
     var act = document.getElementById('pay-actions'), sum = document.getElementById('pay-sum'); if (!act) return;
@@ -1488,7 +1500,8 @@
     act.classList.toggle('pay-first', !!isNew); act.classList.toggle('oot-first', !!isNew);
     var t = act.querySelector('.pay-first-t');
     if (isNew && !t) { t = document.createElement('div'); t.className = 'pay-first-t'; act.insertBefore(t, act.firstChild); }
-    if (isNew) t.innerHTML = admin() ? '<b>No pay yet.</b> After a gig, tap <b>+ New transaction</b>, then <b>Split gig pay</b>. Each bandmate sees their own share on their phone, and you see who’s still owed.'
+    if (isNew && window._ootTab && _ootTab()) t.innerHTML = firstSteps(admin());
+    else if (isNew) t.innerHTML = admin() ? '<b>No pay yet.</b> After a gig, tap <b>+ New transaction</b>, then <b>Split gig pay</b>. Each bandmate sees their own share on their phone, and you see who’s still owed.'
       : '<b>No pay yet.</b> Your pay from each gig shows here once the bandleader splits it. Bought something for the band? Ask to be paid back.';
     else if (t) t.remove();
     if (sum) sum.hidden = !!isNew;
@@ -1541,6 +1554,7 @@
     firstTime(!all.length);
     visLine();
     editHook('ensure');
+    if (_ootTab()) OOT_TABLET_PANES.payFill();
     var tg = host.querySelector('.pb-toggle');
     if (tg) tg.onclick = function () { owedSheet(); };
     host.querySelectorAll('.pb-row[data-request]').forEach(function (b) { b.onclick = function () { requestSheet(b.getAttribute('data-request')); }; });
@@ -1574,6 +1588,7 @@
    */
   var plEl = null;   // the list, held while it is in the sheet (the sheet leaves the page before its onClose runs)
   function openLogSheet() {
+    if (_ootTab()) { OOT_TABLET_PANES.payLog(); return null; }   // a tablet has the log on the page
     var pl = document.getElementById('pl') || plEl; if (!pl) return null;
     plEl = pl;
     var ov = sheet('oot-pay-log', 'Pay log', '', { onClose: restoreLog });
@@ -1596,6 +1611,7 @@
     if (!admin()) { savePlain(p); return true; }
     var reqIds = (p.costs || []).filter(function (k) { return k.requestId; }).map(function (k) { return k.requestId; });
     var upd = requests().filter(function (r) { return reqIds.indexOf(String(r.id)) >= 0; }).map(function (r) { return Object.assign({}, r, { status: 'added', inPay: String(p.id), addedAt: Date.now() }); });
+    if (_ootTab()) OOT_TABLET_PANES.payPick(p.id);
     writeAll([p].concat(upd), function () { toast(p.venue + ' logged. Tap it to mark people paid.', { tone: 'success' }); });
     return true;
   }
@@ -1632,7 +1648,7 @@
     // A musician's payout sheet open while their part changes (a leader edited it): it redraws with the new figures.
     if (feed.mode === 'mine') {
       var ov = document.getElementById('oot-pay-split');
-      if (ov && !document.getElementById('oot-pay-problem') && !document.getElementById('oot-pay-new') && !document.getElementById('oot-pay-mark')) {
+      if (ov && !document.getElementById('oot-pay-problem') && !document.getElementById('oot-pay-new') && !document.getElementById('oot-pay-mark') && !(_ootTab() && OOT_TABLET_PANES.payAway())) {
         var id = ov.getAttribute('data-pay-id'), g = myParts().find(function (x) { return String(x.id) === String(id); });
         if (g && ov.getAttribute('data-part') !== partKey(g)) partSheet(id);
       }
@@ -1880,7 +1896,7 @@
   window.OOT_PAY_UI = { hasHandles: hasHandles, owes: owes, formOpened: formOpened, gigPicked: gigPicked, decorate: decorate, save: save, breakdown: breakdown, afterRender: afterRender, personSheet: personSheet, reportSheet: reportSheet, adjustSheet: adjustSheet, markPaid: markPaid,
     newOnPay: newOnPay, markTabSeen: markTabSeen,
     askSheet: askSheet, requestSheet: requestSheet, handlesSheet: handlesSheet, attention: attention, attentionHtml: attentionHtml, wireAttention: wireAttention, openRequest: openRequest, onPay: onPay, menuItems: menuItems, toggleNew: toggleNew, owedSheet: owedSheet, openFormSheet: openFormSheet, closeFormSheet: closeFormSheet,
-    openLogSheet: openLogSheet, reopenBreakdown: reopenBreakdown, openIncome: openIncome,
+    openLogSheet: openLogSheet, restoreLog: restoreLog, reopenBreakdown: reopenBreakdown, openIncome: openIncome,
     // PAY-PRIVATE (Dec 24): who reads what; a musician's own Pay tab, payout sheet and Share Pay log.
     listen: listen, ensureFeed: ensureFeed, visLine: visLine, openToMe: openToMe, hasOwnPay: hasOwnPay, partOps: partOps, writeParts: writeParts, privateView: privateView, renderMine: renderMine, leaderCards: leaderCards, partSheet: partSheet, myLogText: myLogText, myLogCsv: myLogCsv, syncShares: syncShares,
     // For js/oot-pay-edit.js (Edit payout reuses this form, its sums and its sheets).

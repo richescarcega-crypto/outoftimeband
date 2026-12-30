@@ -183,9 +183,14 @@
     var re = ov.querySelector('.pe-report-edit'); if (re) re.onclick = function () { reportSheet(g, myReports(g.id)[0]); };
     var wd = ov.querySelector('.pe-report-withdraw'); if (wd) wd.onclick = function () { withdraw(myReports(g.id)[0], g); };
     // Opening the payout is seeing what changed: its notices for me leave Needs my attention.
-    var changed = false;
-    attentionRaw().forEach(function (n) { if (n.payId === String(g.id) && !n.decide) { markSeen(n.id); changed = true; } });
-    if (changed) setTimeout(function () { try { _ootRenderNoticeBadges(); } catch (e) {} }, 0);
+    var see1 = function () {
+      var changed = false;
+      attentionRaw().forEach(function (n) { if (n.payId === String(g.id) && !n.decide) { markSeen(n.id); changed = true; } });
+      if (changed) setTimeout(function () { try { _ootRenderNoticeBadges(); } catch (e) {} }, 0);
+    };
+    // A tablet shows the newest payout beside the log without a tap: it counts once it has been in front for a moment.
+    if (_ootTab() && OOT_TABLET_PANES.payPassing(ov)) setTimeout(function () { if (_ootTab() && OOT_TABLET_PANES.payHere() && ov.isConnected && !document.hidden) see1(); }, 1500);
+    else see1();
   }
 
   // ── Edit payout ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -199,7 +204,7 @@
     var names = {}; (g.lineup || []).forEach(function (r) { if (r) names[String(r.id)] = r.name; });
     var row = legacy ? M().payout([g], rost).entries[0] : null;
     edit = { id: String(g.id), old: clean(g), oldCents: centsOf(g), oldReimb: reimbOf(g.costs), openEditedAt: g.editedAt || null, legacy: legacy, unestablished: !!(row && row.basis === 'unestablished'), correction: opts.correction || null, names: names };
-    var split = document.getElementById('oot-pay-split'); if (split) split.remove();
+    var split = document.getElementById('oot-pay-split'); if (split && !split.classList.contains('oot-docked')) split.remove();   // beside the log on a tablet: it stays, under the form
     // The gig: the payout's own (even if it's older than the list), the past gigs, or not on the calendar.
     var sel = document.getElementById('pgig'), gigs = [];
     try { gigs = _ootPayPastGigs(); } catch (e) {}
@@ -472,7 +477,7 @@
         var l = []; snap.forEach(function (d) { l.push(Object.assign({ id: d.id }, d.data())); });
         corr.list = l; corr.ready = true;
         try { _ootRenderNoticeBadges(); } catch (e) {}
-        var ov = document.getElementById('oot-pay-split'); if (ov && !document.getElementById('oot-pay-problem') && !document.getElementById('oot-pay-new')) U().reopenBreakdown(ov.getAttribute('data-pay-id'));
+        var ov = document.getElementById('oot-pay-split'); if (ov && !document.getElementById('oot-pay-problem') && !document.getElementById('oot-pay-new') && !(_ootTab() && OOT_TABLET_PANES.payAway())) U().reopenBreakdown(ov.getAttribute('data-pay-id'));
       }, function (err) { corr.ready = false; try { console.warn('[pay] reports', err && err.code); } catch (e) {} });
     } catch (e) { corr.ready = false; }
   }
@@ -508,7 +513,7 @@
   /** The payout's sheet, if it is open, drawn again (a report sent, changed or withdrawn shows at once). */
   function refreshPayout(id) {
     var ov = document.getElementById('oot-pay-split');
-    if (ov && (id == null || ov.getAttribute('data-pay-id') === String(id))) U().reopenBreakdown(ov.getAttribute('data-pay-id'));
+    if (ov && (id == null || ov.getAttribute('data-pay-id') === String(id)) && !(_ootTab() && OOT_TABLET_PANES.payAway())) U().reopenBreakdown(ov.getAttribute('data-pay-id'));
   }
   function withdraw(c, g) {
     if (!c) return;

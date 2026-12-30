@@ -145,7 +145,7 @@
       el = document.createElement('div'); el.id = 'oot-offline-note'; el.setAttribute('role', 'status');
       document.body.appendChild(el);
     }
-    try { var tabs = document.getElementById('tabs'); var h = tabs && tabs.offsetParent !== null ? tabs.getBoundingClientRect().height : 0; el.style.setProperty('--oot-tabs-h', Math.round(h) + 'px'); } catch (e) {}
+    try { var tabs = document.getElementById('tabs'); var h = tabs && tabs.offsetParent !== null && !(root.OOT_TABLET && root.OOT_TABLET.side()) ? tabs.getBoundingClientRect().height : 0; el.style.setProperty('--oot-tabs-h', Math.round(h) + 'px'); } catch (e) {}
     el.textContent = 'No signal · showing what\'s saved on this ' + device();
   }
 

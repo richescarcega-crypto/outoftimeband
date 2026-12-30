@@ -216,3 +216,14 @@ test('CPB1 Rehearsal proposals opens over the dimmed Calendar from Month and fro
   await p.click('#proposals-list .r828-proposal-close-btn'); await p.waitForFunction(() => document.getElementById('proposals-list').style.display === 'none');
   await pat.ctx.close();
 });
+
+// CUSTOM-DATE-TODAY (Dec 30): the form opened on today and moved to the tapped day 50 ms later; a quick save landed on today.
+// Shortcut: Custom is tapped and the day read in one page.evaluate, so nothing can slip in between.
+test('CDT1 Custom opens on the day that was tapped, from the first moment', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('CDT1-pat', [], null, CTX), p = pat.page, c = plus(12);
+  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
+  await J.closeOverlays(p); await month(p, c); await cell(p, c.getDate()).click(); await p.waitForSelector('#evm.on');
+  assert.equal(await p.evaluate(() => { document.querySelector('#evm button[data-type="custom"]').click(); return document.getElementById('idate-date').value; }), [c.getFullYear(), String(c.getMonth() + 1).padStart(2, '0'), String(c.getDate()).padStart(2, '0')].join('-'), 'the form opens on the tapped day');
+  await pat.ctx.close();
+});

@@ -436,8 +436,8 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
 <link rel="stylesheet" href="css/oot-app.css">
 <link rel="stylesheet" href="css/oot-accounts.css">
 <link rel="stylesheet" href="css/oot-sheets.css">
-<link rel="stylesheet" href="css/oot-colour-e.css"><link rel="stylesheet" href="css/oot-menu-consistency.css"><link rel="stylesheet" href="css/oot-splash.css">
-<link rel="stylesheet" href="css/oot-contacts-card.css"><link rel="stylesheet" href="css/oot-tab-icons.css"><link rel="stylesheet" href="css/oot-setlist-perms.css"><link rel="stylesheet" href="css/oot-song-page.css"><link rel="stylesheet" href="css/oot-sideways.css">
+<link rel="stylesheet" href="css/oot-colour-e.css"><link rel="stylesheet" href="css/oot-menu-consistency.css"><link rel="stylesheet" href="css/oot-splash.css"><link rel="stylesheet" href="css/oot-tablet.css">
+<link rel="stylesheet" href="css/oot-contacts-card.css"><link rel="stylesheet" href="css/oot-tab-icons.css"><link rel="stylesheet" href="css/oot-setlist-perms.css"><link rel="stylesheet" href="css/oot-song-page.css"><link rel="stylesheet" id="oot-css-sideways" href="css/oot-sideways.css"><script src="js/oot-tablet.js"></script><!-- tablet layout or phone layout, decided before the first paint -->
 </head>
 <body>
 <!-- Request 279: the opening screen (css/oot-splash.css). Filled from what this phone last showed: the band's logo and
@@ -1342,7 +1342,7 @@ var WHATS_NEW_VERSION = '2026-07-17-r968-flyer-template-pack-seam';
 window.__ootSetupDone = true;   // js/oot-app.js starts only after this setup ran to the end (as when it was one script)
 </script>
 <script>if(!window.OOT_ACCOUNTS) document.write('<script src="js/oot-r968-notes.js"><\/script>');   // the original app only: its release notes</script>
-<script src="js/oot-app.js"></script>
+<script src="js/oot-app.js"></script><script src="js/oot-tablet-panes.js"></script><!-- tablets: the open setlist and conversation beside their lists -->
   <script src="oot_home_band_image.js"></script>
   <script src="oot_home_alert_rail.js"></script>
   <script src="oot_home_cue_renderer.js"></script>

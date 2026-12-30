@@ -139,7 +139,7 @@ function toast(message, opts){
     el.style.color = '#e8f0ff';
   }
   // TOAST-SPOT (the bandleader's yes, Dec 28): the note sits just above the tab bar, never on its buttons.
-  try { var _tb = document.getElementById('tabs'), _tr = _tb && _tb.getBoundingClientRect(); el.style.setProperty('--toast-tabs', (_tr && _tr.height && _tr.top < window.innerHeight ? Math.round(window.innerHeight - _tr.top) : 0) + 'px'); } catch(e){}
+  try { var _tb = document.getElementById('tabs'), _tr = _tb && _tb.getBoundingClientRect(); el.style.setProperty('--toast-tabs', (_tr && _tr.height && _tr.top < window.innerHeight && !_ootSideTabs() ? Math.round(window.innerHeight - _tr.top) : 0) + 'px'); } catch(e){}
   el.style.display = 'block';
   requestAnimationFrame(function(){
     el.style.opacity = '1';
@@ -4780,12 +4780,14 @@ function _tabEditClickGuard(e){
   e.preventDefault();
 }
 
+/** Where the finger is along the tabs: across the bottom, or down the side on a tablet. */
+function _tabEditAt(ev){ return _ootSideTabs() ? ev.clientY : ev.clientX; }
 function _tabEditStartDrag(tb, ev){
   _tabEdit.draggingEl = tb;
   tb.classList.add('dragging');
   var rect = tb.getBoundingClientRect();
-  _tabEdit.startX = ev.clientX;
-  _tabEdit.lastX = ev.clientX;
+  _tabEdit.startX = _tabEditAt(ev);
+  _tabEdit.lastX = _tabEdit.startX;
   _tabEdit.origLeft = rect.left + rect.width/2;  // center of tab
   // Listen for move / up on window so we keep tracking even if finger leaves the tab
   window.addEventListener('pointermove', _tabEditOnPointerMove, true);
@@ -4797,12 +4799,12 @@ function _tabEditStartDrag(tb, ev){
 function _tabEditOnPointerMove(e){
   if(!_tabEdit.draggingEl) return;
   if(e && e.preventDefault) e.preventDefault();
-  _tabEdit.lastX = e.clientX;
-  var dx = e.clientX - _tabEdit.startX;
+  _tabEdit.lastX = _tabEditAt(e);
+  var dx = _tabEdit.lastX - _tabEdit.startX;
   // Visually translate the dragged tab — keep wiggle off (set in CSS .dragging).
   // r145: do NOT swap DOM positions during move. Live swapping near boundaries
   // made the final drop feel jumpy and could place the tab on the wrong side.
-  _tabEdit.draggingEl.style.transform = 'scale(1.12) translateX(' + dx + 'px)';
+  _tabEdit.draggingEl.style.transform = 'scale(1.12) translate' + (_ootSideTabs() ? 'Y(' : 'X(') + dx + 'px)';
   _tabEditResetIdle();
 }
 
@@ -4818,7 +4820,7 @@ function _tabEditCommitDrop(dropX){
   var insertBeforeEl = null;
   for(var i=0; i<siblings.length; i++){
     var r = siblings[i].getBoundingClientRect();
-    var center = r.left + r.width/2;
+    var center = _ootSideTabs() ? r.top + r.height/2 : r.left + r.width/2;
     if(dropX < center){
       insertBeforeEl = siblings[i];
       break;
@@ -4835,7 +4837,7 @@ function _tabEditOnPointerUp(e){
   window.removeEventListener('pointerup',   _tabEditOnPointerUp,   true);
   window.removeEventListener('pointercancel', _tabEditOnPointerUp, true);
   if(_tabEdit.draggingEl){
-    var dropX = (e && typeof e.clientX === 'number') ? e.clientX : _tabEdit.lastX;
+    var dropX = (e && typeof e.clientX === 'number') ? _tabEditAt(e) : _tabEdit.lastX;
     _tabEditCommitDrop(dropX);
     _tabEdit.draggingEl.classList.remove('dragging');
     _tabEdit.draggingEl.style.transform = '';
@@ -5028,6 +5030,12 @@ function _ootOpenHeaderEvent(next, kind){
 // starts a new trail; switching band or signing out clears it.
 var _ootTrail = [];
 var _ootDrawerNow = null; // the Event Details drawer that is open: {CY, CM, day, ids, standalone, label}
+/** The tablet layout is on (js/oot-tablet.js decides). */
+function _ootTab(){ return !!(window.OOT_TABLET && OOT_TABLET.on() && window.OOT_TABLET_PANES); }
+/** The tabs run down the left edge (a tablet held sideways), not along the bottom. */
+function _ootSideTabs(){ return !!(window.OOT_TABLET && OOT_TABLET.side()); }
+/** A tablet's Calendar: the day that is chosen is always open beside the month (or under it), in #cal-drawer. */
+function _ootCalPane(){ return _ootTab() && _ootTrailOn(); }
 function _ootTrailOn(){ try { return _ootIsBandMode(); } catch(e){ return false; } }
 function _ootTrailTop(){ return _ootTrail.length ? _ootTrail[_ootTrail.length - 1] : null; }
 function _ootTrailClear(){ _ootTrail = []; _ootRenderTrailChip(); }
@@ -5099,7 +5107,7 @@ function _ootRenderTrailChip(){
   chip.setAttribute('aria-label', 'Back to ' + _ootTrailLabel(top));
 }
 /** Shown, and not marked on its way out (OOT_BACK.closing: a layer whose close animates is passed over by the next Back). */
-function _ootBackVis(el){ return !!el && !(window.OOT_BACK && OOT_BACK.closingNow(el)) && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0; }
+function _ootBackVis(el){ return !!el && !el.classList.contains('oot-docked') && !(window.OOT_BACK && OOT_BACK.closingNow(el)) && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0; }
 /**
  * Any other screen laid over the app (CLOSE-BACK-ALL): a fixed layer straight under <body> that covers a third of the
  * screen or more, or says it's a modal dialog (What's new, the lyrics editor, Set lyrics to scroll, Practice this song, a portrait,
@@ -5150,10 +5158,10 @@ function _ootBackLevels(){
   var props = document.getElementById('proposals-list');
   if(props && props.style.display === 'block' && typeof closeRehearsalProposalsWorkspace === 'function') n++;
   var trail = _ootTrail.length;
-  if(vis(document.getElementById('cal-drawer')) && _ootDrawerNow){ var t = _ootTrailTop(); if(!t || t.tab === 'cal') n++; }   // from another tab, closing it goes back there in the same press
+  if(!_ootCalPane() && vis(document.getElementById('cal-drawer')) && _ootDrawerNow){ var t = _ootTrailTop(); if(!t || t.tab === 'cal') n++; }   // from another tab, closing it goes back there in the same press
   n += trail;
   if(!trail){
-    if(vis(document.getElementById('chat-thread-screen'))) n++;
+    if(!_ootTab() && vis(document.getElementById('chat-thread-screen'))) n++;   // tablets: the conversation is beside its list, not over it
     else if(typeof setsViewState !== 'undefined' && setsViewState === 'edit' && vis(document.getElementById('se'))) n++;
   }
   var on = document.querySelector('.sc.on');
@@ -5209,9 +5217,9 @@ function _ootBackOne(){
   }
   var props = document.getElementById('proposals-list');
   if(props && props.style.display === 'block' && typeof closeRehearsalProposalsWorkspace === 'function'){ closeRehearsalProposalsWorkspace(); return 'proposals'; }
-  if(vis(document.getElementById('cal-drawer')) && _ootDrawerNow){ _ootCloseDrawerByPerson(); return 'drawer'; }
+  if(!_ootCalPane() && vis(document.getElementById('cal-drawer')) && _ootDrawerNow){ _ootCloseDrawerByPerson(); return 'drawer'; }   // tablets: the day is beside the month, not over it
   if(_ootTrail.length && _ootTrailBack()) return 'trail';
-  if(vis(document.getElementById('chat-thread-screen')) && typeof showChatList === 'function'){ showChatList(); return 'chat-thread'; }
+  if(!_ootTab() && vis(document.getElementById('chat-thread-screen')) && typeof showChatList === 'function'){ showChatList(); return 'chat-thread'; }
   if(typeof setsViewState !== 'undefined' && setsViewState === 'edit' && vis(document.getElementById('se')) && typeof clEd === 'function'){ if(_ootIsBandMode()) _ootSetlistEditorClose(); else clEd(); return 'setlist-editor'; }
   var on = document.querySelector('.sc.on');
   if(on && on.id !== 'sc-home'){ go('home', document.getElementById('tb-home')); return 'home'; }
@@ -6711,6 +6719,7 @@ function _collapseBandContactsForReset(reason){
     if(typeof _ootContactsPillText === 'function') _ootContactsPillText(); else if(sub) sub.textContent = 'Tap to view phone numbers · emails · band contact info';
     if(typeof rContacts === 'function') rContacts();
     if(typeof _resetBandScrollAfterContactsCollapse === 'function') _resetBandScrollAfterContactsCollapse(reason || 'contacts-reset');
+    if(_ootTab()) OOT_TABLET_PANES.mates();
   } catch(e){}
 }
 
@@ -6725,7 +6734,7 @@ function _resetTransientUIForHomeDefault(reason){
   // of forcing display:none so future class-based opens still work normally.
   try {
     document.querySelectorAll('.ov').forEach(function(ov){
-      if(!ov || ov.id === 'name-picker-overlay') return;
+      if(!ov || ov.id === 'name-picker-overlay' || ov.classList.contains('oot-docked')) return;
       ov.classList.remove('on');
       ov.classList.remove('suggest-keyboard-active');
       if(ov.style && ov.style.display) ov.style.removeProperty('display');
@@ -6861,7 +6870,7 @@ function _resetTransientUIForHomeDefault(reason){
 /** Home is the tab showing and nothing (menu, sheet, preview) is open over it. */
 function _ootHomeIsPlain(){
   var h = document.getElementById('sc-home'); if(!h || !h.classList.contains('on')) return false;
-  if(document.querySelectorAll('.sc.on').length !== 1 || document.querySelector('.ov.on')) return false;
+  if(document.querySelectorAll('.sc.on').length !== 1 || document.querySelector('.ov.on:not(.oot-docked)')) return false;
   return !Array.prototype.some.call(document.querySelectorAll('.ov[style*="display"], body > [id$="-backdrop"], body > [id$="-popup"], body > [id$="-overlay"], body > [id$="-sheet"], #app-confirm, #app-prompt'), function(el){ return el.id !== 'name-picker-overlay' && getComputedStyle(el).display !== 'none'; });
 }
 
@@ -7338,7 +7347,7 @@ function _captureExternalReturnContext(extraCtx){
     var tab = activeSc && activeSc.id ? activeSc.id.replace(/^sc-/, '') : '';
     var openOverlays = [];
     try {
-      document.querySelectorAll('.ov.on').forEach(function(ov){ if(ov && ov.id) openOverlays.push(ov.id); });
+      document.querySelectorAll('.ov.on').forEach(function(ov){ if(ov && ov.id && !(ov.classList.contains('oot-docked') && tab !== 'songs')) openOverlays.push(ov.id); });
     } catch(e){}
     var songResourceId = '';
     try { if(window._ootSongResourceId != null) songResourceId = String(window._ootSongResourceId); } catch(e){}
@@ -7514,7 +7523,7 @@ function _restoreExternalOpenOverlays(ctx){
             var waitEvent = ctx.gigDetailId && !document.querySelector('#gig-detail-modal.on');
             if(song && !waitEvent){
               var on = document.querySelector('#song-info-modal.on');
-              if(!on || String(editingSongId) !== String(song.id)) showSongInfo(song.id);
+              if(!on || String(editingSongId) !== String(song.id)){ if(_ootTab()) OOT_TABLET_PANES.songAsked(); showSongInfo(song.id); }
               return;
             }
             if(++tries < 40) setTimeout(openWhenLoaded, 250);
@@ -8724,6 +8733,7 @@ function _ootListenBandChat(){
           var evR = (events || []).find(function(e){ return String(e.id) === String(_ootGigOpen.ev.id); });
           if(gm && gm.classList.contains('on') && evR && document.querySelector('#gd-body .r366-gig-hero') && !document.querySelector('#gd-body .r366-gig-edit-hero')) _r366OpenGigReadOnly(evR);
         }
+        if(_was !== _role && _ootCalPane()) OOT_TABLET_PANES.calFill();   // the open day, drawn before your role arrived
         // The Home ⋮ menu opened before your role arrived (just after the app opens) had no leader items (Change logo,
         // Change band photo, Band activity): draw it again now (FF1).
         // Not a menu already handing off to the sheet you chose (MENU-DIM-FLASH keeps it up, untappable, for a moment): it
@@ -8795,6 +8805,7 @@ function _ootViewingConversation(){
     if(document.visibilityState && document.visibilityState !== 'visible') return null;
     var sc = document.getElementById('sc-chat'), ts = document.getElementById('chat-thread-screen');
     if(!sc || !sc.classList.contains('on') || !ts || ts.style.display === 'none') return null;
+    if(_ootTab() && OOT_TABLET_PANES.passing()) return null;
     return chatTo || 'band';
   } catch(e){ return null; }
 }
@@ -9371,6 +9382,7 @@ function listenSets(){
  * the new band. A future band picker calls this; nothing calls it in r968 mode.
  */
 function ootSwitchBand(bandId){
+  try { if(_ootTab()) OOT_TABLET_PANES.songKeep(); } catch(e){}   // tablets: a song's unsaved changes wait for you
   _ootReturnBand = null;
   // Return points belong to the band they were made in.
   try { _ootTrailClear(); _clearExternalReturnContext('band-switch'); } catch(e){}
@@ -9448,7 +9460,7 @@ function ootSwitchBand(bandId){
   _knownEventIds = {};
   if(countdownInterval){ clearInterval(countdownInterval); countdownInterval = null; }
   try { var ngcTitle = document.getElementById('ngc-title'); if(ngcTitle) ngcTitle.innerHTML = ''; } catch(e){}
-  try { closeDayDrawer(); } catch(e){}
+  try { closeDayDrawer(); if(window.OOT_TABLET_PANES) OOT_TABLET_PANES.newBand(); } catch(e){}
   try { if(typeof _setHeaderNextGigStandaloneMode === 'function') _setHeaderNextGigStandaloneMode(false); } catch(e){}
   document.querySelectorAll('.ov').forEach(function(o){ if(o._ootSave) o._ootSave.stop(); });   // switching bands: no Discard changes? prompt
   ['gig-detail-modal','evm','proposal-modal','agenda-modal','flyer-modal','song-info-modal','song-resources-modal','contact-modal','member-activity-modal'].forEach(function(id){ try { if(document.getElementById(id)) clM(id); } catch(e){} });
@@ -9486,7 +9498,7 @@ function ootSwitchBand(bandId){
   _ootListenSetlistPubs();
   try { rHome(); } catch(e){}  // also redraws the pending-proposal badge
   try { renderHomeRehearsalCue(); } catch(e){}
-  try { if(document.getElementById('sc-chat').classList.contains('on')) rChatThreads(); } catch(e){}
+  try { if(document.getElementById('sc-chat').classList.contains('on')){ if(_ootTab()) showChatList(); else rChatThreads(); } } catch(e){}
   try { if(document.getElementById('sc-band').classList.contains('on')) rBand(); } catch(e){}
   // Redraw now so the previous band's contacts and pay rows leave the screen immediately.
   try { rContacts(); } catch(e){}
@@ -13289,6 +13301,7 @@ function _ootRenderBandHomeImages(){
   if(!_ootIsBandMode()) return;
   try { _ootRenderBandBar(); } catch(e){}
   try { _ootRenderTabLogos(); } catch(e){}
+  try { if(_ootTab() && String(chatTo) === 'band') document.getElementById('thread-av').innerHTML = _ootBandThreadLogo(); } catch(e){}   // tablets: band chat stays open beside its list, so its logo follows too
   var row = document.getElementById('home-social-row');
   if(row){
     var slot = document.getElementById('oot-home-photo');
@@ -15424,7 +15437,7 @@ function _ootOpenSetlistFromChat(slId){
   _ootTrailPushChat();
   try { go('sets', document.getElementById('tb-sets')); } catch(e){}   // (resets Setlists to its list)
   window._expandedSetlistId = sl ? sl.id : null;
-  setTimeout(function(){ try { rSets(); } catch(e){} var el = document.querySelector('#sll .expanded-setlist-header'); if(el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); }, 120);
+  setTimeout(function(){ try { rSets(); } catch(e){} var el = document.querySelector('#sc-sets .expanded-setlist-header'); if(el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); }, 120);
 }
 function _ootOpenGigWhenLoaded(gigId, tries, notice){
   var ev = (events || []).find(function(e){ return String(e.id) === String(gigId); });
@@ -15442,31 +15455,37 @@ function _ootOpenGigWhenLoaded(gigId, tries, notice){
 // ── Gig details: my notice (Got it), leader status, change / cancel, flyer review ──
 var _ootGigOpen = null;   // { ev, leaderNotices, unsub }
 function _ootRefreshOpenGig(){
+  if(_ootCalPane()) OOT_TABLET_PANES.refreshGigs();
   if(!_ootGigOpen) return;
   var m = document.getElementById('gig-detail-modal');
   if(!m || !m.classList.contains('on')){ if(_ootGigOpen.unsub) _ootGigOpen.unsub(); _ootGigOpen = null; return; }
   _ootGigChangeDecorate(_ootGigOpen.ev);
 }
-function _ootGigChangeDecorate(ev){
+/** into: on a tablet, the day's pane (js/oot-tablet-panes.js); otherwise Gig details. */
+function _ootGigChangeDecorate(ev, into){
   if(!_ootIsBandMode() || !window.OOT_GIG_CHANGE || !ev) return;
-  var body = document.getElementById('gd-body'); if(!body) return;
-  if(!_ootGigOpen || _ootGigOpen.ev.id !== ev.id){
-    if(_ootGigOpen && _ootGigOpen.unsub) _ootGigOpen.unsub();
-    _ootGigOpen = { ev: ev, leaderNotices: [], unsub: null, seen: '' };   // seen: '' until the notices load, then 'ok' or 'error' (SEEN-LOADING)
+  var body = into || document.getElementById('gd-body'); if(!body) return;
+  var cur = into ? OOT_TABLET_PANES.gigs[String(ev.id)] : _ootGigOpen;
+  if(!cur || cur.ev.id !== ev.id){
+    if(cur && cur.unsub) cur.unsub();
+    cur = { ev: ev, leaderNotices: [], unsub: null, seen: '' };   // seen: '' until the notices load, then 'ok' or 'error' (SEEN-LOADING)
+    if(into) OOT_TABLET_PANES.gigs[String(ev.id)] = cur; else _ootGigOpen = cur;
     if(_ootIsBandAdmin()){
       var gen = _ootBandListenerGen;
+      var gone = function(){ return gen !== _ootBandListenerGen || (into ? OOT_TABLET_PANES.gigs[String(ev.id)] !== cur : !_ootGigOpen); };
+      var again = function(){ if(into){ var at = OOT_TABLET_PANES.gigHost(ev.id); if(at) _ootGigChangeDecorate(cur.ev, at); } else _ootGigChangeDecorate(_ootGigOpen.ev); };
       // OFFLINE-SHOW: the phone's saved copy answers first and can be missing who has seen it since; with a signal,
       // keep "Checking who's seen it…" until the server answers (with no signal, the saved copy is the best there is).
-      _ootGigOpen.unsub = _ootBandScopedCollection('gigNotices').where('gigId', '==', String(ev.id)).onSnapshot({ includeMetadataChanges: true }, function(qs){
-        if(gen !== _ootBandListenerGen || !_ootGigOpen) return;
-        if(qs.metadata && qs.metadata.fromCache && navigator.onLine !== false && _ootGigOpen.seen !== 'ok') return;
+      cur.unsub = _ootBandScopedCollection('gigNotices').where('gigId', '==', String(ev.id)).onSnapshot({ includeMetadataChanges: true }, function(qs){
+        if(gone()) return;
+        if(qs.metadata && qs.metadata.fromCache && navigator.onLine !== false && cur.seen !== 'ok') return;
         var l = []; qs.forEach(function(d){ l.push(Object.assign({ id: d.id }, d.data())); });
-        _ootGigOpen.leaderNotices = l; _ootGigOpen.seen = 'ok'; _ootGigChangeDecorate(_ootGigOpen.ev);
-      }, function(){ if(gen !== _ootBandListenerGen || !_ootGigOpen) return; _ootGigOpen.seen = 'error'; _ootGigChangeDecorate(_ootGigOpen.ev); });
+        cur.leaderNotices = l; cur.seen = 'ok'; again();
+      }, function(){ if(gone()) return; cur.seen = 'error'; again(); });
     }
   }
   var det = gigDetails[String(ev.id)] || {};
-  var box = document.getElementById('oot-gc-box');
+  var box = body.querySelector('#oot-gc-box');
   if(!box){ box = document.createElement('div'); box.id = 'oot-gc-box'; var hero = body.querySelector('.r366-gig-hero'); if(hero && hero.nextSibling) body.insertBefore(box, hero.nextSibling); else body.appendChild(box); }
   var html = '';
   if(det.canceled) html += '<div class="gc-canceled"><b>CANCELED</b> by ' + _ootE(_ootRehName(det.canceledBy)) + (det.canceledAt ? ' · ' + _ootE(new Date(det.canceledAt).toLocaleString()) : '') + (det.cancelNote ? '<br>“' + _ootE(det.cancelNote) + '”' : '') + '</div>';
@@ -15478,33 +15497,34 @@ function _ootGigChangeDecorate(ev){
       (mine.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') + (mine.note ? '<div class="ns-note">“' + _ootE(mine.note) + '”</div>' : '') +
       (mine.ackAt ? '<div class="gc-acked">✓ You acknowledged this ' + _ootE(new Date(mine.ackAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + '</div>'
         : '<button type="button" class="onb-primary gc-ack" data-i="' + i + '" style="margin-top:8px">Got it</button>') + '</div>';
-    if(!mine.readAt) db.doc('bands/' + bandId + '/gigNotices/' + mine.id).update({ readAt: (mine.readAt = Date.now()) }).catch(function(){});   // ACK-READAT
+    var opened = function(){ if(!mine.readAt) db.doc('bands/' + bandId + '/gigNotices/' + mine.id).update({ readAt: (mine.readAt = Date.now()) }).catch(function(){}); };   // ACK-READAT
+    if(into) OOT_TABLET_PANES.looked(into, opened); else opened();
   });
   if(_ootIsBandAdmin()){
     html += '<div class="gc-leader">';   // Change and Cancel are in the details ⋮
     var lc = det.lastChange;
     if(lc){
-      var t = GC().tally(_ootGigOpen.leaderNotices, lc.id);
-      var latest = _ootGigOpen.leaderNotices.find(function(n){ return n.changeId === lc.id; });
+      var t = GC().tally(cur.leaderNotices, lc.id);
+      var latest = cur.leaderNotices.find(function(n){ return n.changeId === lc.id; });
       // Each name says what reached them: the in-app notice always; a phone alert only as far as it really went out.
-      var phoneOf = function(id){ var n = _ootGigOpen.leaderNotices.find(function(x){ return x.changeId === lc.id && String(x.to) === String(id); }); return n && n.phone ? n.phone : ''; };
+      var phoneOf = function(id){ var n = cur.leaderNotices.find(function(x){ return x.changeId === lc.id && String(x.to) === String(id); }); return n && n.phone ? n.phone : ''; };
       var phoneTag = function(id){ var ph = phoneOf(id); return ph ? '<small class="gc-phone" data-phone="' + ph + '">' + ({ sent: '📱 alert sent', unavailable: '📵 phone alerts unavailable', 'not-set-up': 'in app only', failed: '⚠ phone alert failed', muted: 'in app (their alert settings)' })[ph] + '</small>' : ''; };
-      var names = function(ids){ return ids.map(function(id){ return '<span class="gc-name" data-member="' + _ootE(id) + '">' + _ootE(_ootRehName(id)) + phoneTag(id) + _ootRemindedTag(_ootGigOpen.leaderNotices, lc.id, id) + '</span>'; }).join(''); };
+      var names = function(ids){ return ids.map(function(id){ return '<span class="gc-name" data-member="' + _ootE(id) + '">' + _ootE(_ootRehName(id)) + phoneTag(id) + _ootRemindedTag(cur.leaderNotices, lc.id, id) + '</span>'; }).join(''); };
       var waitingIds = t.read.concat(t.waiting);
       html += '<div class="gc-status"><div class="gc-kicker">LATEST CHANGE · ' + _ootE(new Date(lc.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + ' · BY ' + _ootE(_ootRehName(lc.by).toUpperCase()) + '</div>' +
         (latest ? (latest.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') : '') +
         // SEEN-LOADING: until the notices have loaded, a quiet line, not "(0)" in every group.
-        (_ootGigOpen.seen !== 'ok' ? '<div class="onb-muted gc-seen-wait">' + (_ootGigOpen.seen === 'error' ? 'Couldn’t check who’s seen it. Try again in a moment.' : 'Checking who’s seen it…') + '</div></div>' :
+        (cur.seen !== 'ok' ? '<div class="onb-muted gc-seen-wait">' + (cur.seen === 'error' ? 'Couldn’t check who’s seen it. Try again in a moment.' : 'Checking who’s seen it…') + '</div></div>' :
         '<div class="gc-group" data-group="acknowledged"><b>Acknowledged (' + t.acknowledged.length + ')</b>' + names(t.acknowledged) + '</div>' +
         '<div class="gc-group" data-group="read"><b>Opened, no Got it yet (' + t.read.length + ')</b>' + names(t.read) + '</div>' +
         '<div class="gc-group" data-group="waiting"><b>Not opened (' + t.waiting.length + ')</b>' + names(t.waiting) + '</div>' +
         (waitingIds.length ? '<button type="button" class="onb-secondary gc-follow" data-change="' + _ootE(lc.id) + '">Follow up with ' + waitingIds.length + ' still waiting</button>' : (t.acknowledged.length ? '<div class="gc-acked">Everyone acknowledged.</div>' : '')) + '</div>');
       // GOT-IT-STUCK: an earlier change (load-in, then a setlist) can still be waiting for someone.
-      if(_ootGigOpen.seen === 'ok') _ootGigOpen.leaderNotices.filter(function(n, x, all){ return n.changeId !== lc.id && !n.supersededBy && !n.ackAt && all.findIndex(function(o){ return o.changeId === n.changeId && !o.supersededBy && !o.ackAt; }) === x; })
+      if(cur.seen === 'ok') cur.leaderNotices.filter(function(n, x, all){ return n.changeId !== lc.id && !n.supersededBy && !n.ackAt && all.findIndex(function(o){ return o.changeId === n.changeId && !o.supersededBy && !o.ackAt; }) === x; })
         .sort(function(a, b){ return (b.at || 0) - (a.at || 0); }).forEach(function(n){
-          var ids = GC().outstanding(_ootGigOpen.leaderNotices, n.changeId);
+          var ids = GC().outstanding(cur.leaderNotices, n.changeId);
           html += '<div class="gc-status gc-earlier"><div class="gc-kicker">EARLIER CHANGE · ' + _ootE(new Date(n.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + '</div><div class="gc-line">' + _ootE(n.title) + '</div>' +
-            '<div class="gc-group" data-group="earlier"><b>No Got it yet (' + ids.length + ')</b>' + ids.map(function(id){ return '<span class="gc-name" data-member="' + _ootE(id) + '">' + _ootE(_ootRehName(id)) + _ootRemindedTag(_ootGigOpen.leaderNotices, n.changeId, id) + '</span>'; }).join('') + '</div>' +
+            '<div class="gc-group" data-group="earlier"><b>No Got it yet (' + ids.length + ')</b>' + ids.map(function(id){ return '<span class="gc-name" data-member="' + _ootE(id) + '">' + _ootE(_ootRehName(id)) + _ootRemindedTag(cur.leaderNotices, n.changeId, id) + '</span>'; }).join('') + '</div>' +
             '<button type="button" class="onb-secondary gc-follow" data-change="' + _ootE(n.changeId) + '">Follow up with ' + ids.length + ' still waiting</button></div>';
         });
     }
@@ -15519,7 +15539,7 @@ function _ootGigChangeDecorate(ev){
   if(q('.gc-cancel')) q('.gc-cancel').onclick = function(){ _ootOpenGigChange(ev, { cancel: true }); };
   box.querySelectorAll('.gc-follow').forEach(function(b){ b.onclick = function(){ _ootFollowUp(ev, b.getAttribute('data-change'), b); }; });
   if(q('.gc-flyer-open')) q('.gc-flyer-open').onclick = function(){ _ootOpenBandFlyer(ev); };
-  try { _ootGigNotesDecorate(ev); } catch(e){}
+  try { _ootGigNotesDecorate(ev, body); } catch(e){}
   // Booking contact: leaders only (it's private); the band's day-of contact is shown to everyone.
   try {
     body.querySelectorAll('.r366-gig-label').forEach(function(l){
@@ -15531,7 +15551,7 @@ function _ootGigChangeDecorate(ev){
     if(det.dayContact && !body.querySelector('.gc-daycontact')){
       var dc = document.createElement('div'); dc.className = 'gc-daycontact r366-gig-notes-card';
       dc.innerHTML = '<div class="r366-gig-label">Day-of contact</div><div class="r366-gig-notes">' + _ootE(det.dayContact) + '</div>';
-      var grid = body.querySelector('.r366-gig-grid'); if(grid && grid.nextSibling) body.insertBefore(dc, grid.nextSibling);
+      var grid = body.querySelector('.r366-gig-grid'); if(grid && grid.nextSibling) grid.parentNode.insertBefore(dc, grid.nextSibling);
     }
   } catch(e){}
 }
@@ -15884,8 +15904,8 @@ function _ootVenuesCached(){
   return _ootLoadVenues().then(function(v){ _ootVenueNotesCache = { bandId: b, venues: v }; return v; });
 }
 /** Gig details: notes block (this show / next time here) and the show-view entry. */
-function _ootGigNotesDecorate(ev){
-  var box = document.getElementById('oot-gc-box'); if(!box) return;
+function _ootGigNotesDecorate(ev, body){
+  var box = body.querySelector('#oot-gc-box'); if(!box) return;
   var det = gigDetails[String(ev.id)] || {};
   var nb = document.createElement('div'); nb.className = 'gc-notes';
   // Open show view and Note for next time here are in the details ⋮; the saved notes for this venue show here.
@@ -16913,6 +16933,7 @@ function _ootPortraitSrc(member){
       if(gen !== _ootBandListenerGen) return;
       _ootBrand.portraits[id] = u;
       try { if(document.getElementById('sc-band').classList.contains('on')) rBand(); } catch(e){}
+      try { if(_ootTab()) OOT_TABLET_PANES.payFill(); } catch(e){}
       try { if(document.getElementById('sc-chat').classList.contains('on')) rChatThreads(); } catch(e){}
       try { var ts = document.getElementById('chat-thread-screen'); if(ts && getComputedStyle(ts).display !== 'none') rChat(); } catch(e){}
     }, function(){});
@@ -21978,6 +21999,7 @@ function _renderProposalsWorkspaceHeader(){
 }
 
 function toggleCard(contentId, arrowId) {
+  if(contentId === 'contacts-list' && _ootTab()){ OOT_TABLET_PANES.openContacts(); return; }   // a tablet: Contacts opens beside the roster
   // r75: arrowId is optional because calendar accordions now use full-pill tap without caret.
   cardStates[contentId] = !cardStates[contentId];
   var el = document.getElementById(contentId);
@@ -22067,8 +22089,8 @@ function _scrollBandContactDetailIntoView(contactId){
   function doScroll(smooth){
     try{
       _layoutBandContactsDrawer();
-      var body = document.getElementById('band-body');
       var list = document.getElementById('contacts-list');
+      var body = _ootTab() ? list : document.getElementById('band-body');
       if(!body || !list) return;
       var card = null, cards = list.querySelectorAll('[data-contact-id]');
       for(var i=0;i<cards.length;i++){
@@ -22079,7 +22101,7 @@ function _scrollBandContactDetailIntoView(contactId){
       var b = body.getBoundingClientRect(), c = card.getBoundingClientRect(), pad = 8;
       // ADD-AT-TOP: the strip under the pill (+ Add contact, and the search box from 8 contacts) sticks; nothing sticks below.
       var strip = list.querySelector('.ct-strip');
-      var top = b.top + (pill && pill.offsetParent ? pill.offsetHeight : 0) + (strip && strip.offsetParent ? strip.offsetHeight : 0) + pad;
+      var top = b.top + (pill && pill.offsetParent && !_ootTab() ? pill.offsetHeight : 0) + (strip && strip.offsetParent ? strip.offsetHeight : 0) + pad;
       var bottom = b.bottom - pad;
       var delta = 0;
       if(c.bottom - c.top > bottom - top || c.top < top) delta = c.top - top;
@@ -22471,6 +22493,7 @@ function rCal() {
   var fd = new Date(CY,CM,1).getDay(), dim = new Date(CY,CM+1,0).getDate();
   var h = DW.map(function(d){return '<div class="dhdr">'+d+'</div>';}).join('');
   for(var i=0;i<fd;i++) h+='<div></div>';
+  var names = _ootCalPane() ? OOT_TABLET_PANES.dayNames : null;   // tablets: what is on, in words, under the icons
   for(var d=1;d<=dim;d++){
     var ds=fD(CY,CM,d), de=events.filter(function(e){return e.date===ds;});
     var today=_r248Now; var td=CY===today.getFullYear()&&CM===today.getMonth()&&d===today.getDate();
@@ -22505,7 +22528,7 @@ function rCal() {
     var blackoutClass = eventTypes.indexOf('blackout') >= 0 ? ' has-blackout' : '';
     // Gold Leaf (js/oot-cal-month.js): has-gig, has-rehearsal, past, wkend.
     var lookClass = window.OOT_CAL_MONTH ? OOT_CAL_MONTH.dayClasses({ year: CY, month: CM, day: d, col: (fd + d - 1) % 7, today: _r248Now, types: eventTypes.filter(function(t){ return cxTypes.indexOf(t) < 0; }) }).map(function(c){ return ' ' + c; }).join('') + (cxTypes.length ? ' has-canceled' : '') : '';
-    h+='<div class="dc'+(td?' td':'')+busyClass+blackoutClass+lookClass+(bm ? bm.cls : '')+'" style="position:relative;" onclick="oDy('+d+')">'+flag+cake+'<span class="dn">'+d+'</span><div class="pips">'+pp+'</div></div>';
+    h+='<div class="dc'+(td?' td':'')+busyClass+blackoutClass+lookClass+(bm ? bm.cls : '')+'" style="position:relative;" onclick="oDy('+d+')">'+flag+cake+'<span class="dn">'+d+'</span><div class="pips">'+pp+'</div>'+(names ? names(ds, de, impDates, mine, holiday, bdayMembers) : '')+'</div>';
   }
   // r308: keep every calendar month at a fixed 6-week height.
   // The app always renders 42 day slots (7 days x 6 rows): actual leading blanks + dates + invisible trailing placeholders.
@@ -22525,7 +22548,8 @@ function rCal() {
   rAvailability();
   if(typeof rProposals === 'function') rProposals();
   // Drawer maintenance — if month changed, close; if same month and drawer open, refresh contents
-  if(_drawerDay != null){
+  if(_ootCalPane()) OOT_TABLET_PANES.calFill();
+  else if(_drawerDay != null){
     if(prevRendered !== rCal._lastRendered){
       closeDayDrawer();
     } else {
@@ -22956,7 +22980,7 @@ function _ootSetCalView(v){
   if(v === _ootCalView) return;
   _ootCalView = v;
   try { localStorage.setItem('oot.calview', v); } catch(e){}
-  try { closeDayDrawer(); } catch(e){}
+  try { if(!_ootCalPane()) closeDayDrawer(); } catch(e){}
   if(v === 'month' && _ootCalSelDate){
     var p = _ootCalSelDate.split('-');
     CY = +p[0]; CM = +p[1] - 1; sDay = +p[2];
@@ -23001,7 +23025,7 @@ function _ootSizeAgendaList(){
   var list = document.querySelector('#cal-agenda .ag-list'); if(!list) return;
   var top = list.getBoundingClientRect().top;
   var stop = window.innerHeight;
-  var tabs = document.getElementById('tabs'); if(tabs && tabs.getClientRects().length) stop = Math.min(stop, tabs.getBoundingClientRect().top);
+  var tabs = document.getElementById('tabs'); if(tabs && tabs.getClientRects().length && !_ootSideTabs()) stop = Math.min(stop, tabs.getBoundingClientRect().top);
   var prop = document.querySelector('#sc-cal .proposals-head'); if(prop && prop.getClientRects().length && getComputedStyle(prop).position === 'fixed') stop = Math.min(stop, prop.getBoundingClientRect().top);
   list.style.height = Math.max(120, Math.floor(stop - top - 8)) + 'px';
 }
@@ -23116,10 +23140,10 @@ function _ootRenderAgenda(opts){
           var tm = _ootAgendaTime(r.time);
           return '<button type="button" class="ag-row ag-k-' + r.kind + '" data-i="' + g.date + ':' + i + '"' + (r.canceled ? ' data-canceled="1"' : '') + ' aria-label="' + _ootE([r.title, r.time, OOT_AGENDA_KIND[r.kind] || 'Event', r.sub || '', r.canceled ? 'canceled' : '', r.clash ? 'clashes with another of your dates' : ''].filter(Boolean).join(', ')) + '"><span class="ag-t"><b>' + _ootE(tm.clock) + '</b>' + (tm.note ? '<small>' + _ootE(tm.note) + '</small>' : '') + '</span><span class="ag-n"><b>' + _ootE(r.title) + '</b>' + (r.canceled ? '<span class="dl-cx">CANCELED</span>' : '') + (r.hold && !r.canceled ? '<span class="ag-hold">On hold</span>' : '') + (r.badge && r.kind !== 'personal' ? '<span class="ag-badge">' + _ootE(r.badge) + '</span>' : '') + (r.kind === 'personal' && /busy/i.test(r.sub || '') ? '<span class="ag-busy">Busy shared</span>' : '') + (r.clash ? OOT_ALL_BANDS_UI.clashTag() : '') + (r.bandHtml ? '<span class="ag-band">' + r.bandHtml + '</span>' : '') + '</span>' + (r.chip || (OOT_EVT.get(r.kind) ? OOT_EVT.chip(r.kind, 'ag-type', 15) : '<span class="ag-type">Event</span>')) + '</button>';
         }).join('') + '</div></div>';
-    }).join('') + '<div class="ag-end">' + (_ootAgendaPast ? 'That’s everything before today.' : 'That’s everything coming up.') + '</div>' : '<div class="onb-muted ag-empty">' + (_ootAgendaPast ? 'No past events match these filters.' : 'Nothing coming up matches these filters. Tap + Event to add one.') + '</div>') +
+    }).join('') + '<div class="ag-end">' + (_ootAgendaPast ? 'That’s everything before today.' : 'That’s everything coming up.') + '</div>' : '<div class="onb-muted ag-empty">' + (_ootAgendaPast ? 'No past events match these filters.' : 'Nothing coming up matches these filters. Tap ' + (_ootTab() ? '+ Add event' : '+ Event') + ' to add one.') + '</div>') +
     '</div>';
   var flat = {}; byDay.forEach(function(g){ g.rows.forEach(function(r, i){ flat[g.date + ':' + i] = r; }); });
-  box.querySelectorAll('.ag-row').forEach(function(b){ b.onclick = function(){ var r = flat[b.getAttribute('data-i')]; if(!r) return; _ootCalSelDate = r.date; if(r.open) r.open(); }; });
+  box.querySelectorAll('.ag-row').forEach(function(b){ b.onclick = function(){ var r = flat[b.getAttribute('data-i')]; if(!r) return; _ootCalSelDate = r.date; if(_ootCalPane()){ OOT_TABLET_PANES.openRow(r); return; } if(r.open) r.open(); }; });
   box.querySelector('.ag-filter').onclick = function(){ _ootOpenAgendaFilter(); };
   _ootFitAgendaFilterLabel(box.querySelector('.ag-filter'));
   box.querySelector('.ag-scope').onchange = function(){ _ootAgendaScroll[_ootAgendaPast ? 'past' : 'up'] = box.querySelector('.ag-list').scrollTop; _ootAgendaPast = this.value === 'past'; _ootRenderAgenda({ restore: true }); };
@@ -23138,6 +23162,7 @@ function _ootRenderAgenda(opts){
     if(target) list.scrollTop = target.offsetTop - list.offsetTop - 4;
   } else list.scrollTop = _ootAgendaScroll[_ootAgendaPast ? 'past' : 'up'] || 0;
   list.onscroll = function(){ _ootAgendaScroll[_ootAgendaPast ? 'past' : 'up'] = list.scrollTop; };
+  if(_ootCalPane()) OOT_TABLET_PANES.markAgenda();
 }
 // ── Share band schedule (private bands) ──
 // One button in Agenda. The preview shows the band, the date range and the exact events before anything is sent.
@@ -23389,6 +23414,7 @@ function _ootRenderPropBtn(){
   if(act.confirm.length){ m.setAttribute('data-due', String(act.confirm.length)); m.setAttribute('aria-label', 'Calendar options: ' + (act.confirm.length === 1 ? 'a rehearsal proposal is ready to confirm' : act.confirm.length + ' rehearsal proposals are ready to confirm')); }
   else { m.removeAttribute('data-due'); m.setAttribute('aria-label', 'Calendar options'); }
   bar.appendChild(m); // always last
+  if(_ootCalPane()) OOT_TABLET_PANES.keyButton(true);
 }
 function _ootTapPropAction(){
   var act = _ootProposalActions();
@@ -23740,6 +23766,7 @@ function rEvL(){
   });
 }
 function oDy(day) {
+  if(_ootCalPane()){ OOT_TABLET_PANES.openDay(fD(CY,CM,day)); return; }
   // Toggle: tap same day twice = collapse drawer
   if(_drawerDay === day){
     closeDayDrawer();
@@ -23936,6 +23963,7 @@ function collapseCalendarLowerAccordionsForReset(reason){
 function closeDayDrawer(){
   _drawerDay = null;
   _ootDrawerNow = null;
+  if(window.OOT_TABLET_PANES) OOT_TABLET_PANES.dropGigs();
   try { _ootCloseEventMenus(); } catch(e){}
   if(_calHeaderNextGigStandaloneDrawer && typeof _setHeaderNextGigStandaloneMode === 'function') _setHeaderNextGigStandaloneMode(false);
   var d = document.getElementById('cal-drawer');
@@ -23943,6 +23971,7 @@ function closeDayDrawer(){
 }
 
 function _refreshDrawerForCurrentDay(day){
+  if(_ootCalPane()){ OOT_TABLET_PANES.calFill(); return; }
   // Recompute combined list (events + custom dates) and refresh, or close if empty.
   // r354: Preserve standalone Event Details mode during async flyer saves.
   // Closing/editing a flyer triggers this refresh after the modal closes; if the
@@ -23967,6 +23996,9 @@ function openDayDrawer(day, de, opts){
   var d = document.getElementById('cal-drawer');
   if(!d) return;
   var ds = fD(CY,CM,day);
+  // Tablets: the whole day, always, in the pane beside the month; it has no way to close because nothing is behind it.
+  var pane = _ootCalPane() ? OOT_TABLET_PANES.dayOpen(ds, opts) : null;
+  if(pane){ de = pane.items; opts = { skipScroll: true }; }
   d.innerHTML = '';
   d.classList.add('backstage-pass');
   if(opts.headerNextGigStandalone || opts.standaloneEventDetail){
@@ -23980,14 +24012,14 @@ function openDayDrawer(day, de, opts){
   // Header — date. r174 removes the X control; tap the header or selected date to close.
   var head = document.createElement('div');
   head.className = 'cal-drawer-head';
-  head.title = 'Tap to close';
-  head.onclick = function(e){ e.stopPropagation(); if(_ootTrailOn()) _ootCloseDrawerByPerson(); else closeDayDrawer(); };
+  if(!pane) head.title = 'Tap to close';
+  if(!pane) head.onclick = function(e){ e.stopPropagation(); if(_ootTrailOn()) _ootCloseDrawerByPerson(); else closeDayDrawer(); };
   var title = document.createElement('div');
   title.className = 'cal-drawer-title';
-  title.innerHTML = '<span class="cal-drawer-kicker">Event details</span>' + (MO[CM] + ' ' + day);
+  title.innerHTML = '<span class="cal-drawer-kicker">' + (pane ? pane.weekday : 'Event details') + '</span>' + (MO[CM] + ' ' + day);
   head.appendChild(title);
   // Private bands: + Add event beside the date it adds to.
-  if(_ootTrailOn()){
+  if(_ootTrailOn() && !(pane && !de.length)){   // an empty day on a tablet shows what to add straight away
     var _add = document.createElement('button');
     _add.type = 'button';
     _add.className = 'cal-drawer-add-btn cal-drawer-add-head';
@@ -24006,20 +24038,22 @@ function openDayDrawer(day, de, opts){
     _back.textContent = _toOther ? ('\u2039 ' + _ootTrailLabel(_tTop)) : '\u2715';
     _back.setAttribute('aria-label', _toOther ? ('Back to ' + _ootTrailLabel(_tTop)) : 'Close event details');
     _back.onclick = function(e){ e.stopPropagation(); _ootCloseDrawerByPerson(); };
-    head.appendChild(_back);
+    if(!pane || _toOther) head.appendChild(_back);
     var _ids = (de || []).map(function(x){ return String(x.id); });
     _ootDrawerNow = { CY: CY, CM: CM, day: day, ids: _ids, standalone: !!(opts.headerNextGigStandalone || opts.standaloneEventDetail),
       label: (de && de.length === 1 && de[0].title) ? String(de[0].title) : (MO[CM] + ' ' + day) };
   }
   d.appendChild(head);
+  var into = pane ? pane.body(d) : d;
 
   // Special-day notes — birthdays + holidays only.
   // Custom (Important Date) entries are rendered below as first-class event cards.
-  _renderSpecialDayNotes(d, ds, {skipImportant:true});
+  _renderSpecialDayNotes(into, ds, {skipImportant:true});
 
   // Existing events
   de.forEach(function(e){
-    if(e.type === 'otherband'){ d.appendChild(OOT_ALL_BANDS_UI.card(e)); return; }   // ALL-BANDS-CAL
+    if(e.type === 'otherband'){ into.appendChild(OOT_ALL_BANDS_UI.card(e)); return; }   // ALL-BANDS-CAL
+    if(pane && (e.type === 'gig' || e.type === 'rehearsal')){ pane.event(e, into); return; }   // its details, not a card to tap
     var card = document.createElement('div');
     card.className = 'cal-event-detail-card';
     var leftBorder = e.type === 'custom' ? (e._customColor || '#06d6a0') : EC[e.type];
@@ -24186,8 +24220,9 @@ function openDayDrawer(day, de, opts){
         card.appendChild(actionGrid);
       }
     }
-    d.appendChild(card);
+    into.appendChild(card);
   });
+  if(pane){ pane.done(into); d.style.display = 'flex'; return; }
 
   // Add another event button — opens the existing creation modal (private bands have + Add event by the date)
   if(!_ootTrailOn()){
@@ -24434,7 +24469,7 @@ function _r366FieldHtml(label, value, opts){
   var cls = opts.big ? ' r366-gig-value-big' : '';
   if(opts.valueClass) cls += ' ' + opts.valueClass;
   if(empty) cls += ' oot-empty';
-  return '<div class="r366-gig-field">' +
+  return '<div class="r366-gig-field"' + (opts.f ? ' data-f="' + opts.f + '"' : '') + '>' +
     '<div class="r366-gig-label">' + _r366Esc(label) + '</div>' +
     '<div class="r366-gig-value' + cls + '">' + _r366Esc(val) + '</div>' +
   '</div>';
@@ -24552,11 +24587,13 @@ function _r379OpenDetailOptions(ev, kind, mode){
   var band = _ootIsBandMode(), leader = !band || _ootIsBandAdmin();
   var word = isRehearsal ? 'rehearsal' : 'gig';
   if(!inEditor && leader) sheet.appendChild(_r379DetailOptionButton('Edit ' + word, 'Change the date, time, place or notes', '✎', false, function(){
+    if(mode === 'pane'){ _ootEditEvent(ev); return; }   // back to the day it was opened from
     _ootEditReturn = { id: ev.id, to: 'details' }; _ootEditFollow = null;
     if(isRehearsal){ openRehearsalSheet(ev); } else { _r366OpenGigEdit(ev); }
   }));
   // Share rehearsal lives in the Calendar day card's ⋮ only (one place); a gig's details keep Share gig.
   if(!inEditor && band && !isRehearsal) sheet.appendChild(_r379DetailOptionButton('Share gig', 'Send the gig details', '⇧', false, function(){ _ootShareEvent(ev); }));
+  if(mode === 'pane' && isRehearsal) sheet.appendChild(_r379DetailOptionButton('Share rehearsal', 'Send the rehearsal details', '⇧', false, function(){ _ootOpenSchedShare(ev); }));   // a tablet's day has this one ⋮
   // The gig's occasional actions live here, not on the card: show view, a venue note, the calendar file.
   if(!inEditor && band && !isRehearsal){
     sheet.appendChild(_r379DetailOptionButton('Open show view', 'Tonight’s run sheet: times, setlist, notes', '★', false, function(){ try { clM('gig-detail-modal'); } catch(e){} _ootOpenShow(ev.id); }));   // SHOW-UNDER-DETAILS: the show view opens in place of Gig details, not under it
@@ -24628,6 +24665,7 @@ function _r366ConfirmDeleteGig(ev){
 }
 /** After a first calendar download from ⋮, the card's calendar line appears ("last downloaded …", or out of date later). */
 function _ootGigEnsureCalBlock(ev){
+  if(_ootCalPane()) OOT_TABLET_PANES.calFill();
   var b = document.getElementById('gd-body'); if(!b || b.querySelector('.oot-cal') || !_ootCalStatus(ev)) return;
   var ca = b.querySelector('.r366-gig-actions'); if(!ca) return;
   var blk = _ootCalBlock(ev), gcb = document.getElementById('oot-gc-box');
@@ -24644,12 +24682,14 @@ function _ootGigQuickHtml(ev, d){
   if(sl || admin) h += '<button type="button" id="r366-gig-setlist" class="gd-q gd-q-setlist"' + _ootSetlistPillAttrs(sl) + '><span class="gd-q-ico" aria-hidden="true">♫</span><span class="gd-q-txt"><small>Setlist</small><b>' + _ootSetlistPillLabel(sl) + '</b></span></button>';
   return h + '</div>';
 }
-function _r366OpenGigReadOnly(ev){
+/** into: on a tablet, the day's pane beside the month; without it, the Gig details window (or, when that pane is in front, there). */
+function _r366OpenGigReadOnly(ev, into){
   if(!ev) return;
-  _r368SetDetailFit('gig');
+  if(!into && _ootCalPane() && OOT_TABLET_PANES.openEvent(ev)) return;
+  if(!into) _r368SetDetailFit('gig');
   var d = _r366GigDet(ev);
-  _r366SetGigHeader('Gig details', 'read', ev);
-  var b = document.getElementById('gd-body');
+  if(!into) _r366SetGigHeader('Gig details', 'read', ev);
+  var b = into || document.getElementById('gd-body');
   b.innerHTML = '';
   b.classList.add('r366-gig-body');
   var datePretty = d.date ? fmtGigDateForNotif(d.date) : '';
@@ -24663,14 +24703,14 @@ function _r366OpenGigReadOnly(ev){
   html += '</div>';
   if(_ootIsBandMode()) html += _ootGigQuickHtml(ev, d);
   html += '<div class="r366-gig-grid">';
-  html += _r366FieldHtml('Date', datePretty, {big:true});
-  html += _r366FieldHtml('Venue', d.venue, {big:true});
-  html += _r366FieldHtml('Street address', d.street);
-  html += _r366FieldHtml('City', d.city);
-  html += _r366FieldHtml('Load-in', d.loadin);
-  html += _r366FieldHtml('Sound check', d.sc);
-  html += _r366FieldHtml('Set time', d.settime, {big:true});
-  html += _r366FieldHtml('Contact', d.contact);
+  html += _r366FieldHtml('Date', datePretty, {big:true, f:'date'});
+  html += _r366FieldHtml('Venue', d.venue, {big:true, f:'venue'});
+  html += _r366FieldHtml('Street address', d.street, {f:'street'});
+  html += _r366FieldHtml('City', d.city, {f:'city'});
+  html += _r366FieldHtml('Load-in', d.loadin, {f:'loadin'});
+  html += _r366FieldHtml('Sound check', d.sc, {f:'sc'});
+  html += _r366FieldHtml('Set time', d.settime, {big:true, f:'settime'});
+  html += _r366FieldHtml('Contact', d.contact, {f:'contact'});
   try { if(window.OOT_PAY_TERMS) html += OOT_PAY_TERMS.ownFieldHtml(ev); } catch(e){}   // PAY-TERMS: a player's own pay, when shown
   html += '</div>';
   try { if(window.OOT_PAY_TERMS) html += OOT_PAY_TERMS.cardHtml(ev); } catch(e){}   // PAY-TERMS: leaders' Payment card
@@ -24686,12 +24726,12 @@ function _r366OpenGigReadOnly(ev){
   }
   b.innerHTML = html;
   try { if(window.OOT_PAY_TERMS) OOT_PAY_TERMS.wireCard(b, ev); } catch(e){}   // PAY-TERMS
-  _ootEditorCtx = null;
+  if(!into) _ootEditorCtx = null;
   // The calendar line shows only once this phone has a calendar file for the gig (current, or out of date); a first download is in ⋮.
   try { if(_ootIsBandMode() && window.OOT_ICS && _ootCalStatus(ev)){ var _ca = b.querySelector('.r366-gig-actions'); if(_ca) _ca.parentNode.insertBefore(_ootCalBlock(ev), _ca.nextSibling); } } catch(e){}
-  var slBtn = document.getElementById('r366-gig-setlist');
+  var slBtn = b.querySelector('#r366-gig-setlist');
   if(slBtn){ slBtn.onclick = function(){ if(_r633SetlistForGig(ev.id)) _r633OpenSetlistFromGig(ev.id); else _ootAddSetlistForGig(ev.id); }; }
-  var mapBtn = document.getElementById('r366-gig-map');
+  var mapBtn = b.querySelector('#r366-gig-map');
   if(mapBtn){ mapBtn.onclick = function(){ if(!mapText){ toast('No venue or address available', {tone:'error'}); return; } openInMaps(mapText); }; }
   var flyerBtn = document.getElementById('r366-gig-flyer');
   if(flyerBtn){ flyerBtn.onclick = function(){ _r380OpenFlyerFromGigDetail(ev); }; }
@@ -24699,6 +24739,7 @@ function _r366OpenGigReadOnly(ev){
   if(flyerBtn && _ootIsBandMode()) _ootApplyFlyerLabel(flyerBtn, ev);
   var flyerCard = document.getElementById('r366-gig-flyer-card');
   if(flyerCard){ flyerCard.onclick = function(){ _r380OpenFlyerFromGigDetail(ev); }; }
+  if(into){ OOT_TABLET_PANES.gigLaid(b); try { _ootGigChangeDecorate(ev, b); } catch(e){ try { console.warn('[gig change] decorate failed', e); } catch(_){} } return; }
   opM('gig-detail-modal');
   try { if(_ootIsBandMode()){ _ootGigOpen = (_ootGigOpen && String(_ootGigOpen.ev.id) === String(ev.id)) ? _ootGigOpen : null; _ootGigChangeDecorate(ev); if(_ootGigOpen) _ootGigOpen.rendered = JSON.stringify(gigDetails[String(ev.id)] || {}); } } catch(e){ try { console.warn('[gig change] decorate failed', e); } catch(_){} }
   // The calendar line sits right under the change box: "what changed" and "is my phone calendar current" together.
@@ -25407,15 +25448,18 @@ function _r382RehearsalData(ev){
     notes: ag.notes || ''
   };
 }
-function _r382OpenRehearsalDetails(ev){
+function _r382OpenRehearsalDetails(ev, into){   // into: as in _r366OpenGigReadOnly
   if(!ev) return openRehearsalSheet(null);
+  if(!into && _ootCalPane() && OOT_TABLET_PANES.openEvent(ev)) return;
+  if(!into){
   _r368SetDetailFit('rehearsal');
   var rhTitleEl = document.getElementById('gd-title');
   if(rhTitleEl) rhTitleEl.textContent = 'Rehearsal details';
   var oldMenu = document.getElementById('r366-gig-menu-wrap');
   if(oldMenu) oldMenu.remove();
   _r379InstallDetailOptionsButton(ev, 'rehearsal');
-  var b = document.getElementById('gd-body');
+  }
+  var b = into || document.getElementById('gd-body');
   b.innerHTML = '';
   b.classList.add('r366-gig-body','r382-rh-detail-body');
   var d = _r382RehearsalData(ev);
@@ -25428,11 +25472,11 @@ function _r382OpenRehearsalDetails(ev){
   html += '</div>';
   html += '<div class="r366-gig-grid r382-rh-readonly-grid">';
   html += _r366FieldHtml('Date', datePretty, {big:true});
-  html += _r366FieldHtml('Location', d.location, {big:true});
-  html += _r366FieldHtml('Start time', d.startTime, {big:true});
-  html += _r366FieldHtml('End time', d.endTime, {big:true});
-  html += _r366FieldHtml('Focus / Goals', d.focus);
-  html += _r366FieldHtml('Songs', d.songs.length ? d.songs.join('\n') : '—', {valueClass:'r385-song-display'});
+  html += _r366FieldHtml('Location', d.location, {big:true, f:'where'});
+  html += _r366FieldHtml('Start time', d.startTime, {big:true, f:'start'});
+  html += _r366FieldHtml('End time', d.endTime, {big:true, f:'end'});
+  html += _r366FieldHtml('Focus / Goals', d.focus, {f:'focus'});
+  html += _r366FieldHtml('Songs', d.songs.length ? d.songs.join('\n') : '—', {valueClass:'r385-song-display', f:'songs'});
   html += '</div>';
   html += '<div class="r366-gig-notes-card"><div class="r366-gig-label">Notes</div><div class="r366-gig-notes' + (d.notes ? '">' + _r366Esc(d.notes) : ' oot-empty">Not set') + '</div></div>';
   b.innerHTML = html;
@@ -25446,6 +25490,7 @@ function _r382OpenRehearsalDetails(ev){
       sd.querySelectorAll('.reh-song').forEach(function(btn){ btn.onclick = function(e){ e.stopPropagation(); var lib = _ootSongFor(d.songs[+btn.getAttribute('data-i')]); if(lib) _ootOpenSong(lib.id, 'rehearsal', ev.id); }; });
     }
   } catch(e){}
+  if(into){ if(window.OOT_ICS && _ootCalStatus(ev)) b.appendChild(_ootCalBlock(ev)); try { OOT_EVENT_CANCEL.decorateRehearsal(ev, b); } catch(e){} return; }   // a first download is in the ⋮, as for a gig
   _ootEditorCtx = null;
   try { if(_ootIsBandMode() && window.OOT_ICS) b.appendChild(_ootCalBlock(ev)); } catch(e){}
   try { if(_ootIsBandMode()){ OOT_EVENT_CANCEL._openReh = ev.id; OOT_EVENT_CANCEL.decorateRehearsal(ev); } } catch(e){}
@@ -26301,7 +26346,7 @@ if(typeof document !== 'undefined' && document.addEventListener){
   ['pointerdown', 'mousedown', 'touchstart', 'keydown'].forEach(function(t){ document.addEventListener(t, function(){ if(_ootMenuGoing) _ootMenuGoFinish(); }, true); });
 }
 function _ootMenuOverlays(){
-  return Array.prototype.filter.call(document.querySelectorAll('.oot-sheet-ov, .ov.on, #reh-sheet, #share-chooser-overlay, [role="dialog"]'), function(e){
+  return Array.prototype.filter.call(document.querySelectorAll('.oot-sheet-ov, .ov.on:not(.oot-docked), #reh-sheet, #share-chooser-overlay, [role="dialog"]'), function(e){
     return !e.closest('.oot-action-backdrop') && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
   });
 }
@@ -28069,14 +28114,20 @@ function _openSetlistSongInfoFromRow(row){
   }
 }
 
-function rSets() {
+/* TABLET-APP: on a tablet the open setlist is drawn beside the list (js/oot-tablet-panes.js holds the pane), with its card
+   still in the list, marked. opts.listOnly: only the list, while the setlist editor is open beside it. */
+function rSets(opts) {
+  var _tab = _ootTab(), _listOnly = _tab && !!(opts && opts.listOnly === true);
+  if(!_listOnly){
   document.getElementById('si').style.display='flex';
   document.getElementById('se').style.display='none';
+  }
+  var _pane = _tab ? OOT_TABLET_PANES.sets(_listOnly) : null;   // null on a phone; { el, done } on a tablet
   var el = document.getElementById('sll');
   var countEl = document.getElementById('sl-count');
   if(countEl) countEl.textContent = sets.length ? (sets.length + ' setlist' + (sets.length===1?'':'s')) : '';   // HERO-COUNT-DASH
   el.innerHTML = '';
-  try { el.classList.toggle('has-expanded-setlist', !!window._expandedSetlistId); } catch(e){}
+  try { el.classList.toggle('has-expanded-setlist', !_tab && !!window._expandedSetlistId); } catch(e){}
   _r636RenderSetlistGigPrompt(el);
   if(!sets.length){
     var empty = document.createElement('div');
@@ -28091,7 +28142,7 @@ function rSets() {
         empty.querySelector('.oot-first-setlist').onclick = function(){ if(typeof nwSL === 'function') nwSL(); };
       }
     }
-    el.appendChild(empty);
+    if(_pane) _pane.none(empty); else el.appendChild(empty);
     return;
   }
   if(typeof window._expandedSetlistId === 'undefined') window._expandedSetlistId = null;
@@ -28099,6 +28150,7 @@ function rSets() {
   var stripeColors = _SL_STRIPE_COLORS;
   var _slPlan = _ootIsBandMode() ? _ootSetlistPlan(sets) : null;   // Rich, Dec 8 (Setlists 3): next gig, later gigs, drafts; past behind a button
   var _slList = _slPlan ? _slPlan.order : sets;
+  var _openId = _pane ? _pane.pick(_slList, _slPlan) : String(window._expandedSetlistId || '');
   _slList.forEach(function(s, idx){
     // SETLIST-DRAFT-VISIBLE: musicians see the version that was sent; leaders (and whoever is editing) the working draft.
     var _view = _ootSetlistView(s), _shown = _view.songs || [];
@@ -28109,7 +28161,7 @@ function rSets() {
     var titleGlow = _slGlowAt(idx);
     var cardGrad = _slCardGradientAt(idx);
     var cardBorder = _slCardBorderAt(idx);
-    var isExpanded = String(window._expandedSetlistId || '') === String(s.id);
+    var _isOpen = _openId === String(s.id), isExpanded = _isOpen && !_tab;
 
     var div = document.createElement('div');
     div.className = 'slc' + (isExpanded ? ' expanded-setlist-header' : '');
@@ -28153,14 +28205,18 @@ function rSets() {
     }
     div.onmouseover = function(){ this.style.transform = 'translateX(2px)'; this.style.boxShadow = '0 0 18px '+stripe+'22'; };
     div.onmouseout = function(){ this.style.transform = ''; this.style.boxShadow = ''; };
+    if(_tab && _isOpen){ div.classList.add('sl-sel'); div.setAttribute('aria-current', 'true'); }
     div.onclick = function(){
       var id = this.getAttribute('data-id');
+      if(_ootTab()){ OOT_TABLET_PANES.openSet(id); return; }
       window._expandedSetlistId = (String(window._expandedSetlistId || '') === String(id)) ? null : id;
       rSets();
     };
     el.appendChild(div);
 
-    if(isExpanded){
+    if(isExpanded || (_isOpen && !_listOnly)){
+      var _paneHead = null;
+      if(_tab){ _paneHead = document.createElement('div'); _paneHead.className = 'slc expanded-setlist-header'; _paneHead.setAttribute('data-id', s.id); _paneHead.style.setProperty('--sl-bg', div.style.background); _paneHead.style.setProperty('--sl-stripe', stripe); _ootSetlistOpenHead(_paneHead, s, _view, idx); }
       var panel = document.createElement('div');
       panel.className = 'setlist-expanded-panel';
       panel.style.borderLeft = '4px solid '+stripe;
@@ -28169,11 +28225,11 @@ function rSets() {
       } else if(!_shown.length){
         panel.innerHTML = '<div style="font-size:12px;color:#8aa8d6;font-style:italic;">No songs in this setlist yet.</div>';
       } else {
-        var html = '';
+        var html = _tab ? OOT_TABLET_PANES.songHeads(_shown) : '';
         var _expNums = _ootSongNumbers(_shown);
         _shown.forEach(function(sg, i){
           // A set break is a divider: no number, no album art, no YouTube.
-          if(_ootIsBreak(sg)){ html += '<div class="setlist-expanded-break" role="separator" data-break="' + _escAttr(sg.id) + '"><span>' + _r366Esc(_ootBreakLabel(sg)) + '</span></div>'; return; }
+          if(_ootIsBreak(sg)){ html += '<div class="setlist-expanded-break" role="separator" data-break="' + _escAttr(sg.id) + '"><span>' + _r366Esc(_ootBreakLabel(sg) + (_tab ? OOT_TABLET_PANES.setTime(_shown, i) : '')) + '</span></div>'; return; }
           i = _expNums[i] - 1;
           var libSong = sg.libId ? library.find(function(l){return String(l.id)===String(sg.libId);}) : null;
           var songTitle = String(libSong ? libSong.title : (sg.t || 'Untitled Song')).trim();
@@ -28184,13 +28240,14 @@ function rSets() {
           var songSeconds = _ootSetSongSecs(sg);
           var artSong = libSong ? Object.assign({}, libSong, {title:songTitle, artist:songArtist}) : {title:songTitle, artist:songArtist};
           var artHtml = (typeof _songArtMarkup === 'function' ? _songArtMarkup(artSong).replace('class="song-cover-box', 'data-art-immediate="1" class="song-cover-box') : '');
-          html += '<div class="setlist-expanded-song" data-lib-id="'+_escAttr(resourceId)+'" data-title="'+_escAttr(songTitle)+'" data-artist="'+_escAttr(songArtist)+'" title="Open song details">'+
+          html += '<div class="setlist-expanded-song" data-keep="'+_escAttr('sl-'+s.id+'-'+sg.id)+'" data-lib-id="'+_escAttr(resourceId)+'" data-title="'+_escAttr(songTitle)+'" data-artist="'+_escAttr(songArtist)+'" title="Open song details">'+
             '<div class="setlist-expanded-num">'+(i+1)+'</div>'+
             artHtml+
             '<div class="setlist-expanded-info">'+
               '<div class="setlist-expanded-title">'+_ootE(songTitle)+'</div>'+
               (songArtist?'<div class="setlist-expanded-artist">'+_ootE(songArtist)+'</div>':'')+
             '</div>'+
+            (_tab ? OOT_TABLET_PANES.keyBpm(sg, det, libSong) : '')+
             _ootSongRowDuration(songSeconds)+
             (_ootIsBandMode() && !songSeconds ? '<span class="sl-notime" data-sg="'+_escAttr(sg.id)+'">no length</span>' : '')+
             '<button class="song-youtube-btn setlist-expanded-yt" type="button" aria-label="Play on YouTube" title="Play on YouTube" data-lib-id="'+_escAttr(resourceId)+'" data-title="'+_escAttr(songTitle)+'" data-artist="'+_escAttr(songArtist)+'" data-yt="'+_escAttr(ytSaved)+'"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="1.5" y="5" width="21" height="14" rx="3.5" fill="#ff0000"/><polygon points="10,9 16,12 10,15" fill="#fff"/></svg></button>'+
@@ -28251,11 +28308,11 @@ function rSets() {
         if(typeof _hydrateSongArtwork === 'function') _hydrateSongArtwork();
         /* r271: bottom EDIT SETLIST pill removed; edit access will be reintroduced through a safer scoped menu in a later build. */
       }
-      el.appendChild(panel);
+      if(_pane) _pane.show(s, _view, _paneHead, panel); else el.appendChild(panel);
     }
   });
   if(_slPlan && _slPlan.pastCount){ var _pb = document.createElement('button'); _pb.type = 'button'; _pb.className = 'sl-past-toggle'; _pb.textContent = (window._ootShowPastSetlists ? 'Hide past setlists' : 'Show past setlists') + ' (' + _slPlan.pastCount + ')'; _pb.setAttribute('aria-expanded', String(!!window._ootShowPastSetlists)); _pb.onclick = function(){ window._ootShowPastSetlists = !window._ootShowPastSetlists; rSets(); }; /* Past setlists (when shown) come after the button, newest first. */ var _firstPast = el.querySelector('.slc.sl-k-past'); el.insertBefore(_pb, _firstPast || null); }
-
+  if(_pane) _pane.done();
 }
 function _ootSetlistPlan(list){ return window.OOT_SETLIST_PLAN.plan(list, { gig: _ootSetlistGig, today: _ootGigDayIso(), rel: _ootAgendaRel, showPast: !!window._ootShowPastSetlists, openId: window._expandedSetlistId }); }   // js/oot-setlist-plan.js
 
@@ -28734,10 +28791,11 @@ function _ootAddSetlistForGig(gigId){
 }
 function nwSL() { if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()) return; _r636CreateSetlistModal(); }
 function opSL(id){if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()){ window._expandedSetlistId = String(id); setsViewState = 'list'; try { rSets(); } catch(e){} return; }aSL=id;setsViewState='edit';document.getElementById('si').style.display='none';document.getElementById('se').style.display='flex';rEd();}
-function clEd(){try{var _f=document.getElementById('sl-reorder-foot');if(_f)_f.remove();}catch(e){}setsViewState='list';document.getElementById('si').style.display='flex';try{document.getElementById('se').classList.remove('setlist-reorder-r887');}catch(e){}document.getElementById('se').style.display='none';eSID=null;reorderMode=false;rSets();}
+function clEd(){try{var _f=document.getElementById('sl-reorder-foot');if(_f)_f.remove();}catch(e){}setsViewState='list';document.getElementById('si').style.display='flex';try{document.getElementById('se').classList.remove('setlist-reorder-r887');}catch(e){}document.getElementById('se').style.display='none';eSID=null;reorderMode=false;if(_ootTab() && aSL) window._expandedSetlistId = String(aSL);rSets();}
 function rEd() {
   var s=sets.find(function(x){return x.id==aSL;});
   if(!s)return;
+  if(_ootTab() && setsViewState === 'edit') rSets({ listOnly: true });   // the list stays beside the editor: keep it true
   // An unsaved reorder survives a redraw (a song removed, or a bandmate's edit arriving): the order on screen is
   // kept; a removed song drops out and a song someone else added goes at the end. Save order still saves it.
   var _draftOrder = null;
@@ -29202,9 +29260,10 @@ function _ootInitPointerDrag(div, grip){
   grip.addEventListener('lostpointercapture', function(){ if(st && !st.dragging) cleanup(); });
 }
 /** × or Back on the setlist editor (private bands): an unsaved new order asks first. */
-function _ootSetlistEditorClose(){
-  if(!_ootReorderDirty()){ clEd(); return; }
-  appConfirm({ title: 'Discard the new order?', message: 'You moved songs but didn\'t tap Save order. Discard keeps the setlist as it was.', okLabel: 'Discard', cancelLabel: 'Keep editing', destructive: true }).then(function(ok){ if(ok) clEd(); });
+/** then: what to do once it has closed (tablets: open the setlist that was tapped beside the editor). */
+function _ootSetlistEditorClose(then){
+  if(!_ootReorderDirty()){ clEd(); if(then) then(); return; }
+  appConfirm({ title: 'Discard the new order?', message: 'You moved songs but didn\'t tap Save order. Discard keeps the setlist as it was.', okLabel: 'Discard', cancelLabel: 'Keep editing', destructive: true }).then(function(ok){ if(ok){ clEd(); if(then) then(); } });
 }
 function finishSetlistReorderAndReturn(){
   var pendingSave = null;
@@ -30230,6 +30289,7 @@ function showChatList(){
   if(typeof _chatSelectMode !== 'undefined' && _chatSelectMode){ _exitSelectMode(); return; }
 
   document.getElementById('chat-list-screen').style.display='flex';
+  if(_ootTab()){ OOT_TABLET_PANES.chat(); return; }   // the conversation opens beside the list
   document.getElementById('chat-thread-screen').style.display='none';
   rChatThreads();
 }
@@ -30413,7 +30473,18 @@ function _ootBandThreadSub(){
 function _ootRefreshBandThreadSub(){
   try { var el = document.getElementById('thread-sub'); if(el && String(chatTo) === 'band' && /^Everyone in the band/.test(el.textContent || '')) el.textContent = _ootBandThreadSub(); } catch(e){}
 }
-function openThread(id){
+function _ootBandThreadLogo(){
+  // CHAT-LOGO-CROP (Dec 24): a band's logo is shown whole, as on the tab headers (navy behind it, 3px inside the round
+  // frame, contain); "cover" cut a wide wordmark to "ALP". The group photo (Out of Time) still fills the circle.
+  var _bandLogo = _ootIsBandMode() && _ootBrand && (_ootBrand.iconSrc || _ootBrand.logoSrc);
+  return '<img src="'+((typeof _resolveBandGroupImg === 'function') ? _resolveBandGroupImg() : 'logo.jpg')+'" alt=""' + (_bandLogo
+    ? ' class="oot-thread-logo" style="width:100%;height:100%;object-fit:contain;object-position:center;padding:3px;box-sizing:border-box;background:#06142e;border-radius:50%;">'
+    : ' style="width:100%;height:100%;object-fit:cover;border-radius:50%;">');
+}
+/* opts.passing (tablets): the conversation beside the list, shown because the Chat tab opened, not because it was tapped.
+   It counts as read once it has been looked at for a moment, so an alert that opens another one doesn't mark it. */
+function openThread(id, opts){
+  var _passing = !!(opts && opts.passing === true);
   // Defensive: shouldn't ever be called with ME (chat list filters self out),
   // but if some path leaks it, fall back to band chat instead of opening self-thread.
   if(id !== 'band' && String(id) === String(ME)){
@@ -30438,8 +30509,10 @@ function openThread(id){
       }
     }
   }
+  var _wasTo = String(chatTo);
   chatTo = id;
-  document.getElementById('chat-list-screen').style.display='none';
+  if(_ootTab()) OOT_TABLET_PANES.thread(id, _passing, _wasTo);
+  document.getElementById('chat-list-screen').style.display = _ootTab() ? 'flex' : 'none';
   document.getElementById('chat-thread-screen').style.display='flex';
   // Set header
   var avEl = document.getElementById('thread-av');
@@ -30449,12 +30522,7 @@ function openThread(id){
   if(id==='band'){
     threadColor = '#f5c518';
     avEl.style.background = 'rgba(5,15,34,.72)';
-    // CHAT-LOGO-CROP (Dec 24): a band's logo is shown whole, as on the tab headers (navy behind it, 3px inside the round
-    // frame, contain); "cover" cut a wide wordmark to "ALP". The group photo (Out of Time) still fills the circle.
-    var _bandLogo = _ootIsBandMode() && _ootBrand && (_ootBrand.iconSrc || _ootBrand.logoSrc);
-    avEl.innerHTML = '<img src="'+((typeof _resolveBandGroupImg === 'function') ? _resolveBandGroupImg() : 'logo.jpg')+'" alt=""' + (_bandLogo
-      ? ' class="oot-thread-logo" style="width:100%;height:100%;object-fit:contain;object-position:center;padding:3px;box-sizing:border-box;background:#06142e;border-radius:50%;">'
-      : ' style="width:100%;height:100%;object-fit:cover;border-radius:50%;">');
+    avEl.innerHTML = _ootBandThreadLogo();
     avEl.classList.add('chat-photo-avatar');
     _ootPortraitTapTarget(avEl, null);
     nameEl.textContent = _ootIsBandMode() ? _ootBandName() + ' chat' : 'Band Chat';
@@ -30491,6 +30559,7 @@ function openThread(id){
     nameEl.style.textShadow = '0 0 4px '+threadColor+'55';
     nameEl.style.fontWeight = '700';
   }
+  nameEl.style.setProperty('--thread', threadColor);   // tablets: the name in one plain colour (css/oot-tablet.css)
   // Avatar shadow + thread screen tint based on the thread color
   avEl.style.boxShadow = _isLight
     ? '0 0 0 1px rgba(0,0,0,.06), inset 0 -3px 8px rgba(0,0,0,.10)'
@@ -30538,11 +30607,12 @@ function openThread(id){
       : '1px solid #0d1f3a';
   }
   // Every thread this conversation is made of (the bandmate's and their original-app stand-ins') is read.
-  _ootConversationThreadIds(id).forEach(function(tid){ markThreadRead(tid); });
+  if(!_passing) _ootConversationThreadIds(id).forEach(function(tid){ markThreadRead(tid); });
   calcUnread();
   rChat();
   rChatThreads();
   updateSendBtn();
+  if(_passing) return;   // js/oot-tablet-panes.js marks it
   // Mark thread as seen by ME (data tracking — always runs; also the stand-ins' old messages)
   setTimeout(function(){
     _markThreadSeen(id);
@@ -30634,6 +30704,7 @@ function rChatThreads(){
 
     var row = document.createElement('div');
     row.className = 'chat-thread-row ' + (isBand ? 'chat-band-row' : 'chat-member-row') + (t.former ? ' chat-former-row' : '');
+    if(chatTo==t.id) row.classList.add('is-open'); if(unread) row.classList.add('has-unread');   // drawn on tablets only (css/oot-tablet.css)
     row.style.borderLeft = isBand ? '3px solid #f5c518' : '1px solid transparent';
     row.style.background = chatTo==t.id ? 'rgba(74,158,255,.08)' : '';
     row.onmouseover = function(){ if(chatTo!=t.id) this.style.background = 'rgba(74,158,255,.04)'; };
@@ -30776,11 +30847,11 @@ function rChat() {
     }
     var row=document.createElement('div');
     row.style.cssText='display:flex;align-items:flex-end;gap:6px;'+(isMe?'flex-direction:row-reverse;':'');
-    row.id='msg-'+m.id;
+    row.id='msg-'+m.id; row.className='chat-line'+(isMe?' me':'');
     row.setAttribute('data-msg-id', String(m.id));
     if(!isMe) row.appendChild(_ootChatMsgAvatar(sender));
     var wrap=document.createElement('div');
-    wrap.style.cssText='display:flex;flex-direction:column;max-width:72%;'+(isMe?'align-items:flex-end;':'align-items:flex-start;');
+    wrap.className='chat-words'; wrap.style.cssText='display:flex;flex-direction:column;max-width:72%;'+(isMe?'align-items:flex-end;':'align-items:flex-start;');
     if(!isMe&&chatTo==='band') wrap.appendChild(_ootChatSenderLabel(sender));
     var bub=document.createElement('div');
     bub.style.cssText=_ootChatBubbleCss(isMe);
@@ -30850,7 +30921,7 @@ function rChat() {
       rRow.style.cssText='display:flex;gap:3px;margin-top:4px;flex-wrap:wrap;';
       rKeys.forEach(function(emoji){
         var iVoted=msgReactions[emoji].indexOf(ME)>=0;
-        var rBtn=document.createElement('button');
+        var rBtn=document.createElement('button'); rBtn.className='chat-react';
         rBtn.style.cssText='background:'+(iVoted?'rgba(74,158,255,.3)':'rgba(255,255,255,.1)')+';border:1px solid '+(iVoted?'#4a9eff':'transparent')+';border-radius:10px;padding:2px 6px;font-size:12px;cursor:pointer;color:#fff;';
         rBtn.textContent=emoji+' '+msgReactions[emoji].length;
         rBtn.onclick=(function(mid,em){return function(e){e.stopPropagation();toggleReaction(mid,em);};})(m.id,emoji);
@@ -31692,6 +31763,8 @@ function _ootInstElsewhere(){
 function rBand() {
   // Contacts open by default
   if(cardStates['contacts-list']===undefined) cardStates['contacts-list']=false;
+  var _beside = _ootTab() && _ootIsBandMode();   // tablets: a mate opens beside the roster, not inside it
+  if(_beside) OOT_TABLET_PANES.mates();
   var el = document.getElementById('ml');
   el.innerHTML = '';
   var countEl = document.getElementById('ml-count');
@@ -31706,7 +31779,7 @@ function rBand() {
     var inv = document.createElement('div'); inv.className = 'oot-first'; inv.id = 'oot-mates-invite';
     inv.innerHTML = '<div style="display:flex;align-items:flex-start;gap:8px"><b style="flex:1">Invite your first bandmate</b><button type="button" class="oot-invite-dismiss" aria-label="Dismiss: invite later from Mates ⋮">Dismiss</button></div>' +
       '<div style="margin-top:4px">It\'s just you so far. Bandmates join with their own account and see the schedule, setlists and chat.</div>' +
-      '<span class="onb-muted" style="display:block;margin-top:4px">To save a venue, sound tech or promoter\'s details without them joining, open <b>Contacts</b> below and tap <b>+ Add contact</b>. Later, invite from <b>Mates ⋮ → Invitations</b>.</span>' +
+      '<span class="onb-muted" style="display:block;margin-top:4px">To save a venue, sound tech or promoter\'s details without them joining, ' + 'open <b>Contacts</b> below and tap <b>+ Add contact</b>. Later, invite from <b>Mates ⋮ → Invitations</b>.</span>' +
       '<button type="button" class="onb-primary oot-invite-btn">Invite a musician</button>';
     inv.querySelector('.oot-invite-btn').onclick = function(){ _ootOpenInviteSheet(); };
     inv.querySelector('.oot-invite-dismiss').onclick = function(){ try { localStorage.setItem('oot_invite_panel_dismissed:' + _ootBandIdNow(), '1'); } catch(e){} rBand(); toast('Invite anyone later from Mates ⋮ → Invitations.', {tone:'info', duration:4500}); };
@@ -31731,6 +31804,7 @@ function rBand() {
       var photoEl = ev.target.closest && ev.target.closest('.band-member-photo-tap');
       if(photoEl) return;
       var mid = this.getAttribute('data-mid');
+      if(_beside){ OOT_TABLET_PANES.openMate(mid); return; }
       cardStates['mem_'+mid] = !cardStates['mem_'+mid];
       rBand();
     };
@@ -31738,6 +31812,7 @@ function rBand() {
     if(photoTap){
       photoTap.onclick = (function(memId){ return function(ev){
         ev.stopPropagation();
+        if(_beside){ OOT_TABLET_PANES.openMate(memId); return; }   // their page has the photo, large
         var mem = members.find(function(x){ return x.id == memId; });
         // Private bands: the profile photo large (on your own, the preview offers Change my profile photo).
         if(mem && _ootIsBandMode()){ _ootPortraitTap(mem.id); return; }
@@ -31809,6 +31884,7 @@ function rBand() {
 
       function makeRow(label, type, val, placeholder, field){
         var row = document.createElement('div');
+        row.className = 'mbr-row'; row.setAttribute('data-f', field);
         row.style.cssText = 'display:flex;align-items:center;margin-top:8px;gap:4px;';
         var lbl = document.createElement('span');
         lbl.style.cssText = lbl_style;
@@ -31998,7 +32074,7 @@ function rBand() {
       // (roles are under Mates ⋮ → Roles; each musician edits their own portrait there too).
       if(!_ootIsBandMode()) detail.appendChild(optsRow);
 
-      card.appendChild(detail);
+      if(_beside) OOT_TABLET_PANES.mateInto(m, card, detail, { ph: m.ph || _cw.ph, em: m.em || _cw.em }); else card.appendChild(detail);
     }
     el.appendChild(card);
   });
@@ -32723,6 +32799,10 @@ function songsFilterTap(label){
 }
 
 function rLib() {
+  _ootDrawLib();
+  if(_ootTab()) OOT_TABLET_PANES.songFill();   // tablets: a song is always open beside the list
+}
+function _ootDrawLib() {
   try { if(window.OOT_SONG_FIXES && OOT_SONG_FIXES.autoFix) OOT_SONG_FIXES.autoFix(); } catch(e){}   // CAPS-AUTO: old "Don'T" capitals fixed by themselves
   var searchEl=document.getElementById('song-search');
   var q=(searchEl||{value:''}).value.trim().toLowerCase();
@@ -32750,6 +32830,7 @@ function rLib() {
   songs.forEach(function(s){
     var row=document.createElement('div');
     row.className='song-lib-card';
+    row.setAttribute('data-song', String(s.id));
     row.style.cssText='padding:7px 10px 7px 8px;margin:0;cursor:pointer;min-height:56px;display:flex;align-items:center;overflow:visible;flex:0 0 auto;';
 
     row.innerHTML =
@@ -32879,6 +32960,7 @@ function openSongResources(id){
         if(typeof _cancelSongResourcesExternalRestore === 'function') _cancelSongResourcesExternalRestore('edit-song-links-from-resources');
         clM('song-resources-modal');
         // r275: showSongInfo uses strict id matching, so pass the actual library id type.
+        if(_ootTab()) OOT_TABLET_PANES.songAsked();
         showSongInfo(song.id);
         // r850/r856: open Song details at the top; do not auto-scroll down to link fields or let stale resource-return timers reopen Song resources.
         setTimeout(function(){
@@ -33593,6 +33675,7 @@ function _ootSiMetaOut(){
   return o;
 }
 function showAddSongForm(restore){
+  if(_ootTab()) OOT_TABLET_PANES.songFloat();   // Add new song is a window; the song beside the list waits
   // Open the song info modal in "add" mode
   if(!restore || !restore.af) restore = null;
   if(!restore) _ootAddFindForget();
@@ -34328,6 +34411,7 @@ function _ootFbPopItem(){ return _ootFbOnNow() ? { label: '💬 ' + _ootFbEntryL
 /** Chat ⋮: the same bottom sheet as the Pay, Mates, Songs and Setlists ⋮ menus (Dec 10, Rich: "consistency please"). */
 function closeChatMenu(){ var x = document.getElementById('chat-action-backdrop'); if(x) x.remove(); }
 function toggleChatMenu(ev, inThread){
+  inThread = inThread || _ootTab();   // tablets: the conversation is beside the list, so this one ⋮ is for both
   if(ev) ev.stopPropagation();
   if(document.getElementById('chat-action-backdrop')){ closeChatMenu(); return; }
   var wrap = document.createElement('div'); wrap.id = 'chat-action-backdrop'; wrap.className = 'oot-action-backdrop';
@@ -34860,6 +34944,7 @@ function _ootSaveSongInfoNow(){
       if(_ootIsBandMode()) personalNotes[String(newSong.id)] = mineNotesAdd;
     }
     _ootAddFindForget();
+    if(_ootTab()) OOT_TABLET_PANES.songPick(newSong.id);   // the new song is the one open beside the list
     clM('song-info-modal');
     rLib();
     toast(newSong.title + ' added' + (newSong.dur ? ' · ' + newSong.dur : ''), {tone:'success'});
@@ -34885,6 +34970,7 @@ function _ootSaveSongInfoNow(){
     notes: newBandNotes
   };
   Object.assign(det, _ootSiMetaOut());
+  var writes = [];
   // What lookups couldn't find stays remembered while the title, artist and recording are unchanged (STILL-MISSING).
   var s = library.find(function(x){return x.id===editingSongId;});
   var lk = _ootSiLinksOut(songDetails[String(editingSongId)] || {}, s || {});
@@ -34901,22 +34987,24 @@ function _ootSaveSongInfoNow(){
     s.keys = det.keys;
     s.notes = newBandNotes;
     Object.assign(s, lk.changed);   // a link kept here too (songs from before, and every song added with one) follows the box
-    _saveLibrarySong(s);  // r38: persist edits to library row
+    writes.push(_saveLibrarySong(s));  // r38: persist edits to library row
   }
   // Update modal title display
   _applySITitle(newTitle || s.title);
   var artistDisp = document.getElementById('si-artist-display');
   if(artistDisp) artistDisp.textContent = newArtist || (s ? (s.artist||'') : '');
-  _ootSongDetailsWrite(editingSongId, det);
+  writes.push(_ootSongDetailsWrite(editingSongId, det));
   songDetails[String(editingSongId)] = det;
   // Save personal note for the current user
   if(myName || _ootIsBandMode()){
-    _ootSavePersonalNote(editingSongId, newMineNotes);
+    writes.push(_ootSavePersonalNote(editingSongId, newMineNotes));
     personalNotes[String(editingSongId)] = newMineNotes;
   }
   _ootSaveDone('song-info-modal');   // saved: the new values are the baseline (Save dims)
+  if(_ootTab()) OOT_TABLET_PANES.songSaved(editingSongId);
   clM('song-info-modal');
   rLib();
+  if(_ootTab() && OOT_TABLET_PANES.songStays()) _ootAfterWrite(Promise.all(writes), function(){ toast('Song saved', {tone:'success'}); });   // on a phone the page closing says it
   // Song details are also the source for every setlist line and total. Refresh the open setlist immediately;
   // the live listener will repeat this for bandmates when the write arrives.
   try { var setsSc = document.getElementById('sc-sets'); if(setsSc && setsSc.classList.contains('on')){ if(setsViewState === 'edit' && aSL) rEd(); else rSets(); } } catch(e){}
@@ -35070,6 +35158,7 @@ function _ootOpenSong(id, from, eventId){
   if(!s){ toast('That song isn\'t in the band\'s Songs any more.', {tone:'info'}); return; }
   window._ootSongFromEventId = (from === 'rehearsal' && eventId != null) ? String(eventId) : '';
   try { document.getElementById('song-info-modal').setAttribute('data-from', from || 'songs'); } catch(e){}
+  if(_ootTab()) OOT_TABLET_PANES.songAsked();
   showSongInfo(s.id);
 }
 /** Where an outside link from Song details comes back to: this song's details, over where they were opened
@@ -35112,6 +35201,7 @@ function _ootAddSongToSetlist(s){ if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PER
 function _ootAddSongToRehearsal(s){ return OOT_PICKERS.addSongToRehearsal(s); }
 function showSongInfo(id) {
   var s=library.find(function(x){return x.id===id;});if(!s)return;
+  if(_ootTab() && OOT_TABLET_PANES.songHeld(id, function(){ showSongInfo(id); })) return;
   editingSongId = id;
   var det = songDetails[String(id)] || {};
   _applySITitle(s.title);
@@ -35206,6 +35296,7 @@ function showSongInfo(id) {
   setNotesMode('band');
   _ootSiDurLabel();
   if(window.OOT_SONG_PAGE && _ootIsBandMode()) OOT_SONG_PAGE.opened(s);   // its link buttons, and its lyrics fetched ahead of ⋮
+  if(_ootTab()) OOT_TABLET_PANES.songPlace(id);
   opM('song-info-modal');
   // A hidden scroll container ignores scrollTop changes and remembers the old position.
   // Reset only this song's details, after opening, so the underlying list keeps its place.
@@ -35214,6 +35305,7 @@ function showSongInfo(id) {
   try { _ootSiMetaReset(det); } catch(e){}
   try { if(_ootIsBandMode()){ _ootSiLenReset(); var _yid = _ootYtIdOf(document.getElementById('si-yt').value); if(_yid) _ootSiLenLookup(_yid); } } catch(e){}
   _ootSongSaveWatch(false);
+  if(_ootTab()) OOT_TABLET_PANES.songShown(id);
 }
 /** Song details' Save: dimmed until a field differs from the song as opened; closing with changes asks Discard changes?
  *  (js/oot-close.js _ootSaveWatch). Both notes tabs and the Keyboards switch count. Add song keeps its Save as it was. */
@@ -35271,7 +35363,8 @@ function _ootPayBreakdown(row, roster){
   // PAY-SHARES: a payout logged with who played has its own sheet (shares, paid back, paid or owed): js/oot-pay.js.
   if(row.basis === 'lineup' && window.OOT_PAY_UI) return window.OOT_PAY_UI.breakdown(row, roster);
   var M = window.OOT_MONEY, g = row.entry;
-  var ov = document.getElementById('oot-pay-split'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-pay-split'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
+  var beside = _ootTab() && OOT_TABLET_PANES.payHere();   // a tablet: beside the Pay log
+  var ov = document.getElementById('oot-pay-split'); if(ov && beside){ ov.remove(); ov = null; } if(!ov){ ov = document.createElement('div'); ov.id = 'oot-pay-split'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
   var basis = {
     kept: 'Split as r968 showed it when the band moved' + (g.split && g.split.count ? ' (' + g.split.count + ' ways)' : '') + '. It stays this way when someone joins, leaves or is renamed.',
     live: 'Split equally across today\'s roster (' + roster.length + '). Leftover cents go one each to the first musicians listed.',
@@ -35281,7 +35374,7 @@ function _ootPayBreakdown(row, roster){
   var lines = row.basis === 'unestablished' ? '' : roster.map(function(m, i){ return '<div class="ps-row" data-member="' + _r366Esc(String(m.id)) + '"><span>' + _r366Esc(m.name) + (String(m.id) === String(ME) ? ' (you)' : '') + '</span><b>' + M.format(row.shares[i] || 0) + '</b></div>'; }).join('') +
     (row.others || []).map(function(x){ return '<div class="ps-row ps-former" data-member="' + _r366Esc(String(x.memberId)) + '"><span>' + _r366Esc(x.name || 'Former member') + ' (no longer in the band)</span><b>' + M.format(x.cents) + '</b></div>'; }).join('');
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + _r366Esc(g.venue || 'Payout') + '</div>' + _ootCloseBtn('ps-close') + '</div>' +
-    '<div class="onb-muted" style="margin:4px 0 8px">' + _r366Esc(_ootPayDateLabel(g.date || '')) + ' · Gross ' + M.format(M.toCents(g.gross)) + ' − expenses ' + M.format(M.toCents(g.exp)) + ' = <b>' + M.format(row.netCents) + '</b></div>' +
+    (beside ? OOT_TABLET_PANES.paySums(_ootPayDateLabel(g.date || ''), M.format(M.toCents(g.gross)), M.format(M.toCents(g.exp)), M.format(row.netCents)) : '<div class="onb-muted" style="margin:4px 0 8px">' + _r366Esc(_ootPayDateLabel(g.date || '')) + ' · Gross ' + M.format(M.toCents(g.gross)) + ' − expenses ' + M.format(M.toCents(g.exp)) + ' = <b>' + M.format(row.netCents) + '</b></div>') +
     '<div class="ps-basis" data-basis="' + row.basis + '">' + basis + '</div><div class="ps-rows">' + lines + '</div>' +
     // PAY-FIX: logged it wrong? Owners and admins remove it (the rules let only them) and log it again.
     // PAY-EDIT-HISTORY: an older payout is edited too; saving keeps its split as logged (js/oot-pay-edit.js).
@@ -35300,6 +35393,7 @@ function _ootPayBreakdown(row, roster){
     });
   };
   ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
+  if(beside) OOT_TABLET_PANES.payPlace(ov);
 }
 
 // ── GIG HISTORY (read-only past gigs view) ─────────────────────────────────
@@ -35454,7 +35548,17 @@ function adPay(){
 }
 
 // MODALS
-function opM(id){document.getElementById(id).classList.add('on');}
+function opM(id){
+  var m = document.getElementById(id), was = m.classList.contains('on'); m.classList.add('on');
+  if(id === 'gig-detail-modal' && _ootTab()) _ootGdFromTop(m, was);
+}
+/** On a tablet a gig, rehearsal or blackout opens at its top: the browser keeps how far down the last one was left, and the date and the
+ *  name would be above the window. The same screen drawn again while it's open stays where the reader is. */
+function _ootGdFromTop(m, was){
+  var f = m.querySelector('#gd-body input, #gd-body textarea'), t = document.getElementById('gd-title'), now = (t ? t.textContent : '') + '|' + (f ? f.id : ''), card = m.querySelector('.mo');
+  if(card && !(was && m._ootShows === now)) card.scrollTop = 0;
+  m._ootShows = now;
+}
 /**
  * The event editor shares #gig-detail-modal with Details. Closing it (×, phone Back, after Save) returns to the screen
  * that opened it: Details → Details (fresh); the drawer or the show view → closes back onto them.
@@ -35511,6 +35615,7 @@ function _ootEditorLeave(){
   return true;
 }
 function clM(id){
+  if(id === 'song-info-modal' && _ootTab() && OOT_TABLET_PANES.songStays()) return;   // it is beside the list, not over it
   // An editor with unsaved changes asks first: Discard changes? (js/oot-close.js _ootSaveWatch).
   var _sw = document.getElementById(id); _sw = _sw && _sw._ootSave;
   if(_sw && _sw.opts.guard !== false && _sw.ask(function(){ clM(id); })) return;
@@ -35530,6 +35635,7 @@ function clM(id){
     try { _r368SetDetailFit(null); } catch(e){}
   }
   if(el) el.classList.remove('on');
+  if(id === 'song-info-modal' && _ootTab()) OOT_TABLET_PANES.songClosed();
 }
 // A form's close (×) button must not take focus from a text field when pressed: the form
 // re-lays itself out for the keyboard as focus leaves, which moved the × away mid-tap and
@@ -35556,7 +35662,7 @@ document.addEventListener('keydown', function(e){
   var t = e.target;
   if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
   // Don't fire if a modal is open (any .ov.on)
-  if(document.querySelector('.ov.on')) return;
+  if(document.querySelector('.ov.on:not(.oot-docked)')) return;
   if(e.key === 'ArrowLeft' || e.key === 'PageUp'){
     e.preventDefault();
     if(typeof navMonth === 'function') navMonth(-1);
