@@ -1487,8 +1487,8 @@ describe('R14 create a band, invite and join through the rules', () => {
     assert.equal((await SETUP.readInvite(dbSignedOut(), bandId, inv.token)).bandName, 'Out of Time');
     await assertFails(as(DRUM).collection(`bands/${bandId}/invites`).get());
     // Drummer joins; retrying writes nothing new.
-    assert.deepEqual(await SETUP.joinBand(as(DRUM), { bandId, token: inv.token, uid: DRUM, displayName: 'Dex Drums' }), { already: false, bandId, role: 'member', bandName: 'Out of Time' });
-    assert.deepEqual(await SETUP.joinBand(as(DRUM), { bandId, token: inv.token, uid: DRUM, displayName: 'Dex Drums' }), { already: true, bandId, role: 'member' });
+    assert.deepEqual(await joined(as(DRUM), { bandId, token: inv.token, uid: DRUM, displayName: 'Dex Drums' }), { already: false, bandId, role: 'member', bandName: 'Out of Time' });
+    assert.deepEqual(await joined(as(DRUM), { bandId, token: inv.token, uid: DRUM, displayName: 'Dex Drums' }), { already: true, bandId, role: 'member' });
     assert.equal((await read(`bands/${bandId}/members/${DRUM}`)).name, 'Dex Drums');
     await assertSucceeds(as(DRUM).doc(`bands/${bandId}`).get());
     // A member can't promote themselves through a second write.
@@ -1521,7 +1521,7 @@ describe('R14 create a band, invite and join through the rules', () => {
     await assertFails(as(MARY).doc(`bands/${bandId}/memberships/${MARY}`).set(mem(MARY, 'admin', sub.token)));
     await assertFails(as(MARY).doc(`bands/${bandId}/memberships/${MARY}`).set(mem(MARY, 'owner', sub.token)));
     // Join through the app: Guest, in the membership and the roster.
-    assert.deepEqual(await SETUP.joinBand(as(MARY), { bandId, token: sub.token, uid: MARY, displayName: 'Rosa' }), { already: false, bandId, role: 'guest', bandName: 'Out of Time' });
+    assert.deepEqual(await joined(as(MARY), { bandId, token: sub.token, uid: MARY, displayName: 'Rosa' }), { already: false, bandId, role: 'guest', bandName: 'Out of Time' });
     assert.equal((await read(`bands/${bandId}/memberships/${MARY}`)).role, 'guest');
     assert.equal((await read(`bands/${bandId}/members/${MARY}`)).role, 'guest');
     // A guest can't promote themselves.
@@ -1533,7 +1533,7 @@ describe('R14 create a band, invite and join through the rules', () => {
     await assertFails(as(DRUM).doc(`bands/${bandId}/memberships/${DRUM}`).set(mem(DRUM, 'admin', mus.token)), 'no invitation yields admin');
     await assertFails(as(DRUM).doc(`bands/${bandId}/memberships/${DRUM}`).set(mem(DRUM, 'owner', mus.token)), 'no invitation yields owner');
     await assertFails(as(DRUM).doc(`bands/${bandId}/memberships/${DRUM}`).set(mem(DRUM, 'guest', mus.token)), 'only the role on the invitation');
-    assert.deepEqual(await SETUP.joinBand(as(DRUM), { bandId, token: mus.token, uid: DRUM, displayName: 'Dex' }), { already: false, bandId, role: 'member', bandName: 'Out of Time' });
+    assert.deepEqual(await joined(as(DRUM), { bandId, token: mus.token, uid: DRUM, displayName: 'Dex' }), { already: false, bandId, role: 'member', bandName: 'Out of Time' });
     // An invitation made before subs (no role field at all) joins as a musician.
     await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc(`bands/${bandId}/invites/${'n'.repeat(24)}`).set({ bandId, bandName: 'Out of Time', invitedByName: 'Rich', createdBy: RICH, createdAt: 1, expiresAt: Date.now() + 86400000, status: 'active' }); });
     await assertFails(as(OUT).doc(`bands/${bandId}/memberships/${OUT}`).set(mem(OUT, 'guest', 'n'.repeat(24))));
@@ -1550,14 +1550,14 @@ describe('R14 create a band, invite and join through the rules', () => {
     // Nobody can mark a link used without joining with it, or for someone else.
     await assertFails(as(OUT).doc(path).update({ status: 'accepted', acceptedBy: OUT, acceptedAt: 1 }), 'no membership, no marking');
     // The first joiner, through the app: the link is now used, by them.
-    assert.deepEqual(await SETUP.joinBand(as(DRUM), { bandId, token: inv.token, uid: DRUM, displayName: 'Lee Park' }), { already: false, bandId, role: 'member', bandName: 'Out of Time' });
+    assert.deepEqual(await joined(as(DRUM), { bandId, token: inv.token, uid: DRUM, displayName: 'Lee Park' }), { already: false, bandId, role: 'member', bandName: 'Out of Time' });
     const used = await read(path);
     assert.equal(used.status, 'accepted');
     assert.equal(used.acceptedBy, DRUM);
     assert.equal(typeof used.acceptedAt, 'number');
     assert.equal(SETUP.inviteState(await SETUP.readInvite(dbSignedOut(), bandId, inv.token)), 'used', 'the link holder sees it is used');
     // The first joiner opening it again is still fine (nothing new written).
-    assert.deepEqual(await SETUP.joinBand(as(DRUM), { bandId, token: inv.token, uid: DRUM, displayName: 'Lee Park' }), { already: true, bandId, role: 'member' });
+    assert.deepEqual(await joined(as(DRUM), { bandId, token: inv.token, uid: DRUM, displayName: 'Lee Park' }), { already: true, bandId, role: 'member' });
     // A second person with the same link: refused by the app, with the used-link message, and by the rules.
     await assert.rejects(SETUP.joinBand(as(OUT), { bandId, token: inv.token, uid: OUT, displayName: 'Lee Chen' }),
       (e) => e.code === 'invite-used' && e.message === 'This invitation has already been used. Ask your bandleader for a new link.');
@@ -1609,7 +1609,7 @@ describe('R14 create a band, invite and join through the rules', () => {
     await assertFails(rejoin(DRUM, back.token, 'admin'), 'only the link\'s role');
     await assertFails(rejoin(DRUM, back.token, 'member', { extra: { memberId: 'someone-else' } }), 'nothing else changes');
     // With the fresh link, through the app: back as a musician, roster too; the link is used, by her.
-    assert.deepEqual(await SETUP.joinBand(as(DRUM), { bandId, token: back.token, uid: DRUM, displayName: 'Jo Marsh' }),
+    assert.deepEqual(await joined(as(DRUM), { bandId, token: back.token, uid: DRUM, displayName: 'Jo Marsh' }),
       { already: false, bandId, role: 'member', bandName: 'Out of Time', rejoined: true });
     const jo = await read(M(DRUM));
     assert.equal(jo.status, 'active'); assert.equal(jo.role, 'member'); assert.equal(jo.inviteToken, back.token);
@@ -1628,19 +1628,19 @@ describe('R14 create a band, invite and join through the rules', () => {
     await SETUP.joinBand(as(MARY), { bandId, token: sub.token, uid: MARY, displayName: 'Rosa' });
     await assertFails(as(MARY).doc(M(MARY)).update({ role: 'member' }), 'not by herself');
     const sub2 = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH, role: 'guest' });
-    assert.deepEqual(await SETUP.joinBand(as(MARY), { bandId, token: sub2.token, uid: MARY, displayName: 'Rosa' }), { already: true, bandId, role: 'guest' }, 'a sub\'s link leaves a sub as she is');
+    assert.deepEqual(await joined(as(MARY), { bandId, token: sub2.token, uid: MARY, displayName: 'Rosa' }), { already: true, bandId, role: 'guest' }, 'a sub\'s link leaves a sub as she is');
     assert.equal((await read(I(sub2.token))).status, 'active', 'and unused');
     await assertFails(rejoin(MARY, sub2.token, 'guest'), 'a Guest can only be raised');
     const mus = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH });
     await assertFails(rejoin(MARY, mus.token, 'admin'), 'never to admin');
     await assertFails(rejoin(MARY, mus.token, 'owner'), 'never to owner');
-    assert.deepEqual(await SETUP.joinBand(as(MARY), { bandId, token: mus.token, uid: MARY, displayName: 'Rosa Diaz' }),
+    assert.deepEqual(await joined(as(MARY), { bandId, token: mus.token, uid: MARY, displayName: 'Rosa Diaz' }),
       { already: false, bandId, role: 'member', bandName: 'Out of Time', raised: true });
     assert.equal((await read(M(MARY))).role, 'member');
     assert.equal((await read(R(MARY))).role, 'member');
     // An active musician (or admin, or owner) is never changed by a link, and leaves it unused.
     const spare = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH });
-    assert.deepEqual(await SETUP.joinBand(as(MARY), { bandId, token: spare.token, uid: MARY, displayName: 'Rosa' }), { already: true, bandId, role: 'member' });
+    assert.deepEqual(await joined(as(MARY), { bandId, token: spare.token, uid: MARY, displayName: 'Rosa' }), { already: true, bandId, role: 'member' });
     await assertFails(rejoin(MARY, spare.token, 'member'), 'an active musician has nothing to rejoin');
     await assertFails(rejoin(RICH, spare.token, 'member'), 'nor the owner');
     // Nobody can touch someone else's roster entry or membership this way.
@@ -2770,8 +2770,8 @@ describe('R24 any account starts a band (up to 3, counted so it can\'t be dodged
     });
     const bands = await count('bands');
     const inv = await SETUP.createInvite(as(LEAD), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: LEAD });
-    assert.deepEqual(await SETUP.joinBand(as(ED), { bandId, token: inv.token, uid: ED, displayName: 'Ed' }), { already: false, bandId, role: 'member', bandName: 'Out of Time' });
-    assert.deepEqual(await SETUP.joinBand(as(ED), { bandId, token: inv.token, uid: ED, displayName: 'Ed' }), { already: true, bandId, role: 'member' }, 'opening the link again adds nothing');
+    assert.deepEqual(await joined(as(ED), { bandId, token: inv.token, uid: ED, displayName: 'Ed' }), { already: false, bandId, role: 'member', bandName: 'Out of Time' });
+    assert.deepEqual(await joined(as(ED), { bandId, token: inv.token, uid: ED, displayName: 'Ed' }), { already: true, bandId, role: 'member' }, 'opening the link again adds nothing');
     assert.equal(await count(`bands/${bandId}/memberships`), 2, 'Rich and Ed, once each');
     await assertSucceeds(as(ED).doc(`bands/${bandId}/members/r968-3`).get(), 'Ed sees the band');
     // "Are you Ed Escarcega?" → Yes: one claim, for his own account; a second claim on Ed is refused.
@@ -3093,3 +3093,11 @@ describe('R28 Who sees the band\'s money', () => {
     assert.equal((await reads(B)).allTerms, true);
   });
 });
+
+/** SETUP.joinBand, checked: the membership it hands back (CREATE-BAND-SILENT: the app opens the band from it) is exactly the saved one. */
+async function joined(db, opts) {
+  const SETUP = require('../../js/oot-band-setup.js');
+  const { membership, ...rest } = await SETUP.joinBand(db, opts);
+  assert.deepEqual(membership, (await db.doc('bands/' + opts.bandId + '/memberships/' + opts.uid).get()).data(), 'the membership handed back is the one saved');
+  return rest;
+}

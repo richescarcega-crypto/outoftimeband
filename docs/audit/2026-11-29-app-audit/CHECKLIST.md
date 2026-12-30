@@ -7600,6 +7600,7 @@ Found by the three designers beside what was asked; each is a proposal with pict
 - [ ] **GIGOFFER-HEAD-SCROLLS** On Gig offer the title and × scroll away; on Gig and Rehearsal they stay. *Proof:* × can be tapped with the form scrolled to its end.
 - [ ] **PROPOSAL-CARD-SMALL** On a proposal's card, Vote and Confirm are 31 px tall with 10 px words; in light mode the "No answer" name measures 2.3:1. *Who gets stuck:* a leader looking for who hasn't voted. *Proof:* sizes of 44 px and 4.5:1.
 - [ ] **PICKER-LEFTOVERS** "What kind of event?" ends with "Add new event", which looks like a button and does nothing. *Who gets stuck:* anyone who taps it.
+- [ ] **PROPOSE-FILM-BACKDROP** The Propose a rehearsal lesson shows the old Rehearsal proposals page for a few seconds (Month and Agenda lit behind it). Its steps and words are still right; the page looks different. *Fix:* film it again with the other Calendar lessons.
 - [ ] **PICKER-OFFER-LIGHT** In light mode the Gig offer "?" in that list is white on pale blue, almost invisible. *Proof:* 3:1 or better.
 - [ ] **VOTE-TAG-TOUCHES** On a proposal's card "NEEDS YOUR VOTE" touches the title's arrow. *Fix:* an 8 px gap.
 - [ ] **BAND-BLACKOUT-WORDS** With the whole band picked, the button could say Mark band unavailable. *Who gets stuck:* a leader who blocks everyone by mistake.
