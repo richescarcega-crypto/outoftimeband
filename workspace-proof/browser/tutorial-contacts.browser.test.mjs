@@ -4,8 +4,8 @@
 // photographer, a sub keys player, a wedding planner); Marco, Pier Street Hall's sound engineer, is the one added here.
 // Pat: Home (the question) → Mates → Contacts → Add contact → name, role, venue, phone, email, prefers a text → Add contact.
 // Sam: Home → Mates → Contacts → the contact, with its call / text / email buttons (the preferred one first).
-// Sam copies Marco's email address (the green note), then opens Edit contact from the ⋮ and closes it unchanged.
-// Ends "Next: Your band's calendar."
+// Sam copies Marco's email address (the green note), then Edit contact from the ⋮: a note is added and saved, and it
+// shows on Marco's card. Ends "Next: Put band dates in your phone's calendar."
 //
 // It also proves CONTACT-SELF: the person who added a contact isn't told about it (bandmates are).
 //
@@ -27,9 +27,10 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, toastsGone, returnedMenu, trimNextTap, saveCut, imagesReady } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, toastsGone, trimNextTap, saveCut, imagesReady, cleanScreen } from './tutorial-kit.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { paced } from './tutorial-paced.mjs';
+import { glide, glideStep } from './tutorial-holddim.mjs';
 import { homeHasArt, keepCut, toastTap, toastLine } from './tutorial-recut.mjs';
 import { lessonBand, CONTACTS, BANDS, CAST } from './lesson-band.mjs';
 
@@ -41,6 +42,7 @@ const L = lesson('contacts', { v2: true });
 const BAND = BANDS.harbor.name;
 const CT = CONTACTS.find((c) => c.rid === 'ct-marco');   // Marco Ruiz, Pier Street Hall's sound engineer
 const VENUE = CT.org, CONTACT = CT.name;
+const NOTE = 'Side door on Pier Road';   // the gig's own notes say the same (lesson-band.mjs, Pier Street Social)
 const HARBOR_CONTACTS = CONTACTS.filter((c) => c.band === 'harbor');
 
 before(async () => {
@@ -164,8 +166,11 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   assert.equal(flat(await prefSel.locator('option:checked').innerText()), 'Text');
   await R.until(1, 0.5);
   // The list closes on Text and the ring closes with it (it was left round the open list's place for half a second).
-  if (RECORD) { await prefSel.evaluate((el) => { el.size = 0; el.blur(); }); await R.spot(pat, prefSel); await p.waitForTimeout(900); } else await prefSel.blur();
+  if (RECORD) { await prefSel.evaluate((el) => { el.size = 0; el.blur(); }); await R.spot(pat, prefSel); await p.waitForTimeout(700); } else await prefSel.blur();
   await R.unspot(pat);
+  // FILM-PAGE-JUMPS (0:49.7, 456 px in a frame under the old ring): the form glides down to Add contact with no ring up,
+  // before the line that names it (footage only; a person would swipe).
+  if (RECORD) { await p.evaluate(() => window.__spot(null, true)); await glide(p, p.locator('#contact-save-btn'), { margin: 16, ms: 600 }); await glideStep(p, RECORD, 'TUT-CON', 'save'); }
   R.say(pat, 'save');   // Rich: before saving, ring what's about to be added and hold it
   // Review: the 1.8 s hold pushed the tap 0.8 s past the line; the ring now gives way in time for the tap.
   // Take-2 review: still 1.6 s late. The kit rings a tap at least 1.8 s, so the sheet's ring gives way once "To save
@@ -197,7 +202,8 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   R.seg.end(g, pat);
 
   // ── Sam has it. ──
-  if (RECORD) await sp.waitForTimeout(800);
+  await cleanScreen(sp);
+  if (RECORD) await sp.waitForTimeout(1500);
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 800);   // silence gate (Dec 14 take: 4.1 s at the phone change)
   R.say(sam, 'sam');
@@ -278,6 +284,8 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   // Review: Copy is tapped and its green note quoted, not just described.
   R.say(sam, 'cardem');
   // Take-2 review: Copy landed 0.8 s late; its ring now carries the whole line (Copy sits beside the address).
+  // Reviews (Dec 29): the whole email row is ringed as the address is named, then Copy for its tap.
+  if (RECORD) { await R.spot(sam, emLine); await RR.untilWord(sam, 'cardem', ' address'); }   // Copy's own ring needs 1.5 s before its tap
   R.noSaveCut('the app answers Copy with its note over the same card: nothing else changes');
   await toastTap(R, P, sam, '#contacts-list .ct-copy-em', 'Copy', 'copied', /^Email address copied$/);
   assert.equal(await sp.evaluate(() => navigator.clipboard.readText()), CT.em, 'the address is on the clipboard (page.evaluate: a check only)');
@@ -307,15 +315,35 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   R.say(sam, 'cardform');
   // Take-2 review: ringing only Name dimmed the other filled-in details the line is about; the whole form is ringed.
   if (RECORD) { await R.spot(sam, sp.locator('#contact-modal #ct-name').locator('xpath=ancestor::*[.//*[@id="ct-em"]][1]')); await R.until(1, 0.2); await R.unspot(sam); }
-  R.say(sam, 'cardx');
-  await P.quick(sam, sp.locator('#contact-modal.on .inv-close'));
-  await sp.waitForFunction(() => !document.querySelector('#contact-modal.on'), null, { timeout: 10000 });
-  // Request 480 (R2): closing Edit contact put "Contact options" back, and the lesson ended on it, half under the UP
-  // NEXT card. It is closed on its own line, so the lesson ends on Marco's card.
-  { const rm = await returnedMenu(sp);
-    R.say(sam, 'menuclose');
-    await P.quick(sam, rm.x);
-    await rm.gone(); }
+  // Reviews (Dec 29): the edit is made and saved, not closed unchanged.
+  const saveBtn = sp.locator('#contact-save-btn'), noteBox = sp.locator('#ct-note');
+  assert.ok(await saveBtn.isDisabled(), 'Save changes is dimmed until something changes');
+  if (RECORD) { await sp.evaluate(() => window.__spot(null, true)); await glide(sp, saveBtn, { margin: 16, ms: 600 }); await glideStep(sp, RECORD, 'TUT-CON', 'note'); }
+  R.say(sam, 'cardnote');
+  if (RECORD) await R.spot(sam, noteBox);
+  await RR.untilWord(sam, 'cardnote', ' Side');
+  await noteBox.focus();
+  await R.type(sam, '#ct-note', NOTE, 45);
+  await noteBox.blur();
+  await R.until(1, 0.3);
+  R.say(sam, 'cardsave');
+  { const h = { g };
+    saveCut(R, sam, h, ([note, src]) => {
+      if (document.querySelector('#contact-modal.on')) return false;
+      const l = document.getElementById('contacts-list'); if (!l || !l.innerText.includes(note)) return false;
+      const t = document.getElementById('app-toast');
+      return !!t && t.getClientRects().length > 0 && +getComputedStyle(t).opacity > 0.99 && new RegExp(src).test(t.textContent.trim());
+    }, [NOTE, '^Marco\u2019s contact updated\\.$']);
+    await P.tap(sam, '#contact-save-btn', 'Save changes');
+    g = h.g;
+    await toastLine(R, P, sam, 'updated', /^Marco\u2019s contact updated\.$/, null, { within: true }); }
+  assert.equal(await sp.locator('[data-oot-returned]:visible').count(), 0, 'a saved edit goes back to the card, not to the menu');
+  // No wait for the note to fade (3.5 s of quiet): it sits below the card's words, well clear of them.
+  const noteLine = row.locator('.ct-note-line');
+  assert.equal(flat(await noteLine.innerText()), NOTE);
+  if (RECORD) { await glide(sp, noteLine, { margin: 130, ms: 600 }); await glideStep(sp, RECORD, 'TUT-CON', 'card'); }   // the note's words clear of the tab bar before their ring
+  R.say(sam, 'cardseen');
+  await R.show(sam, noteLine);
   R.say(sam, 'next');
   // Request 480 (R2): the closing screen was held only 0.2 s after the words; now about 1.2 s (rule 14 still holds).
   // Timing review (TAKE-QA E): 1.26 s after the last word was too short; held 2 s (1.5–3 s on the audio).
@@ -326,7 +354,7 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
 
   const cs1 = Object.values(await listDocs(testEnv, `bands/${B}/contacts`));
   assert.equal(cs1.length, HARBOR_CONTACTS.length, 'the band now keeps all seven');
-  assert.deepEqual(cs1.filter((c) => c.name === CONTACT).map((c) => [c.name, c.role, c.org, c.ph, c.em, c.pref]), [[CONTACT, 'Sound engineer', VENUE, CT.ph, CT.em, 'text']]);
+  assert.deepEqual(cs1.filter((c) => c.name === CONTACT).map((c) => [c.name, c.role, c.org, c.ph, c.em, c.pref, c.note]), [[CONTACT, 'Sound engineer', VENUE, CT.ph, CT.em, 'text', NOTE]]);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));

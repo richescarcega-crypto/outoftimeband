@@ -27,6 +27,7 @@ const SAMPLES = path.join(ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'sample
 const AT = {
   'share-rehearsal-options': 40, 'join-band': 42, 'create-band': 61,
   chat: 47.5, 'share-setlist': 157.5, overview: 4.8,
+  contacts: 143.3,   // Marco's card just before its last ring dims the screen; set again when filmed or cut again
   'change-gig': 38.8,   // it ends on a plain Calendar, so its poster is Change the gig
 };
 const MAX = 60 * 1024;
