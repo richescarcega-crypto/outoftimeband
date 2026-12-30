@@ -168,6 +168,7 @@ test('RE1 the bandleader: all 20 forms start with the link; it opens the page se
       const noted = await p.locator('.oot-af-note:visible').count();
       assert.equal(noted, 1, 'the note says it was filled');
       assert.equal(await p.locator('button.rl:visible').count(), 0, 'no link on a form already filled');
+      assert.equal(await p.locator('#sg-find-q.oot-af-gap:visible, #si-find .oot-af-gap:visible').count(), 0, 'a search box isn’t shown as missing');
       await shoot(p, f.a + '-3filled');
       assert.equal(await data(B), before, 'nothing saved');
       // Every filled box emptied by hand (or put back as it was): the note goes and the link is back.

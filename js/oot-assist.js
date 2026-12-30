@@ -276,7 +276,8 @@
       var needed = 0, gaps = 0;
       var reqEls = (s.spec.required || []).map(function (q) { return q.find(); }).filter(Boolean);
       var lit = function (el) {
-        var want = s.assistant && el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'hidden' && el.type !== 'checkbox' &&
+        var want = s.assistant && el && !(el.closest && el.closest('#si-find')) && !/^search\b/.test(fieldName(el)) &&   // a finder isn't a missing answer
+          /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'hidden' && el.type !== 'checkbox' &&
           !el.disabled && el.offsetParent !== null && !str(el.value).trim() && s.seen.indexOf(el) < 0 && doc.activeElement !== el;
         if (want) { glow(el, reqEls.indexOf(el) < 0); gaps++; } else unlit(el);
       };
@@ -286,7 +287,7 @@
         // Every other empty field of the form (the forms list only what was filled): what the Assistant couldn't fill.
         var at = s.spec.note ? s.spec.note() : null, box = at && (at.nodeType === 1 ? at : at.parent);
         if (box && box.querySelectorAll) Array.prototype.forEach.call(box.querySelectorAll('input, textarea'), function (el) {
-          if (done.indexOf(el) >= 0 || el.readOnly || (el.closest && el.closest('#si-find')) || /^search\b/.test(fieldName(el)) || /^(button|submit|reset|file|range|color|radio|checkbox|hidden|search)$/.test(el.type)) return;
+          if (done.indexOf(el) >= 0 || el.readOnly || /^(button|submit|reset|file|range|color|radio|checkbox|hidden|search)$/.test(el.type)) return;
           done.push(el); lit(el);
         });
         Array.prototype.forEach.call(doc.querySelectorAll('.oot-af-gap'), function (el) { if (done.indexOf(el) < 0) unlit(el); });
