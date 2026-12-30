@@ -2142,3 +2142,4 @@ it in other places too: sentence structure and word choice.
 - Words on the link: "then say auto fill form. delete the rest". Now: the whole logo and "Auto-fill form", nothing else, the same on every form.
 - "make the auot fill form text color a different color so it doesn';t look like part od Riffley". Now: the words and arrow are gold (#ffdd55), the logo stays white.
 - "yes, lock that in": the link design is final. The rule is in CLAUDE.md; a unit test for it ships with the working link.
+- The working link (local/riffley 2aed63ba): on all 20 forms and the event list. Real-screen pictures sent to the bandleader Dec 30. Not live: needs their yes, the full test and the assistant service redeployed.
