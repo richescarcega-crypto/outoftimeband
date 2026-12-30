@@ -25,6 +25,9 @@
       'Song lookup names only the services it really asked, on each song and when you check many songs at once.',
       'On a computer, clicking a date on Calendar opens it every time, even while the month is updating.',
       'In Help, two lessons are made again: Change or cancel a gig, and Call, text or email from band contacts.'] },
+    { date: '2026-12-30-5', notes: [
+      'The Assistant sends your words to its AI only after you pick a form. Until then, the app reads them by its own rules.',
+      'While I\u2019m busy is the form you picked, what you type isn\u2019t sent to the AI, so a reason you add stays out of it.'] },
     { date: '2026-12-30-4', notes: [
       'In Stage mode, Start and the count-in stay on the screen at every text size. With large words, long lyrics could cover them.',
       'Lyrics corrected on one device reach Stage mode on your others by themselves, never while a song is playing.',
