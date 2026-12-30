@@ -902,7 +902,7 @@
         var pos = dates[0].at + dates[0].len, prev = dates[0].date, nx, bare = /^(?:on\s+)?the\s/.test(lower.slice(dates[0].at)) ? false : /\d(?:st|nd|rd|th)?$/.test(lower.slice(dates[0].at, pos));
         while ((nx = /^(\s*(?:,\s*(?:and|or)\b|,|and\b|or\b|&|-|–|to\b|through\b|thru\b|until\b)\s*(?:the\s+)?)(\d{1,2})(st|nd|rd|th)?\b/.exec(lower.slice(pos)))) {
           var rest = lower.slice(pos + nx[0].length), nd = prev.slice(0, 8) + pad(+nx[2]);
-          if (nx[3] ? /^\s+(?:shift|grade|floor|street|st|ave|avenue|birthday|bday|b-day|anniversary|job|wedding|party)\b/.test(rest) : !bare || !/^\s*(?:$|[,.;&!]|and\b|or\b|for\b|because\b)/.test(rest)) break;
+          if (nx[3] ? /^\s+(?:shift|grade|floor|street|st|ave|avenue|birthday|bday|b-day|anniversary|job|wedding|party)\b/.test(rest) : !bare || !/^\s*(?:$|[,.;&!]|and\b|or\b|for\b|because\b|at\b|from\b)/.test(rest)) break;
           if (!(nd > prev) || fromUTC(toUTC(nd)) !== nd) break;
           more.push({ at: pos + nx[1].length, len: nx[0].length - nx[1].length, date: nd });
           prev = nd; pos += nx[0].length;
@@ -929,15 +929,17 @@
         f.from = times[0].t; f.to = times[0].end;
         // "9:00 to 17:00", "9 to noon": the end is plainly daytime, so a start with no am/pm is the morning.
         if (/^\D*0?(?:[1-9]|1[01])(?::\d\d)?\s*(?:-|–|—|to|till|til|until|and|thru|through)/.test(lower.slice(times[0].at)) && f.from >= '18:00' && f.to >= '12:00' && f.to < f.from) f.from = pad(Number(f.from.slice(0, 2)) - 12) + f.from.slice(2);
-        // Hours with no am/pm that the reader put at night. Work words mean the day, night words the night, eight hours or
-        // more a working day ("9 to 5"); anything else could be either, so ask: "10 AM to 2 PM or 10 PM to 2 AM?".
+        // Hours with no am/pm that the reader put at night could be day or night ("10 to 2"), so ask. Filled without asking:
+        // a plain working day ("9 to 5", "8 to 4") when nothing else in the words hints at a night, and a night shift.
+        // Words only ever cause a question; they never move hours by themselves ("work party 8 to 11", "church gig 9 to 12").
         var said = lower.slice(times[0].at, times[0].at + times[0].len), H = function (t) { return Number(t.slice(0, 2)) * 60 + Number(t.slice(3)); };
-        var long = (H(f.to) - H(f.from) + 1440) % 1440, over = H(f.to) < H(f.from);
+        var over = H(f.to) < H(f.from);
         if (!/\d\s*[ap]\b|[ap]\.?m|noon|midnight|\b(?:1[3-9]|2\d|0\d)\b(?!\s*(?:st|nd|rd|th))/.test(said.replace(/:\d\d/g, '')) && H(f.from) >= 1080 && (over || H(f.from) >= 1200)) {
           var flip = function (t) { return pad((Number(t.slice(0, 2)) + 12) % 24) + t.slice(2); };
           var day = { from: flip(f.from), to: flip(f.to) }, night = { from: f.from, to: f.to };
-          if (!/\b(?:night\w*|tonight|overnight|evening|eve|graveyard|gigs?|concert|club|bar|bartend\w*|dj\w*|playing)\b/.test(lower)) {
-            if (/\b(?:work\w*|job|office|shift|school|class(?:es)?)\b/.test(lower) || (long >= 480 && f.from.slice(0, 2) !== '23')) { f.from = day.from; f.to = day.to; }
+          if (!/\b(?:night\s?-?shift|overnight|graveyard)\b/.test(lower)) {
+            var plainDay = /^0[89]/.test(day.from) && day.to >= '16:00' && day.to <= '18:00' && !/\b(?:night\w*|tonight|evening|late|closing|close|third|3rd|gigs?|bar|club|bartend\w*|dj\w*|playing|party|wedding|reception|concert|show|sound)\b/.test(lower);
+            if (plainDay) { f.from = day.from; f.to = day.to; }
             else unsure.push({ key: 'hours', question: 'Day or night?', options: [day, night].map(function (o) { return { label: timeLabel(o.from) + ' to ' + timeLabel(o.to), value: o }; }) });
           }
         }
