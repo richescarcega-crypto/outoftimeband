@@ -140,8 +140,8 @@ test('Waiting for a form to open: once, given up when told to stop, and a questi
   t = Date.now(); assert.deepEqual(await run({ ms: 200, hold: () => Date.now() - t < 500, test: () => Date.now() - t > 550 && 'form' }), ['form', 1], 'a question still being read');
 });
 
-test('The person\'s own business is recognised, and the Personal form comes first for it, even with a show in the words', () => {
-  for (const w of ['colonoscopy Tuesday at 9', 'AA meeting Tuesday at 7', 'custody hearing', 'chemo', 'MRI', 'job interview', 'court date', 'couples counseling', 'doctor appointment Tuesday at 9 during the show', 'therapy on Monday', 'dentist Tuesday at 9', 'meeting my lawyer at 3']) {
+test('The person\'s own business is recognised, and the Personal form comes first for it; with a gig in the words too, the person picks', () => {
+  for (const w of ['colonoscopy Tuesday at 9', 'AA meeting Tuesday at 7', 'custody hearing', 'chemo', 'MRI', 'job interview', 'court date', 'couples counseling', 'therapy on Monday', 'dentist Tuesday at 9', 'meeting my lawyer at 3']) {
     assert.ok(P.isPrivate(w), w); assert.equal(P.rank(w, { today: TODAY })[0].action, 'personal', w);
   }
   for (const w of ['is my chemo on the same day as the gig?', 'can\'t make rehearsal Friday, I have court', 'I\'m out Feb 6, my wife\'s surgery', 'coffee with my sister']) assert.ok(P.isPrivate(w), w);
@@ -167,9 +167,9 @@ test('Phone numbers and emails are taken out however they\'re written or said; d
   assert.equal(P.parse('Dana Cole, +44 7700 900123', { ...ctx, action: 'addContact' }).local.ph, '+447700900123'); assert.equal(F.phoneText('+447700900123'), '+447700900123'); assert.equal(F.phoneText('+15555550142'), '(555) 555-0142');
 });
 
-test('A blackout for part of a day is never the whole day', () => {
-  for (const form of [true, false]) for (const [w, from, to] of [['Friday after 6', '18:00'], ['I\'m out Friday after six thirty', '18:30'], ['can\'t do Friday before noon', undefined, '12:00'], ['busy Friday until 3', undefined, '15:00'], ['can\'t make Friday from 6 on', '18:00'], ['busy Friday 2 to 5', '14:00', '17:00'], ['I\'m away from Jan 3 until Jan 6'], ['out from Feb 12 to 15']]) {
-    const f = P.combine(w, { ...ctx, action: 'busy', form }, null).fields; assert.deepEqual([f.from, f.to], [from, to], w + ' ' + JSON.stringify(f));
+test('A blackout with hours keeps them; an open-ended time asks, and the whole day stands until then', () => {
+  for (const form of [true, false]) for (const [w, from, to] of [['Friday after 6'], ['I\'m out Friday after six thirty'], ['can\'t do Friday before noon'], ['busy Friday until 3'], ['can\'t make Friday from 6 on'], ['busy Friday 2 to 5', '14:00', '17:00'], ['I\'m away from Jan 3 until Jan 6'], ['out from Feb 12 to 15']]) {
+    const r = P.combine(w, { ...ctx, action: 'busy', form }, null), f = r.fields; assert.deepEqual([f.from, f.to], [from, to], w + ' ' + JSON.stringify(f)); assert.equal(r.unsure.some((u) => /^Busy all day, or only/.test(u.question)), !from && !/Jan|Feb/.test(w), w);
   }
 });
 
@@ -238,7 +238,7 @@ test('A mark left where something was taken out never lands in a box', () => {
 test('Change the gig: "moved from 5 to 6" is 6; a set said as "8 to 11" is still from 8', () => {
   const f = (w) => P.combine(w, { ...ctx, action: 'gigChange', form: true }, null).fields;
   for (const [w, want] of [['the gig moved from 5 to 6', { settime: '18:00' }], ['load-in changed from 5 to 6', { loadin: '18:00' }], ['start time changed from 8 to 9', { settime: '21:00' }], ['moved from 9 to 8', { settime: '20:00' }], ['sound check moved from 5:30 to 6', { sc: '18:00' }], ['load-in was 5, now 6', { loadin: '18:00' }], ['the show was at 8 and is now at 9', { settime: '21:00' }], ['set moved to 9 from 8', { settime: '21:00' }], ['changed from 8 pm to 9 pm', { settime: '21:00' }],
-    ['sound check changed from 5 to 5:30 and load-in from 4 to 4:30', { sc: '17:30', loadin: '16:30' }], ['now we play from 8 to 11', { settime: '20:00' }], ['changed the set to 8 to 11', { settime: '20:00' }]]) assert.deepEqual(f(w), want, w);
+    ['sound check changed from 5 to 5:30 and load-in from 4 to 4:30', { sc: '17:30', loadin: '16:00' }], ['now we play from 8 to 11', { settime: '20:00' }], ['changed the set to 8 to 11', { settime: '20:00' }]]) assert.deepEqual(f(w), want, w);
 });
 
 test('An assistant (or an older worker) that puts a named load-in or sound check in another slot doesn\'t move it', () => {
@@ -264,20 +264,30 @@ test('Changing a gig: a new start never lands in a load-in or sound check that s
   assert.deepEqual(read3('gigChange', 'Sound check for Jan 16 was 5, now 5:30'), { ...G, sc: '17:30' });
 });
 
-test('Changing a gig: "7 to 10" is when it runs; only "from 8 to 9" is a move, and what could be either is asked', () => {
+test('Changing a gig: "7 to 10" is when it runs; only "moved from 8 to 9" is a move, and what could be either is asked', () => {
   const G = { gigDate: '2027-01-16' };
   assert.deepEqual(read3('gigChange', 'Change the Jan 16 gig 7 to 10'), { ...G, settime: '19:00' });
-  assert.deepEqual(read3('gigChange', 'Jan 16 changed: load in 4 to 5, set 8 to 11').settime, '20:00');
-  assert.equal(read3('gigChange', 'Jan 16: load in 4 to 5, set 8 to 11').loadin, '16:00');
+  for (const w of ['Jan 16 changed: we play from 7 to 8', 'The venue moved the Jan 16 show and we play from 7 to 8', 'Jan 16 runs from 7 to 8 now']) assert.deepEqual(read3('gigChange', w), { ...G, settime: '19:00' }, w);
+  assert.deepEqual(read3('gigChange', 'Jan 16: load in 4 to 5, set 8 to 11'), { ...G, loadin: '16:00', settime: '20:00' });
   assert.deepEqual(read3('gigChange', 'Push the Jan 16 set from 8 to 9'), { ...G, settime: '21:00' });
-  assert.deepEqual(read3('gigChange', 'The show on Jan 16 goes from 8 to 11 now'), { ...G, settime: '20:00', ask: '8:00 PM or 11:00 PM?' });
+  assert.deepEqual(read3('gigChange', 'The Jan 16 set moved from 8 to 11'), { ...G, settime: '20:00', ask: '8:00 PM or 11:00 PM?' });
   assert.deepEqual(read3('gigChange', 'Set time changed from 8 to 11 to 9 to 12 on January 16'), { ...G, settime: '21:00' });
+  assert.deepEqual(read3('gigChange', 'Load in is not at 5, it\'s at 6 Jan 16'), { ...G, loadin: '17:00', ask: '5:00 PM or 6:00 PM?' });
 });
 
-test('A blackout never takes the hours someone is free for the ones they\'re busy', () => {
-  for (const w of ['Can\'t do Friday, I\'m free after 8', 'I can only do Friday after 8', 'Busy Friday but I can make it after 9', 'Can\'t do Friday but I\'m good until 5', 'I can\'t make Friday, back from 3 cities', 'Busy Friday, home after 9', 'I\'m busy Friday except after 8', 'Busy Friday except 6 to 9', 'I can only do Friday 2 to 5', 'Busy Friday until 6 and after 9', 'Busy Friday until midnight']) assert.deepEqual(read3('busy', w), { date: '2027-01-01' }, w);
+test('Changing a gig: a time said with load-in or sound check stays with it, whatever else is said about it', () => {
+  const G = { gigDate: '2027-01-16' };
+  for (const [w, f] of [['Load-in is an hour later at 6 on Jan 16', { loadin: '18:00' }], ['Load-in stays the same at 5, show at 9 Jan 16', { loadin: '17:00', settime: '21:00' }], ['Sound check is 30 minutes later, 5:30, Jan 16', { sc: '17:30' }], ['Load in moves an hour earlier to 4 on Jan 16', { loadin: '16:00' }], ['Load in is an hour later at 6 and the show is at 9 Jan 16', { loadin: '18:00', settime: '21:00' }], ['Load in at the usual time. Show is now at 9 on Jan 16', { settime: '21:00' }]]) {
+    assert.deepEqual(read3('gigChange', w), { ...G, ...f }, w);
+    assert.deepEqual(read3('gigChange', w, { ok: true, action: 'gigChange', fields: { ...G, ...f } }), { ...G, ...f }, 'with the AI: ' + w);
+  }
+});
+
+test('A blackout with an open-ended time stands as the whole day, and asks', () => {
+  for (const [w, q] of [['Can\'t do Friday after 6', 'from 6:00 PM'], ['Can\'t do Friday, text me after 6', 'from 6:00 PM'], ['Can\'t do Friday, but after 8 is doable', 'from 8:00 PM'], ['I\'m around Friday after 8 but not before', 'from 8:00 PM'], ['Not working Friday after 7', 'from 7:00 PM'], ['Friday any time after 6', 'from 6:00 PM'], ['Busy Friday until 3', 'until 3:00 PM'], ['Can\'t do Friday before noon', 'until 12:00 PM']]) assert.deepEqual(read3('busy', w), { date: '2027-01-01', ask: 'Busy all day, or only ' + q + '?' }, w);
+  for (const w of ['Busy Friday until 6 and after 9', 'Busy Friday until midnight']) assert.deepEqual(read3('busy', w), { date: '2027-01-01' }, w);
   assert.deepEqual(read3('busy', 'Out Jan 8 through Jan 12, back after 5'), { date: '2027-01-08', until: '2027-01-12' });
-  for (const [w, part] of [['Can\'t do Friday after 6', { from: '18:00' }], ['I can\'t make it Friday after 6', { from: '18:00' }], ['Not available Friday after 6', { from: '18:00' }], ['I\'m not free Friday until after 8', { to: '20:00' }], ['Can you block off Friday after 6', { from: '18:00' }], ['I\'m only busy Friday 6 to 9', { from: '18:00', to: '21:00' }], ['Can you mark me busy Friday 6 to 9', { from: '18:00', to: '21:00' }]]) assert.deepEqual(read3('busy', w), { date: '2027-01-01', ...part }, w);
+  for (const w of ['Busy Friday 6 to 9', 'I\'m only busy Friday 6 to 9', 'Can you mark me busy Friday 6 to 9']) assert.deepEqual(read3('busy', w), { date: '2027-01-01', from: '18:00', to: '21:00' }, w);
 });
 
 test('Songs: "Add these:", band names with commas, and "Learn The Weight"', () => {
@@ -294,7 +304,9 @@ test('Songs: "Add these:", band names with commas, and "Learn The Weight"', () =
 test('A show with hours, a fee or a saved venue is a gig, whatever it is in aid of; an appointment near one is not', () => {
   const top = (w) => (P.rank(w, R3)[0] || {}).action;
   for (const w of ['Cancer benefit show at Elks Lodge Saturday 7 to 10', 'Hospital fundraiser show Jan 9, 6 to 9', 'Benefit concert for cancer research Feb 20 at Copper Pot', 'Clinic event Jan 9, $900']) assert.equal(top(w), 'gig', w);
-  for (const w of ['Dentist Friday 2 to 3 before the gig', 'doctor appointment Tuesday at 9 during the show', 'Therapy Monday 4 to 5, then the show', 'private event for me 2 to 5']) assert.equal(top(w), 'personal', w);
+  // Both said: they tie, the gig first, and the person picks.
+  for (const w of ['Dentist Friday 2 to 3 before the gig', 'doctor appointment Tuesday at 9 during the show', 'Therapy Monday 4 to 5, then the show', 'Cancer benefit show Saturday', 'Hospital gig Friday', 'Therapy Bar gig Friday at 8']) assert.deepEqual(P.rank(w, R3).slice(0, 2), [{ action: 'gig', score: 1 }, { action: 'personal', score: 1 }], w);
+  assert.equal(top('private event for me 2 to 5'), 'personal');
   for (const w of ['Family event Saturday 2 to 5', 'Clinic event Jan 9, tickets $40']) assert.notEqual(top(w), 'gig', w);
 });
 
@@ -306,9 +318,15 @@ test('Emails, phones and payment names: taken whole, and never sent', () => {
 });
 
 test('Words about a birthday are never sent, however it is put', () => {
-  for (const w of ['Sam Lee March 5 1990 birthday', '3/5/90 bday', 'Sam turns 40 on March 5', 'Sam is turning forty', 'born March 5', 'his dob is 3/5']) assert.ok(P.aboutBirthday(w), w);
-  for (const w of ['Turn it up at 8', 'our turn to play at 9', 'he turns up at 7:30', 'Booked Elks Lodge Jan 16 at 8', 'turnaround 30 minutes']) assert.ok(!P.aboutBirthday(w), w);
+  for (const w of ['Sam Lee March 5 1990 birthday', '3/5/90 bday', 'Sam turns 40 on March 5', 'Sam is turning forty', 'born March 5', 'his dob is 3/5', 'Sam\'s b\'day is March 5', 'Sam\'s 40th is March 5', 'Sam birth: 3/5/1990']) assert.ok(P.aboutBirthday(w), w);
+  for (const w of ['Turn it up at 8', 'our turn to play at 9', 'he turns up at 7:30', 'Booked Elks Lodge Jan 16 at 8', 'turnaround 30 minutes', 'Gig at 120 W 44th St Jan 16 at 8']) assert.ok(!P.aboutBirthday(w), w);
   assert.match(fs.readFileSync(new URL('../../js/oot-assist-ui.js', import.meta.url), 'utf8'), /PARSE\(\)\.isPrivate\(text\) \|\| PARSE\(\)\.aboutBirthday\(text\)\) return Promise\.resolve\(\{ ok: false, why: 'private' \}\)/);
+});
+
+test('Rehearsals: "next week" goes with both days only when they\'re said in order; otherwise it asks, as live', () => {
+  const d = (w) => read3('rehearsal', w);
+  assert.deepEqual(d('Rehearse Tuesday or Wednesday next week at 7').dates.map((x) => x.date), ['2027-01-05', '2027-01-06']);
+  assert.match(d('Rehearse Wednesday, or Tuesday next week, at 7').ask, /Wed Dec 30 or Wed Jan 6/);
 });
 
 test('A meeting "at 8", a contact\'s "number is", and twelve shirts "at $20"', () => {

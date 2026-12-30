@@ -22,10 +22,6 @@ test('a different reading never drops a day, a time or an amount live had, unles
   for (const r of rows.filter((x) => x.now)) {
     const lost = ['date', 'gigDate', 'until', 'loadin', 'sc', 'settime', 'endtime', 'from', 'to', 'cents', 'totalCents', 'venue', 'title'].filter((k) => r.live.fields[k] != null && r.now.fields[k] == null);
     if (r.why === 'the slot the words change') assert.deepEqual(lost, ['settime'], r.said);
-    else if (/^those hours are the free ones/.test(r.why)) assert.deepEqual(lost, ['from', 'to'], r.said);
-    else if (r.why === 'when it ends isn’t when it starts') assert.equal(lost.length, 1, r.said);
-    else if (r.why === 'a cancelled sound check isn’t moved') assert.deepEqual(lost, ['sc'], r.said);
-    else if (r.why === 'the gig’s place isn’t the rehearsal’s') assert.ok(!lost.length, r.said);
     else assert.deepEqual(lost, [], r.said);
   }
 });

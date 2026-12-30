@@ -545,6 +545,13 @@ test('RE9 the form picked on "Not quite: change type" is the form from then on; 
     await home(); await p.fill('#oot-assist .as-find', '').catch(() => {}); await p.click('#oot-assist .as-all'); await p.locator(`#oot-assist .as-task[data-a="${own}"]`).click(); await p.locator(say).waitFor(); await p.waitForTimeout(300);
     await p.fill(say, 'zebra hearing with Marla'); await x();
     await kindOf('gig')(p); await linkOf(p, 'gig').click(); await p.locator(say).waitFor(); assert.equal(await p.inputValue(say), '', own + '’s words are not New gig’s'); await x();
+    // Said for it, Change, closed, opened again, Book a gig: still there, still not sent.
+    await openR(); assert.equal(await p.inputValue(say), 'zebra hearing with Marla'); await p.click('#oot-assist .as-task-chip'); await p.waitForTimeout(300); await x();
+    await openR(); if (await p.locator('#oot-assist .as-find').isVisible()) await p.click('#oot-assist .as-all'); else await p.click('#oot-assist .as-task-chip');
+    await p.locator('#oot-assist .as-task[data-a="gig"]').click(); await p.locator(say).waitFor(); await p.waitForTimeout(200);
+    assert.equal(await p.inputValue(say), 'zebra hearing with Marla', own + ': kept'); assert.equal(await safe(), mine);
+    await p.click('#oot-assist .as-go'); await p.waitForTimeout(1200); assert.ok(!wire.some((w) => /zebra|Marla/.test(JSON.stringify(w))), own + ': not sent'); await J.closeOverlays(p);
+    if (await p.locator('#oot-assist').count()) await x();
   }
   assert.ok(!wire.some((w) => /zebra|Marla/.test(JSON.stringify(w))), 'none of those words were ever sent');
   // The card, "None of these": no form is chosen any more, so changed words aren't sent for the old one.

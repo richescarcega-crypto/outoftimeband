@@ -455,63 +455,74 @@
     ['doors', /(doors?(?: open)?)/],
     ['settime', /(set(?:\s*time)?|start(?:s|ing)?|downbeat|show(?:time)?|go on|we(?:'re| are) (?:on|up)|we play|play(?:ing)?|music(?: starts)?|perform|on stage|gig)/]
   ];
-  /** Which label a time belongs to: the nearest label word before it (within 28 characters), else ''. */
-  var CHANGED = /\b(?:mov(?:ed?|ing)|chang(?:ed?|es|ing)|push(?:ed|ing)?|bump(?:ed|ing)?|shift(?:ed)?|switch(?:ed)?|went|goes|slid|delayed|resched\w*)\b/;
   /**
-   * The times a change is TO: "it was 8, now 9" is 9, "moved from 5 to 6" is 6. Two times can also be a start and an end
-   * ("goes from 8 to 11 now"), so the second is taken only after a "from" and when the two are an hour apart or less;
-   * otherwise the first stays (as a plain "8 to 11" does), and where it could be either the person is asked (`or`).
+   * GIG CHANGES. What today's app reads from the times stands (labelled times, the first one for each slot), with three
+   * plain shapes that read better, because a new reading may be silent only when the words leave no doubt. Anything else is
+   * read as before, or asked about. Never add words here to rescue a sentence: a new shape needs its own whole pattern.
+   *   1. The whole message names one slot and its new time: "Load-in for the Jan 16 gig moved to 5:30", "Set time is now 9".
+   *   2. A change verb straight before "from A to B", an hour or less apart: "moved from 8 to 9", "push the set from 8 to 9".
+   *      More than an hour could be when it runs, so it's asked. "from 8 to 11 to 9 to 12": the second pair is the new one.
+   *   3. The whole message is "(slot) was A, now B".
+   * And asked: a time said to be the old one ("not 8", "was 8") when another time is there too.
+   * → { fields, ask: [[key, [first, other]]], slot } (slot: shape 1 or 3 named it, so an AI can't put it elsewhere).
    */
-  function newTimes(lower, times) {
-    var OLD = /\b(?:was|were|used to be|instead of|rather than|not)\s+(?:at\s+|from\s+)?$/, NOW = /\bnow\s+(?:at\s+|from\s+|it'?s\s+)?$/;
-    var before = function (t) { return lower.slice(0, t.at); };
-    // The change is said in the same breath: "load-in moved from 5 to 6", not "moved the gig, load-in 5 to 6".
-    var moved = function (t) { var c = before(t).split(/[,.;!?]|\bto\s+$/); return CHANGED.test(c[c.length - 1]) && !/\bto\s+$/.test(before(t)); };
-    var keep = times.filter(function (t, i) {
-      if (OLD.test(before(t))) return false;
-      var next = times[i + 1]; if (!next) return true;
-      var from = /^from\b/.test(lower.slice(t.at)) || /\bfrom\s+$/.test(before(t));
-      if (!from || !CHANGED.test(before(t))) return true;
-      // "from 8 to 11 to 9 to 12", "went from 7 to 9 last time, now 8 to 10": the later one is the new one.
-      return !(/^\s*(?:to|and now)\s*$/.test(lower.slice(t.at + t.len, next.at)) || NOW.test(before(next)));
+  var CH = {
+    slot: '(?:the |our )?(load(?:ing)?[\\s-]?in|sound ?check|set|start|show|gig|show ?time)(?:[\\s-]times?)?',
+    verb: '(?:mov(?:ed?|es|ing)|chang(?:ed?|es|ing)|push(?:ed|es|ing)?|bump(?:ed|s|ing)?|shift(?:ed|s|ing)?|switch(?:ed|es|ing)?|went)',
+    // Which gig, in words that say nothing else: "for the ‹d› gig at the elks lodge".
+    which: '(?:\\s+(?:for|on|at|of)(?:\\s+(?!(?:is|was|are|were|be|been|no|not|and|but|so|or|if|same|stays?|still|now|off|on|up|until|till|before|after|later|earlier|by|then|hour|hours|minutes|from|to|at|mov\\w*|chang\\w*|push\\w*|bump\\w*|shift\\w*|switch\\w*|went|goes|gets?|got|starts?|ends?|load\\w*|sound\\w*|set|we|us|they|he|she|i|it|you|usual|when|while|which|that)\\b)[\\w\'&‹›-]+){1,7})?'
+  };
+  function gigTimes(lower, today) {
+    var out = { fields: {}, ask: [], slot: '' }, f = out.fields, times = findTimes(lower), by = {};
+    times.forEach(function (t, i) {
+      var L = labelOf(lower, t.at), k = L === 'loadin' && !f.loadin ? L : L === 'sc' && !f.sc ? L : !f.settime && (L === 'settime' || !L) ? 'settime' : '';
+      if (k) { f[k] = t.t; by[i] = k; }
     });
-    return (keep.length ? keep : times).map(function (t) {
-      if (!t.end || !moved(t)) return t;
-      var said = lower.slice(t.at, t.at + t.len);
-      if (/\band\b/.test(said)) return t;
-      var bits = said.split(/\s*(?:-|\u2013|\u2014|\bto\b|\btill?\b|\buntil\b|\bthrough\b|\bthru\b)\s*/), one = findTimes('at ' + bits[bits.length - 1])[0], b = one ? one.t : t.end;
-      if (b === '12:00' && !/pm|noon/.test(said) && t.t >= '17:00') b = '00:00';   // "moved from 9 to 12", at night
-      var gap = Math.abs(minutes(b) - minutes(t.t)); gap = Math.min(gap, 1440 - gap);
-      var from = /^from\b/.test(said) || /\bfrom\s+$/.test(before(t));
-      if (from && gap <= 60) return { at: t.at, len: t.len, t: b };
-      return from || gap <= 60 ? { at: t.at, len: t.len, t: t.t, end: t.end, or: b } : t;
+    // The words with days and times as marks: ‹d›, ‹t› (one time), ‹r› (two, "8 to 11"). "now 9" is a time here.
+    var s = lower.replace(/\bnow\s+(?=\d{1,2}(?::\d\d)?\s*(?:$|[,.;!)]|(?:for|on)\b))/g, 'now at ').replace(/\b(was|used to be)\s+(?=\d{1,2}(?::\d\d)?,?\s+(?:and |but )?(?:it'?s )?now\b)/g, '$1 at '), marks = [], spans = findTimes(s).map(function (t) { return { at: t.at, len: t.len, t: t }; });
+    findDates(s, today).forEach(function (d) { if (!spans.some(function (x) { return d.at < x.at + x.len && x.at < d.at + d.len; })) spans.push({ at: d.at, len: d.len }); });
+    spans.sort(function (a, b) { return b.at - a.at; }).forEach(function (x) {
+      var said = s.slice(x.at, x.at + x.len), lead = (/^(?:(?:for|on|at|from|to)\s+)*(?:the\s+(?=\d|[a-z]+day))?/.exec(said) || [''])[0], trail = (/\s*$/.exec(said) || [''])[0];
+      if (x.t) marks.unshift({ t: x.t, said: said });
+      s = s.slice(0, x.at) + lead + (x.t ? x.t.end ? '‹r›' : '‹t›' : '‹d›') + trail + s.slice(x.at + x.len);
     });
+    s = s.replace(/^\W*(?:(?:hey|hi|ok|okay|so|all|guys|everyone|update|heads up|fyi)[\s,:!-]+)*/, function (x) { return x.replace(/[^‹]/g, ''); }).replace(/\s+/g, ' ').replace(/[\s.!]+$/, '').replace(/\s+at ‹d›/g, ' ‹d›');
+    var key = function (w) { return /^load/.test(w || '') ? 'loadin' : /^sound/.test(w || '') ? 'sc' : 'settime'; };
+    var pre = '^(?:(?:the )?‹d›(?:\'s)? (?:gig |show )?)?', m;
+    // 1. and 3.: the whole message.
+    var one = new RegExp(pre + CH.slot + CH.which + '(?:\'s| is| are| was| has been| got| gets)?(?: now| been)?(?: ' + CH.verb + '(?: up| back)?(?: to)?(?: now)?)?(?: at)? ‹t›(?: now)?(?: (?:for|on))?' + CH.which + '(?: ‹d›)?$').exec(s);
+    if (one && marks.length === 1 && /\bnow\b|\bto ‹t›|\bis ‹t›|\bis at ‹t›/.test(s)) { out.slot = key(one[1]); out.fields = {}; out.fields[out.slot] = marks[0].t.t; out.ask = []; return out; }
+    var two = new RegExp(pre + '(?:' + CH.slot + CH.which + ' )?(?:was|used to be)(?: at| from)? ‹([tr])›,?(?: and| but)?(?: is| it\'?s| it is)? now(?: at| from| it\'?s)? ‹([tr])›(?:,? (?:for|on))?' + CH.which + '(?:,? ‹d›)?$').exec(s);
+    if (two && marks.length === 2) { out.slot = two[1] ? key(two[1]) : ''; out.fields = {}; out.fields[out.slot || 'settime'] = marks[1].t.t; out.ask = []; return out; }
+    // 2. "moved from 8 to 9". The marks are in the same order as today's times, so each keeps its slot.
+    var move = new RegExp('\\b' + CH.verb + '(?: up| back)?(?: (?:the |our )?(?:‹d›(?:\'s)? )?(?:(?:load(?:ing)?[\\s-]?in|sound ?check|set|start|show|gig)(?:[\\s-]times?)?)(?: (?:for|on) (?:the )?‹d›)?)? from ‹r›$');
+    // When the whole message is one slot's move, it's that slot's, however far its name is from the times.
+    var whole = new RegExp(pre + CH.slot + CH.which + '(?: was| got| has been)? ' + CH.verb + '(?: up| back)? from ‹r›(?: to ‹[tr]›)?(?:,? (?:for|on))?' + CH.which + '(?:,? ‹d›)?$').exec(s);
+    if (whole && times.length === marks.length && marks.length <= 2) { out.slot = key(whole[1]); out.fields = f = {}; f[out.slot] = marks[0].t.t; by = { 0: out.slot }; }
+    var parts = s.split(/(‹[tr]›)/), n = -1, sofar = '', done = {};
+    parts.forEach(function (x, i) {
+      sofar += x; if (!/^‹[tr]›$/.test(x)) return; n++;
+      var k = by[n]; if (!k || times.length !== marks.length || !marks[n].t.end || !/\bfrom ‹r›$/.test(sofar)) return;
+      var straight = move.test(sofar), next = marks[n + 1], pair = straight && next && parts[i + 1] === ' to ';
+      if (pair) { f[k] = next.t.t; if (by[n + 1] && by[n + 1] !== k) delete f[by[n + 1]]; by[n + 1] = ''; done[k] = 1; return; }
+      var b = endOf(marks[n]), gap = Math.abs(minutes(b) - minutes(marks[n].t.t)); gap = Math.min(gap, 1440 - gap);
+      if (straight && gap && gap <= 60) { f[k] = b; done[k] = 1; }
+      else if (straight || (move.test(s.slice(0, s.indexOf('›') + 1)) && gap <= 60)) { if (b !== f[k]) out.ask.push([k, [f[k], b]]); done[k] = 1; }
+    });
+    // "Not at 8, at 9": the one said to be old was read first.
+    n = -1; sofar = '';
+    var old = [], fresh = [];
+    parts.forEach(function (x) { if (/^‹[tr]›$/.test(x)) { n++; (/\b(?:not|was|were|used to be|instead of|rather than)(?: at| from)? $/.test(sofar) ? old : fresh).push(n); } sofar += x; });
+    if (times.length === marks.length && old.length === 1 && fresh.length === 1 && old[0] < fresh[0] && by[old[0]] && !done[by[old[0]]] && f[by[old[0]]] === times[old[0]].t && times[fresh[0]].t !== times[old[0]].t && (!by[fresh[0]] || by[fresh[0]] === by[old[0]])) out.ask.push([by[old[0]], [f[by[old[0]]], times[fresh[0]].t]]);
+    return out;
   }
   function minutes(t) { return Number(t.slice(0, 2)) * 60 + Number(t.slice(3)); }
-  var SLOTS = { loadin: '\\bload(?:ing)?[\\s-]?in\\b', sc: '\\bsound ?check\\b' };
-  /**
-   * Load-in and sound check said only to stay as they are, to be off, or to follow the start ("load-in stays the same",
-   * "no sound check", "load in is an hour later"), blanked out so the time beside them isn't read as theirs.
-   */
-  function unchangedOut(lower) {
-    var blank = function (m) { return m.replace(/\S/g, ' '); };
-    ['loadin', 'sc'].forEach(function (k) {
-      var X = SLOTS[k];
-      lower = lower.replace(new RegExp('\\b(?:the same|same|no|(?:cancel\\w*|cut\\w*|drop\\w*|lost|losing|scrap\\w*|forget)(?: the| our)?|skip(?:ping)?(?: the)?|without(?: a)?|not (?:the|our)|(?:keep|leave|leaving|keeping)(?: the| our)?)\\s+(?:' + X.slice(2) + ')(?!\\s+(?:back\\s+)?(?:to|at)\\s+\\d)(?:\\s+times?\\b)?(?:\\s+(?:changes?|the same|alone|as is|needed))?', 'g'), blank)
-        .replace(new RegExp(X + '(?:\'s)?(?:\\s+times?\\b)?\\s*(?:(?:is|was|are|stays?|remains?|staying|will be|will stay|has|hasn\'t|didn\'t|doesn\'t|isn\'t|not|still|also|both|gets?|goes|moves?|moved|pushed|just)\\s+)*(?:stays?\\b(?!\\s+(?:at\\s+)?\\d)|(?:the )?same|unchanged|change[ds]?\\s*(?=$|[,.;!?])|as is|as (?:it was|planned|before|usual)|(?:the )?usual|off\\b|cancel\\w*|skipped|scrapped|not happening|(?:about |around )?(?:an?|half an|one|two|\\d+)\\s*(?:hours?|hrs?|minutes?|mins?|min)\\s+(?:later|earlier|before|after|back|up))', 'g'), blank);
-    });
-    return lower;
+  /** "8 to 9" as a move: the second time by itself (as an end, "8 to 7" would be the next morning). */
+  function endOf(mark) {
+    var bits = mark.said.split(/\s*(?:-|\u2013|\u2014|\bto\b|\btill?\b|\buntil\b|\bthrough\b|\bthru\b)\s*/), one = findTimes('at ' + bits[bits.length - 1])[0], b = one ? one.t : mark.t.end;
+    return b === '12:00' && !/pm|noon/.test(mark.said) && mark.t.t >= '17:00' ? '00:00' : b;   // "from 9 to 12", at night
   }
-  /** Is this the time the words change load-in (or sound check) to? "Load-in for the Jan 16 gig moved to 5:30". */
-  function changesSlot(lower, k, at) {
-    var X = new RegExp(SLOTS[k], 'g'), m, hit = false;
-    while ((m = X.exec(lower))) {
-      if (m.index > at) break;
-      var mid = lower.slice(m.index + m[0].length, at).replace(/\b(?:for|of|on|at)\s+[^,.;!?]*?\b(?:gig|show|set|wedding|party)\b/g, ' ').replace(/,\s*(?=(?:but\s+)?(?:it'?s\s+)?now\b|it'?s\s+(?:now\s+)?(?:at\s+)?$)/g, ' ').replace(/\bbut\s+(?=(?:it'?s\s+)?now\b)/g, ' ');
-      if (!/[,.;!?]|\b(?:gig|show|set|start\w*|but|so|and|while|because|since|then|if|same|still)\b/.test(mid)) hit = true;
-    }
-    return hit;
-  }
+  /** Which label a time belongs to: the nearest label word before it (within 28 characters), else ''. */
   function labelOf(lower, at) {
     var ctx = lower.slice(Math.max(0, at - 34), at), best = '', bestAt = -1;
     TIME_LABELS.forEach(function (L) {
@@ -875,6 +886,8 @@
     var bump = function (a, v) { scores[a] = Math.max(scores[a] || 0, 0) + v; };
     var best = intent(lower, ctx.venues);
     if (best) scores[best] = 1;
+    // "Hospital gig Friday", "dentist before the show": a gig is named, so the two tie and the person picks.
+    if (best === 'personal' && (/\b(?:gigs?|shows?|benefit)\b/.test(lower) || !/\b(?:for|only|just) me\b/.test(lower) && INTENTS.some(function (x) { return x[0] === 'gig' && x[1].test(lower); }))) scores.gig = 1;
     INTENTS.forEach(function (x) { if (x[0] !== best && x[1].test(lower)) scores[x[0]] = Math.max(scores[x[0]] || 0, 0.6); });
     var hinted = {};
     HINTS.forEach(function (h) { if (h[0].test(lower)) h[1].forEach(function (a) { hinted[a] = Math.min((hinted[a] || 0) + 0.35, 0.55); }); });
@@ -955,7 +968,7 @@
     var today = isDay(ctx.today) ? ctx.today : fromUTC(Date.now());
     var raw = str(text).slice(0, 4000), pp = prep(raw), spoken = pp.spoken, lower = pp.lower;
     var action = ACTIONS.indexOf(ctx.action) >= 0 ? ctx.action : intent(lower, ctx.venues);
-    var f = {}, unsure = [], found = [];
+    var f = {}, unsure = [], found = [], slotSaid = '';
     var dates = findDates(lower, today), times = findTimes(lower), terms = findTerms(lower);
     // No action word, but a date with a place, a time or a fee ("Saturday Jan 15 at the Blue Moon, 9 to 1"): a gig.
     if (!action && (dates.length || savedVenue(lower, ctx.venues)) && (times.length || findMoney(lower).length || savedVenue(lower, ctx.venues) || venueFromWords(spoken)) && (dates.length || times.length)) action = 'gig';
@@ -1006,17 +1019,10 @@
       if (Object.keys(terms).length) f.terms = terms;
     } else if (action === 'gigChange') {
       if (dates[0]) setDate('gigDate', dates[0]);
-      var said = unchangedOut(lower).replace(/\bnow\s+(?=\d{1,2}(?::\d\d)?(?:\s*(?:$|[,.;!])|\s{4}|\s+(?:for|on|and)\b))/g, 'now at ');   // "load-in was 5, now 6"
-      // "End time is now 12", "we finish at 11": the form has no end, and it isn't the start.
-      var ct = newTimes(said, findTimes(said)).filter(function (t) { return t.end || !/\b(?:end(?:s|ing)?(?:\s+time)?|finish\w*|wrap\w* up|(?:done|off)(?= (?:at|by)))\b(?:\s+(?:is|was|it|now|at|by|to|moved|changed|will be|around|about))*\s*$/.test(said.slice(0, t.at)); });
-      ct.forEach(function (t) {
-        var L = labelOf(said, t.at), k = L === 'loadin' && !f.loadin ? L : L === 'sc' && !f.sc ? L : !f.settime && (L === 'settime' || !L) ? 'settime' : '';
-        // "Load-in for the February 27 gig moved to 5:30": the name stands far from its time, and nothing else is named.
-        if (k === 'settime' && ct.length === 1 && !/\b(?:start\w*|set time|show ?time|on stage|downbeat|play(?:ing)?|we go on)\b/.test(said)) k = ['loadin', 'sc'].filter(function (x) { return changesSlot(said, x, t.at); }).pop() || k;
-        if (!k) return;
-        f[k] = t.t;
-        if (t.or && t.or !== t.t) ask(k, [t.t, t.or]);
-      });
+      var gt = gigTimes(lower, today);
+      Object.keys(gt.fields).forEach(function (k) { f[k] = gt.fields[k]; });
+      gt.ask.forEach(function (q) { ask(q[0], q[1]); });
+      slotSaid = gt.slot;
       // "moved to the Blue Moon" / "now at Maple Hall" — a new venue.
       var nv = savedVenue(lower.replace(/^.*?\b(?:moved to|now at|move(?:d)? it to|new venue(?: is)?)\b/, ''), ctx.venues) || (function () { var m = spoken.match(/\b(?:moved to|now at|move(?:d)? it to|new venue(?: is)?:?)\s+(?:the\s+)?((?:[A-Z][\w'’&.-]*)(?:\s+(?:[A-Z][\w'’&.-]*|of|the|&)){0,5})/); return m ? m[1].trim() : ''; })();
       if (nv && !new RegExp('^(?:' + DAYS.join('|') + ')$', 'i').test(nv)) f.venue = nv;
@@ -1078,9 +1084,7 @@
         f.date = today; f.until = dates[0].date;
       }
       if (dates[0] && (dates[0].weekend || (!f.until && /\bweekend of\b/.test(lower) && new Date(dates[0].date + 'T12:00:00Z').getUTCDay() === 6))) f.until = addDays(dates[0].date, 1);
-      // "I can only do Friday 2 to 5": the hours they're free, not the busy ones.
-      if (times[0] && times[0].end && freeHours(lower, times[0].at)) { /* the whole day */ }
-      else if (times[0] && times[0].end) {
+      if (times[0] && times[0].end) {
         f.from = times[0].t; f.to = times[0].end;
         // "9:00 to 17:00", "9 to noon": the end is plainly daytime, so a start with no am/pm is the morning.
         if (/^\D*0?(?:[1-9]|1[01])(?::\d\d)?\s*(?:-|–|—|to|till|til|until|and|thru|through)/.test(lower.slice(times[0].at)) && f.from >= '18:00' && f.to >= '12:00' && f.to < f.from) f.from = pad(Number(f.from.slice(0, 2)) - 12) + f.from.slice(2);
@@ -1098,8 +1102,12 @@
             else unsure.push({ key: 'hours', question: 'Day or night?', options: [day, night].map(function (o) { return { label: timeLabel(o.from) + ' to ' + timeLabel(o.to), value: o }; }) });
           }
         }
-      } else if (!f.until && !d2) { var part = partDay(lower);   // over several days, a time isn't a part of one
-        if (part.from) f.from = part.from; if (part.to) f.to = part.to; }
+      } else if (!f.until && !d2) {
+        // "Friday after 6": which side of 6 is theirs depends on the rest ("text me after 6"), so the whole day stands
+        // and the person says. Never filled quietly.
+        var part = openTime(lower);
+        if (part) unsure.push({ key: 'hours', question: 'Busy all day, or only ' + (part.from ? 'from ' + timeLabel(part.from) : 'until ' + timeLabel(part.to)) + '?', options: [{ label: 'All day', value: {} }, { label: part.from ? 'From ' + timeLabel(part.from) : 'Until ' + timeLabel(part.to), value: part }] });
+      }
       var nt = spoken.match(/\b(?:for|got|have|it's|its)\s+(?:a |an |my |the )?((?:family|work|day job|wedding|funeral|vacation|trip|doctor|surgery|graduation|kid'?s|school|church|another gig|other gig|out of town)[\w\s'’-]{0,30})/i);
       // "I can't make it Saturday, family thing": the reason at the end, after a comma or "because".
       if (!nt) nt = spoken.match(/(?:,|;|\bbecause(?: of)?\b|\bcause\b)\s*(?:a |an |my |the |i'?m )?((?:family|work|day job|wedding|funeral|vacation|trip|doctor|surgery|graduation|kid'?s|school|church|another gig|other gig|out of town)[\w\s'’-]{0,30})[.!]*\s*$/i);
@@ -1169,7 +1177,7 @@
     var local = {};   // RIFFLEY-EVERYWHERE: what a form gets from the words but nothing may send (a phone number, an email)
     parseForms(action, raw, spoken, lower, today, ctx, { venue: venue, setDate: setDate, ask: ask, unsure: unsure }, f, local);
     Object.keys(f).forEach(function (k) { found.push(k); });
-    return { action: action, fields: f, unsure: unsure, found: found, injected: injected(raw), local: local };
+    return { action: action, fields: f, unsure: unsure, found: found, injected: injected(raw), local: local, slot: slotSaid };
   }
 
   /**
@@ -1243,11 +1251,10 @@
       use = { fields: kept, unsure: (ai.unsure || []).filter(function (u) { return u && FAMILY[act].indexOf(String(u.key).split('.')[0]) >= 0; }) };
     }
     // "Load-in … moved to 5:30": the words name the slot, so an AI that put 5:30 down as the start time doesn't move it.
-    if (act === 'gigChange' && use && use.fields) ['loadin', 'sc'].forEach(function (x) {
-      var t = rules.fields && rules.fields[x], low = unchangedOut(prep(text).lower); if (!t || use.fields[x]) return;
-      if (!findTimes(low).some(function (y) { return (y.t === t || y.end === t) && changesSlot(low, x, y.at); })) return;
-      ['loadin', 'sc', 'settime', 'endtime'].forEach(function (k) { if (use.fields[k] === t && !rules.fields[k]) { use = Object.assign({}, use, { fields: Object.assign({}, use.fields) }); delete use.fields[k]; } });
-    });
+    if (act === 'gigChange' && use && use.fields && rules.slot && rules.fields[rules.slot] && !use.fields[rules.slot]) {
+      use = Object.assign({}, use, { fields: Object.assign({}, use.fields) });
+      ['loadin', 'sc', 'settime', 'endtime'].forEach(function (k) { if (k !== rules.slot && use.fields[k] === rules.fields[rules.slot]) delete use.fields[k]; });
+    }
     var m = merge(rules, use || { fields: {}, unsure: [] });
     m.action = act;
     if (rules.local) m.local = rules.local;
@@ -1255,7 +1262,7 @@
   }
   /** Put a chosen answer back: 'terms.cents' and 'dates.1.date' style keys. */
   function setPath(fields, key, value) {
-    if (key === 'hours' && value) { fields.from = value.from; fields.to = value.to; return fields; }   // both ends of one answer
+    if (key === 'hours' && value) { ['from', 'to'].forEach(function (k) { if (value[k]) fields[k] = value[k]; else delete fields[k]; }); return fields; }   // both ends of one answer
     var parts = String(key).split('.'), o = fields;
     for (var i = 0; i < parts.length - 1; i++) { var p = /^\d+$/.test(parts[i]) ? +parts[i] : parts[i]; if (o[p] == null) o[p] = /^\d+$/.test(parts[i + 1]) ? [] : {}; o = o[p]; }
     o[parts[parts.length - 1]] = value;
@@ -1375,44 +1382,23 @@
   // Someone's family isn't a kind of event, but it is nobody else's business.
   var FAMILY = /\b(?:my|our) (?:wife|husband|partner|girlfriend|boyfriend|fianc[e\u00e9]e?|ex|mom|mum|mother|dad|father|parents?|brother|sister|son|daughter|kids?|baby|child(?:ren)?|grand\w+|aunt|uncle|niece|nephew|cousin|family|in-laws?)(?:'s)?\b|\bfamily (?:thing|matter|emergency|stuff|issue)s?\b/;
   var CUSTOM = /\b(?:anniversar(?:y|ies)|birthdays?|recording session|studio session|photo ?shoot|video shoot|band (?:meeting|photo|dinner|party)|milestone|(?:album|single|record|ep) release|release day|custom date|deadline)\b/;
-  INTENTS.unshift(['addContact', /\b(?:(?:new|add(?: a| another)?|save(?: a)?) contact\b|add .{1,60} to (?:our |my |the )?contacts\b)/]);
+  INTENTS.unshift(['addContact', /\b(?:(?:new|add(?: a| another)?|save(?: a)?) contact\b(?! (?:info|details|lens))|add .{1,60} to (?:our |my |the )?contacts\b)/]);
   INTENTS.push(['customDate', CUSTOM], ['personal', PERSONAL]);
   /** "Doctor's appointment", "just for me": the Personal form is what they mean. */
   function isPersonal(text) { return intent(prep(text).lower) === 'personal'; }
   /** The person's own business is in there somewhere, whatever else the words are about. Never sent (oot-assist-ui.js ask()). */
   function isPrivate(text) { var l = prep(text).lower; return PERSONAL.test(l) || FAMILY.test(l); }
   /** A birthday is in the words, however it's put ("3/5/90 bday", "turns 40 on March 5"): taking only the date out isn't sure, so none of it is sent. */
-  function aboutBirthday(text) { return /\b(?:birth ?days?|b-?days?|birth ?dates?|date of birth|d\.?o\.?b|born|turn(?:s|ed|ing)? (?:the big )?\d{1,3}(?![\d:]|\s*(?:[ap]\.?m\b|songs?|tunes?|sets?)))\b/.test(prep(text).lower); }
+  function aboutBirthday(text) { return /\b(?:birth ?days?|b[-']?days?|birth ?dates?|birth(?=\s*:)|date of birth|d\.?o\.?b|born|(?:3[2-9]|[4-9]\d|1\d\d)(?:th|rd|nd|st) (?:is|was|falls|on)|[a-z]+'s \d{1,3}(?:th|rd|nd|st)|turn(?:s|ed|ing)? (?:the big )?\d{1,3}(?![\d:]|\s*(?:[ap]\.?m\b|songs?|tunes?|sets?)))\b/.test(prep(text).lower); }
 
   function reEsc(s) { return str(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
-  // Words that say when someone IS free, or that turn a sentence round. With one of these, a lone time isn't the busy part.
-  var CAN = '(?:can|could)(?!\'t|not| you\\b| we\\b| i\\b| be\\b| somebody| someone)';
-  var FREE = new RegExp('\\b(?:free|available|avail|' + CAN + '|only|except|unless|besides|other than|apart from|good|fine|ok|okay|works|open|back|home|return\\w*|land(?:s|ing)?|arrive\\w*|done|finish\\w*|over|make it|if|then|get(?:s|ting)? (?:off|out|in|there|to)|off work|happy|possible|maybe)\\b');
-  // The hours given ("2 to 5") are the free ones only when one of these leads up to them.
-  var FREE_HOURS = new RegExp('\\b(?:free|available|avail|' + CAN + '|except|unless|besides|other than|apart from|good)\\b[^,.;!?]{0,20}$');
-  /** The same words with "not free", "can't make it", "only busy" and the like blanked out: those do mean busy. */
-  function busySaid(lower) {
-    var no = '(?:not|never|no|isn\'t|aren\'t|wasn\'t|won\'t|don\'t|can\'t|cannot|cant|couldn\'t|no longer|unable to)', out = '(?:busy|out|gone|away|unavailable|working|booked|tied up)', blank = function (m) { return m.replace(/\S/g, ' '); };
-    return lower.replace(/^\W*(?:(?:ok|okay|hey|so|good (?:morning|news|evening))[\s,]+)+|\bgood friday\b/g, blank)
-      .replace(new RegExp('\\b' + no + '\\s+(?:(?:really|be|get|going to be|gonna be|think (?:i\'m|i am|i\'ll be|i will be)|very|all that|any)\\s+)*(?:free|available|avail|good|open|home|back|make it|possible)\\b', 'g'), blank)
-      .replace(new RegExp('\\bonly\\s+' + out + '\\b|\\b' + out + '\\b[^,.;!?]{0,20}\\bonly\\b', 'g'), blank);
-  }
-  /** Are the hours at `at` the free ones? "I can only do 2 to 5", "busy except 6 to 9"; not "free except 6 to 9", "good but not 6 to 9". */
-  function freeHours(lower, at) {
-    var said = busySaid(lower).slice(0, at), m = FREE_HOURS.exec(said);
-    if (!m || /\b(?:not|never)\s+(?:from\s+|between\s+)?$/.test(lower.slice(0, at))) return false;
-    var x = said.search(/\b(?:except|unless|besides|other than|apart from)\b[^,.;!?]*$/);
-    return x < 0 || !new RegExp('\\b(?:free|available|avail|good|fine|ok|okay|works|open|' + CAN + ')\\b').test(said.slice(0, x));
-  }
-  /** Part of a day, for a blackout: "Friday after 6" → from 18:00; "until 3", "before noon" → to. Never the whole day. */
-  function partDay(lower) {
-    var re = /\b((?:until|till|til|before) after|after|past|from|starting(?: at)?|before|until|till|til|up to)\s+(?:about |around )?(\d{1,2}(?::\d{2})?\s*(?:[ap]\.?m\b\.?)?)(?!\s*(?:\d|st\b|nd\b|rd\b|th\b|[\/:%-]|hr\b|hrs\b|min\b|people\b|more\b|other\b|of\b|(?!(?:this|as|is|was|saturdays|sundays|mondays|tuesdays|wednesdays|thursdays|fridays)\b)[a-z]+s\b))/g, low = noonless(lower), m = re.exec(low), out = {};
-    // "until 6 and after 9": two parts, and the form has one. The whole day, as before.
-    if (!m || re.exec(low) || FREE.test(busySaid(lower))) return out;
-    var t = findTimes('at ' + m[2].trim() + (/\bmorning\b/.test(lower) ? ' morning' : ''))[0]; if (!t || t.t < '05:00' && /^(?:until|till|til|up to)/.test(m[1])) return out;   // "until midnight", "until 1 am": the rest of the day
-    if (/^before/.test(m[1]) && /\b(?:leave|leaving|go|going|gone|head\w*|out|bail|split)\s+$/.test(low.slice(0, m.index)) && /\b(?:need|have|got|gotta|must|should|leav\w*|head\w*)\b/.test(low.slice(0, m.index))) return out;   // "I need to leave before 10": busy after it
-    out[/^(?:before|until|till|til|up to)/.test(m[1]) ? 'to' : 'from'] = t.t;
-    return out;
+  /** One time with an open end, in a blackout ("after 6", "until 3", "before noon", "from 5"): { from } or { to }; else null. */
+  function openTime(lower) {
+    var re = /\b((?:until|till|til|before) after|after|past|from|starting(?: at)?|before|until|till|til|up to)\s+(?:about |around )?(\d{1,2}(?::\d{2})?\s*(?:[ap]\.?m\b\.?)?)(?!\s*(?:\d|st\b|nd\b|rd\b|th\b|[\/:%-]|hr\b|hrs\b|min\b|people\b|more\b|other\b|of\b|(?!(?:this|as|is|was|saturdays|sundays|mondays|tuesdays|wednesdays|thursdays|fridays)\b)[a-z]+s\b))/g, low = noonless(lower), m = re.exec(low);
+    if (!m || re.exec(low)) return null;   // "until 6 and after 9": two parts, and the form has one
+    var t = findTimes('at ' + m[2].trim() + (/\bmornings?\b/.test(lower) ? ' morning' : ''))[0], to = /^(?:before|until|till|til|up to)/.test(m[1]);
+    if (!t || to && t.t < '05:00') return null;   // "until midnight": the rest of the day
+    return to ? { to: t.t } : { from: t.t };
   }
   /** The capitals the person gave each word, put back on words taken from the lower-case working copy. */
   function recase(s, spoken) {
@@ -1847,6 +1833,10 @@
   /** "Tue or Wed next week": both are next week, so there's nothing to ask. */
   function nextWeek(cx, unsure) {
     var ds = cx.f.dates; if (!ds || ds.length < 2 || !/\bnext week\b/.test(cx.lower) || /\bthis (?:week|mon|tue|wed|thu|fri|sat|sun)/.test(cx.lower)) return;
+    // Only days said in the week's own order and nothing else ("Tuesday or Wednesday next week"); "Wednesday, or Tuesday
+    // next week" is this Wednesday or next, so it stays asked.
+    var DAY7 = '(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?', said = new RegExp('(?:next week,? )?\\b(' + DAY7 + '(?:, ' + DAY7 + ')*,? (?:or|and) ' + DAY7 + ')\\b(?: next week)?').exec(cx.lower), last = 0;
+    if (!said || !/next week/.test(said[0]) || !said[1].match(new RegExp(DAY7, 'g')).every(function (d) { var k = 'mon tue wed thu fri sat sun'.split(' ').indexOf(d.slice(0, 3)) + 1, ok = k > last; last = k; return ok; }) || /, or/.test(said[1]) && said[1].match(/,/g).length === 1) return;
     var n = new Date(cx.today + 'T12:00:00Z').getUTCDay(), monday = addDays(cx.today, n === 0 ? 1 : 8 - n);
     ds.forEach(function (d, i) { if (d.date && d.date < monday) { d.date = addDays(d.date, 7); for (var j = unsure.length - 1; j >= 0; j--) if (str(unsure[j].key).indexOf('dates.' + i) === 0) unsure.splice(j, 1); } });
   }

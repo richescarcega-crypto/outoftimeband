@@ -206,6 +206,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           LIVE_ASSIST_MODEL: ${{ vars.LIVE_ASSIST_MODEL }}
         run: |
+          set -o pipefail   # a deploy that fails must fail this step, not only tee's part of it
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::error::The live-app environment can't see CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (production/LIVE-ASSIST-SETUP.md step 1)."; exit 1
           fi
