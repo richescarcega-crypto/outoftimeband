@@ -96,7 +96,7 @@ const FORMS = [
   { a: 'venueDetails', name: 'Venue details', open: async (p) => { await openFlyer(p); await p.click('#oot-flyer-panel .fly-find'); await p.click('#oot-venue .ven-manual'); }, typed: ['.ven-f[data-k="website"]', 'canyonclub.example'], fills: { '.ven-f[data-k="name"]': 'Canyon Club', '.ven-f[data-k="street"]': '12 Elm Row', '.ven-f[data-k="city"]': 'Port Fiction', '.ven-f[data-k="phone"]': '555-0142' } },
   { a: 'paySplit', name: 'Split gig pay', open: payKind('pay-new-split'), typed: ['#pe', '40'], fills: { '#pg': '800' } },
   { a: 'otherIncome', name: 'Other income', open: payKind('pay-new-income'), typed: ['#pe', '15'], fills: { '#pv': /^tips$/i, '#pg': '120' } },
-  { a: 'reimbursement', name: 'Pay me back', open: payKind('pm-ask-btn'), typed: ['.rq-note', 'Receipt in the van'], fills: { '.rq-amt': '35', '.rq-label': /cables/i } },
+  { a: 'reimbursement', name: 'Pay me back', open: payKind('pm-ask-btn'), typed: ['.rq-note', 'Receipt in the van'], fills: { '.rq-amt': '35', '.rq-label': /cables/i }, keeps: '.rq-date' },
   { a: 'reimburseMate', name: 'Record reimbursement', open: async (p) => { await payKind('pm-ask-btn')(p); await p.click('#oot-pay-ask .rq-for [data-for="mate"]'); }, typed: null, say: '$45 to Sam for strings on Friday', fills: { '.aj-amt': '45', '.aj-label': /strings/i } },
   { a: 'addContact', name: 'Add contact', open: async (p) => { await J.closeOverlays(p); await J.openTab(p, 'band', '#band-roster-menu-btn'); if (!(await p.locator('#contacts-add-btn button').isVisible())) await p.click('#contacts-pill'); await p.locator('#contacts-add-btn button').click(); }, typed: ['#ct-note', 'Met at the fair'], fills: { '#ct-name': 'Dana Cole', '#ct-org': 'Elks Lodge', '#ct-ph': /555.?0142/, '#ct-pref': 'text', '#ct-role': 'Booker / agent' } }
 ];
@@ -162,6 +162,7 @@ test('RE1 the bandleader: all 20 forms start with the link; it opens the page se
       await p.waitForSelector('#oot-assist', { state: 'detached' });
       await p.waitForTimeout(250);
       const got = {}; for (const [sel, want] of Object.entries(f.fills)) { got[sel] = await val(p, sel); if (want instanceof RegExp) assert.match(String(got[sel]), want, sel); else assert.equal(got[sel], want, sel); }
+      if (f.keeps) assert.equal(await val(p, f.keeps), picked, 'the gig’s day isn’t the day it was paid');
       if (f.typed && !f.adds) assert.equal(await val(p, f.typed[0]), f.typedAfter || f.typed[1], 'typed text after the fill');
       console.log('[RE1]', f.a, JSON.stringify(ex), JSON.stringify(got), 'picked', picked);
       const noted = await p.locator('.oot-af-note:visible').count();
@@ -183,7 +184,7 @@ test('RE1 the bandleader: all 20 forms start with the link; it opens the page se
   }
   assert.deepEqual(bad, []);
   for (const r of worker.got) { assert.doesNotMatch(r.raw, /555.?0142/); assert.doesNotMatch(r.raw, /dentist/i); }
-  assert.deepEqual(pageErrors ? await pageErrors(p) : [], []);
+  assert.deepEqual(pageErrors, []);
 });
 
 test('RE2 the chooser: words pick the right form on the tapped day; a blackout and a custom date reach the bandmate only after the person’s own tap; Personal is never sent; unclear words send nothing', { timeout: 600000 }, async () => {

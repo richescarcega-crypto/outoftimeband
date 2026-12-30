@@ -80,8 +80,9 @@
     X + '.rl .rl-arrow{flex:none;width:9px !important;height:16px !important;fill:none;stroke:var(--arrow);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round;}',
     X + 'button.rl:active{background:var(--bg-down) !important;border-color:var(--edge-down) !important;transform:scale(.985) !important;}',
     X + 'button.rl:focus-visible{outline:3px solid var(--ring) !important;outline-offset:2px !important;}',
-    X + '.flp-body>button.rl{margin-top:12px !important;}',
+    X + '.flp-body>button.rl,' + X + '.flp-body>.oot-af-note{margin-top:12px !important;}', X + '.ann-composer>button.rl{margin-top:10px !important;}',
     '@media (max-width:374px){' + X + 'button.rl{padding:0 11px 0 9px !important;}' + X + '.rl .rl-words{margin:0 6px 0 14px !important;}}',
+    '@media (max-width:374px){' + X + '.ann-composer>button.rl .rl-words{margin:0 5px 0 9px !important;}}',   // the announcement's own frame is narrower
     '@media (max-width:350px){' + X + 'button.rl{padding:0 9px 0 8px !important;}' + X + '.rl .rl-logo{width:86px !important;height:36px !important;}' + X + '.rl .rl-words{margin:0 4px 0 10px !important;font-size:19px !important;line-height:22px !important;}}',
     '@media (prefers-reduced-motion:reduce){' + X + 'button.rl{transition:none !important;}' + X + 'button.rl:active{transform:none !important;}}'
   ].join('\n');
@@ -278,6 +279,8 @@
     }
   };
   function put(action, v, more, inPlace) {
+    // "Cables for Saturday's gig" says which gig, not the day it was paid.
+    if (/^reimburse/.test(action) && v && v.date && /day(?:['’]s)?\s+(?:gig|show|set|rehearsal)\b/i.test(more && more.raw) && !/\b(?:paid|bought|got|spent|picked up|grabbed)\b[^.]*\b(?:\w+day|yesterday|today|\d)/i.test(more.raw)) v = Object.assign({}, v, { date: '' });
     v = unstrip(v || {}); more = Object.assign({ local: {}, raw: '' }, more || {});
     var O = A();
     if (O.fromAssistant) O.fromAssistant();

@@ -391,7 +391,7 @@
   function labelEl(el) {
     var l = el.closest && el.closest('label');
     if (!l && el.id) l = doc.querySelector('label[for="' + el.id + '"]');
-    if (!l && el.parentNode && el.parentNode.querySelector) { var c = el.parentNode.querySelector(':scope > label, :scope > .oot-form-label'); if (c && !c.contains(el)) l = c; }
+    if (!l && el.parentNode && el.parentNode.querySelector) { var c = el.parentNode.querySelector(':scope > label, :scope > .oot-form-label'); if (c && !c.contains(el) && !c.querySelector('input,select,textarea')) l = c; }
     return l || null;
   }
   /** The label's own words (not the tags we add), lower case: "Street address" → "street address". */
