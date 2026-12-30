@@ -250,3 +250,55 @@ test('A second made-up band, with awkward names: a drummer called Will, a singer
   assert.match(o('what\'s after the wedding'), /Thu Jun 17 at 7:30 PM, Unit 4/); assert.match(o('what gig is after the wedding'), /Red Door/);
   assert.equal(o('who plays drums'), 'Will Hart (Drums). That’s from Mates.'); assert.equal(o('who sings'), 'You (Vocals). That’s from Mates.');
 });
+
+/** The second made-up band, with more than one of nearly everything. */
+function twice() {
+  const D = view('owner'); D.proposals = [];
+  D.events.push({ id: 'k1', type: 'gig', date: '2027-03-06', title: 'Kettle one' }, { id: 'k2', type: 'gig', date: '2027-03-20', title: 'Kettle two' }, { id: 'b1x', type: 'gig', date: '2027-03-27', title: 'Barn night' }, { id: 'n1', type: 'gig', date: '2027-12-31', title: 'New Year’s Eve' });
+  Object.assign(D.details, { k1: { venue: 'Copper Kettle', settime: '9:00 PM', loadin: '7:00 PM' }, k2: { venue: 'Copper Kettle', settime: '8:00 PM', booking: 'hold' }, b1x: { venue: 'Copper Barn', settime: '6:00 PM' }, n1: { venue: '' } });
+  D.sets.push({ id: 'z1', name: 'Kettle set', linkedGigId: 'k1', state: 'sent', songs: [{ t: 'Valerie', d: '3:00', k: 'G' }, { t: 'September', d: '3:00', k: 'A' }] });
+  return D;
+}
+test('More than one fits: a song in two setlists, a place played twice, part of two names, two people, two events on a day, two setlists for a gig. Each is said, or it asks', () => {
+  const D = twice(), o = (w, d = D) => walk([w], d), labels = (a) => (a.options || []).map((x) => x.label).join(' | ');
+  // Songs: the key differs by setlist; the same key is said once; a named gig settles it.
+  assert.equal(o('what key do we do Valerie in').text, '“Valerie” has a different key on each setlist: Eb on “Maple Hall set” (Fri Jan 15) and G on “Kettle set” (Sat Mar 6).');
+  assert.equal(o('what key is September in').text, '“September” is in A.'); assert.equal(o('what key is Valerie in at Maple Hall').text, '“Valerie” is in Eb.');
+  assert.match(o('are we doing Valerie').text, /Maple Hall set.*Kettle set/); assert.match(o('what key is My Girl in').text, /“My Girl” is in C/, 'a song only on a later setlist');
+  assert.match(o('what song is after Valerie').text, /Maple Hall set.*“Proud Mary” comes after “Valerie”.*Kettle set.*“September” comes after “Valerie”/);
+  // Places and gig names.
+  assert.match(o('when are we at the Copper Kettle').text, /^2 gigs at Copper Kettle from today on: Sat Mar 6.*Sat Mar 20.*on hold/);
+  assert.match(labels(o('what time is load-in at the Copper Kettle')), /Mar 6.*Mar 20/); assert.match(o('what time is load-in at the Copper Kettle on March 6').text, /7:00 PM/);
+  assert.match(o('when is the next gig at the Copper Kettle').text, /Mar 6/); assert.match(o('when are we at the copper').text, /^3 gigs that fit: .*Kettle.*Kettle.*Barn/);
+  assert.match(labels(o('what\'s the setlist for the Copper Kettle')), /Mar 6.*Mar 20/); assert.match(labels(o('who\'s busy at the Copper Kettle')), /Mar 6.*Mar 20/);
+  // People.
+  assert.match(labels(o('is Sam free on January 30', view('owner', 'twosams'))), /Sam Okafor.*Sam Vance/);
+  // A day with two events: all of them.
+  assert.match(o('is Maya free on April 17').text, /There are a gig at Fern House \(set at 2:00 PM\) and a gig at Harbor Pavilion \(set at 8:30 PM\) that day/);
+  assert.match(o('is Maya free on May 8').text, /a rehearsal \(1:00 PM\) and a gig at Tide Hall/); assert.match(labels(o('what time is load-in on April 17')), /Fern House.*Harbor Pavilion/);
+  // A band day off and a person's own day in one stretch: both.
+  assert.match(o('is Eli free in february').text, /Sat Feb 20 is blacked out for the whole band\. Eli is marked busy on Fri Feb 12, Sat Feb 13 and Sun Feb 14/);
+  // Two setlists for one gig.
+  D.sets.push({ id: 'z2', name: 'Maple spare', linkedGigId: 'g1', state: 'sent', songs: [{ t: 'Jolene' }] });
+  assert.match(o('what\'s the setlist for Maple Hall').text, /has 2 setlists: “Maple Hall set” and “Maple spare”/); assert.match(o('how many songs on the maple spare').text, /has 1 song/);
+});
+
+test('Every answer about a gig on hold or canceled says so; what isn\'t set is said; a gig\'s title is never given as its place', () => {
+  const o = (w, d = twice()) => walk([w], d).text;
+  for (const w of ['what time do we start at Elks Lodge', 'what time is load-in at Elks Lodge', 'where is the valentine dance', 'what\'s the address for Elks Lodge', 'what\'s the setlist for Elks Lodge', 'what\'s the first song at Elks Lodge', 'how many songs at Elks Lodge', 'who\'s busy at Elks Lodge', 'is Eli free for the valentine dance', 'when is the valentine dance', 'what\'s on february 13', 'is the valentine dance confirmed']) { const t = o(w); assert.equal((t.match(/on hold/g) || []).length, 1, w + ' → ' + t); }
+  for (const w of ['what time do we start at the Rusty Anchor', 'where is the Rusty Anchor', 'what\'s the setlist for the Rusty Anchor', 'who\'s busy at the Rusty Anchor', 'when is the Rusty Anchor']) assert.match(o(w), /cancel/i, w + ' → ' + o(w));
+  for (const w of ['any gigs in december', 'what time do we start on december 31', 'where is the gig on december 31', 'what\'s on december 31', 'is Maya free on december 31']) assert.doesNotMatch(o(w), /at New Year|: New Year/, w);
+  assert.match(o('any gigs in december'), /Fri Dec 31, “New Year’s Eve”, no place or set time yet/); assert.match(o('where is the gig on december 31'), /^No place is set yet for/); assert.match(o('what time do we start on december 31'), /^No set time is set/);
+});
+
+test('Apostrophes left out: the question is read the same', () => {
+  const same = [['which gigs aren\'t confirmed yet', 'which gigs arent confirmed yet'], ['what time\'s soundcheck at maple hall', 'what times soundcheck at maple hall'], ['who\'s busy on january 15', 'whos busy on january 15'], ['where\'s the next rehearsal', 'wheres the next rehearsal'], ['what time are we on at maple hall', 'what time are we on at maple hall'], ['who can\'t make january 15', 'who cant make january 15'], ['what day\'s the garden party', 'what days the garden party']];
+  for (const [a, b] of same) { const x = walk([a], view('owner')), y = walk([b], view('owner')); assert.ok(!x.unsure, a); assert.equal(y.text, x.text, b); }
+  assert.match(walk(['which days are we playing in january'], view('owner')).text, /Jan 15.*Jan 30|sure/, 'a real plural stays one');
+});
+
+test('The four blind sets: every reply is the one last read and accepted, and nothing private is in any of them', async () => {
+  const { replies, accepted } = await import('../../tools/assist-eval/talk-blind.mjs'), was = accepted(), all = replies();
+  assert.equal(all.length, 240);
+  for (const r of all) { assert.ok(!r.leak, r.q); assert.equal(r.got, was[`${r.set}.${r.n} ${r.q}`], `set ${r.set} no. ${r.n}, "${r.q}": read the new reply against "${r.want}", then talk-blind.mjs --write`); }
+});

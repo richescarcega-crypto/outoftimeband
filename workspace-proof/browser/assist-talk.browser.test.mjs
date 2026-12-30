@@ -221,7 +221,7 @@ test('RT1 a bandleader, a musician and a sub each ask follow-up questions and ge
   await openRiffley(e);
   assert.match(await say(e, 'next gig?'), /Maple Hall/);
   assert.match(await say(e, 'whats the set lift'), /“Maple Hall set”, 3 songs \(a draft, not sent yet, so it may change\)/, 'misheard, and a setlist that hasn’t been sent says so');
-  assert.equal(await say(e, 'am I busy then?'), `You’re marked busy on ${D.one.say}. There’s a gig that day at Maple Hall.`);
+  assert.equal(await say(e, 'am I busy then?'), `You’re marked busy on ${D.one.say}. There’s a gig at Maple Hall that day.`);
   assert.match(await say(e, 'how much does it pay?'), /^I don’t read out pay\./);
   assert.equal(await button(e), 'Open Pay');
 

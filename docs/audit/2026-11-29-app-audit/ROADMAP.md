@@ -1429,7 +1429,18 @@ The Cloudflare account's whole free allowance is 10,000 Neurons a day; staging a
 
 So the live model uses the whole day in about 60 to 80 fills (40 if the lower cap applies). The cheaper one costs less than half but got far more wrong. The scores are from different days' rules, so they compare the models only roughly.
 
-**Questions about the band, if the AI ever reads them (calculated, not measured):** about 25 Neurons a question on Llama 3.3 and 15 to 20 on two smaller models, guessing 500 tokens in and 60 out. That is about 240 questions a day for all bands at 6,000 with no form filling at all. Twenty bands of five people asking two questions each is 200. Prototype on paper only, until the bandleader decides about paying.
+**Questions about the band: parked (Dec 30), off in live, on in staging builds.** The phone answers only when it accounts for every word; otherwise it says so and offers questions it can answer. No question is sent to the AI. First-run scores on four blind sets of 60, each run once before anything was changed because of it, and marked by reading by the code's own author:
+
+| Set | Right | Wrong or misleading |
+|---|---|---|
+| 1 | 48 of 60 | 4 |
+| 2 (looser wording) | 36 of 60 | 5 |
+| 3 | everyday 34 of 40, hard 8 of 20 | 1 |
+| 4 (a new made-up band) | everyday 34 of 40, hard 9 of 20 | 1 |
+
+The bar is 0 wrong and 36 of 40 everyday, so it isn't met. Every wrong answer found was fixed, but fixing what one set finds doesn't lift the next one's score: people word things in more ways than rules can cover. Two choices for the bandleader:
+1. **Phone only.** About 34 of 40 everyday questions answered, tappable questions for the rest, no cost, nothing sent. A wrong answer is still possible now and then.
+2. **The AI picks, our code answers.** The AI turns the words into one of a fixed set of choices, names swapped out; the app looks up and writes every fact. Needs a paid allowance and a yes to sending questions. On paper only. Cost, calculated, not measured: about 25 Neurons a question on Llama 3.3 and 15 to 20 on two smaller models, guessing 500 tokens in and 60 out. That is about 240 questions a day for all bands at 6,000 with no form filling at all; twenty bands of five people asking two questions each is 200.
 
 **Before charging anyone:** decide whether to pay for allowance (check the price that day) or give each paying band its own share, so one band's busy day can't use up another's. **Proof:** with two bands on emulators, band A uses its share up, then band B's next fill still comes from the AI.
 

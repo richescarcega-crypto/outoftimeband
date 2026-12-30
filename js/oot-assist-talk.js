@@ -66,7 +66,11 @@
     [/\bjan\b\.?/g, 'january'], [/\bfeb\b\.?/g, 'february'], [/\bapr\b\.?/g, 'april'], [/\baug\b\.?/g, 'august'], [/\bsept?\b\.?/g, 'september'], [/\boct\b\.?/g, 'october'], [/\bnov\b\.?/g, 'november'], [/\bdec\b\.?/g, 'december']
   ];
   function read(words) {
-    var s = str(words).toLowerCase().replace(/[’‘]/g, '\'').replace(/^(?:the )?(\d{1,2}(?:st|nd|rd|th))(?=[?.! ]*$)/, 'on the $1');
+    var s = str(words).toLowerCase().replace(/[’‘`´]/g, '\'')
+      // A missing apostrophe: every "not" (arent, didnt), "is" (hows, times) and "are/have/will" (theyre, weve) written without one.
+      .replace(/\b(is|are|was|were|do|does|did|has|have|had|ca|wo|would|could|should|must|need)nt\b/g, '$1n\'t').replace(/\b(what|when|where|who|why|how|that|there|here|he|she|everyone|everybody|nobody|someone|anyone)s\b/g, '$1\'s').replace(/\b(they|we|you|who|what|there)(re|ve|ll)\b(?<!\bwere|\bwell)/g, '$1\'$2').replace(/\b(i)(m|ve)\b/g, '$1\'$2')
+      .replace(/\b(what|which|whats|what's) (time|day|date|key|venue|place|song|set|town|address)s (?=\S)(?!(?:are|were|do|did|does|have|has|had|will|can|could|should|would|we|is|was)\b)/g, '$1 $2\'s ')
+      .replace(/^(?:the )?(\d{1,2}(?:st|nd|rd|th))(?=[?.! ]*$)/, 'on the $1');
     SLIPS.forEach(function (x) { s = s.replace(x[0], x[1]); });
     s = s.replace(new RegExp('\\bon (' + WDN.join('|') + ')days\\b', 'g'), 'on any $1day');
     s = P().prep(s).lower.replace(/\s+/g, ' ').trim().replace(/\b(next|the|that|last|this|previous|following|other) 1\b(?!:)/g, '$1 one');   // the number reader makes "the next one" a 1
@@ -81,6 +85,9 @@
 
   var PLAIN = /^(?:the|a|an|at|of|and|hall|lodge|club|bar|pub|saloon|room|house|park|lounge|grill|tavern|inn|cafe|theater|theatre|center|centre|street|gig|show|night|party|dance|friday|saturday|sunday|monday|tuesday|wednesday|thursday|live|music|evening|morning|afternoon|set|setlist)$/;
   function key(name) { return norm(name).split(' ').filter(function (w) { return w && !PLAIN.test(w); }); }
+  function placeOf(d, g) { return str((d.details[String(g.id)] || {}).venue || g.venue).trim(); }
+  /** "at Maple Hall"; a gig with no place yet goes by its own name in quotes, never as if that were a place. */
+  function atPlace(d, g) { return placeOf(d, g) ? 'at ' + placeOf(d, g) : str(g.title).trim() ? q(str(g.title).trim()) : 'with no name yet'; }
   function venueOf(d, g) { return str((d.details[String(g.id)] || {}).venue || g.venue || g.title || 'the gig'); }
   /** Its setlist's own name ("the Fair set"), when that is more than the word set. */
   function setNames(d, g) { return (d.sets || []).filter(function (x) { return String(x.linkedGigId || '') === String(g.id); }).map(function (x) { return norm(x.name); }).filter(function (nm) { return key(nm).length && nm.split(' ').length > 1; }); }
@@ -108,10 +115,10 @@
       if (!okBy(words[i + 1]) || !/^(?:the|at|for|our|in|is|are|from|to|before|after|about)$/.test(words[i - 1] || 'the') && !okBy(words[i - 1])) return;
       if (PLAIN.test(x) && words[i - 1] !== 'the') return;   // "the party", "the lodge": said as a name; "party" alone isn't
       var hit = hits, soon = hit.filter(function (g) { return g.date >= d.today; });
-      one.push(hit.length === 1 ? hit : soon.length === 1 && !past(w) ? soon : []);
+      one.push(hit.length === 1 ? hit : soon.length === 1 && !past(w) ? soon : soon.length > 1 && soon.length < 5 && words[i - 1] === 'the' && !past(w) ? soon : []);
     });
     one = one.filter(function (h) { return h.length; });
-    return one.length && one.every(function (h) { return h[0] === one[0][0]; }) ? one[0] : [];
+    return one.length && one.every(function (h) { return h.length === one[0].length && h[0] === one[0][0]; }) ? one[0] : [];
   }
   /** First names that are also ordinary words count only when written with a capital, past the first word. */
   var WORDY = /^(?:will|may|mark|art|bill|grace|rich|hope|joy|faith|grant|chase|drew|pat|rob|sue|gene|frank|jack|june|april|august|summer|dawn|rose|ray|sky|miles|chance|king|major|guy|red|ty|don|rock|melody|harmony|song|song's)$/;
@@ -271,13 +278,13 @@
   function det(d, g) { return d.details[String(g.id)] || {}; }
   /** Two that day: the time says which. */
   function when(d, e) { var t = e.type === 'gig' ? det(d, e).settime : e.startTime, two = (d.events || []).some(function (x) { return x !== e && x.type === e.type && x.date === e.date && !x.canceled; }); return two && t ? ', ' + t12(t) : ''; }
-  function called(d, e) { return 'the ' + day(e.date) + when(d, e) + ' ' + (e.type === 'gig' ? 'gig at ' + venueOf(d, e) : 'rehearsal'); }
+  function called(d, e) { return 'the ' + day(e.date) + when(d, e) + ' ' + (e.type === 'gig' ? 'gig ' + atPlace(d, e) : 'rehearsal'); }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   /** One line on a gig or rehearsal: the day, the place, the time. */
   function line(d, e) {
     if (e.type === 'rehearsal') return day(e.date) + (e.startTime ? ' at ' + t12(e.startTime) : '') + (e.location ? ', ' + e.location : '');
     var x = det(d, e);
-    return day(e.date) + ' at ' + venueOf(d, e) + (x.settime ? ', set at ' + t12(x.settime) : '') + (x.booking === 'hold' ? ' (on hold, not confirmed)' : '') + (e.canceled ? ' (canceled)' : '');
+    return day(e.date) + (placeOf(d, e) ? ' at ' + placeOf(d, e) + (x.settime ? ', set at ' + t12(x.settime) : ', no set time yet') : ', ' + atPlace(d, e) + (x.settime ? ', set at ' + t12(x.settime) + ', no place set yet' : ', no place or set time yet')) + (x.booking === 'hold' ? ' (on hold, not confirmed)' : '') + (e.canceled ? ' (canceled)' : '');
   }
   function busyIn(d, w, id) { return (d.busy || []).filter(function (b) { return inside(b.date, w) && (id == null || b.band || String(b.memberId) === String(id)); }).sort(byDate); }
   function hours(b) { var a = t12(b.start), z = t12(b.end); return a && z ? a + '\u2013' + z : a ? 'from ' + a : z ? 'until ' + z : ''; }
@@ -411,10 +418,13 @@
     if (s.named.length) {
       var up = s.named.filter(function (g) { return g.date >= d.today; });
       if (s.when.date) { var both = s.named.filter(function (g) { return g.date === s.when.date; }); if (both[0]) return { e: both[0] }; }
-      if (s.last || s.did) { var gone0 = s.named.filter(function (g) { return g.date < d.today && !g.canceled; }).pop(); return gone0 ? { e: gone0 } : { none: 'I don\u2019t see a past gig at ' + venueOf(d, s.named[0]) + ' on the calendar.', open: openCal() }; }
+      if (s.last || s.did) { var gone0 = s.named.filter(function (g) { return g.date < d.today && !g.canceled; }).pop(); return gone0 ? { e: gone0 } : { none: 'I don\u2019t see a past gig ' + atPlace(d, s.named[0]) + ' on the calendar.', open: openCal() }; }
       // "How many Red Door gigs": every one of them, not the next.
-      if (/\b(?:how many|which|what|any|all)\b.*\b(?:gigs|shows)\b/.test(s.low) && !s.when.date && !s.when.from && s.k && s.k.kind === 'event' && uniq(s.named.map(function (g) { return venueOf(d, g); })).length === 1) return { many: up.filter(function (g) { return !g.canceled; }), w: { from: d.today, to: HERE, say: 'at ' + venueOf(d, s.named[0]) + ' from today on' } };
-      return { e: !up.length ? s.named[s.named.length - 1] : up[0] };
+      if (/\b(?:how many|which|what|any|all)\b.*\b(?:gigs|shows)\b/.test(s.low) && !s.when.date && !s.when.from && s.k && s.k.kind === 'event' && uniq(s.named.map(function (g) { return venueOf(d, g); })).length === 1) return { many: up.filter(function (g) { return !g.canceled; }), w: { from: d.today, to: HERE, say: atPlace(d, s.named[0]) + ' from today on' } };
+      // Two or more still to come fit what was said: each one, or which. "The next one" says which.
+      var fit = up.filter(function (g) { return !g.canceled; });
+      if (fit.length > 1 && !/\b(?:next|first|soonest)\b/.test(s.low)) return s.k && s.k.kind === 'event' && !s.k.status && !s.some ? { many: fit, w: { from: d.today, to: HERE, say: uniq(fit.map(function (g) { return venueOf(d, g); })).length > 1 ? 'that fit' : atPlace(d, fit[0]) + ' from today on' } } : { ask: whichGig(d, fit.map(function (g) { return g.id; })) };
+      return { e: !up.length ? s.named[s.named.length - 1] : fit[0] || up[0] };
     }
     if (s.step && cur) {
       var line0 = all(cur.type), next = s.step > 0 ? line0.filter(function (e) { return e.id !== cur.id && late(cur, e) < 0; })[0] : line0.filter(function (e) { return e.id !== cur.id && late(e, cur) < 0; }).pop();
@@ -477,7 +487,7 @@
       if (r.none) return A(r.none, r.open, r.keep ? null : { type: r.type || type, id: null, many: null, date: r.date || null, range: null });
       if (r.many) {
         var word = type === 'any' ? 'dates' : type + 's', where = (!r.w.say && /weekend|week|month/.exec(s.low) ? s.low.match(/\b(?:this|next|that|last) (?:weekend|week|month)\b/) : null), gone = r.gone || [];
-        var off = gone.length ? ' Canceled: ' + list(gone.map(function (e) { return day(e.date) + (e.type === 'gig' ? ' at ' + venueOf(d, e) : ''); })) + '.' : '';
+        var off = gone.length ? ' Canceled: ' + list(gone.map(function (e) { return day(e.date) + (e.type === 'gig' ? ' ' + atPlace(d, e) : ''); })) + '.' : '';
         if (!r.many.length) {
           var nx = of(d, type === 'any' ? 'gig' : type).filter(function (e) { return e.date > (r.w.to || r.w.date) && e.date >= d.today; })[0];
           return A('No ' + word + ' ' + (where ? where[0] + ' (' + span(r.w) + ')' : on(r.w)) + '.' + off + (nx ? ' The next one after that is ' + line(d, nx) + '.' : ''), openCal(r.w.from > START ? r.w.from : ''), { type: type, id: null, many: null, date: null, range: r.w });
@@ -528,10 +538,11 @@
       var text = who.ids.map(function (id) {
         var m = byId(d, id), me = String(id) === String(d.me), N = me ? 'You' : first(m, d), bs = busyIn(d, w, id);
         if (!bs.length) return N + (me ? ' haven\u2019t' : ' hasn\u2019t') + ' marked anything ' + on(w) + '.';
-        if (bs[0].band) return day(bs[0].date) + ' is blacked out for the whole band.';
-        return N + (me ? '\u2019re' : ' is') + ' marked busy on ' + list(uniq(bs.map(function (x) { return day(x.date) + (hours(x) ? ' (' + hours(x) + ')' : ''); }))) + '.';
+        var off = uniq(bs.filter(function (x) { return x.band; }).map(function (x) { return day(x.date); })), offs = off.length ? list(off) + (off.length > 1 ? ' are' : ' is') + ' blacked out for the whole band.' : '';
+        bs = bs.filter(function (x) { return !x.band; }); if (!bs.length) return offs;
+        return (offs ? offs + ' ' : '') + N + (me ? '\u2019re' : ' is') + ' marked busy on ' + list(uniq(bs.map(function (x) { return day(x.date) + (hours(x) ? ' (' + hours(x) + ')' : ''); }))) + '.';
       }).join(' ');
-      if (ev.length && w.date) text += ' There\u2019s a ' + noun(ev[0]) + ' that day' + (ev[0].type === 'gig' ? ' at ' + venueOf(d, ev[0]) : '') + '.';
+      if (ev.length && w.date) text += ' There' + (ev.length > 1 ? ' are ' : '\u2019s ') + list(ev.map(function (e) { return 'a ' + noun(e) + (e.type === 'gig' ? ' ' + atPlace(d, e) + (ev.length > 1 && det(d, e).settime ? ' (set at ' + t12(det(d, e).settime) + ')' : '') : ev.length > 1 && e.startTime ? ' (' + t12(e.startTime) + ')' : ''); })) + ' that day.';
       return A(text, openCal(w.date || w.from), F);
     },
     /** "The next gig everyone is free for", "which gigs is Eli busy for?": gig by gig, and what was passed over is said. */
@@ -599,6 +610,7 @@
       return A(cap('the ') + day(g.date) + ' setlist is ' + q(x.name) + ', ' + n(c.length, 'song') + status(x, d) + (!ready && c.length ? ': ' + songList(x) : '') + (x.state === 'sent' && /\b(?:sent|published|done|ready|finished)\b/.test(s.low) ? ', and it\u2019s been published to the band' : '') + '.', { to: 'setlist:' + x.id, label: 'Open the setlist' }, at(g));
     },
     song: function (s, st, d) {
+      var every = inSets(s, st, d); if (every) return every;
       var r = theSet(s, st, d); if (!r.set) return r.stop;
       var x = r.set, c = x.songs.filter(function (y) { return !y.divider; }), open = { to: 'setlist:' + x.id, label: 'Open the setlist' }, F = at(r.g), a = s.k.at, N = q(x.name), one;
       if (a === 'has') {
@@ -663,17 +675,19 @@
       var ad = [x.street, x.city].filter(Boolean).join(', ') || str(x.address);
       if (k === 'address') return A(ad ? C + ': ' + ad + '.' : 'No address is saved for ' + called(d, e) + '.', open, F);
       if (/\bwhen\b|\b(?:what|the) time\b/.test(s.low)) return A(line(d, e) + (ad ? ' (' + ad + ')' : '') + '.', open, F);
+      if (!placeOf(d, e)) return A('No place is set yet for ' + called(d, e) + '.' + (ad ? ' Its address is ' + ad + '.' : ''), open, F);
       return A(day(e.date) + ': ' + venueOf(d, e) + (ad ? ', ' + ad : ' (no address saved)') + '.', open, F);
     },
     votes: function (s, st, d) {
       if (!d.can.proposals) return A('Rehearsal votes are for the band\u2019s regular members; the app doesn\u2019t show them to subs. Booked rehearsals are on the Calendar.', openCal(), { type: 'rehearsal' });
       var ps = (d.proposals || []).filter(function (p) { return p && p.status === 'open' && (!s.when.date || (p.options || []).some(function (o) { return o.date === s.when.date; })); });
       if (!ps.length) return A(s.when.date ? 'Nothing for ' + day(s.when.date) + ' is waiting on answers.' : 'No rehearsal proposals are waiting on answers.', OPEN.proposals, { type: 'rehearsal', id: null });
+      var more = ps.length > 4 ? ' And ' + (ps.length - 4) + ' more proposals.' : '';
       return A(ps.slice(0, 4).map(function (p) {
         var ids = (p.owed || []).map(String), mine = ids.indexOf(String(d.me)) >= 0, who = ids.filter(function (id) { return id !== String(d.me); }).map(function (id) { return byId(d, id); }).filter(Boolean).map(function (m) { return first(m, d); });
         if (mine) who.push('you');
         return (p.title || 'Rehearsal proposal') + ' (' + list(uniq((p.options || []).map(function (o) { return day(o.date); }))) + '): ' + (who.length ? 'still waiting on ' + list(who) : 'everyone has answered') + '.';
-      }).join(' '), OPEN.proposals, { type: 'rehearsal', id: null, many: null });
+      }).join(' ') + more, OPEN.proposals, { type: 'rehearsal', id: null, many: null });
     },
     members: function (s, st, d) {
       var ms = (d.members || []).slice(), subs = ms.filter(function (m) { return m.sub; }), reg = ms.filter(function (m) { return !m.sub; });
@@ -708,6 +722,29 @@
     if (x.state === 'unsent') return /^(?:owner|admin)$/.test(d.role) ? ' (not published yet)' : ' (a draft, not sent yet, so it may change)';
     return x.state === 'editing' ? (/^(?:owner|admin)$/.test(d.role) ? ' (with changes not published yet)' : ' (someone is editing it; this is the version that was sent)') : '';
   }
+  /** A song asked about with no gig or day: every setlist for a gig still to come that has it, when that's more than one
+   *  or isn't the one that would have been read. */
+  function inSets(s, st, d) {
+    var a = s.k.at, w = norm(s.low), pick = s.pick && s.pick.song;
+    if (!/^(?:key|has|after|before)$/.test(a) || s.named.length || s.when.date || s.when.from || s.when.alts || s.when.needs || s.pick && s.pick.id || s.fromNow || s.step || /\b(?:it|that|this|there|then|same)\b/.test(s.low) && st.focus.id) return null;
+    var want = a === 'key' ? '' : norm(s.k.name), got = [];
+    (d.sets || []).forEach(function (x) {
+      var g = find(d, x.linkedGigId); if (!g || g.canceled || g.date < d.today || !x.songs) return;
+      var c = x.songs.filter(function (y) { return !y.divider; }), i = -1;
+      c.forEach(function (y, j) { var t = norm(y.t); if (i < 0 && (a === 'key' ? pick ? y.t === pick : has(w, t) : t === want || want.length > 3 && has(t, want))) i = j; });
+      if (i >= 0) got.push({ g: g, x: x, y: c[i], next: c[i + (a === 'before' ? -1 : 1)] });
+    });
+    got.sort(function (p1, p2) { return byDate(p1.g, p2.g); });
+    if (!got.length || uniq(got.map(function (o) { return norm(o.y.t); })).length > 1) return null;
+    var T = q(got[0].y.t), on1 = function (o) { return q(o.x.name) + ' (' + day(o.g.date) + ')'; }, F = got.length === 1 ? Object.assign(at(got[0].g), { song: got[0].y.t }) : { id: null, many: null, date: null, range: null, song: got[0].y.t }, open = got.length === 1 ? { to: 'setlist:' + got[0].x.id, label: 'Open the setlist' } : OPEN.songs;
+    if (a === 'key') {
+      var keys = uniq(got.map(function (o) { return str(o.y.k); }));
+      if (keys.length === 1) return A(keys[0] ? T + ' is in ' + keys[0] + '.' : 'No key is set for ' + T + '.', open, F);
+      return A(T + ' has a different key on each setlist: ' + list(got.map(function (o) { return (o.y.k || 'no key set') + ' on ' + on1(o); })) + '.', open, F);
+    }
+    if (a === 'has') return got.length > 1 ? A('Yes, ' + T + ' is on ' + list(got.map(on1)) + '.', open, F) : A('Yes, ' + T + ' is on ' + q(got[0].x.name) + ' for ' + day(got[0].g.date) + '.', open, F);
+    return got.length > 1 ? A(got.map(function (o) { return 'On ' + on1(o) + ', ' + (o.next ? q(o.next.t) + ' comes ' + a + ' ' + T : T + ' is the ' + (a === 'after' ? 'last' : 'first') + ' song'); }).join('. ') + '.', open, F) : null;
+  }
   /** The songs in order, with the breaks; a long list stops after 12 and says how many are left. */
   function songList(x) {
     var out = '', k = 0, total = x.songs.filter(function (y) { return !y.divider; }).length, brk = '';
@@ -719,7 +756,8 @@
     if (r.ask) return { stop: r.ask };
     if (r.none) return { stop: A(r.none, r.open, r.date ? { date: r.date, id: null, many: null, type: 'gig' } : null) };
     if (r.many) { if (r.many.length !== 1) return { stop: r.many.length ? whichGig(d, r.many.map(function (e) { return e.id; })) : A('No gigs ' + on(r.w) + ', so no setlist.', openCal(r.w.from)) }; r.e = r.many[0]; }
-    var x = (d.sets || []).filter(function (y) { return String(y.linkedGigId || '') === String(r.e.id); })[0];
+    var xs = (d.sets || []).filter(function (y) { return String(y.linkedGigId || '') === String(r.e.id); }), x = xs[0];
+    if (xs.length > 1) { var nmd = xs.filter(function (y) { return key(y.name).length && has(norm(s.low), norm(y.name)); }); if (nmd.length === 1) x = nmd[0]; else return { stop: A(cap(called(d, r.e)) + ' has ' + xs.length + ' setlists: ' + list(xs.map(function (y) { return q(y.name); })) + '. Ask about one by name, or open the gig.', openEv(r.e), at(r.e)) }; }
     if (!x) return { stop: A(cap(called(d, r.e)) + ' has no setlist yet.', openEv(r.e), at(r.e)) };
     if (x.state === 'loading' || !x.songs) return { stop: A('That setlist is still loading on this phone. Ask me again in a moment.', openEv(r.e), at(r.e)) };
     return { g: r.e, set: x };
@@ -772,7 +810,13 @@
     Object.keys(f).forEach(function (k) { if (k !== 'keepKind') nx.focus[k] = f[k]; });
     if (f.id !== undefined && f.song === undefined && f.id !== st.focus.id) nx.focus.song = '';
     if (/^(?:event|busy|setlist|song|field|day)$/.test(kind) && !f.keepKind) { nx.focus.kind = kind; nx.focus.k = s.k; }
-    return { st: nx, reply: { text: r.text, open: r.open || openCal() } };
+    // Whatever was asked about a gig, an answer that doesn't say it's on hold or canceled says so.
+    var about = f.id && d.ready ? find(d, f.id) : null, text = r.text, the = /^busy$/.test(kind) && !/\bgig\b/.test(r.text) && about ? ' The gig that day ' + atPlace(d, about) : ' That gig';
+    if (about && about.type === 'gig' && about.date >= d.today && !/^(?:pay|contact|change|votes|why)$/.test(kind)) {
+      if (about.canceled && !/cancel/i.test(text)) text += the + ' is canceled.';
+      else if (det(d, about).booking === 'hold' && !/on hold/i.test(text)) text += the + ' is only on hold, not confirmed.';
+    }
+    return { st: nx, reply: { text: text, open: r.open || openCal() } };
   }
   function run(st, s, d) {
     RAN = { s: s, k: s.k, when: s.when || {} };
@@ -950,8 +994,8 @@
     if (k.kind === 'song' && !songs.length && k.name && /^(?:has|whichset|after|before)$/.test(k.at)) { var nw = norm(k.name).split(' '); if (nw.length <= 5 && !/^any/.test(nw[0]) && !LIMIT.test(norm(k.name)) && !nw.some(function (w) { return IDEA[w] || new RegExp('^' + DOW + '$').test(w) || new RegExp('^' + MO + '$').test(w); })) eat(nw); }
     var names = s.dayOf ? named(s.low, d) : s.named.slice(), whole = names.filter(function (g) { return [venueOf(d, g), g.title].some(function (nm) { return norm(nm).split(' ').length > 1 && has(flat(), norm(nm)); }); });
     names.forEach(function (g) { setNames(d, g).forEach(function (nm) { if (has(flat(), nm)) eat(nm.split(' ').filter(function (w) { return !/^set(?:list)?$/.test(w); })); }); });
-    var part = names.length === 1 && partNamed(norm(s.low), d, gigs(d, true))[0];
-    (whole.length ? whole : names).forEach(function (g) { [venueOf(d, g), g.title].forEach(function (nm) { var ws = norm(nm).split(' '), full = has(flat(), norm(nm)); if (full || key(nm).length && key(nm).every(function (x) { return has(flat(), x) || has(flat(), x + 's'); })) eat(ws.filter(function (w) { return full || !EVENTISH.test(w); })); else if (g === part) eat(ws.filter(function (w) { return w.length > 3 && !NOT_PART.test(w); })); }); });
+    var parts = partNamed(norm(s.low), d, gigs(d, true));
+    (whole.length ? whole : names).forEach(function (g) { [venueOf(d, g), g.title].forEach(function (nm) { var ws = norm(nm).split(' '), full = has(flat(), norm(nm)); if (full || key(nm).length && key(nm).every(function (x) { return has(flat(), x) || has(flat(), x + 's'); })) eat(ws.filter(function (w) { return full || !EVENTISH.test(w); })); else if (parts.indexOf(g) >= 0) eat(ws.filter(function (w) { return w.length > 3 && !NOT_PART.test(w); })); }); });
     var who = (s.who.list || []).concat(s.who.ask || []);
     who.forEach(function (m) { eat(norm(m.name).split(' ')); });
     // Days. More than one, unless joined ("between … and …", "Saturdays in January"), is more than the answer used.
@@ -1078,7 +1122,7 @@
       });
       // What was left out may have changed what was meant (a day, a name, a "not"): then none of it is answered.
       var turnsIt = lost.some(function (b) { var s = slots(read(b), b, st, d); return s.named.length || s.when.date || s.when.from || s.when.alts || s.who.list.length || !asks(read(b)) && /\b(?:not|no|without|except|but|only|unless|if|apart|besides|other|minus)\b|n't\b/i.test(b); });
-      if (good && !turnsIt) { at1.turns = st.turns + 1; return { st: at1, reply: { text: said1.join(' ') + (lost.length ? ' I left out ' + list(lost.map(q)) + ': I can\u2019t answer that part.' : ''), open: open } }; }
+      if (good && !turnsIt) { at1.turns = st.turns + 1; return { st: at1, reply: { text: said1.map(function (t) { var hold = ' That gig is only on hold, not confirmed.'; return said1.length > 1 && t !== said1[said1.length - 1] && said1[said1.length - 1].indexOf(hold) >= 0 ? t.replace(hold, '') : t; }).join(' ') + (lost.length ? ' I left out ' + list(lost.map(q)) + ': I can\u2019t answer that part.' : ''), open: open } }; }
     }
     return one.out || unsure(st, d, one.s, true);
   }
