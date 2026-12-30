@@ -50,6 +50,9 @@ bandleader shouldn't have to supply the better process or the better idea after 
   Show that one finished answer, what came from where, and only the choices that are truly the bandleader's.
 - Look past the first workable answer. Name the stronger idea even when it is more work, and say what it costs.
 - When the bandleader does improve on something, don't praise the idea: do it, and write down here what was missed.
+  - Missed Dec 30 (549): asked to direct people to the assistant, we put a whole talk-and-type card inside every form.
+    A link was enough: logo, a plain phrase saying what it does, one tap to the page that already exists. Reach for the
+    lightest thing that does the job, and use a page the app already has before building a second one.
 
 ## Say when you're not the right tool
 
