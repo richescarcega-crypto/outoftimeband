@@ -1150,7 +1150,7 @@
         : '<div class="as-note">Nothing to fill in from your words; the form opens empty.</div>') +
       '<div class="as-hint">Check it, then tap ' + (own ? 'Fill in the form' : 'Open the form') + '. You can change anything there.</div>' +
       '<div class="as-opts"><button type="button" class="onb-primary as-open-form">' + (own ? 'Fill in the form' : 'Open the form') + '</button>' +
-      '<button type="button" class="as-chip as-notquite">Not quite: change ' + (own ? 'the words' : 'type') + '</button></div></div>';
+      '<button type="button" class="as-chip as-notquite">' + (own ? 'Not quite: change the words' : 'Not quite: change type') + '</button></div></div>';
     showAsk(box);
     // One main button at a time: the card's "Open the form" stands in for "Fill the form" until the words change.
     var foot = S.ov.querySelector('.as-foot'), back = function () { foot.style.display = ''; };
