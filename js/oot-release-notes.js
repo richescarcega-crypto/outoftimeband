@@ -19,6 +19,12 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'In Stage mode, Start and the count-in stay on the screen at every text size. With large words, long lyrics could cover them.',
+      'Lyrics corrected on one device reach Stage mode on your others by themselves, never while a song is playing.',
+      'Saved for tonight now shows only when every song\u2019s current words are on that device. If not, it says how many songs still need a signal.',
+      'Contacts keeps your place in the list after you save, close or delete a contact.',
+      'On Agenda, Next week now means the calendar week after this one. Later dates say how many days away they are.'] },
+    { date: '2026-12-30-3', notes: [
       'On Calendar, every form now ends in the same gold button, with words that say what it does. A custom date gets Add custom date in place of the check mark, and says so if it couldn\u2019t be saved.',
       'Rehearsal proposals opens over a dimmed Calendar: Month and Agenda no longer show through. Tap outside the window, or ×, to go back.',
       'Band chat shows the right time for you on every message, even when a bandmate is in another time zone.',

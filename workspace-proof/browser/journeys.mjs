@@ -135,8 +135,18 @@ export function journeys(getServer) {
     await createAccount(s.page, name, email);
     await waitOnb(s.page, 'create-band');
     await s.page.fill('#oot-onboard .onb-band-name', bandName);
+    // CREATE-BAND-SILENT: this has hung twice on the test server and never here; a timeout says what the phone showed.
+    const asked = new Map(), said = [];
+    const req = (r) => asked.set(r, Date.now()), end = (r) => asked.delete(r), con = (m) => said.push(m.type() + ' ' + m.text().slice(0, 160));
+    s.page.on('request', req); s.page.on('requestfinished', end); s.page.on('requestfailed', end); s.page.on('console', con);
     await s.page.click('#oot-onboard .onb-create-band');
-    await waitOnb(s.page, 'none');
+    try { await waitOnb(s.page, 'none'); } catch (e) {
+      const shown = await s.page.evaluate(() => { const o = document.getElementById('oot-onboard'), b = o && o.querySelector('.onb-create-band');
+        return { step: o && o.getAttribute('data-onb'), text: o ? o.innerText.slice(0, 300) : '', saving: !!(b && b.disabled), online: navigator.onLine }; }).catch((x) => String(x));
+      const open = [...asked].map(([r, t]) => r.method() + ' ' + r.url().split('?')[0].slice(0, 120) + ' ' + (Date.now() - t) + ' ms');
+      e.message += '\nCREATE-BAND-SILENT ' + JSON.stringify({ shown, open, said: said.slice(-12) });
+      throw e;
+    } finally { s.page.off('request', req); s.page.off('requestfinished', end); s.page.off('requestfailed', end); s.page.off('console', con); }
     await homeShows(s.page, bandName);
   }
   async function closeOverlays(page) {

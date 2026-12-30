@@ -2083,7 +2083,7 @@ it in other places too: sentence structure and word choice.
 - Wording: the different words stay, because each says what the tap does: Add (it's on the calendar), Post (the band answers), Mark (you're out). Changing something says Save changes. Only Custom gets new words: Add custom date. Personal keeps Save until its lesson is filmed again, then Add personal event.
 - "Calendar tab, menu, rehearsal proposals: the calendar month and agenda headings are on the page, bug." Confirmed in both views. The page now opens over the whole Calendar, dimmed; its title and × stay put; a tap outside closes it.
 - Also fixed on Custom: a save that fails says so (it said nothing), the title sat on the window's edge, tiny labels in two colors, an off switch that looked on.
-- Proof: `calforms.browser.test.mjs` CSV1 (dark and light) and CPB1. Not live; waits for the bandleader's yes.
+- Proof: `calforms.browser.test.mjs` CSV1 (dark and light) and CPB1. Live Dec 30, version 1028. One test part hung once while creating a band; it passed on a rerun and 120 repeats, and its cause wasn't found.
 
 ## 543 — Dec 30: five bands, one calendar
 
