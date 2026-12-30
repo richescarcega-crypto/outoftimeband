@@ -279,11 +279,22 @@
   function posterOf(l) { return l && l.file ? l.file.replace(/^tutorials\//, 'tutorials/posters/') + '.jpg' : ''; }
   /** Is this topic listed for this band? */
   /** Is this lesson listed? (recorded, or the planned-lessons preview is on) */
-  // Lessons a sub can't do at all, so Help doesn't list them for a sub (nor search, nor a video's Next):
-  // SUB-PHOTO (a profile photo); SUB-HELP (Dec 30) Find missing details (owner, admins, musicians only) and Rehearsal
-  // proposals (proposal.read).
-  var SUB_NOT = { 'profile-photo': 1, 'fill-details': 1, 'propose-rehearsal': 1 };
-  function lessonShown(l, env) { if (SUB_NOT[l.id] && env && env.role === 'guest') return false;
+  // SUB-HELP (Dec 30): a lesson that teaches something only some roles can do names that permission, and Help doesn't
+  // list it (nor search, nor a video's Next) for a role without it: the same table the app hides the controls by
+  // (js/oot-band-access.js PERMISSIONS, checked against firestore.rules). Lessons not named here need nothing beyond
+  // being in the band, or are leaders' lessons shown to everyone with the Bandleader tag.
+  var NEEDS = {
+    'profile-photo': 'portrait.own', 'contacts': 'contacts.read',
+    'add-song': 'library.create', 'import-songs': 'library.create', 'fill-details': 'library.create',
+    'lyrics-import': 'library.create', 'lyrics-timing': 'library.create',
+    'propose-song': 'suggestion.create', 'vote-song': 'suggestion.vote', 'propose-rehearsal': 'proposal.read',
+    'gig-offer': 'gigOffer.create', 'answer-offer': 'gigOffer.read'
+  };
+  function roleMay(role, perm) {
+    var A = typeof window !== 'undefined' ? window.OOT_BAND_ACCESS : null, who = A && A.PERMISSIONS && A.PERMISSIONS[perm];
+    return !role || !who || who.indexOf(role) >= 0;   // no band role (solo) or no table: as before
+  }
+  function lessonShown(l, env) { if (NEEDS[l.id] && env && !roleMay(env.role, NEEDS[l.id])) return false;
     if (l.when) { try { if (!l.when()) return false; } catch (e) { return false; } } return !!l.file || !!(env && env.planned) || !!(typeof window !== 'undefined' && window.OOT_GUIDE && window.OOT_GUIDE.has(l.id)); }   // a walkthrough counts as ready
   // HELP-BY-TAB (Rich, Dec 12, option C): the list is grouped by the app's tabs, in tab-bar order, after a pink
   // Getting started. TUTORIALS keeps its plan topics (the lesson data); this map only says where each lesson is listed.

@@ -62,6 +62,10 @@
     'proposal.read':    ['owner', 'admin', 'member'],
     'proposal.create':  ['owner', 'admin', 'member'],
     'contacts.read':    ['owner', 'admin', 'member'],
+    'suggestion.create':['owner', 'admin', 'member'],   // SUB-HELP (Dec 30): Suggest a song (suggestions create)
+    'suggestion.vote':  ['owner', 'admin', 'member'],   // a vote on a song suggestion (suggestions update)
+    'gigOffer.read':    ['owner', 'admin', 'member'],   // gig offers: see and answer one
+    'gigOffer.create':  ['owner', 'admin', 'member'],   // send one (GIG-OFFER-ANY-MEMBER)
     'portrait.own':     ['owner', 'admin', 'member']   // SUB-PHOTO (Dec 29): a new profile photo; the rules refuse a guest's
   };
 

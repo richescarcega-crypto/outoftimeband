@@ -118,6 +118,8 @@ test('U-GUEST the permissions table matches the rules, action by action', () => 
     'proposal.read': ['proposals', 'read'], 'proposal.create': ['proposals', 'create'], 'contacts.read': ['contacts', 'read']
   };
   MAP['portrait.own'] = ['media', 'create'];   // SUB-PHOTO
+  Object.assign(MAP, { 'suggestion.create': ['suggestions', 'create'], 'suggestion.vote': ['suggestions', 'update'],   // SUB-HELP
+    'gigOffer.read': ['gigOffers', 'read'], 'gigOffer.create': ['gigOffers', 'create'] });
   for (const [action, [coll, op]] of Object.entries(MAP)) {
     const block = rules.split('match /' + coll + '/{')[1];
     assert.ok(block, 'rules block for ' + coll);

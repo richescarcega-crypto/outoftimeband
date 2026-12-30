@@ -1,7 +1,8 @@
 // Browser stories GD-WHO-* (Help's "Show me" offered only to people who can finish it; request of Dec 30):
-//   GD-WHO-SUB      Rosa, a sub, has no Find missing details and no Rehearsal proposals: Help doesn't list those two
-//                   lessons for her (as it already doesn't list Add your profile photo), search doesn't find them, and
-//                   the video's Next skips them. Pat, the owner, still has both with Show me.
+//   GD-WHO-SUB      Rosa, a sub: first her own screen shows she can't add songs, suggest a song or vote on one. Help
+//                   then lists no lesson whose permission her role lacks (js/oot-help.js NEEDS: profile photo,
+//                   contacts, adding/importing songs and lyrics, details, song and rehearsal suggestions, gig offers);
+//                   search doesn't find them and a video's Next skips them. Pat, the owner, still has them all.
 //   GD-WHO-SETLIST  Sam, a musician in a band where only owners and admins make setlists, has no Add setlist: Help
 //                   keeps the Build a setlist video for him but offers no Show me. Once Pat lets everyone change
 //                   setlists, Sam is offered Show me and its first steps reach Add setlist.
@@ -15,18 +16,22 @@
 //     Pat's phone to the others' by the test (a person would text it);
 //   - the end of a video is reached by seeking (page.evaluate sets the video's time, help.browser.test.mjs's way);
 //   - the expected Next lesson is worked out from js/oot-help.js in Node, as the app orders Help;
+//   - GD-WHO-SUB seeds one open song suggestion by Pat straight into the emulator (a person would suggest it in the
+//     app; js/oot-app.js's Suggest a song needs the YouTube search, which these tests don't stand in for);
 //   - page.evaluate otherwise only reads what is on screen.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
-import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { CTX, guideSteps, openShowMe, onStep } from './guide-walk.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
+globalThis.window = globalThis.window || globalThis;
+globalThis.window.OOT_BAND_ACCESS = require('../../js/oot-band-access.js');   // Help's permission table, as the app loads it
 const H = require('../../js/oot-help.js');
 let testEnv, server, browser;
 const J = journeys(() => server);
@@ -97,7 +102,11 @@ async function bandWith(name, who) {
   return { p, op: o.page };
 }
 
-test('GD-WHO-SUB Help: a sub isn\'t offered Find missing details or Rehearsal proposals (list, search, Next); the owner still is', { timeout: 300000 }, async () => {
+const NEEDS = { 'profile-photo': 'portrait.own', 'contacts': 'contacts.read', 'add-song': 'library.create', 'import-songs': 'library.create',
+  'fill-details': 'library.create', 'lyrics-import': 'library.create', 'lyrics-timing': 'library.create', 'propose-song': 'suggestion.create',
+  'vote-song': 'suggestion.vote', 'propose-rehearsal': 'proposal.read', 'gig-offer': 'gigOffer.create', 'answer-offer': 'gigOffer.read' };
+
+test('GD-WHO-SUB Help: a sub isn\'t offered lessons her role can\'t do (list, search, Next); the owner still is', { timeout: 300000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const { p, op: rp } = await bandWith('S', { first: 'Rosa', last: 'Diaz' });
   // Pat makes Rosa a sub: Mates → Rosa's ⋮ → Change role → Guest.
@@ -108,27 +117,46 @@ test('GD-WHO-SUB Help: a sub isn\'t offered Find missing details or Rehearsal pr
   await rp.waitForSelector('#tabs #tb-pay', { state: 'hidden', timeout: 20000 });
   await rp.waitForFunction(() => document.body.getAttribute('data-band-role') === 'guest', null, { timeout: 20000 });
 
+  // First, on Rosa's own screen: no way to add songs, suggest a song or vote on one.
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  const mates = await listDocs(testEnv, `bands/${B}/members`);
+  const patId = Object.keys(mates).find((k) => /Pat Rivera/.test(JSON.stringify(mates[k])));
+  assert.ok(patId, 'Pat\'s member id');
+  await testEnv.withSecurityRulesDisabled((c) => c.firestore().doc(`bands/${B}/suggestions/gdw1`).set({   // SHORTCUT (named above)
+    title: 'Harbor Moon', artist: 'Juno Vale', note: '', ref: '', by: patId, byName: 'Pat Rivera', createdAt: Date.now(), yes: [patId], no: [], status: 'open' }));
+  await J.openTab(rp, 'songs', '#songs-menu-btn');
+  await rp.click('#songs-menu-btn');
+  const items = (await rp.locator('.songs-sheet-btn-label').allInnerTexts()).map((t) => t.trim());
+  console.log('[GD-WHO Rosa\'s Songs ⋮]', items.join(' | '));
+  for (const t of ['Add new song', 'Import or paste songs', 'Suggest a song', 'Import lyrics files']) assert.ok(!items.some((x) => x.startsWith(t)), `a sub's Songs ⋮ has no ${t}`);
+  await rp.locator('.ss-sugg').click();
+  const row = rp.locator('#oot-sugg .sg-row[data-id="gdw1"]');
+  await row.waitFor({ timeout: 15000 });
+  assert.equal(await row.locator('.sg-yes, .sg-no').count(), 0, 'a sub sees the suggestion but has no vote buttons');
+  console.log('[GD-WHO Rosa\'s suggestion row]', (await row.innerText()).replace(/\s+/g, ' ').trim());
+  await rp.click('#oot-sugg .sg-close');
+
   await openHelp(rp);
   const ids = await listed(rp);
-  for (const id of ['fill-details', 'propose-rehearsal', 'profile-photo']) assert.ok(!ids.includes(id), `a sub's Help doesn't list ${id}: ${ids.join(' ')}`);
-  for (const id of ['add-song', 'bandmate-busy', 'pay-me']) assert.ok(ids.includes(id), `a sub's Help still lists ${id}`);
-  for (const [w, id] of [['tempo', 'fill-details'], ['missing details', 'fill-details'], ['rehearsal vote', 'propose-rehearsal']]) {
+  for (const id of Object.keys(NEEDS)) assert.ok(!ids.includes(id), `a sub's Help doesn't list ${id} (needs ${NEEDS[id]}): ${ids.join(' ')}`);
+  for (const id of ['bandmate-busy', 'share-rehearsal', 'flyer', 'pay-me', 'gig-day']) assert.ok(ids.includes(id), `a sub's Help still lists ${id}`);
+  for (const [w, id] of [['tempo', 'fill-details'], ['rehearsal vote', 'propose-rehearsal'], ['suggest', 'propose-song'], ['vote', 'vote-song'], ['import', 'import-songs'], ['offer', 'gig-offer']]) {
     const hits = await search(rp, w);
     assert.ok(!hits.includes(id), `searching "${w}" doesn't find ${id} for a sub: ${hits.join(' ')}`);
   }
-  // The video's Next skips what isn't listed (Help's order for a sub, from js/oot-help.js).
-  for (const id of ['add-song', 'bandmate-busy']) {
-    const want = H.nextOf(H.TUTORIALS, id, { role: 'guest' });
+  // A video's Next skips what isn't listed (Help's order for a sub, from js/oot-help.js with the same table).
+  for (const id of ['bandmate-busy', 'share-rehearsal', 'flyer']) {
+    const want = H.nextOf(H.TUTORIALS, id, { role: 'guest' }), was = H.nextOf(H.TUTORIALS, id, { role: 'member' });
+    assert.notEqual(want.id, was.id, `${id}: a musician's Next (${was.id}) is one a sub can't do`);
     const nx = await nextAfter(rp, id);
-    assert.ok(nx.startsWith('▶ Next: ' + want.title), `after ${id}, Next is ${want.id} for a sub: "${nx}"`);
-    assert.ok(!/Fill in missing song details|Find a rehearsal date/.test(nx), `Next skips the hidden lessons: "${nx}"`);
+    assert.ok(nx.startsWith('▶ Next: ' + want.title), `after ${id}, Next is ${want.id} for a sub, not ${was.id}: "${nx}"`);
   }
   await closeHelp(rp);
 
-  // Nothing changes for the owner: both lessons, each with Show me.
+  // Nothing changes for the owner: every one of them listed; Show me where it has one.
   await openHelp(p);
   const pids = await listed(p);
-  for (const id of ['fill-details', 'propose-rehearsal', 'profile-photo']) assert.ok(pids.includes(id), `the owner's Help lists ${id}`);
+  for (const id of ['profile-photo', 'contacts', 'add-song', 'import-songs', 'fill-details', 'propose-song', 'propose-rehearsal', 'gig-offer']) assert.ok(pids.includes(id), `the owner's Help lists ${id}`);
   assert.equal(await showMe(p, 'fill-details'), 1, 'the owner has Show me for Fill in missing song details');
   assert.equal(await showMe(p, 'propose-rehearsal'), 1, 'the owner has Show me for Find a rehearsal date');
   await closeHelp(p);
