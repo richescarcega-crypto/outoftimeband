@@ -402,7 +402,7 @@ test('LYR2 all keyboard (the pedal) on a tablet: Start starts the click, 1 bar t
   await r.clock.runFor(3500);
   assert.deepEqual(await cur(r), { i: 0, text: 'The harbor hums a quiet tune', guess: false }, 'the first line on time (beat 8)');
   // While the song plays: only the words and the click. The one button is the close.
-  assert.deepEqual(await visibleButtons(r), ['sm-x'], 'no buttons but the close');
+  assert.deepEqual(await visibleButtons(r), ['sm-fs', 'sm-x'], 'no buttons but Full screen (request 551) and the close');
   assert.equal(await where(r), 'Harbor Lights', 'just the title');
   spot = await reading(r);
   assert.ok(spot.size >= 50, 'big on a tablet: ' + spot.size);
@@ -533,7 +533,7 @@ test('LYR3 all touch on a phone: Start, tap your line, drag to look, a brush nev
   let spot = await reading(p);
   assert.ok(spot.inView && spot.wide && spot.size >= 28, 'phone: ' + JSON.stringify(spot));
   assert.ok(spot.below >= 6, 'phone: ' + spot.below + ' next lines below the gold one');
-  assert.deepEqual(await visibleButtons(p), ['sm-x'], 'mid-song: no buttons but the close');
+  assert.deepEqual(await visibleButtons(p), ['sm-fs', 'sm-x'], 'mid-song: no buttons but Full screen (request 551) and the close');
   assert.equal(await p.innerText(SM + ' .sl-hint'), 'Drag to look · tap your line to catch up', 'the first song of the night says how');
   await shot(p, 'phone-8-stage-line');
   await p.locator(SM + ' .sl-line[data-i="2"]').click();

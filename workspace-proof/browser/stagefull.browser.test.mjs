@@ -1,6 +1,7 @@
 // STAGE-FULL (Dec 30, request 551: "there should be a button I think that allows you to go full screen with the lyrics and
 // get all the other [clutter] off the screen except maybe a next button or a back button"): Stage mode with only the words.
-//   SF1 (setup, from nothing): Kit starts a band, adds songs with and without lyrics, and a setlist with a set break.
+//   SF1 (setup, from nothing): on a phone Kit starts a band, adds songs with and without lyrics, tonight's gig and its setlist with a set break;
+//       then signs in on a tablet and opens Stage mode.
 //   SF2 One tap at Ready clears the screen on a tablet: larger words sideways, no bars; the button stays put, says what it does
 //       and brings it all back; Back leaves full screen, then Stage mode. The choice is kept for the next song and next time.
 //   SF3 While a song plays: a tap only shows the buttons and never moves the line or the song; Next song has to be held; a quick
@@ -8,7 +9,8 @@
 //   SF4 The count-in, Cancel, the end of the song, the next song, a set break and a song without lyrics; the pedal and the pinch.
 //   SF5 The browser's own full screen: used on Android and closed again with Stage mode; never asked for on an iPad (a downward
 //       drag would end it), which is told once how to lose the browser's bars; a browser that refuses changes nothing.
-//   SF6 Every size, upright and sideways: each button at least 44 px, on screen, uncovered, and the words are never under them.
+//   SF6 Every size, upright and sideways: each button at least 44 px (the app's close is a 40 px circle in a 44 px tap area), on screen,
+//       uncovered, and never over the line being sung.
 // Shortcuts a musician can't take: emulator accounts; tablets and phones are screen sizes in desktop Chromium, and the iPad is
 // that browser saying it is one (user agent and touch points set before the page loads); the pedal is a key press; the song's time
 // is Playwright's clock, moved by hand; a pinch is two touch points sent through the browser's DevTools; the place in the song
@@ -32,6 +34,9 @@ const J = journeys(() => server);
 const SM = '#oot-stagemode', FS = SM + ' .sm-fs', SET = 'Pier Night Set', BAND = 'Tidewater Static', MAIL = 'kit@tidewater.example.test';
 const PAD = { width: 1180, height: 820 }, UP = { width: 820, height: 1180 }, PHONE = { width: 390, height: 844 };
 const SCREENS = { 'ipad-sideways': PAD, 'ipad-upright': UP, 'phone-upright': PHONE, 'phone-sideways': { width: 844, height: 390 } };
+
+const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15';   // an iPad calls itself a Mac
+const ipadPage = () => { Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 }); window.__asked = 0; Element.prototype.requestFullscreen = function () { window.__asked++; return Promise.resolve(); }; };
 
 const HARBOR = ['[Verse 1]', 'The harbor hums a quiet tune', 'Under a borrowed paper moon', 'Every rope is tied for night', 'Every window keeps a light', '',
   '[Chorus]', 'Copper lights on the water', 'Hold on, hold on', 'Every son and every daughter', 'Hold on till the dawn', '',
@@ -76,7 +81,13 @@ async function menuItem(page, label) {
 }
 async function openStage(page) {
   if (await page.locator(SM).count()) return;
-  await openCard(page); await page.locator('#sll .sl-stage-go').first().click(); await page.waitForSelector(SM, { timeout: 20000 });
+  await openCard(page); await page.locator('.sl-stage-go:visible').first().click(); await page.waitForSelector(SM, { timeout: 20000 });
+}
+/** The same login on another device, up to Stage mode. */
+async function sign(label, opts, init) {
+  const s = await J.phone(label, [], init, Object.assign({ hasTouch: true }, opts)), p = s.page; p.setDefaultTimeout(15000);
+  await p.goto(J.appUrl()); await J.waitOnb(p, 'welcome'); await p.click('#oot-onboard .onb-go-signin'); await J.waitOnb(p, 'sign-in');
+  await p.fill('#oot-onboard .onb-email', MAIL); await p.fill('#oot-onboard .onb-password', PW); await p.click('#oot-onboard .onb-submit'); await J.homeShows(p, BAND); await openStage(p); return s;
 }
 const st = (p) => p.evaluate(() => { const s = window.OOT_STAGE_MODE._state(); if (!s) return null; const l = s.lyr && s.lyr.state();
   return { i: s.i, full: s.ov.classList.contains('sm-full'), phase: l ? l.phase : '', cur: l ? l.cur : null, looking: l ? l.looking : null, scale: s.scale, songAt: l ? l.songAt : 0 }; });
@@ -98,23 +109,25 @@ async function play(p, ms) {
 const pic = async (p, n) => { if (OUT) await p.screenshot({ path: path.join(OUT, TAG + '-' + n + '.png'), animations: 'disabled' }); };
 async function everyScreen(p, name, list) { if (!OUT) return; for (const [k, v] of Object.entries(SCREENS)) if (!list || list.includes(k)) { await p.setViewportSize(v); await p.waitForTimeout(200); await pic(p, name + '-' + k); } }
 
-test('SF1 from nothing: a band, five songs, lyrics for three, a setlist with a set break', { timeout: 420000 }, async () => {
+test('SF1 from nothing: a band, four songs, lyrics for three, a gig, a setlist with a set break', { timeout: 420000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  kit = await J.phone('SF-kit', [], null, { viewport: PAD, hasTouch: true });
-  const k = kit.page; k.setDefaultTimeout(15000);
-  await J.startBand(kit, 'Kit Lane', MAIL, BAND);
+  const s = await J.phone('SF-phone', [], null, { viewport: PHONE, hasTouch: true }), k = s.page; k.setDefaultTimeout(15000);
+  await J.startBand(s, 'Kit Lane', MAIL, BAND);
   await addSong(k, 'Harbor Lights', 'G', 120, '1:20'); await addSong(k, 'Late Ferry', 'C', 120, '0:40');
   await addSong(k, 'Northbound Train', 'A', 98, '3:10'); await addSong(k, 'Copper Kettle', 'D', 120, '0:40');
   await putLyrics(k, 'Harbor Lights', HARBOR); await putLyrics(k, 'Late Ferry', FERRY); await putLyrics(k, 'Copper Kettle', 'Copper kettle on the fire\nSing it low and sing it higher');
+  await J.addGig(k, { months: 0, day: new Date().getDate(), name: 'Pier Night', venue: 'The Copper Kettle Room', loadin: '6', settime: '8' });
   await J.openTab(k, 'sets', '#setlists-menu-btn'); await k.click('#setlists-menu-btn');
   await k.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click(); await k.fill('#r636-setlist-name', SET);
+  const opt = await k.$$eval('#r636-setlist-gig option', (os) => os.map((o) => [o.value, o.textContent]).find((x) => /Pier Night/.test(x[1]))); await k.selectOption('#r636-setlist-gig', opt[0]);
   await k.click('#r636-create-save'); await k.click('#r639-empty-add-songs'); await k.waitForSelector('#song-picker', { state: 'visible' });
   for (const t of ['Harbor Lights', 'Late Ferry', 'Northbound Train', 'Copper Kettle']) await k.locator('#picker-list > div', { hasText: t }).first().click();
   await k.click('#song-picker button[onclick="addPickedSongs()"]');
   await k.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 4); await k.click('.setlist-edit-x-r886');
   await menuItem(k, 'Add set break'); await k.locator('#oot-breakpick .bp-song', { hasText: 'After Late Ferry' }).first().click();
   await waitForToast(k, (t) => t.text === 'Set 2 starts after Late Ferry');
-  await menuItem(k, 'Publish for the gig'); await k.click('#oot-pub .pub-save'); await k.waitForSelector('#oot-pub', { state: 'detached', timeout: 15000 });
+  await menuItem(k, 'Publish for the gig'); await k.click('#oot-pub .pub-save'); await k.waitForSelector('#oot-pub', { state: 'detached', timeout: 15000 }); await s.ctx.close();
+  kit = await sign('SF-tablet', { viewport: PAD, userAgent: IPAD }, ipadPage);
 });
 
 if (BEFORE) test('SF0 pictures of the build without the button', { timeout: 300000 }, async () => {
@@ -138,7 +151,7 @@ if (!BEFORE) {
     const size = () => p.$eval(SM + ' .sl-line.ready', (e) => parseFloat(getComputedStyle(e).fontSize)), was = await size(), at = await box(p, FS);
     assert.equal(await p.innerText(FS), 'Full screen');
     await p.tap(FS);
-    assert.match(await p.innerText(SM + ' .sm-toast'), /^While a song plays, tap the words for Next song\.$/, 'said once, nothing about a Home Screen here');
+    assert.match(await p.innerText(SM + ' .sm-toast'), /^While a song plays, tap the words for Next song\./);
     assert.equal(await p.getAttribute(FS, 'aria-label'), 'Exit full screen');
     for (const q of ['.sm-x', '.sm-menu', '.sm-saved', '.sl-even', '.sm-next']) assert.equal(await p.locator(SM + ' ' + q + ':visible').count(), 0, q + ' is gone');
     for (const q of ['.sl-start', '.sm-back', '.sm-fwd', '.sm-where']) assert.ok(await p.isVisible(SM + ' ' + q), q + ' stays at Ready');
@@ -214,19 +227,16 @@ if (!BEFORE) {
   });
 
   test('SF5 the browser\'s own full screen: used and closed again on Android; never asked for on an iPad, which hears about the Home Screen once; a refusal changes nothing', { timeout: 300000 }, async () => {
-    const sign = async (label, opts, init) => { const s = await J.phone(label, [], init, Object.assign({ hasTouch: true }, opts)), p = s.page; p.setDefaultTimeout(15000);
-      await p.goto(J.appUrl()); await J.waitOnb(p, 'welcome'); await p.click('#oot-onboard .onb-go-signin'); await J.waitOnb(p, 'sign-in');
-      await p.fill('#oot-onboard .onb-email', MAIL); await p.fill('#oot-onboard .onb-password', PW); await p.click('#oot-onboard .onb-submit'); await J.homeShows(p, BAND); await openStage(p); return s; };
     const real = () => { window.__asked = 0; const E = Element.prototype, was = E.requestFullscreen; E.requestFullscreen = function () { window.__asked++; return was.apply(this, arguments); }; };
     const an = await sign('SF-android', { viewport: { width: 800, height: 1280 }, userAgent: 'Mozilla/5.0 (Linux; Android 15; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' }, real), a = an.page;
-    await a.tap(FS); await a.waitForFunction(() => !!document.fullscreenElement); assert.ok(await a.isVisible(SM + ' .sl-start'));
+    await a.tap(FS); await a.waitForFunction(() => !!document.fullscreenElement); assert.ok(await a.isVisible(SM + ' .sl-start')); assert.match(await a.innerText(SM + ' .sm-toast'), /^While a song plays, tap the words for Next song\.$/, 'nothing about a Home Screen here');
     await a.tap(FS); await a.waitForFunction(() => !document.fullscreenElement); await a.tap(FS); await a.waitForFunction(() => !!document.fullscreenElement);
     await a.evaluate(() => document.exitFullscreen()); await a.waitForFunction(() => !document.fullscreenElement); assert.equal((await st(a)).full, true, 'the browser ending it (a call, the Back gesture) never changes the words view');
     await a.tap(FS); await a.tap(FS); await a.waitForFunction(() => !!document.fullscreenElement);
     await a.evaluate(() => OOT_STAGE_MODE.close()); await a.waitForFunction(() => !document.fullscreenElement && !document.querySelector('#oot-stagemode'));
     await an.ctx.close();
-    const ipad = await sign('SF-ipad', { viewport: UP, userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15' },
-      () => { Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 }); window.__asked = 0; Element.prototype.requestFullscreen = function () { window.__asked++; return Promise.resolve(); }; }), i = ipad.page;
+    const ipad = await sign('SF-ipad', { viewport: UP, userAgent: IPAD },
+      ipadPage), i = ipad.page;
     await i.tap(FS); assert.match(await i.innerText(SM + ' .sm-toast'), /tap the words for Next song\. To lose the browser\u2019s bars too, open the app from your Home Screen\.$/); await pic(i, 'x-first-time-ipad-upright');
     assert.equal(await i.evaluate(() => window.__asked), 0); await i.waitForSelector(SM + ' .sm-toast', { state: 'hidden', timeout: 9000 });
     await i.tap(FS); await i.tap(FS); assert.ok(await i.isHidden(SM + ' .sm-toast'), 'once'); await i.tap(FS);
@@ -239,7 +249,7 @@ if (!BEFORE) {
   test('SF6 every size: each button at least 44 px, on screen and uncovered, never over the line being sung', { timeout: 300000 }, async () => {
     const p = kit.page, bad = [];
     const look = (name, qs) => p.evaluate(([name, qs]) => { const out = [], o = document.querySelector('#oot-stagemode'); for (const q of qs) { const e = o.querySelector(q), r = e && e.getBoundingClientRect();
-      if (!r || !r.width) { out.push(name + ' ' + q + ' missing'); continue; } if (r.width < 44 || r.height < 44) out.push(name + ' ' + q + ' small ' + r.width + 'x' + r.height);
+      if (!r || !r.width) { out.push(name + ' ' + q + ' missing'); continue; } const min = q === '.sm-x' ? 40 : 44; if (r.width < min || r.height < min) out.push(name + ' ' + q + ' small ' + r.width + 'x' + r.height);
       if (r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) out.push(name + ' ' + q + ' off screen'); const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); if (!at || !e.contains(at)) out.push(name + ' ' + q + ' covered'); }
       const c = o.querySelector('.sl-line.cur'), nv = o.querySelector('.sm-nav'), v = o.querySelector('.sl-view'); if (c && v) { const r = c.getBoundingClientRect(), b = v.getBoundingClientRect(); if (r.top < b.top - 1 || r.bottom > b.bottom + 1) out.push(name + ' the line is cut'); if (o.classList.contains('sm-ctls') && r.bottom > nv.getBoundingClientRect().top) out.push(name + ' buttons over the line'); }
       return out; }, [name, qs]);
@@ -249,8 +259,12 @@ if (!BEFORE) {
     await p.setViewportSize(PAD); await play(p, 27000);
     for (const [k, v] of Object.entries(ALL)) { await p.setViewportSize(v); await p.waitForTimeout(250); await settle(p); bad.push(...await look(k + ' playing', ['.sm-fs'])); await p.touchscreen.tap(v.width / 2, v.height * 0.6); bad.push(...await look(k + ' buttons', ['.sm-fs', '.sm-back:not(:disabled), .sm-fwd'])); await p.clock.runFor(5100); }
     await p.keyboard.press('End'); await p.clock.resume(); await p.setViewportSize(PAD); assert.deepEqual(bad, []);
-    // The pictures.
-    if (OUT) { await p.evaluate(() => localStorage.removeItem('oot_stage_full_tip')); await walk(p);
+    assert.deepEqual(pageErrors, []);
+  });
+
+  if (OUT) test('SF7 the pictures', { timeout: 300000 }, async () => {
+    const p = kit.page;
+    { await p.evaluate(() => localStorage.removeItem('oot_stage_full_tip')); await walk(p);
       await toCard(p, 1); await p.tap(SM + ' .sm-back'); await freeze(p); await p.click(SM + ' .sl-start'); await p.clock.runFor(8000 + 26000);
       for (const [k, v] of Object.entries(SCREENS)) { await p.setViewportSize(v); await p.waitForTimeout(250); await p.touchscreen.tap(v.width / 2, v.height * 0.6); await pic(p, '7-tapped-' + k); await p.clock.runFor(5100); }
       await p.tap(FS); for (const [k, v] of Object.entries(SCREENS)) { await p.setViewportSize(v); await p.waitForTimeout(250); await pic(p, '8-button-while-playing-' + k); }

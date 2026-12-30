@@ -4,7 +4,7 @@
  * one design that grows with the screen to an 820 x 1180 or 1180 x 820 tablet.
  *
  * While the song plays the screen is only the words and the click (the two boxes in Stage mode's top corners) and the
- * close button.
+ * close button (and Full screen beside it: STAGE-FULL).
  * Part names (CHORUS, VERSE 2) sit in the lyrics as small labels. The gold current line stays about a third down with
  * the last 2 lines sung above it (3 on a tablet) and as many next lines as fit below.
  *

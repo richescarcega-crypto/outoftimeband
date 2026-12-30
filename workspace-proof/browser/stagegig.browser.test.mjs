@@ -247,7 +247,7 @@ if (BEFORE) {
     assert.equal(await cur(p), 1);
     await shot(p, '5-top-bar-mid-song');
     await p.clock.resume();
-    assert.deepEqual(await p.evaluate(() => Array.from(document.querySelectorAll('#oot-stagemode button')).filter((b) => b.getBoundingClientRect().width > 0).map((b) => b.className.split(' ')[0])), ['sm-x'], 'mid-song only the close');
+    assert.deepEqual(await p.evaluate(() => Array.from(document.querySelectorAll('#oot-stagemode button')).filter((b) => b.getBoundingClientRect().width > 0).map((b) => b.className.split(' ')[0])), ['sm-fs', 'sm-x'], 'mid-song only Full screen (request 551) and the close');
     await p.click(SM + ' .sm-x');
     assert.equal(await p.locator(SM).count(), 0, 'one tap closed it, mid-song, with no hold');
     assert.ok(await p.isVisible('#sc-sets'), 'back on the setlist it came from');
