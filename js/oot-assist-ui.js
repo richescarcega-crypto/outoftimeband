@@ -567,7 +567,7 @@
   /** A ranked list from the rules, kept to what this person may open (a musician's "gig" is a Gig offer). */
   function ranked(text) {
     var out = [];
-    PARSE().rank(text, { today: today() }, 5).forEach(function (r) {
+    PARSE().rank(text, { today: today(), venues: venues() }, 5).forEach(function (r) {
       var a = r.action;
       if (S.from && S.from.chooser && FORMS()) a = FORMS().kind(a, text, S.allowed);
       if (S.allowed.indexOf(a) < 0) a = a === 'gig' && S.allowed.indexOf('gigOffer') >= 0 ? 'gigOffer' : '';
@@ -647,14 +647,19 @@
         '<div class="ps-actions as-foot"><button type="button" class="as-go"></button></div>' +
       '</div></div>';
     doc.body.appendChild(ov);
-    S = { band: b, role: r, allowed: allowed, ov: ov, chip: chip, rounds: 0, seq: ++seq, from: from, dk: dk };
+    S = { band: b, role: r, allowed: allowed, ov: ov, chip: chip, rounds: 0, seq: ++seq, from: from, dk: dk, own: opts.text == null && !!(d.own || d.text && d.chip && !SCHEMA().sendable(d.chip)) };
     if (from) { ov.style.zIndex = '10030'; ov.classList.add('as-from'); }
     var ta = ov.querySelector('.as-text'), cnt = ov.querySelector('.as-count'), goBtn = ov.querySelector('.as-go');
-    // PRIVATE-WORDS: words typed with no form chosen stay in the bar; they never turn up in a form's box to go out with it.
+    // PRIVATE-WORDS: words typed with no form chosen stay in the bar; a form's own link never opens with them.
+    // Words said for no form, for Personal or for a blackout may be carried to a form picked after, so nothing has to be
+    // said twice, but they stay the person's own (S.own): the phone fills that form, and nothing is sent until the box
+    // has been emptied and new words are said.
     ta.value = chip ? d.text || '' : '';
     var ready = function () { if (!S || goBtn.getAttribute('aria-busy') === 'true') return; goBtn.disabled = !S.chip && !ta.value.trim(); };
-    var count = function () { var n = ta.value.length; cnt.textContent = n > 3000 ? n + ' / 4000' : ''; drafts[dk] = { text: ta.value, chip: S && S.chip || '' }; ready(); };
-    ta.addEventListener('input', count);
+    var count = function () { var n = ta.value.length; cnt.textContent = n > 3000 ? n + ' / 4000' : ''; drafts[dk] = { text: ta.value, chip: S && S.chip || '', own: !!(S && S.own) }; safe(); ready(); };
+    var safe = function () { ov.querySelector('.as-safe').textContent = S && (S.own || S.chip && S.chip !== 'question' && !SCHEMA().sendable(S.chip)) ? 'I fill this one in on your phone. Your words aren\u2019t sent to the AI.' : 'I fill in the app\u2019s own form. Nothing goes to the band until you post it.'; };
+    // The newest words typed are the ones that count: words left in the bar don't come back over them. An emptied box is a fresh start.
+    ta.addEventListener('input', function () { if (S) { S.barWords = null; if (!ta.value.trim()) S.own = false; } count(); });
     /** Step 2 for this task ('' = just tell me). */
     var sayStep = function (focus) {
       ov.querySelector('.as-step-pick').hidden = true;
@@ -669,7 +674,6 @@
         ta.placeholder = 'Tap here, then type, paste, or tap the mic on your keyboard to talk';
       }
       ov.querySelector('.as-task-chip').disabled = !!(from && !from.chooser);
-      ov.querySelector('.as-safe').textContent = S.chip && S.chip !== 'question' && !SCHEMA().sendable(S.chip) ? 'I fill this one in on your phone. Your words aren\u2019t sent to the AI.' : 'I fill in the app\u2019s own form. Nothing goes to the band until you post it.';
       goBtn.textContent = goLabel(); count();
       if (focus) setTimeout(function () { try { ta.focus(); } catch (e) {} }, 60);
     };
@@ -687,20 +691,22 @@
     ov.querySelectorAll('.as-task').forEach(function (c) {
       c.onclick = function () {
         if (talkOn() && c.getAttribute('data-a') === 'question') { S.chip = ''; S.fromFind = false; S.findStep(''); return; }   // questions are asked in the bar
-        // PRIVATE-WORDS: said before any form was chosen, or for one that's filled on the phone only: not this form's words.
-        // After "None of these" the words are the ones said for a form just left, and "Pick it from the list and I'll
-        // fill it" promises them to the next one: they stay when that form's words could be sent.
+        // The words come along to the form picked. After "None of these" they were said for a form whose words may be
+        // sent; said before any form was chosen, or for one that's filled on the phone only, they stay on the phone.
         S.asked = (S.asked || 0) + 1; busy(false);   // an answer still on its way was for the form before
-        if (!S.chip && !S.keepWords || S.chip && !SCHEMA().sendable(S.chip) && SCHEMA().sendable(c.getAttribute('data-a'))) ta.value = '';
+        if (S.barWords != null) { ta.value = S.barWords; S.barWords = null; S.keepWords = false; }
+        if (!ta.value.trim()) S.own = false; else if (S.chip ? !SCHEMA().sendable(S.chip) : !S.keepWords) S.own = true;
         S.chip = c.getAttribute('data-a'); S.keepWords = false;
-        drafts[dk] = { text: ta.value, chip: S.chip };
+        drafts[dk] = { text: ta.value, chip: S.chip, own: S.own };
         // The tap shows at once (pressed), then the next step.
         c.setAttribute('aria-pressed', 'true'); c.classList.add('as-picked');
         setTimeout(function () { if (!S) return; c.classList.remove('as-picked'); sayStep(true); }, 120);
       };
     });
-    ov.querySelector('.as-free').onclick = function () { S.chip = ''; S.keepWords = false; drafts[dk] = { text: ta.value, chip: '' }; sayStep(true); };
-    ov.querySelector('.as-task-chip').onclick = function () { if (S.fromFind) S.findStep(ta.value); else pickStep(); };
+    ov.querySelector('.as-free').onclick = function () { S.chip = ''; S.keepWords = false; if (S.barWords != null) { ta.value = S.barWords; S.barWords = null; } drafts[dk] = { text: ta.value, chip: '', own: S.own }; sayStep(true); };
+    ov.querySelector('.as-task-chip').onclick = function () { ownNow(); if (S.fromFind) S.findStep(ta.value); else pickStep(); };
+    // Leaving Personal or a blackout: their words stay the person's own, wherever they're carried.
+    var ownNow = function () { if (S.chip && !SCHEMA().sendable(S.chip) && ta.value.trim()) S.own = true; };
     ov.querySelector('.as-close').onclick = function () { close(); };
     ov.onclick = function (e) { if (e.target === ov) close(); };
     goBtn.onclick = function () { go(); };
@@ -783,7 +789,7 @@
       if (!S || S.seq !== s0) return;
       if (btn) { btn.classList.add('as-picked'); }
       S.chip = a; S.fromFind = true;
-      ta.value = bar.value; drafts[dk] = { text: bar.value, chip: a };
+      ta.value = bar.value; drafts[dk] = { text: bar.value, chip: a, own: S.own };
       sayStep(false);
       var r = S.findRead;
       S.cachedAi = r && r.ai && r.words === bar.value ? r.ai : null;
@@ -832,7 +838,7 @@
       if (!out || out.reply.form) return false;
       m.log = m.log.concat([{ me: words, reply: out.reply }]).slice(-KEEP);
       m.st = out.st;
-      bar.value = ''; delete drafts[dk]; ta.value = ''; S.chip = ''; out1(); grow(); setHint(HINT);
+      bar.value = ''; delete drafts[dk]; ta.value = ''; S.chip = ''; S.own = false; out1(); grow(); setHint(HINT);
       try { bar.blur(); } catch (e) {}
       draw(true);
       return true;
@@ -843,7 +849,7 @@
     if (chat) over.onclick = function () { M = null; draw(); setHint(HINT); try { bar.focus({ preventScroll: true }); } catch (e) {} };
     var search = function (settled) {
       if (!S || S.seq !== s0) return;
-      var words = bar.value; drafts[dk] = { text: words, chip: '' };
+      var words = bar.value; drafts[dk] = { text: words, chip: '', own: S.own };
       if (chat && words.trim() && (settled ? say1(words) : heard(words))) {
         if (settled) return;
         // A question: one button, no form cards.
@@ -860,10 +866,10 @@
       if (!list.length && settled && words.trim() && !chat && S.allowed.indexOf('question') >= 0) list = [{ action: 'question', score: 0.5 }];   // a sub, who has only questions
       show(list, settled, null, !placed);
     };
-    bar.addEventListener('input', function () { drafts[dk] = { text: bar.value, chip: '' }; grow(); state(); clearTimeout(timer); timer = setTimeout(function () { search(false); }, 220); });
+    bar.addEventListener('input', function () { if (!bar.value.trim()) S.own = false; drafts[dk] = { text: bar.value, chip: '', own: S.own }; grow(); state(); clearTimeout(timer); timer = setTimeout(function () { search(false); }, 220); });
     bar.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); clearTimeout(timer); search(true); } });
-    ov.querySelectorAll('.as-ex').forEach(function (x) { x.onclick = function () { bar.value = x.textContent; grow(); clearTimeout(timer); search(true); }; });
-    ov.querySelector('.as-all').onclick = function () { S.fromFind = false; pickStep(); };
+    ov.querySelectorAll('.as-ex').forEach(function (x) { x.onclick = function () { S.own = false; bar.value = x.textContent; grow(); clearTimeout(timer); search(true); }; });
+    ov.querySelector('.as-all').onclick = function () { S.fromFind = false; S.barWords = bar.value; pickStep(); };
     // The mic: the browser's own speech recognition where it works; elsewhere (an iPhone home-screen app, where it's
     // unreliable, or no speech API at all) it puts the cursor in the bar and says to use the keyboard's mic. Never
     // silently nothing.
@@ -894,7 +900,7 @@
     S.stopMic = function () { if (rec) try { rec.abort(); } catch (e) {} rec = null; };
     S.settle = function (words) { S.findStep(words); clearTimeout(timer); search(true); };
     S.findStep = function (words) {
-      S.chip = ''; S.keepWords = false;   // back in the bar, no form is chosen
+      S.barWords = null; S.chip = ''; S.keepWords = false;   // back in the bar, no form is chosen
       ov.querySelector('.as-step-say').hidden = true;
       ov.querySelector('.as-step-pick').hidden = true;
       step.hidden = false;
@@ -975,8 +981,8 @@
   function ask(text, action) {
     // RIFFLEY-EVERYWHERE: the person's own business is never sent to the AI, whichever form it's for, and nothing goes out with a phone number or an
     // email in it, however it was said ("five five five…", "dana at elks dot org"). The one place words are sent from.
-    // No form chosen, a blackout (where people say why) or Personal: nothing is sent.
-    if (!action || !SCHEMA().sendable(action) || PARSE().isPrivate(text)) return Promise.resolve({ ok: false, why: 'private' });
+    // No form chosen, a blackout (where people say why) or Personal, words carried over from one of those, or a birthday: nothing is sent.
+    if (!action || !SCHEMA().sendable(action) || S && S.own || PARSE().isPrivate(text) || PARSE().aboutBirthday(text)) return Promise.resolve({ ok: false, why: 'private' });
     text = PARSE().forSending(text);
     var url = str(W.OOT_ASSIST_URL).replace(/\/+$/, '');
     if (!url) return Promise.resolve({ ok: false, why: 'off' });
@@ -1186,7 +1192,8 @@
         if (!v) { back(); S.keepWords = SCHEMA().sendable(S.chip); S.chip = ''; S.sayStep(false); cannot(S.raw, '', ''); return; }   // none of them: no form is chosen any more
         // PRIVATE-WORDS: the form picked here is the form now: words changed after this are that form's (for Personal or a
         // blackout they aren't sent), and the button and the draft name it.
-        S.chip = v; drafts[S.dk] = { text: ta.value, chip: v }; S.sayStep(false);
+        if (S.chip && !SCHEMA().sendable(S.chip)) S.own = true;
+        S.chip = v; drafts[S.dk] = { text: ta.value, chip: v, own: S.own }; S.sayStep(false);
         // The rules read the words again for the form picked (no second AI request). ASSIST-VENUE-MISSED (Dec 26): the
         // AI's answer goes with them, so a gig's venue, times and pay it read carry over to a Gig offer (PARSE.combine).
         var r = P.combine(S.red, Object.assign({}, S.ctx, { action: v }), S.ai);

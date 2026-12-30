@@ -347,3 +347,27 @@ test('PRIVATE-WORDS: words with no form chosen, for a blackout or a personal eve
   assert.equal((await call('mo', { text: 'Suggest the song Valerie', action: 'suggestSong' }, e, d)).status, 200, 'none of those used the one request a day');
   assert.equal(d.seen.ai.length, 1);
 });
+
+test('every answer names the commit it was built from, a refusal too, and only a commit', async () => {
+  const B = 'abc123def4567890', short = 'abc123def456', e = env({ BUILD: B });
+  const all = [
+    [204, new Request('https://w.example/assist', { method: 'OPTIONS' })],
+    [404, new Request('https://w.example/other', { method: 'POST' })],
+    [405, new Request('https://w.example/assist')],
+    [403, req('lee', { text: 'hi' }, { headers: { Origin: 'https://evil.example' } })],
+    [401, req('nobody', {}, { headers: { Origin: ORIGIN, Authorization: 'Bearer junk' } })],
+    [400, req('lee', '{')],
+    [200, req('lee', { text: 'Booked Elks Lodge Jan 16 at 8', action: 'gig' })]
+  ];
+  for (const [status, r] of all) { const a = await handle(r, e, deps()); assert.equal(a.status, status); assert.equal(a.headers.get('x-build'), short, 'answer ' + status); }
+  // Nothing else can be put there, and it isn't in the words the app reads.
+  for (const bad of [undefined, '', 'main', 'abc12', 'ABC123DEF456', 'abc123def456; key=1']) { const a = await handle(req('lee', { text: 'Booked Elks Lodge Jan 16 at 8', action: 'gig' }), env({ BUILD: bad }), deps()); assert.equal(a.headers.get('x-build'), null, String(bad)); assert.ok(!('build' in await a.json())); }
+});
+
+test('a birthday in the words: no AI and no use counted, whichever form it was said for; the phone fills it', async () => {
+  for (const text of ['Sam Lee March 5 1990 birthday', '3/5/90 bday', 'Sam turns 40 on March 5', 'Sam was born March 5', 'Birthday party gig at Elks Lodge Jan 16, 8 to 11, $600']) {
+    const d = deps({ ai: () => { throw new Error('asked the AI: ' + text); } });
+    const r = await call('lee', { text, action: 'gig' }, env({ ASSIST_MODE: 'ai' }), d);
+    assert.equal(r.status, 200, text); assert.deepEqual([r.body.phoneOnly, r.body.action, r.body.fields], [true, 'gig', {}], text); assert.equal(d.seen.ai.length, 0);
+  }
+});

@@ -512,7 +512,7 @@ test('RE8 a form’s page never touches Home’s unfinished words; "or Wednesday
   assert.deepEqual(pageErrors, []);
 });
 
-test('RE9 the form picked on "Not quite: change type" is the form from then on; words said before a form was chosen never turn up in a form’s box', { timeout: 600000 }, async () => {
+test('RE9 the form picked on "Not quite: change type" is the form from then on; words said before a form was chosen are kept, on this phone only', { timeout: 600000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
   const avery = await phone('RE9-avery', true, false), p = avery.page, wire = [];
   p.on('request', (r) => { const b = r.postData(); if (b && r.url().startsWith(worker.url)) wire.push(JSON.parse(b)); });
@@ -524,7 +524,11 @@ test('RE9 the form picked on "Not quite: change type" is the form from then on; 
   const say = '#oot-assist .as-text', book = async () => { await p.click('#oot-assist .as-all'); await p.locator('#oot-assist .as-task[data-a="gig"]').click(); await p.locator(say).waitFor(); };
   // Private words left in Home's bar.
   await home(); await p.fill('#oot-assist .as-find', 'zebra hearing with Marla'); await p.waitForTimeout(400); await book();
-  assert.equal(await p.inputValue(say), '', 'Show everything, Book a gig: an empty box'); await x();
+  const mine = 'I fill this one in on your phone. Your words aren’t sent to the AI.', safe = async () => flat(await p.innerText('#oot-assist .as-safe'));
+  // Picked from the full list: the words come along, and stay on the phone (nobody said them for a gig).
+  assert.equal(await p.inputValue(say), 'zebra hearing with Marla', 'Show everything, Book a gig: the words are kept'); assert.equal(await safe(), mine);
+  await p.click('#oot-assist .as-go'); await p.waitForTimeout(1500); assert.ok(!wire.some((w) => /zebra|Marla/.test(JSON.stringify(w))), 'not sent');
+  await x();
   await home(); await p.fill('#oot-assist .as-find', 'zebra hearing with Marla'); await p.waitForTimeout(400); await x();
   await kindOf('gig')(p); await linkOf(p, 'gig').click(); await p.locator(say).waitFor();
   assert.equal(await p.inputValue(say), '', 'the New gig link: an empty box'); await x();
@@ -532,14 +536,24 @@ test('RE9 the form picked on "Not quite: change type" is the form from then on; 
   await home(); await p.fill('#oot-assist .as-find', ''); await p.click('#oot-assist .as-all'); await p.locator('#oot-assist .as-task[data-a="personal"]').click(); await p.locator(say).waitFor();
   assert.equal(flat(await p.innerText('#oot-assist .as-safe')), 'I fill this one in on your phone. Your words aren’t sent to the AI.');
   await p.fill(say, 'zebra hearing with Marla'); await p.click('#oot-assist .as-task-chip'); await p.locator('#oot-assist .as-task[data-a="gig"]').click(); await p.waitForTimeout(400);
-  assert.equal(await p.inputValue(say), '', 'Personal’s words stay Personal’s');
+  assert.equal(await p.inputValue(say), 'zebra hearing with Marla', 'kept in the box'); assert.equal(await safe(), mine);
+  // An emptied box is a fresh start: what's said next is said for the gig.
+  await p.fill(say, ''); await p.fill(say, 'Elks Lodge Saturday at 8 pm'); assert.notEqual(await safe(), mine);
   await p.fill(say, ''); await x();
   // A reason said for a blackout, or for Personal, and closed: New gig's own link starts empty.
   for (const own of ['busy', 'personal']) {
     await home(); await p.fill('#oot-assist .as-find', '').catch(() => {}); await p.click('#oot-assist .as-all'); await p.locator(`#oot-assist .as-task[data-a="${own}"]`).click(); await p.locator(say).waitFor(); await p.waitForTimeout(300);
     await p.fill(say, 'zebra hearing with Marla'); await x();
     await kindOf('gig')(p); await linkOf(p, 'gig').click(); await p.locator(say).waitFor(); assert.equal(await p.inputValue(say), '', own + '’s words are not New gig’s'); await x();
+    // Said for it, Change, closed, opened again, Book a gig: still there, still not sent.
+    await openR(); assert.equal(await p.inputValue(say), 'zebra hearing with Marla'); await p.click('#oot-assist .as-task-chip'); await p.waitForTimeout(300); await x();
+    await openR(); if (await p.locator('#oot-assist .as-find').isVisible()) await p.click('#oot-assist .as-all'); else await p.click('#oot-assist .as-task-chip');
+    await p.locator('#oot-assist .as-task[data-a="gig"]').click(); await p.locator(say).waitFor(); await p.waitForTimeout(200);
+    assert.equal(await p.inputValue(say), 'zebra hearing with Marla', own + ': kept'); assert.equal(await safe(), mine);
+    await p.click('#oot-assist .as-go'); await p.waitForTimeout(1200); assert.ok(!wire.some((w) => /zebra|Marla/.test(JSON.stringify(w))), own + ': not sent'); await J.closeOverlays(p);
+    if (await p.locator('#oot-assist').count()) await x();
   }
+  assert.ok(!wire.some((w) => /zebra|Marla/.test(JSON.stringify(w))), 'none of those words were ever sent');
   // The card, "None of these": no form is chosen any more, so changed words aren't sent for the old one.
   await home(); await book(); await p.fill(say, 'Elks Lodge Saturday at 8 pm'); await p.click('#oot-assist .as-go'); await p.locator('#oot-assist .as-notquite').click(); wire.length = 0;
   await p.locator('#oot-assist .as-opt', { hasText: 'None of these' }).click(); await p.waitForFunction(() => document.querySelector('#oot-assist .as-task-name').textContent === 'Just tell me');
