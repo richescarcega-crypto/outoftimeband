@@ -9355,6 +9355,7 @@ function listenSets(){
     _ootSetlistsLoading = false;
     _ootSetlistsError = null;
     sets = _ootCloneSetlistRows(rows);
+    try { _ootOfflinePrepare(); } catch(e){}   // STAGE-TABLET-3: before the first send, the draft is what Stage mode plays
     if(document.getElementById('sc-sets').classList.contains('on')){
       if(setsViewState==='edit' && aSL) rEd();
       else rSets();
@@ -15762,7 +15763,8 @@ function _ootMarkSynced(){ try { _ootSync.at[_ootBandIdNow()] = Date.now(); if(w
 // Everything the app has loaded is kept on this device (js/oot-offline.js). For a gig in the next 48 hours this also
 // loads what's only read on demand (the sent setlist versions, the venue's saved notes) while there's a signal, then
 // records it, so Stage mode and the show view can say "Saved for tonight · no signal needed".
-var _ootOfflinePrepared = {};   // bandId|gigId → true (once per session)
+var _ootOfflinePrepared = {};   // bandId|gigId → 'loading' | 'done' (the sent versions and venue notes, once per session)
+var _ootSaved = { sig: '', gigId: '', ids: [], state: '', missing: 0 };   // STAGE-TABLET-3: the next gig's songs' words on this device
 function _ootOfflineNextGig(){
   var now = Date.now();
   return (events || []).filter(function(e){
@@ -15773,28 +15775,60 @@ function _ootOfflineNextGig(){
 }
 function _ootOfflineWhen(ev){ if(!ev) return ''; if(ev.date === _ootGigDayIso()) return 'tonight'; var d = new Date(); d.setDate(d.getDate() + 1); var tm = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); if(ev.date === tm) return 'tomorrow'; try { return new Date(ev.date + 'T12:00:00').toLocaleDateString([], { weekday: 'long' }); } catch(e){ return 'the gig'; } }
 function _ootOfflinePrepare(){
-  if(!window.OOT_OFFLINE || !_ootIsBandMode() || navigator.onLine === false) return;
+  if(!window.OOT_OFFLINE || !_ootIsBandMode()) return;
   var ev = _ootOfflineNextGig(); if(!ev) return;
   var bandId = String(_ootBandIdNow()), key = bandId + '|' + ev.id;
-  if(_ootOfflinePrepared[key]) return;
   var sl = (typeof _r633SetlistForGig === 'function') ? _r633SetlistForGig(ev.id) : null;
   if(!sl) return;   // no setlist yet: tried again when the band's data next changes
-  _ootOfflinePrepared[key] = true;
-  Promise.all([_ootLoadPubs(sl.id).then(function(pubs){
-    // STAGE-LYRICS (when that module is in the build): the sent songs' lyrics come along too.
-    if(typeof _ootStageLyricsLoad === 'function') return _ootStageLyricsLoad(pubs && pubs[0] ? pubs[0].songs : _ootPlaySongs(sl.songs)).catch(function(){});
-  }), _ootVenuesCached().catch(function(){ return []; })]).then(function(){
-    if(String(_ootBandIdNow()) !== bandId || navigator.onLine === false) { delete _ootOfflinePrepared[key]; return; }
-    window.OOT_OFFLINE.markReady({ uid: OOT_ONB.user ? OOT_ONB.user.uid : '', bandId: bandId, gigId: String(ev.id) });
-    try { _ootRenderShow(); } catch(e){}
-  }, function(){ delete _ootOfflinePrepared[key]; });
+  if(_ootOfflinePrepared[key] !== 'done'){
+    if(_ootOfflinePrepared[key]) return;
+    _ootOfflinePrepared[key] = 'loading';
+    Promise.all([_ootLoadPubs(sl.id), _ootVenuesCached().catch(function(){ return []; })]).then(function(){
+      if(String(_ootBandIdNow()) !== bandId){ delete _ootOfflinePrepared[key]; return; }
+      _ootOfflinePrepared[key] = 'done'; _ootOfflinePrepare();
+    }, function(){ delete _ootOfflinePrepared[key]; });
+    return;
+  }
+  // STAGE-LYRICS, STAGE-TABLET-3: the words of the songs Stage mode will play. Looked at again whenever the setlist that
+  // was sent changes; a change to a song's words arrives by itself (OOT_LYRICS.keep).
+  var pub = (_ootPubs[String(sl.id)] || [])[0] || null, ids = [];
+  (pub ? pub.songs : _ootPlaySongs(sl.songs)).forEach(function(x){ if(x && !x.divider && x.libId != null && x.libId !== '') ids.push(String(x.libId)); });
+  var sig = [key, sl.id, pub ? pub.rev : 'draft', ids.join()].join('|');
+  if(sig === _ootSaved.sig && _ootSaved.state !== 'gap') return;
+  var me = _ootSaved = { sig: sig, gigId: String(ev.id), ids: ids, state: 'saving', missing: 0 };
+  var keep = window.OOT_LYRICS && OOT_LYRICS.keep ? OOT_LYRICS.keep(ids) : Promise.resolve([]);
+  setTimeout(_ootSavedChanged, 10500);   // no answer by then: it says there's no signal
+  keep.then(function(l){ return l.length; }, function(){ return ids.length; }).then(function(n){
+    if(_ootSaved !== me || String(_ootBandIdNow()) !== bandId) return;
+    me.state = n ? 'gap' : 'saved'; me.missing = n;
+    if(!n && navigator.onLine !== false) window.OOT_OFFLINE.markReady({ uid: OOT_ONB.user ? OOT_ONB.user.uid : '', bandId: bandId, gigId: String(ev.id) });
+    if(n && navigator.onLine !== false) setTimeout(function(){ if(_ootSaved === me) _ootOfflinePrepare(); }, 30000);
+    _ootSavedChanged();
+  });
+  _ootSavedChanged();
 }
+function _ootSavedChanged(){ try { _ootRenderShow(); } catch(e){} try { if(window.OOT_STAGE_MODE) OOT_STAGE_MODE.paintSaved(); } catch(e){} }
+/** STAGE-TABLET-2: a song's words changed on another device: Stage mode takes them (js/oot-stage-mode.js words). */
+function _ootStageNewWords(){
+  try { if(window.OOT_STAGE_MODE && OOT_STAGE_MODE.isOpen()) OOT_STAGE_MODE.words(function(id){ return OOT_LYRICS.cached(id); }); } catch(e){}
+  _ootSavedChanged();
+}
+try { if(window.OOT_LYRICS && OOT_LYRICS.onWords) OOT_LYRICS.onWords(_ootStageNewWords); } catch(e){}
 /** The plain line for a gig: "Saved for tonight · no signal needed", or "No signal · showing what's saved…". */
 function _ootOfflineStatus(gigId){
   if(!window.OOT_OFFLINE || !_ootIsBandMode()) return null;
   var ev = gigId ? (events || []).find(function(e){ return String(e.id) === String(gigId); }) : null;
-  return window.OOT_OFFLINE.status({ uid: OOT_ONB.user ? OOT_ONB.user.uid : '', bandId: String(_ootBandIdNow()), gigId: gigId ? String(gigId) : '', when: _ootOfflineWhen(ev) });
+  return window.OOT_OFFLINE.status({ uid: OOT_ONB.user ? OOT_ONB.user.uid : '', bandId: String(_ootBandIdNow()), gigId: gigId ? String(gigId) : '', when: _ootOfflineWhen(ev), words: _ootSavedWords(gigId) });
 }
+/** What's known about the words of this gig's songs (js/oot-offline.js status); null for any gig but the next one. */
+function _ootSavedWords(gigId){
+  var s = _ootSaved; if(!gigId || !s.sig || s.gigId !== String(gigId) || s.sig.indexOf(String(_ootBandIdNow()) + '|') !== 0) return null;
+  if(!s.ids.length || !window.OOT_LYRICS || !OOT_LYRICS.current) return { state: s.state, missing: s.missing };
+  var now = OOT_LYRICS.current(s.ids);
+  return { state: now === 'lost' ? 'lost' : s.state === 'saved' && now !== 'yes' ? 'saving' : s.state, missing: s.missing };
+}
+window.addEventListener('online', function(){ _ootSaved.sig = ''; try { _ootOfflinePrepare(); } catch(e){} });
+window.addEventListener('offline', function(){ if(_ootSaved.state === 'saving'){ _ootSaved.sig = ''; try { _ootOfflinePrepare(); } catch(e){} } });
 window.addEventListener('online', function(){ try { _ootRenderTonight(); _ootRenderShow(); } catch(e){} });
 window.addEventListener('offline', function(){ try { _ootRenderShow(); } catch(e){} });
 /**
@@ -15946,7 +15980,7 @@ function _ootRenderShow(){
   var bandId = _ootBandIdNow();
   var online = navigator.onLine !== false;
   var synced = _ootSync.at[bandId] || (window.OOT_OFFLINE ? window.OOT_OFFLINE.syncedAt(bandId) : 0) || undefined;   // SHOW-1: kept across a reload
-  var savedLine = (function(){ var o = _ootOfflineStatus(ev.id); return o && o.online && o.saved ? o.text : ''; })();
+  var savedLine = (function(){ var o = _ootOfflineStatus(ev.id); return online && o ? { text: o.text, saved: !!(o.online && o.saved) } : { text: '' }; })();
   var when = function(ms){ return ms ? new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '—'; };
   // The latest notice, or an earlier one still waiting: after its Got it the next one shows (GOT-IT-STUCK).
   var myAll = _ootMyNotices(bandId, ev.id), mine = myAll.filter(function(n){ return !n.ackAt; })[0] || myAll[0];
@@ -15962,7 +15996,7 @@ function _ootRenderShow(){
   var addr = (typeof _r366GigDet === 'function') ? (_r366GigDet(ev).address || '') : [det.street, det.city].filter(Boolean).join(', ');
   var html = '<div class="sv-card"><div class="sv-top"><div><div class="sv-band">' + _ootE(_ootBandName()) + '</div><div class="sv-title">' + _ootE(ev.title || 'Gig') + '</div><div class="sv-date">' + _ootE(_ootNoticeDate(ev.date)) + (ev.date === _ootTodayIso() ? ' · TONIGHT' : '') + ' ' + OOT_EVENT_CANCEL.statusChip(ev.canceled || det.canceled) + '</div></div>' + _ootCloseBtn('inv-close sv-close') + '</div>' +
     (!OOT_EVENT_CANCEL.syncShown({ online: online, syncedAt: synced, pending: _ootSync.pending, pendingSince: _ootSync.since, shown: _ootSync.shown }) ? '' : '<div class="sv-sync" data-online="' + online + '">' + (online ? 'Up to date · last checked ' + when(synced) : 'Offline — showing what this phone last loaded at ' + when(synced) + '. Changes since then aren\'t shown yet.') + ((_ootSync.shown = OOT_EVENT_CANCEL.pendingShown({ online: online, pending: _ootSync.pending, pendingSince: _ootSync.since, shown: _ootSync.shown })) ? '<br>' + _ootSync.pending + ' change' + (_ootSync.pending === 1 ? '' : 's') + ' from you waiting to sync.' : '') + '</div>') +
-    (savedLine ? '<div class="sv-saved">' + _ootE(savedLine) + '</div>' : '') +
+    (savedLine.text ? '<div class="sv-saved" data-saved="' + savedLine.saved + '">' + _ootE(savedLine.text) + '</div>' : '') +
     (sl && window.OOT_STAGE_TEMPO ? '<div class="sv-notempo" hidden></div>' : '') +   // STAGE-LYRICS: songs with no tempo
     (sl && window.OOT_STAGE_SETTINGS ? '<button type="button" class="sv-stageset" style="display:block;margin:6px 0 0;min-height:44px;padding:0 14px;border-radius:12px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;">⚙ Stage settings: click, text size, pedal</button>' : '') +   // STAGE-LYRICS: set once before the show
     ((ev.canceled || det.canceled) ? '<div class="gc-canceled sv-cxnote"><b>CANCELED</b>' + (det.cancelNote ? ' — ' + _ootE(det.cancelNote) : '') + '</div>' : '') +
@@ -16085,6 +16119,7 @@ function _ootListenSetlistPubs(){
         _ootPubs[k] = by[k].sort(function(a, b){ return b.rev - a.rev; });
       });
       _ootPubsLive.state = 'ready';
+      try { _ootOfflinePrepare(); } catch(e){}   // STAGE-TABLET-3: a setlist sent from another device: its songs' words too
       _ootRerenderSetlists();
     }, function(){
       if(gen !== _ootBandListenerGen) return;
@@ -16242,12 +16277,12 @@ function _ootOpenPublish(s, after){
     };
   }, function(err){ _ootBandWriteFailed(err, 'setlist'); });
 }
-/** STAGE-LYRICS: the lyrics of a setlist's songs, for Stage mode (js/oot-lyrics-ui.js many). */
+/** STAGE-LYRICS: the lyrics of a setlist's songs, for Stage mode (js/oot-lyrics-ui.js stage: what this device has at once). */
 var _ootStageLyr = {};
 function _ootStageLyricsLoad(songs){
   var ids = (songs || []).map(function(x){ return x && x.libId != null && !x.divider ? String(x.libId) : ''; }).filter(Boolean);
-  if(!window.OOT_LYRICS || !OOT_LYRICS.many || !ids.length) return Promise.resolve(_ootStageLyr = {});
-  return OOT_LYRICS.many(ids, 3000).then(function(m){ _ootStageLyr = m || {}; return _ootStageLyr; }, function(){ return (_ootStageLyr = {}); });
+  if(!window.OOT_LYRICS || !OOT_LYRICS.stage || !ids.length) return Promise.resolve(_ootStageLyr = {});
+  return OOT_LYRICS.stage(ids, 3000).then(function(m){ _ootStageLyr = m || {}; return _ootStageLyr; }, function(){ return (_ootStageLyr = {}); });
 }
 /** STAGE-UNSENT-CHANGES: true = open Stage mode now; false = the changes are being sent first. Only owners and admins can
  *  send, for a gig that's on the calendar; anyone else who changed the setlist is told what they'll see. */
@@ -16272,7 +16307,7 @@ function _ootOpenStageMode(s){
   var editor = _ootSeesSetlistDraft(s);
   var load = _ootLoadPubs(s.id);
   if(!editor) load = load.catch(function(){ return _ootPubs[String(s.id)] || []; });
-  // STAGE-LYRICS: each song's lyrics come along (at most 3 s; what's on the device answers with no signal). Its songs now
+  // STAGE-LYRICS: each song's lyrics come along (what's on the device at once; only a device with none waits, at most 3 s). Its songs now
   // matter for the no-tempo line (js/oot-stage-tempo.js).
   try { if(window.OOT_STAGE_TEMPO) OOT_STAGE_TEMPO.markOpened(s.id); } catch(e){}
   // STAGE-UNSENT-CHANGES (the bandleader's yes, Dec 29): Stage mode plays the version the band was sent, so someone whose later
@@ -16288,6 +16323,7 @@ function _ootOpenStageMode(s){
       revLabel: pub ? _ootPubLabel(pub) : 'Working draft: not published yet',
       songs: pub ? pub.songs : _ootPlaySongs(s.songs), isDivider: SP().isDivider,
       status: function(){ return _ootOfflineStatus(s.linkedGigId); },   // SHOW-1: "Saved for tonight · no signal needed"
+      live: true,   // STAGE-TABLET-2: newer words arrive while it's open
       tip: true,   // STAGE-TIP: the lesson, offered the first two times
       onClose: function(){ try { var sc = document.getElementById('sc-sets'); if(sc && sc.classList.contains('on') && setsViewState !== 'edit') rSets(); } catch(e){} },   // STAGE-LYRICS: the no-tempo line
       lookup: function(x){ var lid = x.libId != null ? String(x.libId) : ''; var d = lid && songDetails[lid] ? songDetails[lid] : {};
@@ -16295,6 +16331,7 @@ function _ootOpenStageMode(s){
         return { artist: l ? l.artist : '', key: d.key || (l && l.key) || '', bpm: d.bpm || (l && l.bpm) || '', dur: d.dur || (l && l.dur) || '', bandNote: d.notes || '', myCue: lid && personalNotes[lid] ? personalNotes[lid] : '', ts: d.ts || '', libId: lid, lyrics: (lid && _ootStageLyr[lid]) || null }; }
     });
     if(!ok) toast('This setlist has no songs yet', {tone:'info'});
+    else _ootStageNewWords();   // what arrived while it was opening
   }, function(err){ _ootBandWriteFailed(err, 'setlist'); });
 }
 /** Printable setlist (was "Stage setlist"): preview the actual output, choose what's on it, then download or copy. */

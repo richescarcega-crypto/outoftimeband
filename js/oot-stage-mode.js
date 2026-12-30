@@ -15,6 +15,7 @@
  *   again"): a strip above the song offers the Stage mode lesson (opts.tip). Not now: once more the next time, then never.
  *   Watching it ends it too. It's gone while a song plays, and only there once the lesson is filmed. The lesson is always
  *   in ⋮ (Stage settings) as well.
+ * words(get): newer lyrics while it's open (STAGE-TABLET-2); only when opened with opts.live (not the editor's preview).
  * items(songs, lookup, isDivider): the cards, pure (unit-tested).
  * THE SIMPLER STAGE SCREEN (Rich Dec 24, with the design team): the top bar is ✕, where you are, the click's two boxes
  * (a lyrics song) and ⋮ for Stage settings (js/oot-stage-settings.js; never mid-song). A−/A+ became a pinch: two
@@ -194,7 +195,7 @@
     var el = st && st.ov.querySelector('.sm-saved'); if (!el) return;
     var o = null; try { o = st.status ? st.status() : null; } catch (e) {}
     el.textContent = o && o.text ? o.text : '';
-    el.setAttribute('data-online', o && o.online === false ? 'false' : 'true');
+    el.setAttribute('data-online', o && (o.online === false || o.saved === false) ? 'false' : 'true');   // amber: no signal, or not all saved yet
     el.style.display = o && o.text ? '' : 'none';
   }
 
@@ -230,6 +231,35 @@
     if (!T || it.kind !== 'song' || Number(it.bpm) > 0) return null;
     return T.stageLine(it, function () { if (root.OOT_STAGE_LYRICS) root.OOT_STAGE_LYRICS.reset(st.posKey + '#' + st.i); paint(); });
   }
+  /** STAGE-TABLET-2: newer words for this setlist's songs (get(libId): the song's lyrics, null for none, undefined when not
+   *  known). Songs not on screen take them at once. The song on screen changes only at Ready or once it's done, never while
+   *  it plays or under a finger. */
+  function sameWords(a, b) {
+    var pick = function (d) { return d ? JSON.stringify([d.parts, d.timing || null, d.countBars, d.countBy, d.countSec, d.settleBars]) : ''; };
+    return pick(a) === pick(b);
+  }
+  function words(get) {
+    if (!st || !st.live) return;
+    st.items.forEach(function (it, i) {
+      if (it.kind !== 'song' || !it.libId) return;
+      var d = get(it.libId); if (d === undefined) return;
+      d = d && (d.parts || []).length ? d : null;
+      if (sameWords(it.lyrics, d)) return;
+      it.lyrics = d;
+      if (i === st.i) { st.swap = true; return; }
+      if (root.OOT_STAGE_LYRICS) root.OOT_STAGE_LYRICS.reset(st.posKey + '#' + i);
+      delete st.clocks[i];
+    });
+    swapWords();
+  }
+  var swapT = null;
+  function swapWords() {
+    clearTimeout(swapT);
+    if (!st || !st.swap) return;
+    if (st.touch || st.pinch || (st.lyr && (st.lyr.running() || st.lyr.busy()))) { swapT = setTimeout(swapWords, 250); return; }
+    if (st.clocks[st.i]) { st.clocks[st.i].stop(); delete st.clocks[st.i]; }
+    paint();
+  }
   function onKey(e) {
     if (!st) return;
     if ((SET() && SET().isOpen()) || document.getElementById('oot-help')) return;   // Stage settings (the pedal test) or a lesson has the keys
@@ -251,6 +281,7 @@
 
   function paint() {
     var it = st.items[st.i], ov = st.ov, last = st.i === st.items.length - 1;
+    st.swap = false;
     st.scale = scaleFor(it);
     ov.style.setProperty('--sm-scale', String(st.scale));
     var lyrSong = !!(it.kind === 'song' && it.lyrics && root.OOT_STAGE_LYRICS);
@@ -316,7 +347,7 @@
       '<div class="sm-toast" hidden aria-live="polite"></div><div class="sm-keep" hidden role="group" aria-label="Keep this size"></div>';
     document.body.appendChild(ov);
     var posKey = 'oot_stage_pos_' + str(opts.key), saved = Number(store(posKey));
-    st = { ov: ov, items: list, i: saved >= 0 && saved < list.length ? saved : 0, posKey: posKey, scale: 1, clocks: {}, awake: '', status: opts.status, onClose: opts.onClose };
+    st = { ov: ov, items: list, i: saved >= 0 && saved < list.length ? saved : 0, posKey: posKey, scale: 1, clocks: {}, awake: '', status: opts.status, onClose: opts.onClose, live: !!opts.live, touch: false };
     // One tap closes, mid-song too.
     ov.querySelector('.sm-x').onclick = function (e) { e.stopPropagation(); close(); };
     ov.querySelector('.sm-menu').onclick = function (e) {
@@ -328,6 +359,8 @@
     ov.querySelector('.sm-fwd').onclick = function () { if (st.i === st.items.length - 1) { st.i = 0; store(st.posKey, '0'); lyrFresh(0); paint(); } else go(1); };
     if (opts.tip) tip(ov);
     pinchAndSwipe(ov);
+    ov.addEventListener('pointerdown', function () { if (st) st.touch = true; }, true);
+    ['pointerup', 'pointercancel'].forEach(function (n) { ov.addEventListener(n, function () { setTimeout(function () { if (st) st.touch = false; }, 60); }, true); });   // after its click
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('visibilitychange', onVis);
     root.addEventListener('online', paintSaved); root.addEventListener('offline', paintSaved);
@@ -426,6 +459,6 @@
     if (ov) ov.remove();
   }
 
-  var api = { open: open, close: close, back: back, isOpen: function () { return !!st; }, items: items, songKey: songKey, tipDue: tipDue, _state: function () { return st; } };
+  var api = { open: open, close: close, back: back, isOpen: function () { return !!st; }, items: items, songKey: songKey, tipDue: tipDue, words: words, paintSaved: paintSaved, _state: function () { return st; } };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.OOT_STAGE_MODE = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -104,14 +104,20 @@
   }
   function clock(ms) { try { return new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } }
 
-  /** The plain status line: { online, text, saved } for a gig (bandId, gigId, uid, when: 'tonight' | 'tomorrow' | ''). */
+  /** The plain status line: { online, text, saved } for a gig (bandId, gigId, uid, when: 'tonight' | 'tomorrow' | '').
+   *  words (STAGE-TABLET-3): { state, missing } for the setlist's lyrics: 'saved' (every song's current words are here),
+   *  'saving', 'gap' (some couldn't be fetched) or 'lost' (the server can't be reached, whatever the phone says). */
   function status(o) {
-    var online = navigator.onLine !== false;
+    var w = (o || {}).words || null, n = (w && w.missing) || 0, songs = n + (n === 1 ? ' song' : ' songs');
+    var online = navigator.onLine !== false && !(w && w.state === 'lost');
     var r = ready(o || {});
     var at = syncedAt((o || {}).bandId);
+    if (!online && n) return { online: false, saved: false, text: 'No signal \u00b7 the words for ' + songs + ' aren\'t saved on this ' + device() };
     if (!online) return { online: false, saved: !!r, text: 'No signal · ' + (r || at ? 'showing what\'s saved on this ' + device() + (at ? ' (last updated ' + clock(at) + ')' : '') : 'showing what this ' + device() + ' last loaded') };
     if (state.persist !== 'on') return { online: true, saved: false, text: '' };
-    if (r && o.gigId) return { online: true, saved: true, text: 'Saved for ' + ((o && o.when) || 'the gig') + ' · no signal needed' };
+    var when = (o && o.when) || 'the gig';
+    if (w && w.state !== 'saved') return { online: true, saved: false, text: w.state === 'gap' ? 'Not all saved for ' + when + ' \u00b7 ' + songs + (n === 1 ? ' still needs' : ' still need') + ' a signal' : 'Saving for ' + when + '\u2026' };
+    if (r && o.gigId) return { online: true, saved: true, text: 'Saved for ' + when + ' · no signal needed' };
     return { online: true, saved: false, text: '' };
   }
 
@@ -124,6 +130,7 @@
       'font:600 12.5px/1.3 "Exo 2",system-ui,sans-serif;text-align:center;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.35)}\n' +
       // The show view's "Saved for tonight · no signal needed" line.
       '#oot-show .sv-saved{margin-top:10px;font-size:12px;line-height:1.4;color:#7fe3bd}body.light #oot-show .sv-saved{color:#04724f}\n' +
+      '#oot-show .sv-saved[data-saved="false"]{color:#ffe08a}body.light #oot-show .sv-saved[data-saved="false"]{color:#7a4b00}\n' +
       // Stage mode and the show view say it themselves.
       'body:has(#oot-stagemode) #oot-offline-note,body:has(#oot-show .sv-card) #oot-offline-note{display:none}';
     document.head.appendChild(s);

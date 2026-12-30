@@ -3,6 +3,8 @@
  *
  *  - Store: bands/{b}/lyrics/{songId}, read when needed (Song details, Stage mode), kept in memory for the session;
  *    Firestore's copy on the device (OOT_OFFLINE, phase 0) keeps what was read for no signal.
+ *  - keep(ids) / current(ids) / stage(ids) / onWords(fn): the newest words for Stage mode and the saved-for-tonight line
+ *    (STAGE-TABLET-2 and 3), for one read when nothing changed.
  *  - look(song, say): does this song have lyrics? For Song details' ⋮ (js/oot-song-page.js).
  *  - openEditor(song): paste or type; parts and labels are found as you type and shown in a preview; "x2" offered
  *    written out; an instrumental line added at the cursor; Preview in Stage mode; Save.
@@ -42,10 +44,13 @@
     var k = key(songId);
     if (!fresh && cache[k] !== undefined) return Promise.resolve(cache[k]);
     if (loading[k]) return loading[k];
+    var t = T && T.band === bandId() && T.at ? T : null;   // the listener's starting point was already known: this counts as checked
     loading[k] = ref(songId).get().then(function (s) {
       var d = s.exists ? s.data() : null;
       if (d && !(d.parts || []).length) d = null;
-      cache[k] = d; asked[k] = 1; delete loading[k]; return d;
+      cache[k] = d; asked[k] = 1; delete loading[k];
+      if (t && !s.metadata.fromCache && !t.ids[songId]) { t.ids[songId] = 1; keepT(t); }
+      return d;
     }, function (err) { delete loading[k]; throw err; });
     return loading[k];
   }
@@ -69,7 +74,115 @@
       return here[k] = copy(id).then(function (d) { return d !== undefined ? d : server(id); }).catch(function (e) { delete here[k]; throw e; });
     }));
   }
-  /** Lyrics for many songs at once (Stage mode, the gig save). Waits at most `ms`; what isn't back by then is left out. */
+  // ── STAGE-TABLET-2 and 3: the newest words, cheaply ──────────────────────────────────────────────────────────
+  // Every save carries the server's time (updatedAt), so one listener for "saved since this device last looked" brings
+  // each change once, from any device, while the app is open; opening it again costs one read when nothing changed.
+  // A song this device has never checked is read once, after the listener's starting point is known, so no change can
+  // fall between the two. Kept on the device: that starting point and the songs checked (cleared with the band's copy).
+  var T = null, wordsFns = [];
+  function tKey(b) { return 'oot_synced_lyr_' + b; }
+  function online() { return navigator.onLine !== false; }
+  function onWords(fn) { wordsFns.push(fn); }
+  function told() { wordsFns.forEach(function (fn) { try { fn(); } catch (e) {} }); }
+  function keepT(t) { try { localStorage.setItem(tKey(t.band), JSON.stringify({ s: t.at.seconds, n: t.at.nanoseconds, ids: Object.keys(t.ids) })); } catch (e) {} }
+  function take(id, d) { if (d && !(d.parts || []).length) d = null; cache[key(id)] = d; asked[key(id)] = 1; }
+  function track() {
+    var b = bandId(), Stamp = root.firebase.firestore.Timestamp;
+    if (T && T.band === b) return T;
+    if (T && T.stop) T.stop();
+    var t = T = { band: b, at: null, ids: {}, here: {}, live: false, lost: false, stop: null, since: Date.now(), pulls: {}, again: {} }, was = null;
+    try { was = JSON.parse(localStorage.getItem(tKey(b)) || 'null'); } catch (e) {}
+    var col = root.db.collection(root.OOT_BAND_ACCESS.paths.band(b) + '/lyrics');
+    if (was && was.s >= 0) { t.at = new Stamp(was.s, was.n || 0); (was.ids || []).forEach(function (id) { t.ids[id] = 1; }); }
+    t.anchor = t.at ? Promise.resolve() : col.orderBy('updatedAt', 'desc').limit(1).get({ source: 'server' }).then(function (qs) {
+      qs.forEach(function (d) { t.at = d.data().updatedAt || null; });
+      if (!t.at || typeof t.at.seconds !== 'number') t.at = new Stamp(0, 0);
+      keepT(t);
+    });
+    t.synced = t.anchor.then(function () { return new Promise(function (res, rej) {
+      if (T !== t) return rej(new Error('another band'));
+      t.stop = col.where('updatedAt', '>', t.at).onSnapshot({ includeMetadataChanges: true }, function (qs) {
+        if (T !== t) return;
+        var was2 = t.live, any = false, moved = false;
+        t.live = !qs.metadata.fromCache;
+        if (was2 && !t.live) t.lost = true;
+        if (t.live) {
+          t.lost = false;
+          qs.forEach(function (d) {
+            if (d.metadata.hasPendingWrites) return;
+            var x = d.data(), u = x.updatedAt;
+            if (t.seen && t.seen[d.id] === String(u && u.seconds) + '.' + (u && u.nanoseconds)) return;
+            (t.seen = t.seen || {})[d.id] = String(u && u.seconds) + '.' + (u && u.nanoseconds);
+            take(d.id, x); t.ids[d.id] = 1; any = moved = true;
+            if (u && (u.seconds > t.at.seconds || (u.seconds === t.at.seconds && u.nanoseconds > t.at.nanoseconds))) t.at = u;
+          });
+          if (moved) keepT(t);
+          res();
+        }
+        if (any || was2 !== t.live) told();
+      }, function (err) { if (T === t) { T = null; told(); } rej(err); });
+    }); });
+    t.anchor.catch(function () { if (T === t) T = null; });   // no answer: asked again next time
+    t.synced.catch(function () {});
+    return t;
+  }
+  function pull(t, id) {
+    if (t.ids[id]) return Promise.resolve();
+    if (t.pulls[id]) return t.pulls[id];
+    return t.pulls[id] = ref(id).get({ source: 'server' }).then(function (s) {
+      if (T !== t) return;
+      take(id, s.exists ? s.data() : null); t.ids[id] = 1; delete t.pulls[id];
+    }).catch(function () { delete t.pulls[id]; });
+  }
+  function idList(ids) { var u = []; (ids || []).forEach(function (id) { id = id == null ? '' : String(id); if (id && u.indexOf(id) < 0) u.push(id); }); return u; }
+  /** Brings these songs' current words onto this device and says which aren't there. With no signal: which it has no copy of. */
+  function keep(ids) {
+    ids = idList(ids);
+    if (!inBand() || !ids.length) return Promise.resolve([]);
+    var lacking = function (t) {
+      return Promise.all(ids.map(function (id) {
+        if (t && t.here[id]) return '';
+        return copy(id).then(function (d) { if (d === undefined) return id; if (t) t.here[id] = 1; return ''; });
+      })).then(function (l) { return l.filter(Boolean); });
+    };
+    if (!online()) return lacking(null);
+    var t = track();
+    return t.anchor.then(function () {
+      var need = ids.filter(function (id) { return !t.ids[id]; });
+      return Promise.all(need.map(function (id) { return pull(t, id); })).then(function () { if (need.length && T === t) { keepT(t); told(); } });
+    }).then(function () { return t.synced; }).then(function () { return lacking(t); }).then(function (l) {
+      // Checked before, but its copy is gone (the browser cleared it, or can't keep one): read again, once while the app is open.
+      var gone = T === t ? l.filter(function (id) { return t.ids[id] && !t.again[id] && cached(id) === undefined; }) : [];
+      if (!gone.length) return l;
+      gone.forEach(function (id) { t.again[id] = 1; delete t.ids[id]; });
+      return Promise.all(gone.map(function (id) { return pull(t, id); })).then(function () { told(); return lacking(t); });
+    }).then(function (l) {
+      return ids.filter(function (id) { return !t.ids[id] || l.indexOf(id) >= 0; });
+    });
+  }
+  /** Are these songs' current words on this device, as far as the server has said? 'yes', 'no', or 'lost' (it can't be reached). */
+  function current(ids) {
+    if (!T || T.band !== bandId()) return 'no';
+    if (!T.live) return T.lost || Date.now() - T.since > 10000 ? 'lost' : 'no';
+    return idList(ids).every(function (id) { return T.ids[id] && T.here[id]; }) ? 'yes' : 'no';
+  }
+  /** The words for Stage mode: what this device has, at once; the newest follow through onWords. Only a device with none of
+   *  them waits for the server, at most `ms`, as it always did. */
+  function stage(ids, ms) {
+    ids = idList(ids);
+    if (!inBand() || !ids.length) return Promise.resolve({});
+    var fresh = keep(ids).catch(function () {}), out = {};
+    return Promise.all(ids.map(function (id) { var c = cached(id); return c !== undefined ? c : copy(id); })).then(function (l) {
+      var known = l.some(function (d) { return d !== undefined; });
+      l.forEach(function (d, i) { if (d) out[ids[i]] = d; });
+      if (known || !online()) return out;
+      return Promise.race([fresh, new Promise(function (r) { setTimeout(r, ms || 3000); })]).then(function () {
+        ids.forEach(function (id) { var c = cached(id); if (c) out[id] = c; });
+        return out;
+      });
+    });
+  }
+  /** Lyrics for many songs at once (importing). Waits at most `ms`; what isn't back by then is left out. */
   function many(ids, ms) {
     var uniq = [];
     (ids || []).forEach(function (id) { if (id != null && id !== '' && uniq.indexOf(String(id)) < 0) uniq.push(String(id)); });
@@ -1069,7 +1182,7 @@
     }, function () { toast('The lyrics couldn\'t load. Check the connection and try again.', 'error'); return null; });
   }
 
-  Object.assign(L, { get: get, cached: cached, known: known, many: many, save: save, removeFor: removeFor, look: look, hasRecording: function (s) { return !!ytIdFor(s); }, openEditor: openEditor, openTiming: openTiming, previewStage: previewStage,
+  Object.assign(L, { get: get, cached: cached, known: known, many: many, keep: keep, current: current, stage: stage, onWords: onWords, save: save, removeFor: removeFor, look: look, hasRecording: function (s) { return !!ytIdFor(s); }, openEditor: openEditor, openTiming: openTiming, previewStage: previewStage,
     openImport: openImport, importMany: importMany,
     _liveClock: liveClock, _ytApi: ytApi, _ytIdFor: ytIdFor });
 })(typeof self !== 'undefined' ? self : this);

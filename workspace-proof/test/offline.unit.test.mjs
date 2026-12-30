@@ -84,6 +84,21 @@ test('OFF4 the plain lines: saved for tonight; no signal on a phone or a tablet;
   assert.equal(t.O.status({ bandId: 'b9' }).text, 'No signal · showing what this tablet last loaded');
 });
 
+test('OFF4b STAGE-TABLET-3: "Saved" only when every song\'s current words are here; otherwise what is true', async () => {
+  const b = browser({ width: 820 });
+  b.O.start(b.db);
+  await new Promise((r) => setImmediate(r));
+  b.O.markReady({ uid: 'u1', bandId: 'b1', gigId: 'g1' });
+  const say = (words) => { const o = b.O.status({ uid: 'u1', bandId: 'b1', gigId: 'g1', when: 'tonight', words }); return [o.text, o.saved]; };
+  assert.deepEqual(say({ state: 'saved', missing: 0 }), ['Saved for tonight · no signal needed', true]);
+  assert.deepEqual(say({ state: 'saving', missing: 0 }), ['Saving for tonight…', false]);
+  assert.deepEqual(say({ state: 'gap', missing: 1 }), ['Not all saved for tonight · 1 song still needs a signal', false]);
+  assert.deepEqual(say({ state: 'gap', missing: 3 }), ['Not all saved for tonight · 3 songs still need a signal', false]);
+  assert.deepEqual(say({ state: 'lost', missing: 0 }), ['No signal · showing what\'s saved on this tablet', true], 'the tablet thinks it is online; nothing answers');
+  b.win.navigator.onLine = false;
+  assert.deepEqual(say({ state: 'gap', missing: 1 }), ['No signal · the words for 1 song aren\'t saved on this tablet', false]);
+});
+
 test('OFF5 the last-sync time is only written with a signal (a reload with no signal keeps the real one)', () => {
   const b = browser({ online: false });
   b.O.markSynced('b1');
