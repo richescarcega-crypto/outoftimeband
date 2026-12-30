@@ -15256,11 +15256,11 @@ function _ootChatLoadAll(force){
   var bandId = _ootBandIdNow();
   if(!force && _ootChatCorpus.rows && _ootChatCorpus.band === bandId && Date.now() - _ootChatCorpus.at < 60000) return Promise.resolve(_ootChatCorpus.rows);
   var A = window.OOT_BAND_ACCESS, me = String(ME);
-  var jobs = [db.collection(A.paths.bandMessages(bandId)).get().then(function(qs){ var r = []; qs.forEach(function(d){ r.push({ m: Object.assign({ id: d.id }, d.data()), thread: 'band' }); }); return r; })];
+  var jobs = [db.collection(A.paths.bandMessages(bandId)).get().then(function(qs){ var r = []; qs.forEach(function(d){ r.push({ m: OOT_CHAT_STORE.readerClock(Object.assign({ id: d.id }, d.data())), thread: 'band' }); }); return r; })];
   (members || []).forEach(function(mm){
     if(String(mm.id) === me) return;
     var pair = A.dmPairId(me, String(mm.id));
-    jobs.push(db.collection(A.paths.dmMessages(bandId, pair)).get().then(function(qs){ var r = []; qs.forEach(function(d){ r.push({ m: Object.assign({ id: d.id }, d.data()), thread: String(mm.id) }); }); return r; }, function(){ return []; }));
+    jobs.push(db.collection(A.paths.dmMessages(bandId, pair)).get().then(function(qs){ var r = []; qs.forEach(function(d){ r.push({ m: OOT_CHAT_STORE.readerClock(Object.assign({ id: d.id }, d.data())), thread: String(mm.id) }); }); return r; }, function(){ return []; }));
   });
   return Promise.all(jobs).then(function(parts){
     var rows = [].concat.apply([], parts).filter(function(r){ try { return !_isHiddenForMe(r.m.id); } catch(e){ return true; } });
@@ -15362,7 +15362,7 @@ function _ootChatContext(thread, m, then){
   body.innerHTML = '<div class="onb-muted">Loading…</div>';
   var ref = db.collection(col);
   Promise.all([ref.orderBy('ts').endBefore(m.ts).limitToLast(4).get(), ref.orderBy('ts').startAfter(m.ts).limit(4).get()]).then(function(r){
-    var list = []; r[0].forEach(function(d){ list.push(Object.assign({ id: d.id }, d.data())); }); list.push(m); r[1].forEach(function(d){ list.push(Object.assign({ id: d.id }, d.data())); });
+    var list = []; r[0].forEach(function(d){ list.push(OOT_CHAT_STORE.readerClock(Object.assign({ id: d.id }, d.data()))); }); list.push(m); r[1].forEach(function(d){ list.push(OOT_CHAT_STORE.readerClock(Object.assign({ id: d.id }, d.data()))); });
     body.innerHTML = '<div class="onb-muted">' + _ootE(_ootChatWhen(m)) + ' — an older message, shown with the ones around it.</div>' + list.map(function(x){
       return '<div class="cs-ctx-msg' + (x.id === m.id ? ' cs-ctx-hit' : '') + '" data-id="' + _ootE(x.id) + '"><b>' + _ootE(gM(x.who).name || 'Someone') + '</b> <span class="onb-muted">' + _ootE(x.time || '') + '</span><div>' + _ootE(x.txt || '') + '</div></div>';
     }).join('') + '<div class="oot-view-actions"><button type="button" class="oot-view-action cs-ctx-go">Back to chat</button>' + (then ? '<button type="button" class="oot-view-action cs-ctx-then">Open shared item</button>' : '') + '</div>';

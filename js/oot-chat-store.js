@@ -73,6 +73,24 @@
    *  hour); the app shows "6:21 PM" everywhere else, so a stored stamp reads without the leading zero. */
   function cleanTime(t) { return typeof t === 'string' ? t.replace(/^0(\d:\d\d)/, '$1') : t; }
 
+  /** CHAT-SENDER-CLOCK (Dec 30): a message carries the time its sender's phone wrote, in the sender's time zone, but the
+   *  thread is ordered by the server's time. With a slow phone clock, or a bandmate on the road, the newest message read
+   *  an hour older than the one above it. So the time and day shown are the server's, on the reader's own clock.
+   *  The sender's words stay while the message is still on its way (no server time yet), and when this phone's own clock
+   *  is a day or more behind the server (then it's this phone that is wrong). `now`: for tests. */
+  function readerClock(row, now) {
+    if (!row) return row;
+    if (row.time) row.time = cleanTime(row.time);
+    var ts = row.ts, s = ts && (typeof ts.seconds === 'number' || typeof ts.toMillis === 'function') ? tsSeconds(row) : 0;
+    if (!row.time || !s || s * 1000 - (now || Date.now()) >= 864e5) return row;
+    try {
+      var d = new Date(s * 1000);
+      row.time = cleanTime(d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+      if (row.day) row.day = d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+    } catch (e) {}
+    return row;
+  }
+
   // Message fields a client may send (rules use the same list).
   var MESSAGE_FIELDS = ['who', 'to', 'txt', 'ts', 'time', 'day', 'notificationId', 'shareType', 'exportFilename', 'image', 'imageKind', 'seenBy'];
 
@@ -119,8 +137,7 @@
         var d = doc.data() || {};
         var row = { id: doc.id };
         for (var k in d) { if (Object.prototype.hasOwnProperty.call(d, k)) row[k] = d[k]; }
-        if (row.time) row.time = cleanTime(row.time);
-        rows.push(row);
+        rows.push(readerClock(row));
         pathById[doc.id] = { msg: msgPath + '/' + doc.id, rx: rxPath + '/' + doc.id };
       });
       return rows;
@@ -313,6 +330,7 @@
     create: create,
     memberFromRoster: memberFromRoster,
     cleanTime: cleanTime,
+    readerClock: readerClock,
     DM_WAIT_MS: DM_WAIT_MS,
     MESSAGE_FIELDS: MESSAGE_FIELDS.slice()
   };
