@@ -279,7 +279,11 @@
   function posterOf(l) { return l && l.file ? l.file.replace(/^tutorials\//, 'tutorials/posters/') + '.jpg' : ''; }
   /** Is this topic listed for this band? */
   /** Is this lesson listed? (recorded, or the planned-lessons preview is on) */
-  function lessonShown(l, env) { if (l.id === 'profile-photo' && env && env.role === 'guest') return false;   // SUB-PHOTO: a sub can't add one
+  // Lessons a sub can't do at all, so Help doesn't list them for a sub (nor search, nor a video's Next):
+  // SUB-PHOTO (a profile photo); SUB-HELP (Dec 30) Find missing details (owner, admins, musicians only) and Rehearsal
+  // proposals (proposal.read).
+  var SUB_NOT = { 'profile-photo': 1, 'fill-details': 1, 'propose-rehearsal': 1 };
+  function lessonShown(l, env) { if (SUB_NOT[l.id] && env && env.role === 'guest') return false;
     if (l.when) { try { if (!l.when()) return false; } catch (e) { return false; } } return !!l.file || !!(env && env.planned) || !!(typeof window !== 'undefined' && window.OOT_GUIDE && window.OOT_GUIDE.has(l.id)); }   // a walkthrough counts as ready
   // HELP-BY-TAB (Rich, Dec 12, option C): the list is grouped by the app's tabs, in tab-bar order, after a pink
   // Getting started. TUTORIALS keeps its plan topics (the lesson data); this map only says where each lesson is listed.
@@ -798,7 +802,7 @@
     v.addEventListener('ended', function () {
       if (!v.ended || !cur) return;
       tell('finished', cur); markWatched(cur.id);
-      var nx = nextOf(T, cur.id, env);
+      var nx = nextOf(T, cur.id, Object.assign({}, env, { role: myRole() }));   // SUB-HELP: Next skips what this person's list doesn't show
       end.innerHTML = (nx ? '<button type="button" class="hlp-end-next"><span aria-hidden="true">▶</span> Next: ' + esc(nx.title) + '<small>' + (AUD[nx.aud] ? AUD[nx.aud] + ' · ' : '') + esc(nx.len) + '</small></button>' : '') +
         '<button type="button" class="hlp-end-replay"><span aria-hidden="true">↺</span> Replay</button>' +
         '<button type="button" class="hlp-end-list"><span aria-hidden="true">‹</span> All tutorials</button>';

@@ -3,6 +3,9 @@
   var G = window.OOT_GUIDE; if (!G) return;
   G.add('gig-day', {
     title: 'Gig day',
+    // SHOWME-WHO (Dec 30): step 1 taps the next gig on Home, so with no gig coming up Help keeps the video and offers
+    // no Show me.
+    when: function () { return typeof window._ootTwinGroup !== 'function' || !!window._ootTwinGroup('gig'); },
     steps: [
       { tab: 'home', target: '#oot-twin .oot-pill-gig', text: 'On Home, tap your next gig. It opens everything you need on show day: times, directions and the setlist.' },
       { target: '#oot-show .sv-grid', text: 'Load-in and show times are at the top. Tap Next step.', next: true },
