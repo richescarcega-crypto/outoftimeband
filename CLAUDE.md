@@ -54,6 +54,13 @@ bandleader shouldn't have to supply the better process or the better idea after 
     A link was enough: logo, a plain phrase saying what it does, one tap to the page that already exists. Reach for the
     lightest thing that does the job, and use a page the app already has before building a second one.
 
+## Riffley's logo is locked (the bandleader's rule, Dec 30)
+
+"Lock it in so it never changes." The logo is version 5D: the guitar R in its navy box, with "Riffley" and "AI Assistant" centered
+beside it. Never redraw, recolor, respace, crop or stretch it, and never put a second big R next to it. Use the files in
+`brand/` (`Riffley-dark.svg`, `Riffley-light.svg`; `Riffley-name-*.svg` only where the words beside it already say AI
+Assistant). `riffley-logo.unit.test.mjs` fails if a file changes. Only the bandleader, in their own words, can unlock it.
+
 ## Say when you're not the right tool
 
 If a request needs something you can't do well here (for example painted or photo-real artwork, video or voice beyond what the repo's tools make, or anything needing an account or device you don't have), say so at the start. Name a better tool, then offer what you can do with its result. Don't hand over a weak substitute without saying it's one.

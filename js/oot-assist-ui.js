@@ -217,11 +217,8 @@
   var css = [
     X + '#oot-assist .as-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}',
     // The logo is the size of the X, so it stays the junior of the app's own logo (56 px); the X centres on it. AI Assistant nestles right of the R's leg, under the rest of the name (the bandleader, Dec 30).
-    X + '#oot-assist .as-logo{position:relative;}',
-    X + '#oot-assist .as-line{position:absolute;left:37.5px;top:27.5px;font:700 9.4px "Exo 2",sans-serif;fill:currentColor;color:#eaf1fb;}',
-    X + 'body.light #oot-assist .as-line{color:#2b3c5e;}',
     X + '#oot-assist .as-logo{display:block;line-height:0;}',
-    X + '#oot-assist .as-logo img{display:block;width:95px;height:40px;object-fit:contain;object-position:left center;}',
+    X + '#oot-assist .as-logo img{display:block;width:99px;height:40px;object-fit:contain;object-position:left center;}',
     X + '#oot-assist .as-logo .as-logo-l{display:none;}',
     X + 'body.light #oot-assist .as-logo .as-logo-l{display:block;}',
     X + 'body.light #oot-assist .as-logo .as-logo-d{display:none;}',
@@ -504,7 +501,7 @@
     var ov = doc.createElement('div'); ov.id = 'oot-assist'; ov.className = 'oot-sheet-ov oot-action-backdrop'; ov.style.display = 'flex';
     var closeBtn = typeof W._ootCloseBtn === 'function' ? W._ootCloseBtn('as-close') : '<button type="button" class="oot-x as-close" aria-label="Close">×</button>';
     ov.innerHTML = '<div class="onb-card oot-sheet-card oot-action-sheet as-card" role="dialog" aria-modal="true" aria-label="' + NAME + ', your ' + esc(W.OOT_BRAND.name) + ' AI Assistant">' +
-      '<div class="as-head"><span class="as-logo" aria-hidden="true"><img class="as-logo-d" src="brand/Riffley-dark.svg" alt="" width="95" height="40"><img class="as-logo-l" src="brand/Riffley-light.svg" alt="" width="95" height="40"><svg class="as-line" width="56" height="12" viewBox="0 0 56 12"><text x="0" y="9.5" textLength="50" lengthAdjust="spacingAndGlyphs">AI Assistant</text></svg></span>' + closeBtn + '</div>' +
+      '<div class="as-head"><span class="as-logo" aria-hidden="true"><img class="as-logo-d" src="brand/Riffley-dark.svg" alt="" width="99" height="40"><img class="as-logo-l" src="brand/Riffley-light.svg" alt="" width="99" height="40"></span>' + closeBtn + '</div>' +
       hello() +
       '<div class="as-sub">For <b>' + esc(call('_ootBandName') || 'your band') + '</b></div>' +
       // Step 1 (ASSIST-SEARCH-BAR): one bar, a big mic, things to try; what it heard shows under the bar.
