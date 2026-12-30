@@ -24302,15 +24302,12 @@ function _renderEventTypeChooser(host){
     }},
     {key:'blackout',  icon:'\uD83D\uDEAB', label:'Blackout',  sub:_ootIsBandMode() ? 'Mark when you can\'t play (a date, range or evening)' : 'Unavailable date or date range',    color:'#ff4757', open:function(){ clM('evm'); openBlackoutSheet(null); }},
     (_ootIsBandMode() && !_ootCanWriteImportantDates()) ? null : {key:'custom',    icon:'\u2B50',         label:'Custom',    sub:'Birthday, anniversary, milestone', color:'#06d6a0', open:function(){
-      // Pre-seed the important date modal with the chosen date
+      // CUSTOM-DATE-TODAY (Dec 30): the tapped day is in the form from the start. It used to arrive 50 ms later, over
+      // today's date, so a quick save landed on today.
       var preDate = fD(CY, CM, sDay);
       clM('evm');
       openImportantDateModal(null);
-      // Override the default date input value after the modal opens
-      setTimeout(function(){
-        var di = document.getElementById('idate-date');
-        if(di) di.value = preDate;
-      }, 50);
+      document.getElementById('idate-date').value = preDate;
     }}
   ];
   // Private bands: owners and admins book gigs and rehearsals; a musician proposes a rehearsal for this

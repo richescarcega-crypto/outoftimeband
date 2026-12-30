@@ -19,6 +19,9 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'iPads and Android tablets have their own layout: lists stay open beside what you tap, and the tabs move to the side when you hold it sideways. Phones look the same as before.',
+      'A custom date always starts on the day you tapped. A very quick save could put it on today.'] },
+    { date: '2026-12-30-5', notes: [
       'The Assistant sends your words to its AI only after you pick a form. Until then, the app reads them by its own rules.',
       'While I\u2019m busy is the form you picked, what you type isn\u2019t sent to the AI, so a reason you add stays out of it.'] },
     { date: '2026-12-30-4', notes: [
