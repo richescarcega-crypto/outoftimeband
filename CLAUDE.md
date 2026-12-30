@@ -61,6 +61,10 @@ beside it. Never redraw, recolor, respace, crop or stretch it, and never put a s
 `brand/` (`Riffley-dark.svg`, `Riffley-light.svg`), always whole: never leave off "AI Assistant", even where the words beside it
 say it too. `riffley-logo.unit.test.mjs` fails if a file changes. Only the bandleader, in their own words, can unlock it.
 
+**The Riffley link on forms is locked too (Dec 30, "yes, lock that in"):** the whole white logo (`Riffley-dark.svg`, 99x40), then
+only the words "Auto-fill form" and the arrow in gold `#ffdd55`, on Electric blue `#1f6bff`, in dark and light mode, the same on
+every form. Don't change its words, colors or logo without the bandleader's own words.
+
 ## Say when you're not the right tool
 
 If a request needs something you can't do well here (for example painted or photo-real artwork, video or voice beyond what the repo's tools make, or anything needing an account or device you don't have), say so at the start. Name a better tool, then offer what you can do with its result. Don't hand over a weak substitute without saying it's one.
