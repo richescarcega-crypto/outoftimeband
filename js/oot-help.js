@@ -256,7 +256,7 @@
         { id: 'pay-open', title: 'Choose who sees the band\u2019s money', aud: LEADER }
       ] },
       { id: 'account', title: 'Your bands & account', lessons: [
-        { id: 'notifications', title: 'Read reminders and choose your alerts', aud: ALL, file: 'tutorials/notifications', len: '2:07', rev: 'e940b85b', burned: false },
+        { id: 'notifications', title: 'Read reminders and choose your alerts', aud: ALL, file: 'tutorials/notifications', len: '2:27', rev: '7be0c49e', burned: false },
         { id: 'second-band', title: 'Start or join another band', aud: ALL, file: 'tutorials/second-band', len: '4:48', rev: 'fad5d126', burned: false },
         // ASSIST-LESSON-HELP-ROW (Dec 27, the bandleader: of course it goes in Help; its place set by a three-designer
         // review). Last under Your bands & account, after second-band: it's opened from Home ⋮ like this heading's other

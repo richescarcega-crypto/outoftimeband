@@ -278,7 +278,6 @@ const NAME2_PENDING = new Map([
   ["flyer:sam1", "Now on Sam's phone. To see the flyer, Sam taps Chat."],
   ["join-band:open", "Pat texted Ed an invitation link. On Ed's phone, Ed taps it."],
   ["join-band:invite", "Ed is new, so Ed taps Create an account and join."],
-  ["notifications:lead", "On Pat's phone, the card shows when Pat decides: Wednesday, December 16."],
   ["overview:sam3", "Sam's free that night, so Sam taps In."],
   ["overview:sam7", "Sam can make it, so Sam taps Yes."],
   ["overview:mates3", "Tap Sam Okafor to open Sam's profile."],

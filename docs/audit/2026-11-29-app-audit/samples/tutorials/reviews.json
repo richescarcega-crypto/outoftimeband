@@ -90,6 +90,11 @@
    "rev": "1b264cf4",
    "timing": "2026-12-29",
    "truth": "2026-12-29"
+  },
+  "notifications": {
+   "rev": "7be0c49e",
+   "timing": "2026-12-30",
+   "truth": "2026-12-30"
   }
  },
  "earlier": {
@@ -107,7 +112,6 @@
   "announcement": "be7ce15f",
   "pay": "1a81c022",
   "settle-up": "ad89a367",
-  "notifications": "e940b85b",
   "second-band": "fad5d126"
  }
 }
