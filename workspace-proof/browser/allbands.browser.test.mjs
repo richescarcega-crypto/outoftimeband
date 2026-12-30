@@ -365,3 +365,55 @@ test('AB2 Rich leads two bands: booking the same Saturday twice is caught before
   await p.waitForFunction(() => document.querySelector('#oot-band-bar .bb-name').textContent === 'Fictional Fridays' && document.querySelector('#gig-detail-modal.on') && /Harbor Night/.test(document.getElementById('gd-body').innerText), null, { timeout: 25000 });
   await rich.ctx.close();
 });
+
+// The bandleader, Dec 30: "if I'm in let's say five bands and each band has gigs scheduled will I see all five on each
+// calendar ... I don't want to have to go to each separate band". Five bands, a gig in each on five nights running: from
+// any of the five, Sam sees all five by name on one list, and reads each one without leaving. Dana made three of the
+// bands and Rich two (an account starts up to three), in the app; nothing is seeded.
+test('AB3 five bands, a gig in each on five nights: whichever band Sam has open, one calendar shows all five by name, in order, each readable in place; nobody sees Sam busy until Sam says so', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const dana = await J.phone('AB3-dana', [], null, CTX), rich = await J.phone('AB3-rich', [], null, CTX), sam = await J.phone('AB3-sam', [], null, CTX), p = sam.page;
+  const BANDS = ['Alder Street', 'Ashen Sky', 'Copper Lane', 'Driftwood Five', 'Fictional Fridays'];   // two share the letters AS
+  const GIGS = ['Monday club', 'Tuesday jam', 'Wednesday supper', 'Thursday porch', 'Friday late show'];
+  for (const [i, b] of BANDS.entries()) {
+    const leader = i < 3 ? dana : rich, d = leader.page;
+    if (!i) await J.startBand(dana, 'Dana Reyes', 'dana.ab3@example.test', b);
+    else if (i === 3) await J.startBand(rich, 'Rich Ortiz', 'rich.ab3@example.test', b);
+    else {
+      await J.openTab(d, 'home', '#home-menu-btn'); await d.click('#home-menu-btn'); await d.click('#home-menu-popup .hm-new-band');
+      await d.waitForSelector('#oot-onboard .onb-band-name', { timeout: 15000 });
+      await d.fill('#oot-onboard .onb-band-name', b); await d.click('#oot-onboard .onb-create-band');
+      await J.waitOnb(d, 'none'); await J.homeShows(d, b);
+      await month(d); await d.locator('#oab-ask .oab-no').click({ timeout: 9000 }).catch(() => {});   // asked once per new band
+      await d.waitForSelector('#oab-ask', { state: 'detached' });
+    }
+    await J.addGig(d, { months: 1, day: 10 + i, name: GIGS[i], venue: 'Room ' + (i + 1), loadin: '6:00 PM', settime: '8:00 PM' });
+    await J.join(sam, await J.inviteLink(d), 'Sam Okafor', 'sam.ab3@example.test', b);
+  }
+  let marks = null;
+  for (const [k, here] of BANDS.entries()) {
+    await openIn(p, here); await month(p);
+    if (!k) { await p.waitForSelector('#oab-ask', { timeout: 15000 }); await p.click('#oab-ask .oab-no'); await p.waitForSelector('#oab-ask', { state: 'detached' }); }
+    await p.waitForFunction(() => document.querySelectorAll('#sc-cal .oab-pip').length === 4, null, { timeout: 20000 });
+    const got = [];
+    for (let i = 0; i < 5; i++) if (i !== k) got.push(await tile(p, 10 + i).locator('.oab-mark').innerText());
+    assert.equal(new Set(got).size, 4, here + ': no two bands share a tile (' + got.join(' ') + ')');
+    if (!k) { marks = got; await shot(p, 'ab3-month-dark'); }
+    for (let i = 0; i < 5; i++) {
+      const rows = await agenda(p, 10 + i);
+      assert.equal(rows.length, 1, here + ': one date on night ' + (i + 1));
+      assert.ok(rows[0].includes(GIGS[i]) && /6:00 PM/.test(rows[0]) && !/Clash/.test(rows[0]), here + ': ' + rows[0]);
+      assert.equal(rows[0].includes(BANDS[i]), i !== k, here + ': another band\'s gig says whose it is: ' + rows[0]);
+    }
+    if (!k) await shot(p, 'ab3-agenda-dark');
+  }
+  // The last band stays open while Sam reads the first band's gig: when and where, with a way to its own band.
+  await p.locator('#cal-agenda .ag-day[data-date="' + ymd(day(10)) + '"] .ag-row').first().click();
+  await p.waitForSelector('#oab-date');
+  assert.match(flat(await p.innerText('#oab-date')), /Alder Street.*Monday club.*Load-in 6:00 PM.*Show 8:00 PM.*Where Room 1.*Open in Alder Street/i);
+  await p.click('#oab-date .oab-close');
+  assert.equal(await p.evaluate(() => document.querySelector('#oot-band-bar .bb-name').textContent), 'Fictional Fridays', 'still in the same band');
+  for (const b of BANDS) assert.deepEqual(await busyIn(await bandId(b)), [], b + ' is told nothing');
+  assert.equal(marks.length, 4);
+  for (const s of [dana, rich, sam]) await s.ctx.close();
+});

@@ -7481,6 +7481,7 @@ pictures caught the opening logo, so those two screens still need looking at.
     No permission change was needed. Beyond the plan: clashing dates carry a small "Clash" pill, so a double booking stays visible after "Save anyway".
   - *Not proven by a browser story yet:* leaving a band clears its busy times from the others; a set past midnight (unit test ALLB only);
     a gig offer answered In; two phones of the same musician; an iPhone.
+  - *Five bands (the bandleader's question, Dec 30):* AB3 proves that from any of five bands one calendar shows all five by name, in order.
   - *Not included:* "Mark unavailable" dates from another band; a leader's own dates in a band they only sub in are shown and warned about, never shared.
   - *Lessons it makes incomplete:* Start or join another band; the bandmate-busy lesson; Find a rehearsal date everyone can make (calendar shots).
 - [ ] **STAGE-SETLIST-NEXT-FILM** (passed both reviews Dec 29, rev f79c8acf; these wait for its next film) "The next gig's setlist has 12 songs.";
@@ -7605,3 +7606,6 @@ Found by the three designers beside what was asked; each is a proposal with pict
 - [ ] **VOTE-TAG-TOUCHES** On a proposal's card "NEEDS YOUR VOTE" touches the title's arrow. *Fix:* an 8 px gap.
 - [ ] **BAND-BLACKOUT-WORDS** With the whole band picked, the button could say Mark band unavailable. *Who gets stuck:* a leader who blocks everyone by mistake.
 - [ ] **SLOW-SAVE-BLAMES-SIGNAL** After 5 s without an answer the app says "when your signal is back", even when only the server is slow. *Fix:* words true for both. *Proof:* a delayed save with the phone online.
+- [ ] **CONTACT-EDIT-JUMP** (found filming the Contacts lesson, Dec 30) Saving an edit to a contact far down the list sends Mates to the top. *Who gets stuck:* a leader
+  with a long contact list; a bandmate reading it while someone else edits. *Cause:* the list is emptied and measured before it is drawn again. *Proof:* contacts test CT8
+  on two phones (own edit, rename, closing a card, a bandmate's edit, add and delete). Live needs the bandleader's yes.
