@@ -108,8 +108,16 @@ async function openUnavailableFor(page, date) {
   await page.locator('#eex button', { hasText: 'Blackout' }).click();
   await page.waitForSelector('#gd-body[data-av-editor] .av-save');
 }
+/** Rehearsal proposals covers the tabs (CAL-PROPS-BACKDROP): a person closes it, here with a tap beside it, before going on. */
+async function closeProposals(page) {
+  const open = () => page.evaluate(() => (document.getElementById('proposals-list') || { style: {} }).style.display === 'block');
+  if (!(await open())) return;
+  await page.mouse.click(4, 4);
+  await page.waitForFunction(() => document.getElementById('proposals-list').style.display !== 'block', null, { timeout: 5000 });
+}
 /** Opens an existing entry the way tapping it on Calendar does. */
 async function openEntry(page, id) {
+  await closeProposals(page);
   await page.click('#tb-cal');
   await page.evaluate((eid) => editEv(eid), id);
   await page.waitForSelector('#gd-body[data-av-editor] .av-save');
@@ -136,7 +144,7 @@ async function editorState(page) {
     const b = document.getElementById('gd-body');
     const n = b.querySelector('.av-notice');
     const save = b.querySelector('.av-save');
-    return { notice: n && n.style.display !== 'none' ? n.innerText.trim() : '', save: save.innerText.trim(), saveDisabled: save.disabled, del: (() => { const t = b.querySelector(':scope > .oot-sheet-foot > button.oot-trash.av-delete'); if (!t) return false; const r = t.getBoundingClientRect(), br = b.getBoundingClientRect(), sv = b.querySelector('.av-save').getBoundingClientRect(); return b.lastElementChild === t.parentElement && Math.abs((r.left + r.right) / 2 - (br.left + br.right) / 2) <= 2 && Math.round(r.width) === 40 && r.top >= sv.bottom && sv.width < br.width && /^Delete .*unavailability$/.test(t.getAttribute('aria-label')); })(), who: b.querySelector('.av-who').value, whoDisabled: b.querySelector('.av-who').disabled };
+    return { notice: n && n.style.display !== 'none' ? n.innerText.trim() : '', save: save.innerText.trim(), saveDisabled: save.disabled, del: (() => { const t = b.querySelector(':scope > .oot-sheet-foot > button.oot-trash.av-delete'); if (!t) return false; const r = t.getBoundingClientRect(), br = b.getBoundingClientRect(), sv = b.querySelector('.av-save').getBoundingClientRect(); return b.lastElementChild === t.parentElement && Math.abs((r.left + r.right) / 2 - (br.left + br.right) / 2) <= 2 && Math.round(r.width) === 40 && r.top >= sv.bottom && sv.width <= br.width && /^Delete .*unavailability$/.test(t.getAttribute('aria-label')); })(), who: b.querySelector('.av-who').value, whoDisabled: b.querySelector('.av-who').disabled };
   });
 }
 async function openProposals(page) {
@@ -242,6 +250,7 @@ test('AB1 Dana marks an evening unavailable in ALPHA; the leader sees it beside 
   const fixed = await waitForDoc(testEnv, `bands/${ALPHA}/events/${danaEntryId}`, (d) => d && d.endTime === '19:00');
   assert.deepEqual([fixed.memberId, fixed.onBehalf, fixed.createdBy, fixed.updatedBy, fixed.history.map((h) => h.action + ':' + h.by)], ['a3', true, 'a3', 'a1', ['added:a3', 'edited:a1']]);
   // Until 7:00 PM vs a 7:00 PM start: touching, not overlapping — the conflict clears.
+  await openProposals(avery.page);
   await avery.page.waitForFunction(() => !document.querySelector('.reh-card .reh-opt .reh-unavail'), null, { timeout: 10000 });
   assert.deepEqual(await optionUnavailable(avery.page), ['', '']);
   assert.deepEqual((await confirmSheetLines(avery.page))[0], ['Blake Alpha — No answer yet', 'Casey Alpha — No answer yet']);
