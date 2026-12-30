@@ -7590,3 +7590,17 @@ At normal size it works as a big lyrics screen. Found:
 - [ ] **NOTIF-FILM-PHONE-ALERTS** (Dec 30) The notifications lesson never says that alerts reach a closed phone only after phone alerts are turned on for that phone (the app offers it, and "Get GigLine on your phone" teaches it). At its next retake add: "To get alerts when the app is closed, turn on phone alerts here.", ringing that row.
 - [ ] **ANN-CLOSE-COLOUR** (Dec 30, both reviews of the announcement lesson) Closing an announcement turns its blue card navy in one frame before it flies to the megaphone. Keeping the card's own colour as it flies would be smoother. Small polish; a picture first, then the bandleader's yes.
 - [ ] **CHAT-SENDER-CLOCK** (Dec 30) A chat message shows the time its sender's phone wrote, in the sender's time zone. With a bandmate on the road, or a phone clock that is off, the newest message can read hours older than the one above it. *Who gets stuck:* anyone reading Chat with a traveling bandmate. *Fix:* show the server's time on the reader's own clock. *Proof:* two phones in two time zones, one an hour slow (`chat.browser.test.mjs` CH7).
+
+### Calendar forms and Rehearsal proposals (request 542, Dec 30)
+
+Found by the three designers beside what was asked; each is a proposal with pictures first unless noted.
+
+- [ ] **PERSONAL-SAVE-WORDS** Personal says Save for new and changed. At the next filming of the phone calendar and bandmate-busy lessons: Add personal event / Save changes. *Who gets stuck:* nobody; it is the odd one out. *Proof:* CSV1.
+- [ ] **CUSTOM-NO-UNSAVED** Closing a changed custom date loses the change without asking; the other forms ask. *Who gets stuck:* a leader who taps × by mistake. *Fix:* `_ootSaveWatch`, once it also counts the two switches. *Proof:* savewhenchanged.
+- [ ] **GIGOFFER-HEAD-SCROLLS** On Gig offer the title and × scroll away; on Gig and Rehearsal they stay. *Proof:* × can be tapped with the form scrolled to its end.
+- [ ] **PROPOSAL-CARD-SMALL** On a proposal's card, Vote and Confirm are 31 px tall with 10 px words; in light mode the "No answer" name measures 2.3:1. *Who gets stuck:* a leader looking for who hasn't voted. *Proof:* sizes of 44 px and 4.5:1.
+- [ ] **PICKER-LEFTOVERS** "What kind of event?" ends with "Add new event", which looks like a button and does nothing. *Who gets stuck:* anyone who taps it.
+- [ ] **PICKER-OFFER-LIGHT** In light mode the Gig offer "?" in that list is white on pale blue, almost invisible. *Proof:* 3:1 or better.
+- [ ] **VOTE-TAG-TOUCHES** On a proposal's card "NEEDS YOUR VOTE" touches the title's arrow. *Fix:* an 8 px gap.
+- [ ] **BAND-BLACKOUT-WORDS** With the whole band picked, the button could say Mark band unavailable. *Who gets stuck:* a leader who blocks everyone by mistake.
+- [ ] **SLOW-SAVE-BLAMES-SIGNAL** After 5 s without an answer the app says "when your signal is back", even when only the server is slow. *Fix:* words true for both. *Proof:* a delayed save with the phone online.

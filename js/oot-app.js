@@ -7860,7 +7860,7 @@ function _ootAttachImportantDates(col){
     });
     if(_idatesHasInit && newOnes.length){
       newOnes.forEach(function(idate){
-        var dateLabel = idate.recurring ? ('Annual · ' + (idate.date||'')) : (idate.date||'');
+        var dateLabel = idate.recurring ? ('Annual · ' + (idate.date||'')) : (_ootNoticeDate(idate.date) || idate.date || '');
         showAppBanner({
           title: 'New custom date',
           message: (idate.title||'Untitled') + ' · ' + dateLabel,
@@ -7886,6 +7886,7 @@ function _applyIDateToggleVisual(toggleId, knobId, isOn){
   var t = document.getElementById(toggleId);
   var k = document.getElementById(knobId);
   if(t && k){
+    t.setAttribute('aria-checked', isOn ? 'true' : 'false');
     t.style.background = isOn ? '#4a9eff' : '#1a3a8a';
     k.style.left = isOn ? '18px' : '2px';
   }
@@ -7925,11 +7926,8 @@ function _r876RepairIDateControls(){
     });
     var saveBtn = document.getElementById('idate-save-btn');
     if(saveBtn){
-      saveBtn.style.display = 'inline-flex';
-      saveBtn.style.visibility = 'visible';
-      saveBtn.classList.add('r455-save-icon-btn','oot-save-icon-btn','oot-calendar-save-green');
-      saveBtn.setAttribute('aria-label','Save custom date');
-      saveBtn.title = 'Save custom date';
+      // CAL-SAVE-ONE: the same gold button with words as every other Calendar form (it was a picture of a check mark).
+      saveBtn.textContent = _editingIDateId ? 'Save changes' : 'Add custom date';
     }
     var row = document.getElementById('idate-action-row');
     if(row){
@@ -8034,16 +8032,20 @@ function saveImportantDate(){
   };
   var wasEdit = !!_editingIDateId;
   if(wasEdit){
-    _ootIDates().doc(_editingIDateId).set(data, {merge:true})
+    // CAL-SAVE-ONE: a save that fails, or waits for a signal, says so like every other event (it said nothing).
+    var editId = _editingIDateId;
+    _ootBandWrite(function(){ return _ootIDates().doc(editId).set(data, {merge:true}); }, 'date')
       .then(function(){
-        toast('Date updated', {tone:'success'});
+        toast('Custom date saved', {tone:'success'});
         var prettyDate = _editingIDateRecurring ? ('Annual · ' + dateRaw) : dateRaw;
         notifyBand('gigs', 'Custom date updated: ' + title, prettyDate);
       }).catch(function(){});
   } else {
-    _ootIDates().add(data)
+    var newRef = _ootIDates().doc();
+    _knownIdateIds[newRef.id] = true;   // you just added it here: no "New custom date" banner over your own note
+    _ootBandWrite(function(){ return newRef.set(data); }, 'date')
       .then(function(){
-        toast('Date added', {tone:'success'});
+        toast('Custom date added: ' + _ootNoticeDate(dateRaw), {tone:'success'});
         var prettyDate = _editingIDateRecurring ? ('Annual · ' + dateRaw.slice(5)) : dateRaw;
         notifyBand('gigs', 'New custom date: ' + title, prettyDate);
       }).catch(function(){});
@@ -12221,6 +12223,16 @@ function _ootOnbHelp(summary, text){
   return '<details class="onb-help"><summary>' + _ootOnbEsc(summary) + '</summary><div>' + text + '</div></details>';
 }
 function _ootOnbErr(card, msg){ var e = card.querySelector('.onb-error'); if(e){ e.textContent = msg || ''; e.style.display = msg ? 'block' : 'none'; } }
+/** CREATE-BAND-SILENT (Dec 30): the button is off while the band is made or joined; on a weak signal, say it's still going. */
+function _ootOnbSlow(btn){
+  setTimeout(function(){
+    if(!btn.isConnected || !btn.disabled) return;
+    var p = document.createElement('p'); p.className = 'onb-muted onb-slow'; p.setAttribute('role', 'status');
+    p.textContent = 'Still working on it. Your signal may be weak, so keep this screen open.';
+    btn.insertAdjacentElement('afterend', p);
+    var t = setInterval(function(){ if(btn.isConnected && btn.disabled) return; clearInterval(t); p.remove(); }, 300);
+  }, 6000);
+}
 function _ootOnbAuthErrText(err){
   var c = err && err.code || '';
   if(c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-login-credentials') return 'That email and password don\'t match. Try again, or reset your password.';
@@ -12612,14 +12624,14 @@ function _ootOnbCreate(){
   if(card.querySelector('.onb-signout')) card.querySelector('.onb-signout').onclick = _ootAccountSignOut;
   var btn = card.querySelector('.onb-create-band');
   btn.onclick = function(){
-    btn.disabled = true; _ootOnbErr(card, '');
+    btn.disabled = true; _ootOnbErr(card, ''); _ootOnbSlow(btn);
     OOT_ONB.draftBandName = card.querySelector('.onb-band-name').value;
     var payOpen = window.OOT_PAY_OPEN ? OOT_PAY_OPEN.setupValue(card) : false;
     window.OOT_BAND_SETUP.createBand(db, { uid: u.uid, bandName: card.querySelector('.onb-band-name').value, displayName: card.querySelector('.onb-my-name').value || u.displayName || '', payOpen: payOpen })
       .then(function(res){
         OOT_ONB.draftBandName = '';
         try { if(window.OOT_PAY_OPEN) OOT_PAY_OPEN.toldFor(res.bandId); } catch(e){}   // they chose just now: no Home card about it
-        return window.OOT_BAND_SETUP.getMembership(db, res.bandId, u.uid).then(function(m){ _ootOnbEnterBand(res.bandId, m, res.name, { created: true }); });
+        _ootOnbEnterBand(res.bandId, res.membership, res.name, { created: true });
       }, function(err){
         btn.disabled = false;
         // Each account starts up to 3 bands (rules: mayStartBand); say so plainly. Anything else: the usual error.
@@ -12705,14 +12717,14 @@ function _ootOnbJoinConfirm(){
   card.querySelector('.onb-signout').onclick = _ootAccountSignOut;
   var btn = card.querySelector('.onb-join');
   btn.onclick = function(){
-    btn.disabled = true; _ootOnbErr(card, '');
+    btn.disabled = true; _ootOnbErr(card, ''); _ootOnbSlow(btn);
     // GUEST-PAY-FLASH (sub-gig film, Dec 23): Pay was drawn for a frame between this tap and band entry (joinBand and
     // getMembership run first), before _ootOnbEnterBand hid it. It's hidden from the tap; band entry sets the real list.
     var hadCant = document.body.getAttribute('data-cant');
     window._ootEnteringBand = true; document.body.setAttribute('data-cant', 'pay.read contacts.read');
     window.OOT_BAND_SETUP.joinBand(db, { bandId: j.bandId, token: j.token, uid: u.uid, displayName: card.querySelector('.onb-my-name').value || u.displayName || '' })
       .then(function(res){
-        return window.OOT_BAND_SETUP.getMembership(db, j.bandId, u.uid).then(function(m){ _ootOnbAskR968(j.bandId, m, inv, inv.bandName, { joined: !res.already, rejoined: !!res.rejoined, raised: !!res.raised }); });
+        _ootOnbAskR968(j.bandId, res.membership, inv, inv.bandName, { joined: !res.already, rejoined: !!res.rejoined, raised: !!res.raised });
       }, function(err){
         btn.disabled = false;
         window._ootEnteringBand = false;
@@ -15256,11 +15268,11 @@ function _ootChatLoadAll(force){
   var bandId = _ootBandIdNow();
   if(!force && _ootChatCorpus.rows && _ootChatCorpus.band === bandId && Date.now() - _ootChatCorpus.at < 60000) return Promise.resolve(_ootChatCorpus.rows);
   var A = window.OOT_BAND_ACCESS, me = String(ME);
-  var jobs = [db.collection(A.paths.bandMessages(bandId)).get().then(function(qs){ var r = []; qs.forEach(function(d){ r.push({ m: Object.assign({ id: d.id }, d.data()), thread: 'band' }); }); return r; })];
+  var jobs = [db.collection(A.paths.bandMessages(bandId)).get().then(function(qs){ var r = []; qs.forEach(function(d){ r.push({ m: OOT_CHAT_STORE.readerClock(Object.assign({ id: d.id }, d.data())), thread: 'band' }); }); return r; })];
   (members || []).forEach(function(mm){
     if(String(mm.id) === me) return;
     var pair = A.dmPairId(me, String(mm.id));
-    jobs.push(db.collection(A.paths.dmMessages(bandId, pair)).get().then(function(qs){ var r = []; qs.forEach(function(d){ r.push({ m: Object.assign({ id: d.id }, d.data()), thread: String(mm.id) }); }); return r; }, function(){ return []; }));
+    jobs.push(db.collection(A.paths.dmMessages(bandId, pair)).get().then(function(qs){ var r = []; qs.forEach(function(d){ r.push({ m: OOT_CHAT_STORE.readerClock(Object.assign({ id: d.id }, d.data())), thread: String(mm.id) }); }); return r; }, function(){ return []; }));
   });
   return Promise.all(jobs).then(function(parts){
     var rows = [].concat.apply([], parts).filter(function(r){ try { return !_isHiddenForMe(r.m.id); } catch(e){ return true; } });
@@ -15362,7 +15374,7 @@ function _ootChatContext(thread, m, then){
   body.innerHTML = '<div class="onb-muted">Loading…</div>';
   var ref = db.collection(col);
   Promise.all([ref.orderBy('ts').endBefore(m.ts).limitToLast(4).get(), ref.orderBy('ts').startAfter(m.ts).limit(4).get()]).then(function(r){
-    var list = []; r[0].forEach(function(d){ list.push(Object.assign({ id: d.id }, d.data())); }); list.push(m); r[1].forEach(function(d){ list.push(Object.assign({ id: d.id }, d.data())); });
+    var list = []; r[0].forEach(function(d){ list.push(OOT_CHAT_STORE.readerClock(Object.assign({ id: d.id }, d.data()))); }); list.push(m); r[1].forEach(function(d){ list.push(OOT_CHAT_STORE.readerClock(Object.assign({ id: d.id }, d.data()))); });
     body.innerHTML = '<div class="onb-muted">' + _ootE(_ootChatWhen(m)) + ' — an older message, shown with the ones around it.</div>' + list.map(function(x){
       return '<div class="cs-ctx-msg' + (x.id === m.id ? ' cs-ctx-hit' : '') + '" data-id="' + _ootE(x.id) + '"><b>' + _ootE(gM(x.who).name || 'Someone') + '</b> <span class="onb-muted">' + _ootE(x.time || '') + '</span><div>' + _ootE(x.txt || '') + '</div></div>';
     }).join('') + '<div class="oot-view-actions"><button type="button" class="oot-view-action cs-ctx-go">Back to chat</button>' + (then ? '<button type="button" class="oot-view-action cs-ctx-then">Open shared item</button>' : '') + '</div>';
@@ -15382,7 +15394,14 @@ function _ootViewMember(id){
     var h = document.querySelector('#ml [data-mid="' + String(m.id).replace(/"/g, '') + '"]');
     var card = h ? (h.closest('.mc, .member-card, .band-member-card') || h) : null;
     if(card){ card.scrollIntoView({ block: 'center' }); card.classList.remove('mbr-hit'); void card.offsetWidth; card.classList.add('mbr-hit'); }
+    window._ootMbrHit = { id: String(m.id), at: Date.now() };
   }, 150);
+}
+/** MATES-HIT-LOST: Mates redraws when band news arrives; the card being pointed out keeps its highlight, carried on from where it was. */
+function _ootMbrHitKeep(card, id){
+  var h = window._ootMbrHit, ms = h && h.id === String(id) ? Date.now() - h.at : -1;
+  if(ms < 0 || ms > 2400) return;
+  card.classList.add('mbr-hit'); card.style.animationDelay = '-' + ms + 'ms';
 }
 /** Chat ⋮ in a conversation: Search chats, Shared items, and (a direct thread) View member. */
 /* Dec 10 (Rich: "consistency please"): a conversation's ⋮ is the same bottom sheet as the Chat tab's, plus View member. */
@@ -23393,6 +23412,12 @@ function _ootOpenProposals(){
   var pb = document.getElementById('propose-btn'); if(pb) pb.style.display = 'block';
   try { rProposals(); } catch(e){}
   document.body.classList.add('oot-props-open');
+  // A tap on the dimmed Calendar closes the window, as on the app's other windows (the dimming is #sc-cal::after).
+  var scCal = document.getElementById('sc-cal');
+  if(scCal && !scCal._propsTap){ scCal._propsTap = true; scCal.addEventListener('click', function(e){
+    var list = document.getElementById('proposals-list');
+    if(e.target === scCal && list && list.style.display === 'block') closeRehearsalProposalsWorkspace();
+  }); }
   // The first proposal that needs my vote, in view.
   if(ids.length) setTimeout(function(){
     var card = document.querySelector('#proposals-list .reh-card[data-proposal-id="' + String(ids[0]).replace(/"/g, '') + '"]');
@@ -23556,7 +23581,7 @@ function _ootOpenPersonalSheet(dateStr, existing){
     '<div class="onb-muted">Only you see this — not your bandmates, not band admins. It stays with your account in every band.</div>' +
     '<label class="onb-label">What<input class="onb-input ps-title" maxlength="120" placeholder="e.g. Dentist" value="' + _ootE(p.title) + '"></label>' +
     '<label class="onb-label">Date<input class="onb-input ps-date" type="date" value="' + _ootE(p.date) + '"></label>' +
-    '<div class="fly-row"><label class="onb-label" style="flex:1">From<input class="onb-input ps-start" placeholder="2:00 PM" value="' + _ootE(p.start) + '"></label><label class="onb-label" style="flex:1">TO<input class="onb-input ps-end" placeholder="3:00 PM" value="' + _ootE(p.end) + '"></label></div>' +
+    '<div class="fly-row"><label class="onb-label" style="flex:1">From<input class="onb-input ps-start" placeholder="2:00 PM" value="' + _ootE(p.start) + '"></label><label class="onb-label" style="flex:1">To<input class="onb-input ps-end" placeholder="3:00 PM" value="' + _ootE(p.end) + '"></label></div>' +
     '<label class="onb-label">Note (only you)<input class="onb-input ps-note" maxlength="300" value="' + _ootE(p.note) + '"></label>' +
     '<div class="onb-label ps-share-head">' + _ootE(OOT_BUSY_MARK.SHARE_HEADING) + '</div>' +
     bands.map(function(b){ return '<label class="med-check"><input type="checkbox" class="ps-band" value="' + _ootE(b.bandId) + '"' + ((p.shareWith || []).indexOf(b.bandId) >= 0 ? ' checked' : '') + '> ' + _ootE(b.name || 'Band') + '</label>'; }).join('') +
@@ -31675,6 +31700,7 @@ function rBand() {
         if(mem) showMemberLightbox(mem);
       }; })(m.id);
     }
+    _ootMbrHitKeep(card, m.id);
     card.appendChild(header);
     if(_ootIsBandMode()) _ootMatesLinkStrip(card, m);
 

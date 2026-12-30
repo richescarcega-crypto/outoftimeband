@@ -2076,3 +2076,11 @@ it in other places too: sentence structure and word choice.
 - "Don't refer to any other apps publicly." The app, the lessons and the site named none. The planning notes in this public project did: the research moved to a private page and the names came out. Older versions of the project still hold them.
 - The extra-band line beside the price is approved.
 - Desktop: it opens at the web address today with formatting faults, like the tablet. A proper layout will be built, "a real big bonus": quicker at home, and files on the computer go straight in. Everything must sync by itself between phone, tablet and desktop. Order: phone, tablet, desktop.
+
+## 542 — Dec 30: one save button on every Calendar form; Month | Agenda on Rehearsal proposals
+
+- "The save feature is not consistent among all the events... have your design experts evaluate to determine if we need to consider changes." Three designers each judged all the forms, dark and light. All three agree: one gold button with words, as wide as the fields. Two were off: Custom (a picture of a check mark) and Blackout (an outline, a slip-back from UNAV-SAVE-RED). Personal's was gold but smaller.
+- Wording: the different words stay, because each says what the tap does: Add (it's on the calendar), Post (the band answers), Mark (you're out). Changing something says Save changes. Only Custom gets new words: Add custom date. Personal keeps Save until its lesson is filmed again, then Add personal event.
+- "Calendar tab, menu, rehearsal proposals: the calendar month and agenda headings are on the page, bug." Confirmed in both views. The page now opens over the whole Calendar, dimmed; its title and × stay put; a tap outside closes it.
+- Also fixed on Custom: a save that fails says so (it said nothing), the title sat on the window's edge, tiny labels in two colors, an off switch that looked on.
+- Proof: `calforms.browser.test.mjs` CSV1 (dark and light) and CPB1. Not live; waits for the bandleader's yes.

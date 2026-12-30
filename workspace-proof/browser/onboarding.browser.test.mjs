@@ -411,6 +411,40 @@ test('OB4 someone in two bands reopens into the band last opened, gets a chooser
   for (const s of [rich, mary]) await s.ctx.close();
 });
 
+// CREATE-BAND-SILENT (Dec 30). SHORTCUTS: the extra membership lookup is made to fail, and creating the band is held back
+// 8 seconds, both from the page (a weak signal at just that moment can't be produced by hand).
+test('OB6 on a weak signal: Create my band and Join band open the band without a second lookup, and a slow one says it is still working', async () => {
+  await resetEmulators();
+  const lookupFails = (page) => page.evaluate(() => { window.OOT_BAND_SETUP.getMembership = () => Promise.reject(Object.assign(new Error('offline'), { code: 'unavailable' })); });
+  const quinn = await phone('OB6-quinn'), q = quinn.page;
+  await q.goto(appUrl());
+  await waitOnb(q, 'welcome'); await q.click('#oot-onboard .onb-go-create');
+  await waitOnb(q, 'create-account'); await createAccount(q, 'Quinn Vale', 'quinn@example.test');
+  await waitOnb(q, 'create-band');
+  await lookupFails(q);
+  await q.evaluate(() => { const real = window.OOT_BAND_SETUP.createBand; window.OOT_BAND_SETUP.createBand = (d, o) => new Promise((r) => setTimeout(r, 8000)).then(() => real(d, o)); });
+  await q.fill('#oot-onboard .onb-band-name', 'Weak Signal Trio');
+  await q.click('#oot-onboard .onb-create-band');
+  await q.waitForSelector('#oot-onboard .onb-slow', { timeout: 7500 });
+  assert.match(await cardText(q), /Still working on it\. Your signal may be weak, so keep this screen open\./);
+  await shot(q, 'ob6-still-working');
+  await waitOnb(q, 'none', 20000);
+  await q.waitForFunction(() => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === 'Weak Signal Trio', null, { timeout: 15000 });
+  assert.equal(Object.keys(await listDocs(testEnv, 'bands')).length, 1, 'one band, not two');
+
+  const link = await q.evaluate(() => window.OOT_BAND_SETUP.createInvite(db, { bandId: _ootBandIdNow(), bandName: 'Weak Signal Trio', inviterName: 'Quinn Vale', memberId: String(ME), href: location.href }).then((r) => r.link));   // SHORTCUT: the invitation screen has its own tests
+  const remy = await phone('OB6-remy'), r = remy.page;
+  await r.goto(link);
+  await waitOnb(r, 'invite'); await r.click('#oot-onboard .onb-go-create');
+  await waitOnb(r, 'create-account'); await createAccount(r, 'Remy Fox', 'remy@example.test');
+  await waitOnb(r, 'join');
+  await lookupFails(r);
+  await r.click('#oot-onboard .onb-join');
+  await waitOnb(r, 'none');
+  await r.waitForFunction(() => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === 'Weak Signal Trio', null, { timeout: 15000 });
+  await quinn.ctx.close(); await remy.ctx.close();
+});
+
 test('OL1 legacy (r968): without accounts the name picker and shared data are unchanged', async () => {
   await resetEmulators();
   const s = await newMusicianPage('OL1-legacy', server.origin);

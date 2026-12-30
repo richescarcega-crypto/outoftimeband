@@ -157,3 +157,19 @@ test('CS-TIME a message stamped with a leading zero reads without it', () => {
   assert.equal(CHAT.cleanTime('06:21'), '6:21');
   assert.equal(CHAT.cleanTime(undefined), undefined);
 });
+
+// CHAT-SENDER-CLOCK (Dec 30): the time shown is the server's, on the reader's clock, not the text the sender's phone wrote.
+test('CS-CLOCK a message shows the server time in the reader\'s own zone, whatever the sender\'s phone said', () => {
+  const zone = process.env.TZ, at = Date.UTC(2026, 11, 6, 0, 20) / 1000;   // Dec 5, 6:20 PM in Chicago; Dec 5, 7:20 PM in New York; Dec 6 in London
+  const msg = (x) => Object.assign({ txt: 'hi', time: '05:20 PM', day: 'Fri, Dec 4', ts: { seconds: at, nanoseconds: 0 } }, x);
+  const now = (at + 60) * 1000, show = (x) => { const r = CHAT.readerClock(msg(x), now); return [r.time.replace(/\u202f/g, ' '), r.day]; };
+  try {
+    process.env.TZ = 'America/Chicago'; assert.deepEqual(show(), ['6:20 PM', 'Sat, Dec 5']);
+    process.env.TZ = 'America/New_York'; assert.deepEqual(show(), ['7:20 PM', 'Sat, Dec 5']);
+    process.env.TZ = 'Europe/London'; assert.equal(show()[1], 'Sun, Dec 6');
+    process.env.TZ = 'America/Chicago';
+    assert.deepEqual(show({ ts: null }), ['5:20 PM', 'Fri, Dec 4'], 'still being sent: the sender\'s own words');
+    assert.equal(CHAT.readerClock(msg(), now - 2 * 864e5).time, '5:20 PM', 'this phone\'s clock is days behind: nothing is rewritten');
+    assert.equal(CHAT.readerClock(msg(), now - 3600e3).time.replace(/\u202f/g, ' '), '6:20 PM', 'an hour slow is not');
+  } finally { if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone; }
+});

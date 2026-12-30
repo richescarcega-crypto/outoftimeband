@@ -35,6 +35,7 @@
  "browser/hometwin.browser.test.mjs": 39,
  "browser/privacy.browser.test.mjs": 37,
  "browser/calendarviews.browser.test.mjs": 27,
+  "browser/calforms.browser.test.mjs": 110,
  "browser/sharesched.browser.test.mjs": 19,
  "browser/rehearsalflow.browser.test.mjs": 45,
  "browser/interaction.browser.test.mjs": 47,

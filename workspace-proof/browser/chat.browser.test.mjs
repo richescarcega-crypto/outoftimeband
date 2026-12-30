@@ -355,6 +355,47 @@ test('CH5 Mates shows the band roster; roster editing is unavailable and writes 
   assert.deepEqual(await sharedChat(), before);
 });
 
+// ── CHAT-SENDER-CLOCK (Dec 30) ─────────────────────────────────────────────
+// Named shortcut: the phones' clocks and time zones are set by the browser, not by a real phone's settings.
+test('CH7 a message from a bandmate in another time zone, on a slow phone, shows the reader\'s own time', async () => {
+  await resetData();
+  const say = async (page, txt) => { await page.fill('#cin', txt); await page.click('#send-btn'); await page.waitForFunction((x) => document.getElementById('cmsgs').innerText.includes(x), txt, { timeout: 15000 }); };
+  const mins = (page, txt) => page.evaluate((x) => {   // the time under one message, in minutes
+    const all = [...document.querySelectorAll('#cmsgs .msg-time')];
+    const el = all.find((t) => { let p = t; for (let i = 0; i < 4 && p; i++) { p = p.parentElement; if (p && p.querySelectorAll('.msg-time').length === 1 && p.innerText.includes(x)) return true; } return false; });
+    const m = el && /(\d{1,2}):(\d\d)\s?([AP])M/.exec(el.innerText);
+    return m ? (Number(m[1]) % 12 + (m[3] === 'P' ? 12 : 0)) * 60 + Number(m[2]) : null;
+  }, txt);
+  const gap = (a, b) => { const d = Math.abs(a - b); return Math.min(d, 1440 - d); };
+  const nowIn = (zone) => { const m = /(\d{1,2}):(\d\d)\s?([AP])M/.exec(new Date().toLocaleTimeString('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit' })); return (Number(m[1]) % 12 + (m[3] === 'P' ? 12 : 0)) * 60 + Number(m[2]); };
+
+  const blake = await startWatchedPage('CH7-blake', [...SHARED, ...BRAVO_MARKS], server.origin, { timezoneId: 'America/Chicago' });
+  await openApp(blake.page, q(ALPHA, USERS.a2), server.origin);
+  await openBandChat(blake.page);
+  await say(blake.page, 'Load-in is at five.');
+
+  const avery = await startWatchedPage('CH7-avery', [...SHARED, ...BRAVO_MARKS], server.origin, { timezoneId: 'America/Los_Angeles' });
+  await avery.ctx.clock.setSystemTime(new Date(Date.now() - 3600e3));   // on the road, and an hour slow
+  await openApp(avery.page, q(ALPHA, USERS.a1), server.origin);
+  await openBandChat(avery.page);
+  await say(avery.page, 'On my way.');
+
+  await blake.page.waitForFunction(() => document.getElementById('cmsgs').innerText.includes('On my way.'), null, { timeout: 15000 });
+  const own = await mins(blake.page, 'Load-in is at five.'), got = await mins(blake.page, 'On my way.');
+  assert.ok(gap(own, nowIn('America/Chicago')) <= 3, 'Blake\'s own message: ' + own);
+  assert.ok(gap(got, own) <= 3, 'Avery\'s message reads the same few minutes on Blake\'s phone, not three hours earlier: ' + got + ' / ' + own);
+  // Avery's phone shows both in Avery's zone, once the server has them.
+  await avery.page.waitForTimeout(1000);
+  const a1 = await mins(avery.page, 'Load-in is at five.'), a2 = await mins(avery.page, 'On my way.');
+  assert.ok(gap(a1, nowIn('America/Los_Angeles')) <= 3 && gap(a1, a2) <= 3, 'on Avery\'s phone, in Los Angeles time: ' + a1 + ' / ' + a2);
+  // The Chats list says the same time as the message itself.
+  await blake.page.click('#tb-home'); await blake.page.click('#tb-chat');
+  if (await blake.page.locator('#chat-thread-screen').isVisible()) await blake.page.locator('#chat-thread-screen .chat-back-btn').first().click();
+  const row = await blake.page.locator('#chat-threads .chat-band-row').innerText(), rm = /(\d{1,2}):(\d\d)\s?([AP])M/.exec(row);
+  assert.ok(rm && gap((Number(rm[1]) % 12 + (rm[3] === 'P' ? 12 : 0)) * 60 + Number(rm[2]), got) <= 1, 'the list: ' + row);
+  await blake.ctx.close(); await avery.ctx.close();
+});
+
 // ── Legacy (r968) mode ─────────────────────────────────────────────────────
 test('CL1 legacy mode: a chat message is stored and shown exactly as r968 does (shared chat)', async () => {
   const run = async (origin, label) => {

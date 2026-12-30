@@ -139,6 +139,8 @@
       var lifted = !!(r[1] && r[1].exists);
       if (n >= BAND_START_CAP && !lifted) throw setupError('band-cap', 'Each account can start up to ' + BAND_START_CAP + ' bands for now');
       var tz = opts.timeZone !== undefined ? opts.timeZone : deviceZone();
+      // CREATE-BAND-SILENT: handed back with the band, so the app opens it without asking the server again.
+      var mine = { uid: uid, memberId: uid, role: 'owner', status: 'active', displayName: display, joinedAt: now };
       function commit(withZone, withPay) {
         var batch = db.batch();
         var band = { bandId: bandId, name: name, ownerUid: uid, createdAt: now, createdBy: uid };
@@ -146,7 +148,7 @@
         // PAY-OPEN-SETTING (request 433): "Bandmates see the band's money", chosen at setup. Off (left out) by default.
         if (opts.payOpen === true && withPay) band.payOpen = true;
         batch.set(db.doc(bandPath(bandId)), band);
-        batch.set(db.doc(bandPath(bandId) + '/memberships/' + uid), { uid: uid, memberId: uid, role: 'owner', status: 'active', displayName: display, joinedAt: now });
+        batch.set(db.doc(bandPath(bandId) + '/memberships/' + uid), Object.assign({}, mine));
         batch.set(db.doc(bandPath(bandId) + '/members/' + uid), { name: display, inst: '', color: COLORS[0], status: 'active', order: 0, role: 'owner', uid: uid });
         batch.set(db.doc('bandStarts/' + uid), { n: n + 1, last: bandId, at: now });
         return batch.commit();
@@ -158,7 +160,7 @@
         // being published first. The money setting then stays off; the owner can turn it on in Pay ⋮.
         if ((withZone || opts.payOpen === true) && denied(e)) return commit(withZone, false).catch(function (e2) { if (withZone && denied(e2)) return commit(false, false); throw e2; });
         throw e;
-      }).then(function () { return { bandId: bandId, name: name }; });
+      }).then(function () { return { bandId: bandId, name: name, membership: mine }; });
     });
   }
 
@@ -244,29 +246,31 @@
       var active = m && m.status === 'active';
       // REJOIN-REMOVED (Dec 13): an invitation brings a removed member back, or raises a sub (Guest) to a musician.
       // Anyone else already in the band is simply in (the link is left unused).
-      if (active && m.role !== 'guest') return { already: true, bandId: opts.bandId, role: m.role };
+      if (active && m.role !== 'guest') return { already: true, bandId: opts.bandId, role: m.role, membership: m };
       if (m && !active && m.status !== 'removed') throw setupError('membership-inactive', 'Your membership in this band is not active. Ask your bandleader.');
       return readInvite(db, opts.bandId, opts.token).then(function (inv) {
         var role = inviteRole(inv);
-        if (active && role !== 'member') return { already: true, bandId: opts.bandId, role: m.role };   // a sub opening a sub's link
+        if (active && role !== 'member') return { already: true, bandId: opts.bandId, role: m.role, membership: m };   // a sub opening a sub's link
         var state = inviteState(inv, now);
         if (state !== 'active') throw setupError('invite-' + state, INVITE_ENDED[state] || INVITE_ENDED['not-found']);
         var batch = db.batch();
         var mRef = db.doc(bandPath(opts.bandId) + '/memberships/' + uid), rRef = db.doc(bandPath(opts.bandId) + '/members/' + uid);
         var back = !!m;
+        var mine = back ? Object.assign({}, m, { role: role, status: 'active', inviteToken: str(opts.token), displayName: display, joinedAt: now })
+          : { uid: uid, memberId: uid, role: role, status: 'active', displayName: display, joinedAt: now, inviteToken: str(opts.token) };
         if (back) {
           // The invitation's role, the new token, active again; the roster entry keeps its color, order and instrument.
           batch.update(mRef, { role: role, status: 'active', inviteToken: str(opts.token), displayName: display, joinedAt: now });
           batch.set(rRef, { name: display, status: 'active', role: role, uid: uid }, { merge: true });
         } else {
           // The invitation's role, never anything else (a sub's link joins as a Guest).
-          batch.set(mRef, { uid: uid, memberId: uid, role: role, status: 'active', displayName: display, joinedAt: now, inviteToken: str(opts.token) });
+          batch.set(mRef, Object.assign({}, mine));
           batch.set(rRef, { name: display, inst: '', color: joinColor(now), status: 'active', order: now, role: role, uid: uid });
         }
         // INVITE-ONCE (Rich, Dec 13): the same batch marks the link used, so nobody else can join with it.
         batch.update(db.doc(bandPath(opts.bandId) + '/invites/' + str(opts.token)), { status: 'accepted', acceptedBy: uid, acceptedAt: now });
         return batch.commit().then(function () { return back ? null : settleJoinColor(db, opts.bandId, uid, now); }).then(function () {
-          var out = { already: false, bandId: opts.bandId, role: role, bandName: inv.bandName };
+          var out = { already: false, bandId: opts.bandId, role: role, bandName: inv.bandName, membership: mine };
           if (back) out[active ? 'raised' : 'rejoined'] = true;
           return out;
         });

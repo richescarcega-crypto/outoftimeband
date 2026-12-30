@@ -249,6 +249,8 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
   await dp.click('#chat-thread-screen #thread-more');
   await dp.click('#chat-action-sheet .ct-member');
   await dp.waitForSelector('#sc-band.on #ml .mc.mbr-hit', { timeout: 8000 });
+  await dp.evaluate(() => rBand());   // SHORTCUT: band news arriving while the card is pointed out (MATES-HIT-LOST)
+  assert.equal(await dp.locator('#ml .mc.mbr-hit').count(), 1, 'the highlight outlives a redraw');
   assert.match(await dp.innerText('#ml .mc.mbr-hit'), /Rich/);
   await dp.locator('#ml .mc.mbr-hit .oot-pop-kebab').first().click().catch(() => {});
   const danaItems = await dp.$$eval('.cal-ev-menu button', (b) => b.map((x) => x.className));
