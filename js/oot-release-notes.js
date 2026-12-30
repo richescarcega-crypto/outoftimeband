@@ -19,7 +19,7 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
-      'Meet Riffley, your GigLine AI Assistant: the Assistant has a name and a logo. Home \u22ee \u2192 Ask Riffley. Say or type what you need, and Riffley fills in the form; nothing goes to the band until you send it.',
+      'Meet Riffley, your ' + BRAND.name + ' AI Assistant: the Assistant has a name and a logo. Home \u22ee \u2192 Ask Riffley. Say or type what you need, and Riffley fills in the form; nothing goes to the band until you send it.',
       'Subs: a bandmate\u2019s card now says that phone and email are shared with band members, not with subs. Show me for Tell the band how to pay you now takes you through Mates.',
       'Song lookup names only the services it really asked, on each song and when you check many songs at once.',
       'On a computer, clicking a date on Calendar opens it every time, even while the month is updating.',
