@@ -2123,3 +2123,8 @@ it in other places too: sentence structure and word choice.
 
 ## 548 (Dec 30)
 - The music-licensing lawyer review is off the before-selling list (the bandleader's decision).
+
+## 549 (Dec 30): Riffley first on every form that adds something
+- "on the calendar tab, the variouse proposal pages, gig, rehearsal , to setting blackoput date..basically all event set up pages should have riffley option..on some you say add from message with a little emblem, but that's not good enough. when someone opens up those screen to add an event, they should be dircted todo it via riffley."
+- "all other scrrens on other tabs that fit this use pattern should alos have a riffley option."
+- Found: only New gig, the rehearsal proposal and Quick Paste songs carried a small "Fill from a message" link. The event chooser, Gig offer, New rehearsal (leader), Blackout, Custom date and Personal had nothing. Custom date and Personal have no Riffley action yet.

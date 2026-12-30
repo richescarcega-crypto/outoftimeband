@@ -7622,3 +7622,11 @@ Found by the three designers beside what was asked; each is a proposal with pict
 - [ ] **STAGESET-FILMS** (Dec 30) The gold-edged Stage settings button changes the Tonight page. Musicians is being filmed again with it. The gig-day and sub-gig lessons also open this page: look at their films for the old grey button and film them again if it shows. Who is affected: a musician comparing the lesson with their phone. Proof: a frame of the Tonight page from each film.
 
 - [ ] **CRD1-SERVER-ONCE (Dec 30):** the full test missed one plain mouse click on a Calendar date right after a custom date was added; the date's card did not open. Here, 14 clicks (some with the computer slowed) and about 40 more in new bands, with and without a redraw, all opened in the untouched app. Cause not known. Who gets stuck: possibly someone using a mouse, who would click again. Proof of a fix: CRD1 now says what was under the pointer, the month, the card and any open sheet when it fails; read that the next time.
+
+- [ ] **RIFFLEY-EVERYWHERE (request 549, Dec 30):** every form that adds something offers Riffley first. 20 forms fit (read from the code; each to be confirmed on screen).
+  - Can be filled today, link shown: New gig, Propose rehearsal, Import or paste songs.
+  - Can be filled today, nothing shown: Gig offer, Blackout, New suggestion, Announcements, flyer Edit words, Change the gig, Split gig pay, Reimbursement; New setlist (drafts one from a description).
+  - Riffley can't fill yet: New rehearsal (leader), New custom date, Personal, Add new song, Add contact, Other income, Record reimbursement (for a bandmate), Venue details.
+  - Plus one row on "What kind of event?", which every new Calendar event passes through.
+  - Rules: it fills the form that is already open (today it opens a fresh one and drops what was typed or the date picked); a sub sees no offer; Personal's words, and phone numbers and emails, stay on the phone.
+  - Who gets stuck: a bandleader or musician who never opens Home's menu doesn't learn Riffley can do this. Proof: from each form, a new account says one sentence, the open form fills, the date picked stays, nothing is saved until their own tap; a bandmate then sees the event.
