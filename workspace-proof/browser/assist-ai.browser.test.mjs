@@ -865,10 +865,13 @@ test('AI10 PRIVATE-WORDS: words no form is chosen for never leave the phone (typ
   assert.deepEqual(sent, [], '"Or just tell me" sent nothing');
   // A day they can't make: the form is filled from the phone's own rules, and the reason is not sent.
   await toList(p); await p.click('#oot-assist .as-task[data-a="busy"]'); await p.waitForSelector('#oot-assist .as-text');
-  await p.fill('#oot-assist .as-text', 'I can\u2019t make ' + D.sayFri + ', surgery'); await goClear(p); await p.click('#oot-assist .as-go');
+  await p.fill('#oot-assist .as-text', 'I can\u2019t make ' + D.sayFri + ' 10 to 2, surgery'); await goClear(p); await p.click('#oot-assist .as-go');
+  // Hours that could be day or night are asked, not guessed.
+  await p.waitForSelector('#oot-assist .as-opt'); assert.deepEqual((await p.locator('#oot-assist .as-opt').allInnerTexts()).map(flat), ['10:00 AM to 2:00 PM', '10:00 PM to 2:00 AM']);
+  await p.locator('#oot-assist .as-opt').first().click();
   await p.waitForSelector('#oot-assist', { state: 'detached', timeout: 15000 });
   assert.deepEqual(sent, [], 'the reason for a day off stayed on the phone');
-  await waitNote(p); assert.ok(Object.values(await marks(p)).includes(D.fri), 'the blackout form has the day');
+  await waitNote(p); const bo = await marks(p); assert.ok(Object.values(bo).includes(D.fri), 'the blackout form has the day'); assert.ok(Object.values(bo).includes('10:00') && Object.values(bo).includes('14:00'), 'and the hours picked: ' + JSON.stringify(bo));
   await J.closeOverlays(p).catch(() => {});
   if (await p.isVisible('#gig-detail-modal.on')) await closeEditorDiscarding(p).catch(() => {});
   // A band form they chose is still read by the assistant.
