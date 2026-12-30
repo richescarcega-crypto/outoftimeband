@@ -247,11 +247,12 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   const banner = sp.locator('#app-banner');
   // Take-2 filming (aborted): the app's banner goes after 5 s (showAppBanner), and the suggestion's had gone before its
   // tap line ended. Each banner's tap line starts as the banner comes in, and must end (with the tap) inside its 5 s:
-  // checked from the narration's measured word ends (every run), and on film from when the banner was seen.
+  // checked from the narration's measured word ends, and on film from when the banner was seen.
   const BANNER_MS = 5000;
   const bannerFits = (id, upAt) => {
     const need = L.spoken(id) * 1000 + 400;   // the line's words, then the kit's tap (≤ 0.15 s after them) and a margin
-    assert.ok(need < BANNER_MS, `"${id}" (${L.spoken(id).toFixed(2)} s) fits inside the banner's 5 s`);
+    // Only with the narration at hand: without it the kit guesses from the word count (sugtap: 4.62 s guessed, 3.61 s measured).
+    if (L.VOICES.length) assert.ok(need < BANNER_MS, `"${id}" (${L.spoken(id).toFixed(2)} s) fits inside the banner's 5 s`);
     if (RECORD) assert.ok(Date.now() - upAt + need < BANNER_MS, `the banner is still up when "${id}" ends: up ${Date.now() - upAt} ms before its line`);
   };
   // A banner's own full box is ringed, once it has stopped sliding in; how long it has been up is counted from the frame it

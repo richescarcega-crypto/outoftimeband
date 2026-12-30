@@ -197,7 +197,8 @@ test('CGL1 Gold Leaf: gig, rehearsal and unavailable days, today, past and weeke
     if (g['icon: rehearsal']) assert.ok(g['icon: rehearsal'].minWorst >= 3, 'rehearsal mark ' + g['icon: rehearsal'].minWorst);
     if (g['unavailable-day number']) assert.ok(g['unavailable-day number'].minWorst >= 4.5, 'unavailable date ' + g['unavailable-day number'].minWorst);
   }
-  await month(lp, 0); await settle(lp);
+  // Next month: in this month's last days there may be no plain weekday still to come (failed Dec 30).
+  await month(lp, 1); await settle(lp);
   assert.equal(await lp.evaluate(() => getComputedStyle(document.querySelector('#cgrid .dc:not(.td):not(.has-gig):not(.has-rehearsal):not(.has-blackout):not(.past):not(.wkend)')).backgroundColor), 'rgb(255, 255, 255)', 'light tiles in light mode');
   await lp.setViewportSize({ width: 360, height: 780 });
   await month(lp, toSep); await settle(lp);

@@ -15382,14 +15382,7 @@ function _ootViewMember(id){
     var h = document.querySelector('#ml [data-mid="' + String(m.id).replace(/"/g, '') + '"]');
     var card = h ? (h.closest('.mc, .member-card, .band-member-card') || h) : null;
     if(card){ card.scrollIntoView({ block: 'center' }); card.classList.remove('mbr-hit'); void card.offsetWidth; card.classList.add('mbr-hit'); }
-    window._ootMbrHit = { id: String(m.id), at: Date.now() };
   }, 150);
-}
-/** MATES-HIT-LOST: Mates redraws when band news arrives; the card being pointed out keeps its highlight, carried on from where it was. */
-function _ootMbrHitKeep(card, id){
-  var h = window._ootMbrHit, ms = h && h.id === String(id) ? Date.now() - h.at : -1;
-  if(ms < 0 || ms > 2400) return;
-  card.classList.add('mbr-hit'); card.style.animationDelay = '-' + ms + 'ms';
 }
 /** Chat ⋮ in a conversation: Search chats, Shared items, and (a direct thread) View member. */
 /* Dec 10 (Rich: "consistency please"): a conversation's ⋮ is the same bottom sheet as the Chat tab's, plus View member. */
@@ -31682,7 +31675,6 @@ function rBand() {
         if(mem) showMemberLightbox(mem);
       }; })(m.id);
     }
-    _ootMbrHitKeep(card, m.id);
     card.appendChild(header);
     if(_ootIsBandMode()) _ootMatesLinkStrip(card, m);
 
