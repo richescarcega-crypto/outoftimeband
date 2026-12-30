@@ -232,7 +232,9 @@ test('RE2 the chooser: words pick the right form on the tapped day; a blackout a
   await s.waitForFunction(() => { const t = (document.getElementById('cal-drawer') || {}).innerText + ' ' + (document.getElementById('evm') || {}).innerText; return /photo shoot/i.test(t) && /Avery/i.test(t); }, null, { timeout: 15000 });
   if (SHOTS) await s.screenshot({ path: path.join(SHOTS, '02-sam-sees.png') });
   // A leader's rehearsal is booked, unless the band should vote.
-  await say('rehearsal at 7, Sam’s garage'); assert.equal(await openBest(), 'Open New rehearsal');
+  // Avery is blacked out that day, so the app asks first, as it always does; the words fill after that tap.
+  await say('rehearsal at 7, Sam’s garage'); await p.waitForSelector('#oot-assist .as-open'); assert.equal(flat(await p.innerText('#oot-assist .as-open')), 'Open New rehearsal'); await p.click('#oot-assist .as-open');
+  await p.locator('button:visible', { hasText: /anyway/i }).first().click(); await p.waitForSelector('#gd-body .oot-af-note');
   assert.deepEqual([await val(p, '#rh-date'), await val(p, '#rh-start')], [day, '7:00 PM']);
 });
 
