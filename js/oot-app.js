@@ -33477,7 +33477,7 @@ function _ootBulkRender(){
     if(asks) html += '<button type="button" class="onb-primary bk-fill"' + (t.n ? '' : ' disabled') + '>' + (t.n ? 'Fill ' + t.n + ' detail' + (t.n === 1 ? '' : 's') : 'Nothing selected') + '</button>';
     if(!t.n) html += '<button type="button" class="' + (asks ? 'onb-secondary' : 'onb-primary') + ' bk-still">See what\'s left</button>';
   }
-  html += _ootLkCredit({ fields: B.items.reduce(function(o, it, k){ (it.rows || []).forEach(function(r, n){ o[k + '-' + n] = { source: r.source, options: r.options }; }); return o; }, {}) }) + '</div>';
+  html += _ootLkCredit({ quick: B.items.every(function(it){ return !it.res || it.res.quick; }), fields: B.items.reduce(function(o, it, k){ (it.rows || []).forEach(function(r, n){ o[k + '-' + n] = { source: r.source, options: r.options }; }); return o; }, {}) }) + '</div>';
   var keep = ov.querySelector('.bk-list'), sc = keep ? keep.scrollTop : 0;
   ov.innerHTML = html;
   var nl = ov.querySelector('.bk-list'); if(nl) nl.scrollTop = sc;

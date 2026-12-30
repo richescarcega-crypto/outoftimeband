@@ -128,7 +128,10 @@ test('CSV2 changing a gig, a rehearsal, a blackout, a custom date or a personal 
   await openForm(p, 'blackout', b); await p.fill('#gd-body .av-note', 'Out of town'); await p.click('#gd-body .av-save'); await toastSays(p, /marked unavailable/);
   await openForm(p, 'custom', c); await p.fill('#idate-name', 'Band anniversary'); await p.click('#idate-save-btn'); await toastSays(p, /Custom date added/);
   await openForm(p, 'personal', m); await p.fill('#oot-personal .ps-title', 'Dentist'); await p.click('#oot-personal .ps-save'); await toastSays(p, /only you see it/);
-  const card = async (d, title) => { await J.closeOverlays(p); await month(p, d); await cell(p, d.getDate()).click(); const k = p.locator('#cal-drawer .cal-event-detail-card', { hasText: title }).first(); await k.waitFor(); return k; };
+  const card = async (d, title) => { await J.closeOverlays(p); await month(p, d); await cell(p, d.getDate()).click(); const k = p.locator('#cal-drawer .cal-event-detail-card', { hasText: title }).first();
+    // A stuck card says what the phone showed (Dec 30: Band anniversary's card didn't come up once in the full test).
+    await k.waitFor({ timeout: 15000 }).catch(async (e) => { throw new Error(title + ' did not show. ' + JSON.stringify(await p.evaluate(() => ({ month: CY + '-' + (CM + 1), day: _drawerDay, drawer: document.getElementById('cal-drawer').innerText.slice(0, 200), open: [...document.querySelectorAll('.modal.on, .oot-action-backdrop, #app-confirm, #oot-personal, #evm.on')].filter((x) => x.offsetParent || getComputedStyle(x).position === 'fixed').map((x) => x.id || x.className), toast: (document.getElementById('toast') || {}).innerText, events: events.filter((x) => /anniversary|Out of town/i.test(JSON.stringify(x))).map((x) => [x.date, x.title || x.name]), custom: _customEntriesAsRows().map((x) => [x.date, x.title || x.name]) }))) + ' ' + e.message); });
+    return k; };
   const shot = async (n) => { if (process.env.CAL_OUT) { await p.waitForTimeout(300); await p.screenshot({ path: process.env.CAL_OUT + '/edit-' + n + '.png' }); } };
   // [name, day, card title, how it opens, a field to change, the button, its words]
   for (const [n, d, title, open, field, save, words] of [
