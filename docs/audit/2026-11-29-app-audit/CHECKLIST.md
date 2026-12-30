@@ -7619,3 +7619,14 @@ Found by the three designers beside what was asked; each is a proposal with pict
 - [ ] **CONTACT-EDIT-JUMP** (found filming the Contacts lesson, Dec 30) Saving an edit to a contact far down the list sends Mates to the top. *Who gets stuck:* a leader
   with a long contact list; a bandmate reading it while someone else edits. *Cause:* the list is emptied and measured before it is drawn again. *Proof:* contacts test CT8
   on two phones (own edit, rename, closing a card, a bandmate's edit, add and delete). Live needs the bandleader's yes.
+- [ ] **RIFFLEY-TALK** (request 546, Dec 30; built, staging builds only, off in live builds) Follow-up questions to the assistant: "When's our next gig?", then "What's the setlist?",
+  "who's busy that day?", "and the one after that?". The phone answers from the records it already holds; the AI is asked only for a line its rules can't read. *Proof:* the
+  conversation sets (tools/assist-eval/talk-*.mjs), unit test assist-talk, browser test assist-talk RT1. *Left:* a try with the real AI, a person's own words on a real phone, and
+  the bandleader's yes before the live app gets it (one line, `window.OOT_RIFFLEY_TALK`, in production/build-live.mjs).
+- [ ] **ASSIST-SUB-TRY-EMPTY** (found with RIFFLEY-TALK, Dec 30) In the live app a sub's Ask Riffley screen shows "Try saying" with nothing under it: all five examples are forms a
+  sub can't use. *Who gets stuck:* a sub opening it for the first time. *Fix:* questions to ask instead; done behind the RIFFLEY-TALK switch, so live gets it with that.
+- [ ] **ASSIST-ANSWER-GAPS** (found with RIFFLEY-TALK, Dec 30) In the live app the assistant's one-off answers leave out things the app shows: "Who's busy?" reads only blackout days, not
+  times bandmates shared as busy; "Next rehearsal" never says the place; a leader's published setlist is called "not published yet". *Who gets stuck:* a leader who books over a
+  shared busy time after asking. *Fix:* right in RIFFLEY-TALK's answers (js/oot-assist-talk.js); live gets them with that switch. *Proof:* RT1; a browser case with a personal event shared as busy is still to write.
+- [x] **ASSIST-AI5-OLD-WORDS** (Dec 30) browser/assist-ai AI5 waited for the wording the allowance and no-signal notes had before the assistant was named, so it couldn't pass.
+  Now it matches the words the app says.

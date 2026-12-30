@@ -519,7 +519,7 @@ test('AI5 songs added by message, then "a 20-minute set" built by OUR code from 
   worker.env.STUB_FAIL = 'quota';
   await openAssistant(p);
   await tell(p, `Rusty Anchor on ${D.saySat} 8 to 11, $500`, 'Book a gig');
-  await waitForToast(p, (t) => /used up today’s free allowance, so I filled what I could from your words/.test(t.text), 15000);
+  await waitForToast(p, (t) => /used up today’s free allowance, so the app filled in what it could from your words/.test(t.text), 15000);
   await waitNote(p);
   assert.equal((await marks(p)).date, D.sat);
   delete worker.env.STUB_FAIL;
@@ -528,7 +528,7 @@ test('AI5 songs added by message, then "a 20-minute set" built by OUR code from 
   await rich.ctx.route(worker.url + '/**', (r) => r.abort('internetdisconnected'));
   await openAssistant(p);
   await tell(p, `Rusty Anchor on ${D.saySat} 8 to 11, $500`, 'Book a gig');
-  await waitForToast(p, (t) => /couldn’t reach the assistant, so I filled what I could from your words/.test(t.text), 25000);
+  await waitForToast(p, (t) => /couldn’t reach Riffley, so it filled in what it could from your words/.test(t.text), 25000);
   await waitNote(p);
   assert.equal((await marks(p)).date, D.sat);
   await rich.ctx.unroute(worker.url + '/**');
