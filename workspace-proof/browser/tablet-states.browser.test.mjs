@@ -5,6 +5,7 @@
 //   TB2 The Calendar's other forms, and what they say when something is missing; a rehearsal vote with three dates.
 //   TB3 Songs, setlists and chat: a second recording, nothing found, a song's row opened, changing a setlist, a very long message.
 //   TB4 Mates and Pay: a contact with no name, very long names, nobody found, a split's costs and shares, a payment marked.
+//   TB7 Every long form and window opened a second time starts at its top; Stage mode, the setlist editor and Help take taps only where their buttons are.
 //   TB5 Before a band is open: what each screen says when it can't go on.
 // Shortcuts a customer can't take: the seeded band and its history, made-up accounts in the emulator, a set clock; turning is a resize and the keyboard a shorter window.
 import { test, before, after } from 'node:test';
@@ -129,4 +130,30 @@ test('TB5 before a band is open: what each screen says when it can\'t go on', { 
   await p.click('.onb-forgot'); await pause(p, 900); await look(p, 'forgot password', true); if (!await p.locator('.onb-switch').count()) await back(p);
   await p.click('.onb-switch'); await J.waitOnb(p, 'create-account'); await p.fill('.onb-name', 'Jamie Cole'); await p.fill('.onb-email', 'pat@example.com'); await p.fill('.onb-password', '123'); await p.locator('.onb-card input[type="checkbox"]').first().check().catch(() => {}); await p.click('.onb-submit'); await pause(p, 1200); await look(p, 'create account, refused', true);
   await J.createAccount(p, 'Jamie Cole', 'jamie-states@example.com'); await pause(p, 600); await look(p, 'no band yet'); await s.ctx.close(); clean('before a band is open');
+});
+
+test('TB7 opened a second time, every window starts at its top; Stage mode, the setlist editor and Help', { timeout: 420000 }, async () => {
+  const p = pat; await fresh(p); const wrong = [], tried = [], short = [];
+  // Every part of the window in front that scrolls: sent to its foot, or the ones not at their top.
+  const rolls = (down) => p.evaluate((down) => {
+    const hit = document.elementFromPoint(innerWidth / 2, innerHeight / 2), win = hit && hit.closest('.ov.on:not(.oot-docked), .oot-sheet-ov, .oot-action-backdrop, #reh-sheet, #evm'); if (!win) return ['no window is open'];
+    return [win, ...win.querySelectorAll('*')].filter((e) => !e.matches('textarea') && e.scrollHeight > e.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(e).overflowY)).map((e) => { if (down) e.scrollTop = 99999; return (e.id || e.className) + ' ' + e.scrollTop; }).filter((x) => !/ 0$/.test(x));
+  }, down);
+  const twice = async (name, open) => { await size(p, 1024, 768); await keyboardless(); await open(); await pause(p, 500); const was = await rolls(true); (was.length ? tried : short).push(name); if (/no window/.test(was.join())) wrong.push(name + ': ' + was); await back(p); await J.closeOverlays(p); await pause(p, 300); await open(); await pause(p, 500); const now = await rolls(false); if (now.length) wrong.push(name + ' opens at ' + now.join(', ')); await back(p); await J.closeOverlays(p); await pause(p, 300); };
+  const keyboardless = () => p.evaluate(() => document.activeElement && document.activeElement.blur());
+  const add = (k) => async () => { await tab(p, 'cal'); await day(p, 23); await p.click('#cal-drawer button[data-type="' + k + '"]'); };
+  for (const k of ['gig', 'rehearsal', 'blackout', 'custom', 'personal', 'gigoffer']) await twice(k, add(k));
+  await twice('Propose rehearsal', async () => { await tab(p, 'cal'); await p.click('#cal-viewbar .cal-more'); await p.locator('#cal-more-menu [data-k="proposals"]').click(); await pause(p); await p.locator('#proposals-list .r828-proposal-add-btn').click(); await pause(p); await p.click('.reh-add-date'); await p.click('.reh-add-date'); });
+  await twice('Edit gig', async () => { await tab(p, 'cal'); await day(p, 19); await p.click('#cal-drawer .r366-gig-hero .oot-detail-kebab'); await p.click('#detail-action-sheet >> text=Edit gig'); await p.waitForSelector('#gig-detail-modal.on #gd-name'); });
+  await twice('Add contact', async () => { await tab(p, 'band'); await p.click('#contacts-pill'); await p.click('#contacts-add-btn button'); await p.waitForSelector('#contact-modal.on #ct-name'); });
+  await twice('Add song', async () => { await tab(p, 'songs'); await p.click('#songs-menu-btn'); await p.locator('.oot-action-sheet .ss-add').click(); await p.waitForSelector('#song-info-modal.on #si-title-edit'); });
+  await twice('a new payout', async () => { await tab(p, 'pay'); await p.click('#pay-actions .ab'); await pause(p); await p.click('#oot-pay-kind .pay-new-split'); await p.waitForSelector('#oot-pay-new #pgig', { state: 'visible' }); for (const b of await p.locator('#oot-pay-new .psx-change:visible').all()) { await b.click(); await pause(p); } });
+  console.log('# opened twice and long enough to scroll: ' + tried.join(', ') + '; whole without scrolling: ' + short.join(', '));
+  assert.deepEqual(wrong, [], 'every window opens at its top'); assert.ok(tried.includes('gig') && tried.includes('Edit gig'), 'the gig forms scroll here');
+  await tab(p, 'sets'); await p.click('#sll .slc:has-text("Pier Street Set")'); await pause(p);
+  await p.locator('#sl-pane .sl-stage-go:visible').first().click(); await pause(p, 700); if (await p.locator('#app-confirm').isVisible()) await p.click('#app-confirm-cancel'); await p.waitForSelector('#oot-stagemode'); await pause(p, 900);
+  for (const [w, h] of [[834, 1194], [1024, 768], [1194, 834]]) { await size(p, w, h); for (const f of await p.evaluate(lies, '#oot-stagemode')) if (/^grab/.test(f)) bad.push('Stage mode ' + w + ' ' + f); await shot(p, 'Stage-mode-' + w); }
+  await p.click('#oot-stagemode .sm-x'); await pause(p, 500); await J.closeOverlays(p);
+  await p.click('#sl-pane .setlist-expanded-kebab >> nth=0'); await p.click('.songs-sheet-btn:has-text("Reorder songs")'); await p.waitForSelector('#ssl .sr'); await look(p, 'the setlist editor'); await back(p);
+  await tab(p, 'home'); await p.click('#home-menu-btn'); await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click(); await p.waitForSelector('#oot-help.hlp-in'); await look(p, 'Help'); await J.closeOverlays(p); clean('Stage mode, the setlist editor and Help');
 });
