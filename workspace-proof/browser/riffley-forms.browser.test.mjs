@@ -517,7 +517,9 @@ test('RE9 the form picked on "Not quite: change type" is the form from then on; 
   const avery = await phone('RE9-avery', true, false), p = avery.page, wire = [];
   p.on('request', (r) => { const b = r.postData(); if (b && r.url().startsWith(worker.url)) wire.push(JSON.parse(b)); });
   await J.startBand(avery, 'Avery Lane', 'avery@ckc.example.test', BAND);
-  const home = async () => { await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'Ask Riffley')).click(); await p.locator('#oot-assist .as-find').waitFor(); };
+  // Riffley opens on the form left chosen last time; "Change", then "Or just tell me", is the way back to the bar.
+  const openR = async () => { await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'Ask Riffley')).click(); await p.locator('#oot-assist .as-find:visible, #oot-assist .as-text:visible').first().waitFor(); };
+  const home = async () => { await openR(); if (await p.locator(say).isVisible()) { await p.fill(say, ''); await p.click('#oot-assist .as-task-chip'); if (await p.locator('#oot-assist .as-free').isVisible()) { await p.click('#oot-assist .as-free'); await x(); await openR(); } } await p.locator('#oot-assist .as-find').waitFor(); };
   const x = async () => { await p.click('#oot-assist .as-close'); await p.waitForSelector('#oot-assist', { state: 'detached' }); };
   const say = '#oot-assist .as-text', book = async () => { await p.click('#oot-assist .as-all'); await p.locator('#oot-assist .as-task[data-a="gig"]').click(); await p.locator(say).waitFor(); };
   // Private words left in Home's bar.
@@ -537,12 +539,19 @@ test('RE9 the form picked on "Not quite: change type" is the form from then on; 
     await home(); await p.fill('#oot-assist .as-find', '').catch(() => {}); await p.click('#oot-assist .as-all'); await p.locator(`#oot-assist .as-task[data-a="${own}"]`).click(); await p.locator(say).waitFor(); await p.waitForTimeout(300);
     await p.fill(say, 'zebra hearing with Marla'); await x();
     await kindOf('gig')(p); await linkOf(p, 'gig').click(); await p.locator(say).waitFor(); assert.equal(await p.inputValue(say), '', own + '’s words are not New gig’s'); await x();
-    await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'Ask Riffley')).click(); await p.locator(say).waitFor(); await p.fill(say, ''); await p.click('#oot-assist .as-task-chip'); await x();
   }
   // The card, "None of these": no form is chosen any more, so changed words aren't sent for the old one.
   await home(); await book(); await p.fill(say, 'Elks Lodge Saturday at 8 pm'); await p.click('#oot-assist .as-go'); await p.locator('#oot-assist .as-notquite').click(); wire.length = 0;
   await p.locator('#oot-assist .as-opt', { hasText: 'None of these' }).click(); await p.waitForFunction(() => document.querySelector('#oot-assist .as-task-name').textContent === 'Just tell me');
   await p.fill(say, 'zebra hearing with Marla Saturday at 8 pm'); await p.click('#oot-assist .as-go'); await p.waitForTimeout(900); assert.deepEqual(wire, [], 'nothing sent after None of these'); await p.fill('#oot-assist .as-find', ''); await x();
+  // "None of these", then a form from the list: the words said for the gig are still there, as the line promised.
+  await home(); await book(); await p.fill(say, 'Elks Lodge Saturday at 8 pm'); await p.click('#oot-assist .as-go'); await p.locator('#oot-assist .as-notquite').click();
+  await p.locator('#oot-assist .as-opt', { hasText: 'None of these' }).click(); await p.locator('#oot-assist .as-to-list').click(); await p.locator('#oot-assist .as-task[data-a="gigOffer"]').click(); await p.waitForTimeout(400);
+  assert.equal(await p.inputValue(say), 'Elks Lodge Saturday at 8 pm', 'the words are kept for the form picked next'); await x();
+  // An answer that comes after another form was picked shows no card over it, and the button works again.
+  await home(); await book(); await p.fill(say, 'Elks Lodge Saturday at 8 pm'); worker.set({ delayMs: 2500 }); await p.click('#oot-assist .as-go');
+  await p.click('#oot-assist .as-task-chip'); await p.locator('#oot-assist .as-task[data-a="rehearsal"]').click(); await p.waitForTimeout(400); assert.equal(await p.locator('#oot-assist .as-go').isEnabled(), true);
+  await p.waitForTimeout(3200); worker.set({ delayMs: 0 }); assert.equal(await p.locator('#oot-assist .as-confirm:visible').count(), 0, 'no gig card over the rehearsal form'); assert.match(await p.innerText('#oot-assist .as-task-name'), /rehearsal/i); await x(); wire.length = 0;
   // The card: a gig, then "I'm busy" instead. Words changed after that are the blackout's.
   await home(); await book();
   await p.fill(say, 'Elks Lodge Saturday at 8 pm'); await p.click('#oot-assist .as-go'); await p.locator('#oot-assist .as-notquite').click();

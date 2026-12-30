@@ -51,7 +51,7 @@
   }
   /** A placeholder the strip left ("[phone]") never lands in a box. */
   function unstrip(f) {
-    if (typeof f === 'string') return f.replace(/\s*[,(]?\s*\[(?:phone|email|birthday|birth date|handle|removed)[^\]]*\]\)?/gi, '').trim();
+    if (typeof f === 'string') return f.replace(/\s*[,(]?\s*\[(?:phone|email|birthday|birth date|handle|payment|removed)[^\]]*\]\)?/gi, '').trim();
     if (Array.isArray(f)) return f.map(unstrip);
     if (f && typeof f === 'object') { var o = {}; Object.keys(f).forEach(function (k) { o[k] = unstrip(f[k]); }); return o; }
     return f;

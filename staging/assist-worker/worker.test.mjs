@@ -339,6 +339,7 @@ test('PRIVATE-WORDS: words with no form chosen, for a blackout or a personal eve
     const r = await call('mo', body, e, d);
     assert.deepEqual([r.status, r.body.ok, r.body.fields, r.body.phoneOnly], [200, true, {}, true], body.text);
     assert.equal(r.body.action, body.action || 'none');
+    assert.equal(r.body.cannot, body.action ? '' : 'empty', 'an older app then reads the words itself');
     assert.doesNotMatch(JSON.stringify(r.body), /court|colon|custody|chemo/);
   }
   assert.equal((await call('mo', { text: 'we booked the Elks Lodge Saturday Jan 16 at 8' }, e, d)).body.action, 'gig', 'a form the words name is named, empty');

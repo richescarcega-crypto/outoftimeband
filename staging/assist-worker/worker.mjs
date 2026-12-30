@@ -393,7 +393,8 @@ export async function handle(request, env, deps) {
   // (ALLOW_NO_FORM is for the tests and evals that score the choice of form. No deploy sets it; the live worker ignores it.)
   if (want ? !SCHEMA.sendable(want) : live || env.ALLOW_NO_FORM !== '1') {
     const own = want || PARSE.named(text), a = own && (want || known(own)) ? own : 'none';
-    return reply(200, { ok: true, action: a, fields: {}, unsure: [], phoneOnly: true, mode: env.ASSIST_MODE || 'ai' });
+    // "empty" is the word an older app takes as "no reading from the AI": its own rules then choose the form from the words.
+    return reply(200, { ok: true, action: a, fields: {}, unsure: [], cannot: a === 'none' ? 'empty' : '', phoneOnly: true, mode: env.ASSIST_MODE || 'ai' });
   }
   const said1 = want ? '' : PARSE.named(text);
   const said0 = SCHEMA.sendable(said1) && !known(said1) ? '' : said1;

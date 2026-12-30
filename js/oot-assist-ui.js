@@ -688,15 +688,18 @@
       c.onclick = function () {
         if (talkOn() && c.getAttribute('data-a') === 'question') { S.chip = ''; S.fromFind = false; S.findStep(''); return; }   // questions are asked in the bar
         // PRIVATE-WORDS: said before any form was chosen, or for one that's filled on the phone only: not this form's words.
-        if (!S.chip || !SCHEMA().sendable(S.chip) && SCHEMA().sendable(c.getAttribute('data-a'))) ta.value = '';
-        S.chip = c.getAttribute('data-a');
+        // After "None of these" the words are the ones said for a form just left, and "Pick it from the list and I'll
+        // fill it" promises them to the next one: they stay when that form's words could be sent.
+        S.asked = (S.asked || 0) + 1; busy(false);   // an answer still on its way was for the form before
+        if (!S.chip && !S.keepWords || S.chip && !SCHEMA().sendable(S.chip) && SCHEMA().sendable(c.getAttribute('data-a'))) ta.value = '';
+        S.chip = c.getAttribute('data-a'); S.keepWords = false;
         drafts[dk] = { text: ta.value, chip: S.chip };
         // The tap shows at once (pressed), then the next step.
         c.setAttribute('aria-pressed', 'true'); c.classList.add('as-picked');
         setTimeout(function () { if (!S) return; c.classList.remove('as-picked'); sayStep(true); }, 120);
       };
     });
-    ov.querySelector('.as-free').onclick = function () { S.chip = ''; drafts[dk] = { text: ta.value, chip: '' }; sayStep(true); };
+    ov.querySelector('.as-free').onclick = function () { S.chip = ''; S.keepWords = false; drafts[dk] = { text: ta.value, chip: '' }; sayStep(true); };
     ov.querySelector('.as-task-chip').onclick = function () { if (S.fromFind) S.findStep(ta.value); else pickStep(); };
     ov.querySelector('.as-close').onclick = function () { close(); };
     ov.onclick = function (e) { if (e.target === ov) close(); };
@@ -891,7 +894,7 @@
     S.stopMic = function () { if (rec) try { rec.abort(); } catch (e) {} rec = null; };
     S.settle = function (words) { S.findStep(words); clearTimeout(timer); search(true); };
     S.findStep = function (words) {
-      S.chip = '';   // back in the bar, no form is chosen
+      S.chip = ''; S.keepWords = false;   // back in the bar, no form is chosen
       ov.querySelector('.as-step-say').hidden = true;
       ov.querySelector('.as-step-pick').hidden = true;
       step.hidden = false;
@@ -1025,10 +1028,12 @@
     var ctx = { today: today(), venues: venues(), action: S.chip || '', members: mates() };
     if (S.from) ctx.form = true;
     busy(true); say('');
-    var cached = S.cachedAi; S.cachedAi = null;
+    var no = S.asked = (S.asked || 0) + 1, cached = S.cachedAi; S.cachedAi = null;
     (cached ? Promise.resolve(cached) : ask(red.text, S.chip)).then(function (ai) {
       if (!alive(s)) return;   // closed, or the band changed: nothing is filled in any band
+      if (S.asked !== no) return;   // another form was picked while this was on its way
       busy(false);
+      if (S.chip !== ctx.action) return;
       var note = '';
       if (!ai.ok) {
         if (ai.why === 'role' || ai.why === 'not-in-band') { say(ai.why === 'role' ? 'That isn\u2019t open to your role in this band.' : 'You\u2019re not an active member of this band.'); return; }
@@ -1178,7 +1183,7 @@
       if (own) { box.hidden = true; back(); var sh = box.closest('.oot-action-sheet'); if (sh) { sh.style.removeProperty('padding-bottom'); sh.scrollTo({ top: 0 }); } ta.focus({ preventScroll: true }); return; }
       var opts = P.likely(S.red, S.ctx, S.ai, res.action, S.allowed).map(function (a) { return { label: labelOf(a), value: a }; });
       choose('Which form is it?', opts.concat([{ label: 'None of these', value: '' }]), function (v) {
-        if (!v) { back(); S.chip = ''; S.sayStep(false); cannot(S.raw, '', ''); return; }   // none of them: no form is chosen any more
+        if (!v) { back(); S.keepWords = SCHEMA().sendable(S.chip); S.chip = ''; S.sayStep(false); cannot(S.raw, '', ''); return; }   // none of them: no form is chosen any more
         // PRIVATE-WORDS: the form picked here is the form now: words changed after this are that form's (for Personal or a
         // blackout they aren't sent), and the button and the draft name it.
         S.chip = v; drafts[S.dk] = { text: ta.value, chip: v }; S.sayStep(false);

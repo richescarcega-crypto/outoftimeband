@@ -197,3 +197,44 @@ test('Change the gig: "load-in for the February 27 gig moved to 5:30" is the loa
   assert.deepEqual(f('sound check at the Elks gig is now 6 pm'), { sc: '18:00' });
   assert.equal(f('we start at 9 now, load-in stays the same').settime, '21:00');
 });
+
+test('"in a" inside a title is the title\'s, whatever its capitals; a key is a key only where the words stop or move on', () => {
+  const TITLES = ['Message in a Bottle', 'Once in a Lifetime', 'Man in a Box', 'In a Sentimental Mood', 'Man In A Box', 'Message In A Bottle', 'In A Silent Way', 'Life in a Northern Town', 'Party in the USA', 'Dust in the Wind', 'Back in Black', '4 Minutes', 'Two Minutes to Midnight', '7 Minutes in Heaven', 'One', 'Umbrella', 'In C', '1979'];
+  for (const title of TITLES) for (const action of ['addSong', 'suggestSong', 'addSongs']) for (const [tail, more] of [['', {}], [' in G', { key: 'G' }], [', in B flat minor, 120 bpm', { key: 'Bbm', bpm: 120 }]]) {
+    const f = P.combine(title + ' by Eric Fields' + tail, { ...ctx, action, form: true }, null).fields;
+    assert.deepEqual(action === 'addSongs' ? f.songs[0] : f, { title, artist: 'Eric Fields', ...(action === 'addSong' ? more : {}) }, action + ': ' + title + tail);
+  }
+  for (const title of TITLES.slice(0, 11)) assert.equal(P.combine(title, { ...ctx, action: 'addSong', form: true }, null).fields.title, title);
+  const key = (w) => P.combine(w, { ...ctx, action: 'addSong', form: true }, null).fields.key;
+  for (const [w, k] of [['Wagon Wheel in A', 'A'], ['Wagon Wheel in A 148 bpm', 'A'], ['Wagon Wheel in A Sam sings it', 'A'], ['Wagon Wheel in E flat not D', 'Eb'], ['Boogie in D shuffle', 'D'], ['Wagon Wheel in the key of a', 'A'], ['Love in a minor', 'Am'], ['in G', 'G'], ['Living in a Major City', undefined]]) assert.equal(key(w), k, w);
+  // The AI can't put back a title the phone cut, so the phone's has to be whole.
+  assert.equal(P.combine('Message in a Bottle by The Police', { ...ctx, action: 'addSong', form: true }, { action: 'addSong', fields: { title: 'Message in a Bottle', artist: 'The Police' }, unsure: [] }).fields.title, 'Message in a Bottle');
+});
+
+test('Fillers are taken out as whole words only: "Eric", "Ernie" and "Umbrella" keep their letters', () => {
+  assert.equal(P.prep('um, Layla by, er, Eric Clapton').spoken.replace(/[\s,]+/g, ' ').trim(), 'Layla by Eric Clapton');
+  assert.equal(P.prep('Ernie booked Umbrella Hall').spoken, 'Ernie booked Umbrella Hall');
+});
+
+test('Payment names never leave the phone, however they\'re given; the app\'s name and ordinary words stay', () => {
+  for (const [t, gone] of [['pay me on venmo, samlee99', /samlee/], ['pay me on venmo, samlee', /samlee/], ['Sam-L on venmo', /Sam-L/], ['I\'m samlee on venmo', /samlee/], ['find me on venmo as samlee', /samlee/], ['cash tag saml', /saml/], ['venmo account samlee99', /samlee/], ['venmo user samlee99', /samlee/], ['venmo handle is sam underscore l', /sam|\bl\b/], ['my handle is sam underscore l', /sam|\bl\b/], ['my cash app is dollar sign saml', /saml/], ['he uses venmo, name samlee99', /samlee/], ['venmo (samlee99)', /samlee/], ['zelle: sam.lee', /sam/]]) {
+    const out = P.forSending(t); assert.doesNotMatch(out, gone, t); assert.match(out, /\[(?:payment|handle)\]/, t);
+  }
+  for (const t of ['we\'ll pay by venmo, thanks', 'venmo, cash or check', 'pay me on venmo, Friday', '$500 on venmo', 'half-up-front on venmo', 'they pay by venmo by 8pm', 'the client will venmo us', 'paid on venmo Saturday', 'cash app, Elks Lodge', 'cash app is best', 'my username is fine']) assert.equal(P.forSending(t), t);
+});
+
+test('Phone numbers and emails with commas, slashes, dots between, "period" and "g mail"', () => {
+  for (const t of ['555, 201, 3344', '555/201/3344', '555·201·3344', '555 / 201 / 3344', '(555), 201, 3344', '5, 5, 5, 2, 0, 1, 3, 3, 4, 4', 'dana at g mail dot com', 'dana at elks period org', 'dana at g mail period com']) assert.match(P.forSending('Dana, ' + t + ' please'), /^Dana, \[(phone|email)\] please$/, t);
+  for (const t of ['look at the point club', 'meet at High Point', 'fee 500, 250, 2000 dollars', '1, 2, 3, 4 songs', 'Jan 15, 16, 17']) assert.equal(P.forSending(t), t);
+  assert.equal(P.parse('Dana Cole, 555, 201, 3344, dana at g mail dot com', { ...ctx, action: 'addContact' }).local.ph, '5552013344'); assert.equal(P.parse('Dana Cole, dana at g mail dot com', { ...ctx, action: 'addContact' }).local.em, 'dana@gmail.com');
+});
+
+test('A mark left where something was taken out never lands in a box', () => {
+  for (const w of ['payment', 'phone', 'email', 'handle', 'birthday']) assert.deepEqual(F.unstrip({ note: 'Pay by venmo [' + w + ']' }), { note: 'Pay by venmo' });
+});
+
+test('Change the gig: "moved from 5 to 6" is 6; a set said as "8 to 11" is still from 8', () => {
+  const f = (w) => P.combine(w, { ...ctx, action: 'gigChange', form: true }, null).fields;
+  for (const [w, want] of [['the gig moved from 5 to 6', { settime: '18:00' }], ['load-in changed from 5 to 6', { loadin: '18:00' }], ['start time changed from 8 to 9', { settime: '21:00' }], ['moved from 9 to 8', { settime: '20:00' }], ['sound check moved from 5:30 to 6', { sc: '18:00' }], ['load-in was 5, now 6', { loadin: '18:00' }], ['the show was at 8 and is now at 9', { settime: '21:00' }], ['set moved to 9 from 8', { settime: '21:00' }], ['changed from 8 pm to 9 pm', { settime: '21:00' }],
+    ['sound check changed from 5 to 5:30 and load-in from 4 to 4:30', { sc: '17:30', loadin: '16:30' }], ['now we play from 8 to 11', { settime: '20:00' }], ['changed the set to 8 to 11', { settime: '20:00' }]]) assert.deepEqual(f(w), want, w);
+});

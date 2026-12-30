@@ -388,3 +388,27 @@ test('PRIVATE-WORDS: a day and a time alone name no form, so a gig is never offe
     assert.ok(!P.rank(w, { today: '2026-12-30', venues: ['Maple Hall'] }, 3).some((r) => r.action === 'gig'), w);
   }
 });
+
+test('BUSY-READ: "I\'m busy" is read on the phone alone, so a working day, two separate days and "until" are read right or asked', () => {
+  const T = '2026-12-30';   // a Wednesday
+  const p = (t) => parse(t, { today: T, action: 'busy' }), f = (t) => p(t).fields, asks = (t) => (p(t).unsure.find((u) => u.key === 'date') || { options: [] }).options.map((o) => o.value);
+  for (const [t, from, to] of [['I work Friday 9 to 5', '09:00', '17:00'], ['busy Friday 8 to 4', '08:00', '16:00'], ['busy Friday 9 to 5:30', '09:00', '17:30'],
+    ['busy Friday 9 to 1', '21:00', '01:00'], ['out Friday 7 to 10', '19:00', '22:00'], ['busy Friday 9pm to 5am', '21:00', '05:00'],
+    ['busy Friday 21:00 to 05:00', '21:00', '05:00'], ['night shift Friday 11 to 7', '23:00', '07:00']])
+    assert.deepEqual(f(t), { date: '2027-01-01', from, to }, t);
+  for (const [t, date, until] of [['out until January 5', T, '2027-01-05'], ['away Friday to Sunday', '2027-01-01', '2027-01-03'], ['can\'t make Friday and Saturday', '2027-01-01', '2027-01-02'],
+    ['busy the 8th and 9th', '2027-01-08', '2027-01-09'], ['out January 3 - January 6', '2027-01-03', '2027-01-06'], ['away between the 5th and the 9th', '2027-01-05', '2027-01-09']]) {
+    assert.deepEqual(f(t), { date, until }, t); assert.deepEqual(asks(t), [], t);
+  }
+  for (const [t, days] of [['away Monday and Wednesday', ['2027-01-04', '2027-01-06']], ['busy the 15th or the 22nd', ['2027-01-15', '2027-01-22']], ['I can do Friday but not Saturday', ['2027-01-01', '2027-01-02']],
+    ['busy Monday and Wednesday 9 to 5', ['2027-01-04', '2027-01-06']]]) { assert.deepEqual(asks(t), days, t); assert.equal(f(t).until, undefined, t); }
+  assert.deepEqual(f('I\u2019m out Friday the 8th'), { date: '2027-01-08' });
+});
+
+test('BUSY-READ: bare day numbers after a month are days, never hours; the open form reads every busy day the same way', () => {
+  const T = '2026-12-30', p = (t, form) => P.combine(t, { today: T, action: 'busy', form }, null), asks = (t) => (p(t).unsure.find((u) => u.key === 'date') || { options: [] }).options.map((o) => o.value);
+  assert.deepEqual(p('busy January 3, 5 and 9').fields, { date: '2027-01-03' }); assert.deepEqual(asks('busy January 3, 5 and 9'), ['2027-01-03', '2027-01-05', '2027-01-09']);
+  assert.deepEqual(p('out Jan 8 and 9').fields, { date: '2027-01-08', until: '2027-01-09' }); assert.deepEqual(asks('Jan 8 or 15'), ['2027-01-08', '2027-01-15']);
+  assert.deepEqual(p('Jan 8, 9 to 5').fields, { date: '2027-01-08', from: '09:00', to: '17:00' });
+  for (const t of ['I work Friday 9 to 5', 'out until January 5', 'Monday and Wednesday', 'the 15th or the 22nd', 'not Saturday', 'Friday noon to 5', 'busy Friday until 3', 'busy Friday 10 to 2', 'busy January 3, 5 and 9']) assert.deepEqual([p(t, true).fields, p(t, true).unsure], [p(t, false).fields, p(t, false).unsure], t);
+});
