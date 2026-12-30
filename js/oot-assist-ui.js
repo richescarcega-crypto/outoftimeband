@@ -9,7 +9,8 @@
  *   that feature's own form filled in
  *   (js/oot-assist.js marks each filled field and lights up the empty ones). Nothing reaches the band until the person taps that form's
  *   own button (Add gig, Post proposal, Suggest song, Send, …), which also starts the band's answers and reminders.
- *   "Fill from a message" at the top of New gig, Propose rehearsal and Quick Paste songs opens the same box.
+ *   The link at the top of every form that adds something opens the same page, set to that form, and its words come
+ *   back into the same open form (js/oot-assist-forms.js, RIFFLEY-EVERYWHERE).
  *
  * How the words are read (js/oot-assist-parse.js):
  *   1. phone numbers, emails, birthdays and payment handles are stripped HERE, before anything is sent;
@@ -217,14 +218,13 @@
   var css = [
     X + '#oot-assist .as-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}',
     // The logo is the size of the X, so it stays the junior of the app's own logo (56 px); the X centres on it. AI Assistant nestles right of the R's leg, under the rest of the name (the bandleader, Dec 30).
-    X + '#oot-assist .as-logo{position:relative;}',
-    X + '#oot-assist .as-line{position:absolute;left:37.5px;top:27.5px;font:700 9.4px "Exo 2",sans-serif;fill:currentColor;color:#eaf1fb;}',
-    X + 'body.light #oot-assist .as-line{color:#2b3c5e;}',
     X + '#oot-assist .as-logo{display:block;line-height:0;}',
-    X + '#oot-assist .as-logo img{display:block;width:95px;height:40px;object-fit:contain;object-position:left center;}',
+    X + '#oot-assist .as-logo img{display:block;width:99px;height:40px;object-fit:contain;object-position:left center;}',
     X + '#oot-assist .as-logo .as-logo-l{display:none;}',
     X + 'body.light #oot-assist .as-logo .as-logo-l{display:block;}',
     X + 'body.light #oot-assist .as-logo .as-logo-d{display:none;}',
+    X + '#oot-assist.as-from .as-task-chip:disabled{opacity:1 !important;cursor:default;}',
+    X + '#oot-assist.as-from .as-task-chip:disabled .as-task-change{display:none !important;}',
     X + '#oot-assist .as-hello{margin:6px 0 4px;font:600 15px/1.4 "Exo 2",sans-serif;color:var(--sh-value,#fff);}',
     X + 'body.light #oot-assist .as-hello{color:#1c2f52;}',
     X + '#oot-assist .as-sub{margin:2px 0 10px;font:500 13px/1.4 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);}',
@@ -374,14 +374,14 @@
     X + 'body.light #oot-assist .as-none-sm{color:#4a5a78;}',
     X + '#oot-assist .as-all{display:block;width:auto !important;margin:16px auto 0 !important;padding:8px 4px !important;min-height:44px;background:none !important;border:0 !important;box-shadow:none !important;color:#b3d0f7 !important;-webkit-text-fill-color:currentColor !important;font:600 14px/1.2 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
     X + 'body.light #oot-assist .as-all{color:#143c84 !important;}',
-    // "Fill from a message": a quiet line at the top of a form, in the sheet's own link style.
-    X + '.as-fill-line{display:flex;align-items:center;gap:6px;width:auto !important;margin:0 0 10px !important;padding:6px 0 !important;min-height:36px;background:none !important;border:0 !important;border-radius:0 !important;outline:0;box-shadow:none !important;height:auto !important;color:var(--sh-title,#f5c518) !important;-webkit-text-fill-color:currentColor !important;font:600 14px/1.2 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
-    X + 'body.light .as-fill-line{color:#8a6100 !important;}'
   ].join('\n');
   function inject() { if (doc.getElementById('oot-as-style')) return; var st = doc.createElement('style'); st.id = 'oot-as-style'; st.textContent = css; (doc.head || doc.documentElement).appendChild(st); }
 
   // Drafts are kept per band (never shown in another band): { bandId: { text, chip } }.
   var drafts = {};
+  function FORMS() { return W.OOT_ASSIST_FORMS; }   // js/oot-assist-forms.js: each form's link, and its words back into it
+  function isNewForm(a) { return (PARSE().NEW_ACTIONS || []).indexOf(a) >= 0; }
+  function mates() { return (g('members') || []).filter(function (m) { return m && m.name; }).map(function (m) { return str(m.name); }); }
   var S = null;   // the open sheet: { band, role, seq, ov, chip, rounds, pending }
   var seq = 0;
 
@@ -402,13 +402,16 @@
   /** ASSIST-REDESIGN (Dec 26, the bandleader's direction): the Assistant opens on "What are you looking to do?" and a
    *  list of everything it can do, most-used first; the person picks, then says the details. ONE array holds the order
    *  so it's easy to change after his review; anything the role allows that isn't listed goes at the end. */
-  var ORDER = ['gigOffer', 'gig', 'rehearsal', 'busy', 'announcement', 'gigChange', 'addSongs', 'suggestSong', 'reimbursement', 'paySplit', 'setlistFromDescription', 'flyerWording', 'payTerms', 'question'];
+  var ORDER = ['gigOffer', 'gig', 'rehearsal', 'busy', 'announcement', 'gigChange', 'addSongs', 'suggestSong', 'reimbursement', 'paySplit', 'setlistFromDescription', 'flyerWording', 'payTerms', 'question',
+    'rehearsalNew', 'customDate', 'personal', 'addSong', 'addContact', 'otherIncome', 'reimburseMate'];   // RIFFLEY-EVERYWHERE
   /** One-line labels in plain words (the list only; the forms keep their own titles). */
   var TASK = {
     gigOffer: 'Gig offer', gig: 'Book a gig', rehearsal: 'Propose a rehearsal', busy: 'I\u2019m busy (a day I can\u2019t make)',
     announcement: 'Make an announcement', gigChange: 'Change a gig', addSongs: 'Add songs', suggestSong: 'Suggest a song',
     reimbursement: 'Get paid back', paySplit: 'Split gig pay', setlistFromDescription: 'Draft a setlist', flyerWording: 'Write flyer words',
-    payTerms: 'Payment terms', question: 'Ask about the band'
+    payTerms: 'Payment terms', question: 'Ask about the band',
+    rehearsalNew: 'Add a rehearsal that\u2019s set', customDate: 'Add a custom date', personal: 'Add something personal', addSong: 'Add one song with its details',
+    addContact: 'Add a contact', otherIncome: 'Log other income', reimburseMate: 'Record a bandmate\u2019s expense', venueDetails: 'Venue details'
   };
   /** What to say, for each task: an example under the instruction. */
   var EXAMPLE = {
@@ -426,13 +429,22 @@
     flyerWording: '\u201cFlyer for Saturday at the Elks Lodge, no cover, dancing\u201d',
     payTerms: '\u201cElks Lodge pays $600, half up front, the rest in cash on the night\u201d',
     question: '\u201cWhen is our next gig?\u201d',
+    rehearsalNew: '\u201cMonday 7 to 9:30, Sam\u2019s garage, work on harmonies\u201d',
+    customDate: '\u201cBand anniversary, June 5\u201d',
+    personal: '\u201cDentist Monday, 2 to 3\u201d',
+    addSong: '\u201cHarbor Lights by Dana Cole, in G, 118 BPM\u201d',
+    addContact: '\u201cDana Cole, books the Elks Lodge, 555-0142, prefers a text\u201d',
+    otherIncome: '\u201c$120 in tips\u201d',
+    reimburseMate: '\u201c$45 to a bandmate for strings on Friday\u201d',
+    venueDetails: '\u201cCanyon Club, 12 Elm Row, Port Fiction, 555-0142\u201d',
     '': '\u201cCanyon Club offered us Fri Jan 8, $400\u201d or \u201cI can\u2019t make Saturday\u201d'
   };
   function taskLabel(a) { return TASK[a] || labelOf(a); }
   /** ASSIST-SEARCH-BAR: each action as a card names it, says what it does in one line, and the form it opens. */
   var FORM = { gig: 'New gig', gigOffer: 'Gig offer', gigChange: 'Change a gig', rehearsal: 'Rehearsal proposal', busy: 'Blackout days',
     announcement: 'Announcement', addSongs: 'Add songs', suggestSong: 'Song suggestion', reimbursement: 'Pay me back', paySplit: 'Split gig pay',
-    setlistFromDescription: 'Draft setlist', flyerWording: 'Flyer words', payTerms: 'Payment terms', question: 'Ask about the band' };
+    setlistFromDescription: 'Draft setlist', flyerWording: 'Flyer words', payTerms: 'Payment terms', question: 'Ask about the band',
+    rehearsalNew: 'New rehearsal', customDate: 'Custom date', personal: 'Personal', addSong: 'New song', addContact: 'New contact', otherIncome: 'Other income', reimburseMate: 'Reimbursement', venueDetails: 'Venue details' };
   var DESC = {
     gig: 'Puts it on the Calendar and alerts the band.',
     gigOffer: 'Ask the band In, Maybe or Out first. Nothing is booked yet.',
@@ -447,7 +459,15 @@
     setlistFromDescription: 'I pick from your songs and save a draft. Nothing is published.',
     flyerWording: 'Words for the gig\u2019s flyer; Send to band chat posts it.',
     payTerms: 'What the venue pays and when, for owners and admins.',
-    question: 'I answer from the band\u2019s own calendar and records.'
+    question: 'I answer from the band\u2019s own calendar and records.',
+    rehearsalNew: 'Puts it on the Calendar and tells the band.',
+    customDate: 'A birthday, anniversary or session on the band\u2019s Calendar.',
+    personal: 'Your own plans. I read these words on your phone only.',
+    addSong: 'One song with its key, BPM and who sings it.',
+    addContact: 'Saves a booker, promoter or sound engineer for the band.',
+    otherIncome: 'Tips, merch or other money that isn\u2019t gig pay.',
+    reimburseMate: 'Money the band owes a bandmate.',
+    venueDetails: 'The venue\u2019s address and phone for the flyer.'
   };
   var IC = {
     cal: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14v11z" fill="currentColor"/></svg>',
@@ -459,7 +479,8 @@
     money: '<span style="font:800 17px/1 \'Exo 2\',sans-serif">$</span>'
   };
   var ICON_OF = { gig: 'cal', gigOffer: 'ask', gigChange: 'edit', rehearsal: 'cal', busy: 'cal', announcement: 'mega', addSongs: 'note', suggestSong: 'note',
-    reimbursement: 'money', paySplit: 'money', payTerms: 'money', setlistFromDescription: 'list', flyerWording: 'mega', question: 'ask' };
+    reimbursement: 'money', paySplit: 'money', payTerms: 'money', setlistFromDescription: 'list', flyerWording: 'mega', question: 'ask',
+    rehearsalNew: 'cal', customDate: 'cal', personal: 'cal', addSong: 'note', addContact: 'ask', otherIncome: 'money', reimburseMate: 'money', venueDetails: 'edit' };
   var MIC_SVG = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z" fill="currentColor"/></svg>';
   var SRCH_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
   /** "Try saying": a few things to say, only for actions this person may use. */
@@ -475,6 +496,7 @@
     var out = [];
     PARSE().rank(text, { today: today() }, 5).forEach(function (r) {
       var a = r.action;
+      if (S.from && S.from.chooser && FORMS()) a = FORMS().kind(a, text, S.allowed);
       if (S.allowed.indexOf(a) < 0) a = a === 'gig' && S.allowed.indexOf('gigOffer') >= 0 ? 'gigOffer' : '';
       if (!a || !FORM[a]) return;
       var have = out.filter(function (x) { return x.action === a; })[0];
@@ -482,16 +504,19 @@
     });
     return out.sort(function (x, y) { return y.score - x.score; }).slice(0, 3);
   }
-  function tasksFor(allowed) { return ORDER.filter(function (a) { return allowed.indexOf(a) >= 0; }).concat(allowed.filter(function (a) { return ORDER.indexOf(a) < 0; })); }
+  function tasksFor(allowed) { allowed = allowed.filter(function (a) { return !(SCHEMA().ACTIONS[a] || {}).formOnly; }); return ORDER.filter(function (a) { return allowed.indexOf(a) >= 0; }).concat(allowed.filter(function (a) { return ORDER.indexOf(a) < 0; })); }
   /** ASSIST-PREPARE-BUTTON (Dec 26, the bandleader: "I don't like that [Done — fill it in]… prepare… generate form"):
    *  the button says what it will make, by each form's own name. */
   var PREPARE = {
     gigOffer: 'Prepare gig offer', gig: 'Prepare gig', rehearsal: 'Prepare rehearsal proposal', busy: 'Prepare blackout',
     announcement: 'Prepare announcement', gigChange: 'Prepare gig change', addSongs: 'Prepare songs', suggestSong: 'Prepare song',
     reimbursement: 'Prepare pay-back request', paySplit: 'Prepare pay split', setlistFromDescription: 'Prepare setlist',
-    flyerWording: 'Prepare flyer words', payTerms: 'Prepare payment terms', suggestGig: 'Prepare gig idea'
+    flyerWording: 'Prepare flyer words', payTerms: 'Prepare payment terms', suggestGig: 'Prepare gig idea',
+    rehearsalNew: 'Prepare rehearsal', customDate: 'Prepare custom date', personal: 'Prepare personal event', addSong: 'Prepare song', addContact: 'Prepare contact',
+    otherIncome: 'Prepare other income', reimburseMate: 'Prepare reimbursement', venueDetails: 'Prepare venue details'
   };
-  function goLabel() { return S && S.chip === 'question' ? 'Ask' : (S && PREPARE[S.chip]) || 'Prepare form'; }
+  // From an open form the button says what happens next: the words go back into that form.
+  function goLabel() { if (S && S.from && !S.from.chooser && S.chip !== 'setlistFromDescription') return 'Fill in the form'; return S && S.chip === 'question' ? 'Ask' : (S && PREPARE[S.chip]) || 'Prepare form'; }
   function open(opts) {
     opts = opts || {};
     if (!on()) return;
@@ -499,12 +524,17 @@
     inject();
     close(true);
     var b = bandId(), r = role(), allowed = SCHEMA().allowedFor(r, band());
+    // RIFFLEY-EVERYWHERE: opened from a form's link (opts.from, js/oot-assist-forms.js formOffers()): this page is about
+    // that form alone, and its words go back into it. From the calendar's chooser: only the kinds offered there.
+    var from = opts.from || null;
+    if (from && from.chooser) allowed = from.actions.slice();
     var d = drafts[b] || { text: '', chip: '' };
-    var chip = opts.action && allowed.indexOf(opts.action) >= 0 ? opts.action : (d.chip && allowed.indexOf(d.chip) >= 0 ? d.chip : '');
+    if (from && d.chip !== from.action || !from && d.chip === 'personal') d = { text: '', chip: '' };
+    var chip = from ? from.action : opts.action && allowed.indexOf(opts.action) >= 0 ? opts.action : (d.chip && allowed.indexOf(d.chip) >= 0 ? d.chip : '');
     var ov = doc.createElement('div'); ov.id = 'oot-assist'; ov.className = 'oot-sheet-ov oot-action-backdrop'; ov.style.display = 'flex';
     var closeBtn = typeof W._ootCloseBtn === 'function' ? W._ootCloseBtn('as-close') : '<button type="button" class="oot-x as-close" aria-label="Close">×</button>';
     ov.innerHTML = '<div class="onb-card oot-sheet-card oot-action-sheet as-card" role="dialog" aria-modal="true" aria-label="' + NAME + ', your ' + esc(W.OOT_BRAND.name) + ' AI Assistant">' +
-      '<div class="as-head"><span class="as-logo" aria-hidden="true"><img class="as-logo-d" src="brand/Riffley-dark.svg" alt="" width="95" height="40"><img class="as-logo-l" src="brand/Riffley-light.svg" alt="" width="95" height="40"><svg class="as-line" width="56" height="12" viewBox="0 0 56 12"><text x="0" y="9.5" textLength="50" lengthAdjust="spacingAndGlyphs">AI Assistant</text></svg></span>' + closeBtn + '</div>' +
+      '<div class="as-head"><span class="as-logo" aria-hidden="true"><img class="as-logo-d" src="brand/Riffley-dark.svg" alt="" width="99" height="40"><img class="as-logo-l" src="brand/Riffley-light.svg" alt="" width="99" height="40"></span>' + closeBtn + '</div>' +
       hello() +
       '<div class="as-sub">For <b>' + esc(call('_ootBandName') || 'your band') + '</b></div>' +
       // Step 1 (ASSIST-SEARCH-BAR): one bar, a big mic, things to try; what it heard shows under the bar.
@@ -514,7 +544,7 @@
           '<button type="button" class="as-mic" aria-label="Say it">' + MIC_SVG + '</button></div>' +
         '<div class="as-mic-hint" role="status" aria-live="polite">Tap the mic and say it, or type it.</div>' +
         '<div class="as-results" aria-live="polite"></div>' +
-        '<div class="as-try"><div class="as-lbl">Try saying</div>' + TRY.filter(function (t) { return allowed.indexOf(t[0]) >= 0; }).slice(0, 4).map(function (t) {
+        '<div class="as-try"><div class="as-lbl">Try saying</div>' + (from && from.chooser && FORMS() ? FORMS().TRY : TRY).filter(function (t) { return allowed.indexOf(t[0]) >= 0; }).slice(0, 4).map(function (t) {
           return '<button type="button" class="as-ex">' + esc(t[1].replace(/^\u201c|\u201d$/g, '')) + '</button>'; }).join('') + '</div>' +
         '<button type="button" class="as-all">Show everything I can do \u203a</button>' +
       '</div>' +
@@ -538,7 +568,8 @@
         '<div class="ps-actions as-foot"><button type="button" class="as-go"></button></div>' +
       '</div></div>';
     doc.body.appendChild(ov);
-    S = { band: b, role: r, allowed: allowed, ov: ov, chip: chip, rounds: 0, seq: ++seq };
+    S = { band: b, role: r, allowed: allowed, ov: ov, chip: chip, rounds: 0, seq: ++seq, from: from };
+    if (from) { ov.style.zIndex = '10030'; ov.classList.add('as-from'); }
     var ta = ov.querySelector('.as-text'), cnt = ov.querySelector('.as-count'), goBtn = ov.querySelector('.as-go');
     ta.value = d.text || '';
     var ready = function () { if (!S || goBtn.getAttribute('aria-busy') === 'true') return; goBtn.disabled = !S.chip && !ta.value.trim(); };
@@ -549,8 +580,15 @@
       ov.querySelector('.as-step-pick').hidden = true;
       ov.querySelector('.as-step-find').hidden = true;
       ov.querySelector('.as-step-say').hidden = false;
-      ov.querySelector('.as-task-name').textContent = S.chip ? taskLabel(S.chip) : 'Just tell me';
+      ov.querySelector('.as-task-name').textContent = from && !from.chooser ? from.name : S.chip ? taskLabel(S.chip) : 'Just tell me';
       ov.querySelector('.as-example').textContent = 'For example: ' + (EXAMPLE[S.chip] || EXAMPLE['']);
+      if (from && !from.chooser) {
+        // The link on the form doesn't say how this works, so the page does, at a glance.
+        ov.querySelector('.as-howto').textContent = 'Talk, type or paste it here. Say it like you\u2019d tell a bandmate.';
+        ta.placeholder = 'Tap here, then type, paste, or tap the mic on your keyboard to talk';
+      }
+      ov.querySelector('.as-task-chip').disabled = !!(from && !from.chooser);
+      ov.querySelector('.as-safe').textContent = S.chip === 'personal' ? 'I read these words on your phone. They\u2019re never sent to me online.' : 'I fill in the app\u2019s own form. Nothing goes to the band until you post it.';
       goBtn.textContent = goLabel(); count();
       if (focus) setTimeout(function () { try { ta.focus(); } catch (e) {} }, 60);
     };
@@ -580,7 +618,7 @@
     ov.onclick = function (e) { if (e.target === ov) close(); };
     goBtn.onclick = function () { go(); };
     if (opts.text != null) ta.value = opts.text;
-    // Opened for a form ("Fill from a message"), with words, or with a draft: straight to the words.
+    // Opened from a form's link, with words, or with a draft: straight to the words.
     // Otherwise the bar (with an unsent draft's words back in it).
     if (chip || opts.text != null) sayStep(true); else { count(); S.findStep(d.text || ''); }
     // A band switch while the sheet is open (another tab, a link): close it; this band's words stay with this band.
@@ -628,8 +666,8 @@
     };
     /** What the rules (or the assistant) read for one action, for the best match's details. */
     var read = function (a, words, ai) {
-      var red = PARSE().redact(words.slice(0, 4000)).text;
-      var r = PARSE().combine(red, { today: today(), venues: venues(), action: a }, ai && ai.action === a ? ai : null);
+      var red = isNewForm(a) ? words.slice(0, 4000) : PARSE().redact(words.slice(0, 4000)).text;
+      var r = PARSE().combine(red, { today: today(), venues: venues(), members: mates(), action: a }, ai && ai.action === a ? ai : null);
       r.fields = r.fields || {}; SCHEMA().forRole(a, r.fields, S.role); r.fields = cased(r.fields);
       return r;
     };
@@ -645,7 +683,7 @@
         var near = list.slice(1).filter(function (x) { return x.score >= 0.3; }).slice(0, 2);
         if (near.length) h += '<div class="as-lbl">Or did you mean</div>' + near.map(function (x) { return card(x.action, false); }).join('');
       } else if (list.length) {
-        h = '<div class="as-lbl">Which one?</div>' + list.slice(0, 3).map(function (x) { return card(x.action, false); }).join('');
+        h = '<div class="as-lbl">Which one?</div>' + list.slice(0, S.from ? 7 : 3).map(function (x) { return card(x.action, false); }).join('');
       } else if (settled) {
         h = '<div class="as-none"><div class="as-none-big">I can\u2019t help with that one yet.</div><div class="as-none-sm">I can set up gigs, rehearsals, songs, setlists, flyers, pay and announcements. Try saying it another way.</div></div>';
       }
@@ -668,6 +706,8 @@
       if (!S || S.seq !== s0) return;
       var words = bar.value; drafts[b] = { text: words, chip: '' };
       var list = words.trim() ? ranked(words) : [];
+      // From the chooser, words the rules can't place could be the person's own business: nothing is sent, they pick.
+      if (!list.length && settled && words.trim() && (S.from && S.from.chooser || PARSE().isPersonal(words))) list = S.allowed.map(function (a) { return { action: a, score: 0.5 }; });
       if (list.length || !settled || !words.trim() || !str(W.OOT_ASSIST_URL)) { show(list, settled); return; }
       // Nothing the rules know: the assistant reads it once (the same request Prepare would make; kept for it).
       out.innerHTML = '<div class="as-working" role="status"><span class="as-spin" aria-hidden="true"></span>Thinking\u2026</div>';
@@ -763,6 +803,10 @@
 
   /** POST to the assistant worker with the person's sign-in. → { ok, …answer } or { ok:false, why: 'quota'|'offline'|'role'|'off'|… } */
   function ask(text, action) {
+    // RIFFLEY-EVERYWHERE: a personal event's words never leave the phone, and nothing goes out with a phone number or an
+    // email in it, however it was said ("five five five…", "dana at elks dot org"). The one place words are sent from.
+    if (action ? !SCHEMA().sendable(action) : PARSE().isPersonal(text)) return Promise.resolve({ ok: false, why: 'private' });
+    text = PARSE().forSending(text);
     var url = str(W.OOT_ASSIST_URL).replace(/\/+$/, '');
     if (!url) return Promise.resolve({ ok: false, why: 'off' });
     var user = null; try { user = W.firebase.auth().currentUser; } catch (e) {}
@@ -786,6 +830,7 @@
     offline: 'The app couldn\u2019t reach ' + NAME + ', so it filled in what it could from your words. Check the form before you send it.',
     off: 'Filled from your words (' + NAME + ' isn\u2019t fully set up on this build yet). Check the form before you send it.',
     'sign-in': 'Your sign-in needs refreshing, so I filled what I could from your words.',
+    'private': '',   // the phone's own rules are how it always works here: nothing to explain
     long: 'That\u2019s more than 4,000 characters. I used what I could.'
   };
 
@@ -795,11 +840,12 @@
     var raw = S.ov.querySelector('.as-text').value;
     S.ov.querySelector('.as-ask').hidden = true;
     if (!raw.trim()) {
-      if (S.chip && S.chip !== 'question') { var a0 = S.chip; close(); openAction(a0, {}, b); return; }
+      if (S.chip && S.chip !== 'question' && !S.from) { var a0 = S.chip; close(); openAction(a0, {}, b); return; }
       say('Say or type what\u2019s happening first.'); return;
     }
     var red = PARSE().redact(raw.slice(0, 4000));
-    var ctx = { today: today(), venues: venues(), action: S.chip || '' };
+    var ctx = { today: today(), venues: venues(), action: S.chip || '', members: mates() };
+    if (S.from) ctx.form = true;
     busy(true); say('');
     var cached = S.cachedAi; S.cachedAi = null;
     (cached ? Promise.resolve(cached) : ask(red.text, S.chip)).then(function (ai) {
@@ -808,10 +854,13 @@
       var note = '';
       if (!ai.ok) {
         if (ai.why === 'role' || ai.why === 'not-in-band') { say(ai.why === 'role' ? 'That isn\u2019t open to your role in this band.' : 'You\u2019re not an active member of this band.'); return; }
-        note = FALLBACK[ai.why] || FALLBACK.offline;
+        note = ai.why in FALLBACK ? FALLBACK[ai.why] : FALLBACK.offline;
+        if (note && isNewForm(S.chip) && ai.status === 400) note = '';   // an assistant that doesn't know this form yet: the phone filled it
         ai = null;
       }
-      var res = PARSE().combine(red.text, ctx, ai);
+      // The new forms' rules read the person's own words (they stay on the phone), so a phone number lands in its box.
+      var act = S.chip || (ai && ai.ok !== false && ai.action) || PARSE().named(raw);
+      var res = PARSE().combine(isNewForm(act) || (S.from && act === 'announcement') ? raw.slice(0, 4000) : red.text, ctx, ai);
       if (ai && ai.action === 'suggestGig') res.action = 'suggestGig';
       if (ai && ai.action === 'none' && ai.cannot === 'role') res.action = '';
       // A musician asking for a leader's form (the rules' guess, with no AI): the same offer.
@@ -888,17 +937,29 @@
       if (ob) ob.onclick = function () { close(); show(a.open); };
       return;
     }
-    if (res.action === 'setlistFromDescription') return setlistPreview(res.fields);
+    if (S.from && !S.from.chooser && !Object.keys(res.fields || {}).length && !Object.keys(res.local || {}).length) {
+      say('I couldn\u2019t find anything for this form in that. Try saying it another way.'); return;   // the words stay here
+    }
+    var sf = res.fields || {};   // from New setlist, just a name (and a gig) fills its two boxes; a described set is the draft
+    if (res.action === 'setlistFromDescription' && !(S.from && !sf.minutes && !sf.sets && !sf.opener && !sf.closer && !sf.energy && !(sf.include || []).length && !(sf.exclude || []).length)) return setlistPreview(res.fields);
     // ASSIST-P4: show what was understood before any form is filled.
     if (!S.confirmed && W.OOT_ASSIST_CONFIRM === true && S.red != null) return confirmCard();   // a build switch until chosen
     // Done reading: these words are used, so the draft goes.
     delete drafts[b];
+    if (S.from) {
+      var from = S.from, raw = S.raw;
+      close();
+      if (note) toast(note, 'info');
+      FORMS().land(from, res.action, res.fields, { local: res.local || {}, raw: raw, band: b });
+      return;
+    }
+    var more = { local: res.local || {}, raw: S.raw };
     // ASSIST-TAP-FEEDBACK (Dec 26): the form opens in the same moment the Assistant closes (no blank or frozen gap
     // between them), and its fill says it was the Assistant's (js/oot-assist.js: "The Assistant filled in …").
     var O = A(); if (O && O.fromAssistant) O.fromAssistant();
     close();
     if (note) toast(note, 'info');
-    openAction(res.action, res.fields, b);
+    openAction(res.action, res.fields, b, more);
   }
   /** ASSIST-P4 "Here's what I understood": the form and every value it would get, in plain words. A wrong form or a
    *  wrong value is seen here, before anything is filled; nothing is saved until the form's own button, as before. */
@@ -960,9 +1021,10 @@
     if (!lib.length) { say('Your band has no songs yet. Add songs first, then I can build a setlist from them.'); return; }
     var r = buildSetlist(lib, c);
     if (!r.songs.length) { say('None of your songs fit that. ' + r.notes.join(' ')); return; }
-    var gig = c.gigDate ? (g('events') || []).filter(function (e) { return e && e.type === 'gig' && e.date === c.gigDate && !e.canceled; })[0] : null;
+    var nf = S.from && doc.getElementById('r636-setlist-name'), gf = S.from && doc.getElementById('r636-setlist-gig');   // what the form already says
+    var gig = !c.gigDate && gf && gf.value ? (g('events') || []).filter(function (e) { return e && String(e.id) === gf.value; })[0] : c.gigDate ? (g('events') || []).filter(function (e) { return e && e.type === 'gig' && e.date === c.gigDate && !e.canceled; })[0] : null;
     var det = gig ? ((g('gigDetails') || {})[String(gig.id)] || {}) : {};
-    var name = c.name || (gig ? (det.venue || gig.title || 'Gig') + ' \u00B7 ' + day(gig.date) : 'From ' + NAME + ' \u00B7 ' + day(today()));
+    var name = c.name || (nf && nf.value.trim()) || (gig ? (det.venue || gig.title || 'Gig') + ' \u00B7 ' + day(gig.date) : 'From ' + NAME + ' \u00B7 ' + day(today()));
     say(esc('Draft: \u201C' + name + '\u201D, ' + r.songs.length + ' songs, ' + clock(r.total) + (r.guessed ? ' (about)' : '') + '. I picked these from your songs; nothing is published.'), true);
     var box = S.ov.querySelector('.as-ask');
     box.innerHTML = '<ol class="as-preview">' + r.songs.map(function (s) { return '<li><span>' + esc(s.title) + (s.artist ? ' \u2014 ' + esc(s.artist) : '') + '</span><span>' + (secsOf(s) ? clock(secsOf(s)) : '\u2013') + '</span></li>'; }).join('') + '</ol>' +
@@ -984,6 +1046,7 @@
       if (linked) n.linkedGigId = linked;
       delete drafts[b];
       close();
+      if (nf) call('closeR636SetlistCreateModal');
       Promise.resolve(call('saveSet', n)).then(function (ok) {
         if (ok === false) return;
         toast('Draft setlist saved. It isn\u2019t published: publish it from Setlists when it\u2019s ready.', 'success');
@@ -993,18 +1056,25 @@
     };
   }
 
-  /** Every action lands on its own form (js/oot-assist.js does the filling and the role check). */
-  function openAction(action, f, b) {
-    if (b && bandId() !== b) return;   // never into another band's form
-    var O = A(), P = PARSE();
-    f = f || {};
-    var gigTime = function (t) { return t ? P.timeLabel(t) : ''; };
-    var gigP = function () {
+  /** A gig's (or an offer's) fields as the forms take them; and a change's. */
+  function gigFields(f) {
+      var P = PARSE(), gigTime = function (t) { return t ? P.timeLabel(t) : ''; };
       var p = { date: f.date, title: f.title, venue: f.venue, street: f.street, city: f.city, loadin: gigTime(f.loadin), sc: gigTime(f.sc), settime: gigTime(f.settime), booking: f.booking, terms: f.terms };
       var notes = [f.notes, f.endtime && f.settime ? 'Plays ' + P.timeLabel(f.settime) + '\u2013' + P.timeLabel(f.endtime) : ''].filter(Boolean).join('\n');
       if (notes) p.notes = notes;
       return p;
-    };
+  }
+  function changeFields(f) {
+    var P = PARSE(), gigTime = function (t) { return t ? P.timeLabel(t) : ''; };
+    return { date: f.gigDate, loadin: gigTime(f.loadin), settime: gigTime(f.settime), venue: f.venue, street: f.street, city: f.city, note: [f.note, f.sc ? 'Sound check ' + P.timeLabel(f.sc) : ''].filter(Boolean).join('. ') };
+  }
+
+  /** Every action lands on its own form (js/oot-assist.js does the filling and the role check). */
+  function openAction(action, f, b, more) {
+    if (b && bandId() !== b) return;   // never into another band's form
+    var O = A();
+    f = f || {};
+    var gigP = function () { return gigFields(f); };
     switch (action) {
       case 'gig': return O.open('gig', gigP());
       case 'gigOffer': {
@@ -1016,7 +1086,7 @@
         return O.open('gig', p);
       }
       case 'payTerms': return O.open('payTerms', { date: f.gigDate, terms: f.terms || {} });
-      case 'gigChange': return O.open('gigChange', { date: f.gigDate, loadin: gigTime(f.loadin), settime: gigTime(f.settime), venue: f.venue, street: f.street, city: f.city, note: [f.note, f.sc ? 'Sound check ' + P.timeLabel(f.sc) : ''].filter(Boolean).join('. ') });
+      case 'gigChange': return O.open('gigChange', changeFields(f));
       case 'rehearsal': return O.open('rehearsal', { title: f.title, location: f.location, notes: f.notes, dates: f.dates || [] });
       case 'suggestSong': return O.open('suggestSong', { title: f.title, artist: f.artist, note: f.note });
       case 'addSongs': return O.open('addSongs', { songs: f.songs || [] });
@@ -1028,10 +1098,12 @@
       case 'suggestGig': return O.open('suggestGig', f);
       case 'setlistFromDescription': call('_gotoTab', 'sets'); return;
       case 'question': open({ action: 'question' }); return;
+      default: if (FORMS()) FORMS().openNew(action, f, more);
     }
   }
 
   // ── The forms js/oot-assist.js doesn't register yet: pay split, pay me back, a musician's gig idea ──
+  var fillers = {};   // the open Pay forms, filled
   function registerMore() {
     var O = A(); if (!O || O.get('paySplit')) return;
     var $ = function (sel, r) { return (r || doc).querySelector(sel); };
@@ -1041,6 +1113,10 @@
       label: 'Split gig pay', button: 'Add', sends: 'Logs the payout; each musician sees only their own pay.', roles: ['owner', 'admin'], deny: 'Only the bandleader (owner or admin) can split gig pay.',
       open: function (f) {
         call('_gotoTab', 'pay'); call('_ootPayOpenForm');
+        fillers.paySplit(f);
+      }
+    });
+    fillers.paySplit = function (f) {
         var sel = doc.getElementById('pgig');
         var fields = [];
         if (sel && f.gigDate) {
@@ -1058,24 +1134,26 @@
         var exp = (f.expenses || []).reduce(function (a, e) { return a + (Number(e.cents) || 0); }, 0);
         if (exp) fields.push({ key: 'expenses', value: cents(exp), find: function () { return doc.getElementById('pe'); } });
         var pf = doc.getElementById('pf');
-        O.fill({ fields: fields, note: function () { return pf && pf.style.display !== 'none' ? pf : null; }, alive: function () { return !!pf && pf.isConnected && pf.style.display !== 'none' && !!pf.offsetParent; } });
-      }
-    });
+        return O.fill({ fields: fields, note: function () { return pf && pf.style.display !== 'none' ? pf : null; }, alive: function () { return !!pf && pf.isConnected && pf.style.display !== 'none' && !!pf.offsetParent; } });
+    };
     O.register('reimbursement', {
       label: 'Pay me back', button: 'Send request', sends: 'Sends the request to the owners and admins to approve.', roles: ['owner', 'admin', 'member'], deny: 'Only band members can ask to be paid back.',
       open: function (f) {
         call('_gotoTab', 'pay');
         if (!W.OOT_PAY_UI || !W.OOT_PAY_UI.askSheet) return;
         W.OOT_PAY_UI.askSheet();
+        fillers.reimbursement(f);
+      }
+    });
+    fillers.reimbursement = function (f) {
         var ov = doc.getElementById('oot-pay-ask'); if (!ov) return;
         var inp = function (cls) { return function () { return ov.querySelector('.' + cls); }; };
-        O.fill({ fields: [{ key: 'label', value: f.label, find: inp('rq-label') }, { key: 'amount', value: cents(f.cents), find: inp('rq-amt') }, { key: 'date', value: f.date, find: inp('rq-date') }, { key: 'note', value: f.note, find: inp('rq-note') }],
+        return O.fill({ fields: [{ key: 'label', value: f.label, find: inp('rq-label') }, { key: 'amount', value: cents(f.cents), find: inp('rq-amt') }, { key: 'date', value: f.date, find: inp('rq-date') }, { key: 'note', value: f.note, find: inp('rq-note') }],
           required: [{ key: 'label', find: inp('rq-label') }, { key: 'amount', find: inp('rq-amt') }],
           note: function () { var lab = ov.querySelector('.rq-label'); var l = lab && lab.closest('label'); return l ? { parent: l.parentNode, before: ov.querySelector('.onb-muted') || l } : null; },
           intro: function () { return ov.querySelector('.onb-muted'); },
           alive: function () { return ov.isConnected; } });
-      }
-    });
+    };
     O.register('suggestGig', {
       label: 'Suggest a gig', button: 'Send', sends: 'Posts your gig idea in Band chat for everyone, so the bandleader can book it.', roles: ['owner', 'admin', 'member'], deny: 'Only band members can post in Band chat.',
       open: function (f) {
@@ -1088,33 +1166,12 @@
     });
   }
 
-  // ── "Fill from a message" at the top of the heavy forms ──
-  function decorate() {
-    if (!on() || !inBand()) return;
-    inject();
-    var r = role();
-    var add = function (host, before, action) {
-      if (!host) return;
-      var have = host.querySelector(':scope > .as-fill-line');
-      // Already filled from a message ("From your message · Clear all" is showing): one line is enough.
-      if (host.querySelector('.oot-af-note')) { if (have) have.remove(); return; }
-      if (have) return;
-      if (SCHEMA().allowedFor(r, band()).indexOf(action) < 0) return;
-      var b = doc.createElement('button'); b.type = 'button'; b.className = 'as-fill-line'; b.setAttribute('data-a', action);
-      b.innerHTML = '<span aria-hidden="true">\u2726</span> Fill from a message';
-      b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); open({ action: action }); };
-      host.insertBefore(b, before && before.parentNode === host ? before : host.firstChild);
-    };
-    var gd = doc.getElementById('gd-body'), title = doc.getElementById('gd-title'), modal = doc.getElementById('gig-detail-modal');
-    if (gd && modal && modal.classList.contains('on') && title && /^New gig$/.test(title.textContent || '') && doc.getElementById('gd-name')) add(gd, gd.firstChild, 'gig');
-    var reh = doc.querySelector('#reh-sheet .reh-sheet-box'), dr = W._ootRehFormDraft;
-    if (reh && dr && !dr.id) add(reh, reh.firstChild && reh.firstChild.nextSibling, 'rehearsal');
-    var imp = doc.getElementById('import-songs-modal'), help = doc.getElementById('import-songs-help');
-    if (imp && imp.style.display !== 'none' && help) add(help.parentNode, help, 'addSongs');
-  }
-  var decoT = null;
+  // ── RIFFLEY-EVERYWHERE: the one link to this page at the top of each form (js/oot-assist-forms.js) ──
+  function decorate() { if (FORMS()) FORMS().place(); }
+  // Before the next paint, so the link is there with the form and never moves a button under a finger.
+  var decoT = null, soon = W.requestAnimationFrame ? function (f) { W.requestAnimationFrame(f); } : function (f) { setTimeout(f, 16); };
   function watchForms() {
-    new MutationObserver(function () { if (decoT) return; decoT = setTimeout(function () { decoT = null; decorate(); }, 80); }).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    new MutationObserver(function () { if (decoT) return; decoT = 1; soon(function () { decoT = null; decorate(); }); }).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
   }
 
   function boot() {
@@ -1129,6 +1186,10 @@
     /** Home ⋮ shows "Ask Riffley" when this is true: the staging build, in a band. */
     offered: function () { return on() && inBand(); },
     open: open, close: close, openAction: openAction, decorate: decorate,
+    /** RIFFLEY-EVERYWHERE: the form now on screen that this can fill: { host, before, action, … } or null. */
+    formOffers: function () { return FORMS() ? FORMS().offer() : null; },
+    band: band, bandId: bandId,
+    _: { gigFields: gigFields, changeFields: changeFields, fillers: fillers, buildSetlist: buildSetlist },
     buildSetlist: buildSetlist, answer: answer,
     _drafts: function () { return JSON.parse(JSON.stringify(drafts)); }
   };

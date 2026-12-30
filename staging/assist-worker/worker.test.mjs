@@ -297,3 +297,21 @@ test('ASSIST-VENUE-MISSED: the model is told a dictated venue ("the canyon Club"
   assert.match(s, /venue is the place named, wherever it is and however it is capitalised/);
   assert.match(s, /"Canyon Club"/);
 });
+
+test('RIFFLEY-EVERYWHERE: a new form is filled when the phone names it, never guessed; Personal is refused, or left unread, with no quota or model used', async () => {
+  const d = deps({ ai: () => ({ response: { action: 'custom_date', fields: { title: 'Band anniversary', date: '2027-06-05' } } }) });
+  let r = await call('mo', { text: 'Band anniversary, June 5', action: 'customDate' });
+  assert.equal(r.status, 200); assert.equal(r.body.action, 'customDate'); assert.equal(r.body.fields.date, '2027-06-05');
+  r = await call('mo', { text: 'Monday 7 to 9', action: 'rehearsalNew' });
+  assert.equal(r.status, 403, 'a leader\'s form stays a leader\'s');
+  r = await call('lee', { text: 'something at two', action: 'personal' }, env({ ASSIST_MODE: 'ai' }), d);
+  assert.equal(r.status, 400); assert.equal(d.seen.ai.length, 0);
+  r = await call('lee', { text: 'dentist monday at two' }, env({ ASSIST_MODE: 'ai' }), d);
+  assert.deepEqual([r.status, r.body.action, r.body.cannot], [200, 'none', 'phone-only']); assert.equal(d.seen.ai.length, 0);
+});
+test('RIFFLEY-EVERYWHERE: a spoken phone number or email is stripped here too', async () => {
+  const d = deps({ ai: () => ({ response: { action: 'contact', fields: { name: 'Pat Rivera' } } }) });
+  await call('lee', { text: 'pat rivera, five five five oh one four two, pat at maple dot com', action: 'addContact' }, env({ ASSIST_MODE: 'ai' }), d);
+  const sent = JSON.stringify(d.seen.ai);
+  assert.ok(d.seen.ai.length >= 1); assert.doesNotMatch(sent, /five five five|maple/);
+});
