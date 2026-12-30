@@ -2128,3 +2128,12 @@ it in other places too: sentence structure and word choice.
 - "on the calendar tab, the variouse proposal pages, gig, rehearsal , to setting blackoput date..basically all event set up pages should have riffley option..on some you say add from message with a little emblem, but that's not good enough. when someone opens up those screen to add an event, they should be dircted todo it via riffley."
 - "all other scrrens on other tabs that fit this use pattern should alos have a riffley option."
 - Found: only New gig, the rehearsal proposal and Quick Paste songs carried a small "Fill from a message" link. The event chooser, Gig offer, New rehearsal (leader), Blackout, Custom date and Personal had nothing. Custom date and Personal have no Riffley action yet.
+- Shown a card with a talk box inside each form: "no...too much.  it should be a link to Riffley.  show the Riffley logo and some how, communicate to the user to use riffley to auto enter...then a tap navigates to the Riffley page for that event or menu item."
+- "the riffely logo by itself is not enough.  use a cue or phrase to communicate that Riffley the AI Assistnat cna auto fill." / "make it polished, professional, consult team."
+- Now: one link row at the top of each form, opening Riffley's own page set to that form.
+
+## 550 (Dec 30): Riffley's logo, final and locked
+- "You're spelling riffley Rriffley" (the guitar R sat right before the full name). "drop the first Big R...the one witht he guitar built in and replace it with the big R in the Blue background. I don't want both big R's"
+- "no. 5 is a good start, but show me 5 more mockups making the Riffley smaller...it needs to be towards the center of the Big Blue R with the AI assistant from no. 5 under it." Picked: "5D". Then: "lock it in so it never changes".
+- Now: 5D on Riffley's screen, dark and light, and in brand/ for the form links. riffley-logo.unit.test.mjs fails if a logo file changes; the rule is in CLAUDE.md. Goes live with the Riffley update.
+- Missed: the doubled R should have been caught when the artwork first arrived. Read a logo out loud, letter by letter, before using it.

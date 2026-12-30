@@ -7630,3 +7630,6 @@ Found by the three designers beside what was asked; each is a proposal with pict
   - Plus one row on "What kind of event?", which every new Calendar event passes through.
   - Rules: it fills the form that is already open (today it opens a fresh one and drops what was typed or the date picked); a sub sees no offer; Personal's words, and phone numbers and emails, stay on the phone.
   - Who gets stuck: a bandleader or musician who never opens Home's menu doesn't learn Riffley can do this. Proof: from each form, a new account says one sentence, the open form fills, the date picked stays, nothing is saved until their own tap; a bandmate then sees the event.
+
+- [ ] **BPM-TAP-OVERLAP** (Dec 30, found while filming Add a song): the BPM box's text area runs under its Tap button. The 66px right padding in css/oot-song-page.css doesn't take effect (computed 12px). Who gets stuck: anyone typing a long tempo sees it run under Tap. Proof of a fix: computed padding 66px, three digits clear of Tap at 360 and 390 wide, dark and light.
+- [ ] **RIFFLEY-LINK-FILMS** (Dec 30): Add a song, Suggest a song and Import songs are filmed again once the assistant link (request 549) is on those forms. Add a song 5ee60f3e passed its strict take but shows the form without the link, so it isn't sent for review.
