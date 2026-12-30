@@ -930,7 +930,7 @@ test('TA20 windows on a tablet: a song from a setlist, a new song, a new gig, Ed
   // Booked with the keyboard up, from the button in the heading; it is the gig that is open beside the month.
   await windowOn(p, 1194, 480, 1194, 834); await p.fill('#gd-name', 'Breakwater Night'); await p.fill('#gd-venue', 'The Breakwater'); await p.click('#gd-body button.sb'); await p.waitForFunction(() => !document.querySelector('#gig-detail-modal.on')); await size(p, 1194, 834); await pause(p, 500); assert.match(await text(p, '#cal-drawer'), /Breakwater Night/);
   await jo.waitForFunction(() => events.some((e) => e.title === 'Breakwater Night'), null, { timeout: 10000 });
-  await p.click('#cal-drawer .r366-gig-hero .oot-detail-kebab'); await p.click('#detail-action-sheet >> text=Edit gig'); await p.waitForSelector('#gig-detail-modal.on #gd-name'); await pause(p, 500); await all('gig-edit', '#gig-detail-modal .mo', '#gd-body button.sb', '#gd-name'); await p.goBack(); await pause(p, 600);
+  await p.click('#cal-drawer .r366-gig-hero .oot-detail-kebab'); await p.click('#detail-action-sheet >> text=Edit gig'); await p.waitForSelector('#gig-detail-modal.on #gd-name'); await pause(p, 500); await all('gig-edit', '#gig-detail-modal .mo', '#r366-gig-save', '#gd-name'); await p.goBack(); await pause(p, 600);
   await tab(p, 'band'); await p.click('#contacts-pill'); await p.click('#contacts-add-btn button'); await p.waitForSelector('#contact-modal.on #ct-name'); await pause(p, 400); await all('contact', '#contact-modal .ct-card', '#contact-save-btn', '#ct-name'); await p.goBack(); await pause(p, 400);
   assert.deepEqual(pageErrors.splice(0), [], 'no page errors');
 });
