@@ -14,6 +14,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { startAssistSender } from './assist-sender.mjs';
@@ -29,7 +30,28 @@ const J = journeys(() => server);
 const flat = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 const iso = (x) => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
 const staging = (url) => `window.OOT_STAGING = true; window.OOT_ASSIST_URL = ${JSON.stringify(url)};`;
-const phone = (label) => J.phone(label, [], staging(worker.url), { viewport: { width: 390, height: 844 } });
+// This machine may not reach the font server; OOT_FONTS_CSS names a file with the same fonts inside it (never in the repo).
+const FONTS = process.env.OOT_FONTS_CSS ? readFileSync(process.env.OOT_FONTS_CSS, 'utf8') : '';
+const phone = async (label) => {
+  const ph = await J.phone(label, [], staging(worker.url), { viewport: { width: 390, height: 844 } });
+  if (FONTS) { await ph.page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ contentType: 'text/css', body: FONTS })); await ph.page.reload(); }
+  return ph;
+};
+/** The link in its real letters (when they load), at both widths: nothing cut, and room between logo, words and arrow. */
+async function fits(p, l) {
+  const out = [];
+  for (const w of [360, 390]) {
+    await p.setViewportSize({ width: w, height: w === 360 ? 640 : 844 });
+    out.push(await l.evaluate(async (e, need) => {
+      if (need) await Promise.all(['600 15px', '700 20px'].map((f) => document.fonts.load(f + ' "Exo 2"'))); await document.fonts.ready;
+      const words = e.querySelector('.rl-words'), rg = document.createRange(); rg.selectNodeContents(words);
+      const t = rg.getBoundingClientRect(), g = e.querySelector('img').getBoundingClientRect(), a = e.querySelector('svg').getBoundingClientRect(), b = e.getBoundingClientRect();
+      return { w: innerWidth, real: document.fonts.check('700 20px "Exo 2"') && [...document.fonts].some((f) => /Exo 2/.test(f.family) && f.status === 'loaded'), logo: g.width + 'x' + g.height, h: Math.round(b.height), before: Math.round(t.left - g.right), after: Math.round(a.left - t.right), edge: Math.round(b.right - a.right), words: Math.round(t.width) };
+    }, !!FONTS));
+  }
+  for (const f of out) assert.ok(f.logo === '99x40' && f.before >= 8 && f.after >= 8 && f.edge >= 8 && f.h <= 72 && (f.real || !FONTS), 'the link fits: ' + JSON.stringify(f));
+  return out;
+}
 const PICK = (() => { const d = new Date(); d.setDate(12); d.setMonth(d.getMonth() + 2); return d; })();   // the day tapped: the 12th, two months on
 const WATCHED = ['events', 'gigdetails', 'gigPrivate', 'gigTerms', 'proposals', 'gigOffers', 'suggestions', 'announcements', 'library', 'gigChanges', 'gigNotices', 'venues', 'messages', 'pay', 'setlists', 'availability', 'busy', 'importantDates', 'contacts', 'payRequests'];
 async function data(b) { const o = {}; for (const c of WATCHED) o[c] = await listDocs(testEnv, 'bands/' + b + '/' + c); return JSON.stringify(o); }
@@ -74,17 +96,21 @@ const gigDay = new Date(PICK.getFullYear(), PICK.getMonth(), 20);
 const openGig = async (p) => { await J.closeOverlays(p); await J.openGig(p, { months: 2, day: 20 }); };
 async function openFlyer(p) { await openGig(p); await p.click('#r366-gig-flyer'); await p.waitForFunction(() => { const c = document.querySelector('#oot-flyer .fly-canvas'); return c && c.getAttribute('data-design'); }, null, { timeout: 20000 }); await flyerPanel(p, 'details'); }
 
+/** Where each form shows its own title. */
+const TITLE = { gig: '#gig-detail-modal .mot', rehearsalNew: '#gig-detail-modal .mot', busy: '#gig-detail-modal .mot', gigOffer: '#reh-sheet .reh-sheet-title', rehearsal: '#reh-sheet .reh-sheet-title', customDate: '#idate-title',
+  personal: '#oot-personal .onb-brand', addSongs: '#import-songs-modal .mot', addSong: '#si-title', suggestSong: '#oot-sugg .onb-brand', announcement: '#oot-ann .ann-composer > summary', gigChange: '#oot-gc .onb-brand', flyerWording: '#oot-flyer-panel .onb-brand, #oot-flyer-panel .flp-title',
+  venueDetails: '#oot-venue .onb-brand', paySplit: '#oot-pay-new .onb-brand', otherIncome: '#oot-pay-new .onb-brand', reimbursement: '#oot-pay-ask .onb-brand', reimburseMate: '#oot-pay-adjust .onb-brand', addContact: '#contact-modal-title', setlistFromDescription: '#r636-setlist-create-backdrop > div > div' };
 /** Each form: how a leader opens it, what's typed first, and what its page's OWN example fills. */
 const FORMS = [
   { a: 'gig', name: 'New gig', open: kindOf('gig'), typed: ['#gd-notes', 'Bring the banner'], typedAfter: 'Bring the banner\nPlays 8:00 PM–11:00 PM', fills: { '#gd-venue': 'Elks Lodge', '#gd-loadin': '6:00 PM', '#gd-date': /-02-06$/ } },
   { a: 'gigOffer', name: 'Gig offer', open: kindOf('gigoffer'), typed: ['.gof-f-notes', 'Outdoor stage'], fills: { '.gof-f-venue': 'Canyon Club', '.gof-date': /-01-08$/, '.gof-f-loadin': '18:30', '.gof-f-settime': '20:00', '.gof-f-fee': /^400/ } },
   { a: 'rehearsalNew', name: 'New rehearsal', open: kindOf('rehearsal'), typed: ['#rh-notes', 'Bring your own cables'], fills: { '#rh-loc': /^sam.s garage$/i, '#rh-start': '7:00 PM', '#rh-end': '9:30 PM', '#rh-focus': 'Harmonies' } },
-  { a: 'rehearsal', name: 'Rehearsal proposal', open: async (p) => { await J.closeOverlays(p); await J.openTab(p, 'cal', '#sc-cal .dc'); await p.click('#cal-viewbar .cal-more'); await p.locator('#cal-more-menu [data-k="proposals"]').click(); await p.locator('#proposals-list .r828-proposal-add-btn').click(); },
+  { a: 'rehearsal', name: 'Propose rehearsal', open: async (p) => { await J.closeOverlays(p); await J.openTab(p, 'cal', '#sc-cal .dc'); await p.click('#cal-viewbar .cal-more'); await p.locator('#cal-more-menu [data-k="proposals"]').click(); await p.locator('#proposals-list .r828-proposal-add-btn').click(); },
     typed: ['.reh-field-notes', 'New set list'], fills: { '.reh-field-location': /^sam.s place$/i, '.reh-startTime': '19:00', '.reh-endTime': '22:00' }, ask: true },
   { a: 'busy', name: 'New blackout', open: kindOf('blackout'), typed: null, fills: { '.av-start': /-02-12$/, '.av-end': /-02-15$/, '.av-note': /family trip/i } },
   { a: 'customDate', name: 'New custom date', open: kindOf('custom'), typed: ['#idate-note', 'Cake at Mo’s'], fills: { '#idate-name': /band anniversary/i, '#idate-date': /-06-05$/ } },
   { a: 'personal', name: 'Personal', open: kindOf('personal'), typed: ['.ps-note', 'Bring the card'], fills: { '.ps-title': 'Dentist', '.ps-start': '2:00 PM', '.ps-end': '3:00 PM' } },
-  { a: 'addSongs', name: 'Import songs', open: songsMenu('Import or paste songs'), typed: ['#import-songs-textarea', 'Paper Lanterns'], fills: { '#import-songs-textarea': /^Paper Lanterns\nBrown Eyed Girl\nMustang Sally\nProud Mary/ }, adds: true },
+  { a: 'addSongs', name: 'Import or paste songs', open: songsMenu('Import or paste songs'), typed: ['#import-songs-textarea', 'Paper Lanterns'], fills: { '#import-songs-textarea': /^Paper Lanterns\nBrown Eyed Girl\nMustang Sally\nProud Mary/ }, adds: true },
   { a: 'addSong', name: 'Add new song', open: songsMenu('Add new song'), typed: ['#si-lyrics', 'Lanterns low'], fills: { '#si-title-edit': 'Harbor Lights', '#si-artist-edit': 'Dana Cole', '#si-key': 'G', '#si-bpm': '118' } },
   { a: 'suggestSong', name: 'New suggestion', open: songsMenu('Suggest a song'), typed: ['.sg-version', 'live'], fills: { '.sg-title': 'Valerie', '.sg-artist': 'Amy Winehouse', '.sg-note': /good closer/i } },
   { a: 'setlistFromDescription', name: 'New setlist', open: async (p) => { await J.closeOverlays(p); await J.openTab(p, 'sets', '#setlists-menu-btn'); if (await p.locator('#sll .oot-first-setlist').count()) await p.click('#sll .oot-first-setlist'); else { await p.click('#setlists-menu-btn'); await p.locator('.songs-sheet-btn', { hasText: 'New setlist' }).first().click(); } },
@@ -92,11 +118,11 @@ const FORMS = [
   { a: 'announcement', name: 'New announcement', open: async (p) => { await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await p.locator('#home-menu-popup .songs-sheet-btn', { hasText: 'Announcements' }).first().click(); await p.waitForSelector('#oot-ann .ann-composer'); if (!(await p.locator('#oot-ann .ann-composer[open]').count())) await p.click('#oot-ann .ann-composer summary'); },
     typed: null, fills: { '.ann-new': /black one Saturday/ } },
   { a: 'gigChange', name: 'Change the gig', open: async (p) => { await openGig(p); await p.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab'); await p.locator('#detail-action-sheet .songs-sheet-btn', { hasText: 'Send a gig change' }).first().click(); }, typed: ['.gc-f[data-k="city"]', 'Port Fiction'], fills: { '.gc-f[data-k="loadin"]': /5:30/ } },
-  { a: 'flyerWording', name: 'Flyer words', open: openFlyer, typed: ['.fly-extra[data-key="doors"]', '7 PM'], fills: { '.fly-extra[data-key="cover"]': /free|no cover/i } },
+  { a: 'flyerWording', name: 'Edit words', open: openFlyer, typed: ['.fly-extra[data-key="doors"]', '7 PM'], fills: { '.fly-extra[data-key="cover"]': /free|no cover/i } },
   { a: 'venueDetails', name: 'Venue details', open: async (p) => { await openFlyer(p); await p.click('#oot-flyer-panel .fly-find'); await p.click('#oot-venue .ven-manual'); }, typed: ['.ven-f[data-k="website"]', 'canyonclub.example'], fills: { '.ven-f[data-k="name"]': 'Canyon Club', '.ven-f[data-k="street"]': '12 Elm Row', '.ven-f[data-k="city"]': 'Port Fiction', '.ven-f[data-k="phone"]': '555-0142' } },
   { a: 'paySplit', name: 'Split gig pay', open: payKind('pay-new-split'), typed: ['#pe', '40'], fills: { '#pg': '800' } },
   { a: 'otherIncome', name: 'Other income', open: payKind('pay-new-income'), typed: ['#pe', '15'], fills: { '#pv': /^tips$/i, '#pg': '120' } },
-  { a: 'reimbursement', name: 'Pay me back', open: payKind('pm-ask-btn'), typed: ['.rq-note', 'Receipt in the van'], fills: { '.rq-amt': '35', '.rq-label': /cables/i }, keeps: '.rq-date' },
+  { a: 'reimbursement', name: 'Reimbursement', open: payKind('pm-ask-btn'), typed: ['.rq-note', 'Receipt in the van'], fills: { '.rq-amt': '35', '.rq-label': /cables/i }, keeps: '.rq-date' },
   { a: 'reimburseMate', name: 'Record reimbursement', open: async (p) => { await payKind('pm-ask-btn')(p); await p.click('#oot-pay-ask .rq-for [data-for="mate"]'); }, typed: null, say: '$45 to Sam for strings on Friday', fills: { '.aj-amt': '45', '.aj-label': /strings/i } },
   { a: 'addContact', name: 'Add contact', open: async (p) => { await J.closeOverlays(p); await J.openTab(p, 'band', '#band-roster-menu-btn'); if (!(await p.locator('#contacts-add-btn button').isVisible())) await p.click('#contacts-pill'); await p.locator('#contacts-add-btn button').click(); }, typed: ['#ct-note', 'Met at the fair'], fills: { '#ct-name': 'Dana Cole', '#ct-org': 'Elks Lodge', '#ct-ph': /555.?0142/, '#ct-pref': 'text', '#ct-role': 'Booker / agent' } }
 ];
@@ -110,21 +136,10 @@ const CLEAR = { customDate: ['#idate-date', '#idate-name'], announcement: ['.ann
 /** Out of any box, as a tap on the form's title does. */
 const tapTitle = (p) => p.evaluate(() => { if (document.activeElement) document.activeElement.blur(); });
 
-test('RE1 the bandleader: all 20 forms start with the link; it opens the page set to that form; its own example fills that same form; typed text stays; X changes nothing; nothing is saved', { timeout: 1200000 }, async () => {
-  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
-  const avery = await phone('RE1-avery'); const p = avery.page;
-  p.on('pageerror', (e) => console.log('PAGEERROR', e.stack));
-  p.on('response', async (r) => { if (/\/assist$/.test(r.url())) console.log('ANSWER', await r.text().catch(() => '')); });
-  await J.startBand(avery, 'Avery Lane', 'avery@ckc.example.test', BAND);
-  const sam = await phone('RE1-sam'); await J.join(sam, await J.inviteLink(p), 'Sam Okafor', 'sam@ckc.example.test', BAND);
-  await J.closeOverlays(p);
-  await J.addGig(p, { months: 2, day: 20, name: 'Winter Social', venue: 'Elks Lodge', settime: '8:00 PM' });
-  const B = await bandId();
-  for (let i = 0; i < 40 && !/Elks Lodge/.test(JSON.stringify(await listDocs(testEnv, `bands/${B}/gigdetails`))); i++) await p.waitForTimeout(250);   // the gig's details have landed
-  const before = await data(B);
+/** Every form in turn: the link, its page, × and back, its own example, and nothing saved. */
+async function walk(p, B, before, forms, tag, shots) {
   const only = process.env.OOT_RIFFLEY_ONLY, bad = [];
-  if (SHOTS && !only) { await chooser(p); await linkOf(p, 'chooser').waitFor(); await shoot(p, '00-chooser'); await p.reload(); await J.homeShows(p, BAND); }
-  for (const f of FORMS) {
+  for (const f of forms) {
     if (only && !only.split(',').includes(f.a)) continue;
     try {
       await f.open(p);
@@ -134,20 +149,22 @@ test('RE1 the bandleader: all 20 forms start with the link; it opens the page se
       assert.equal(flat(await l.innerText()), 'Auto-fill form');
       assert.equal(await l.getAttribute('aria-label'), 'Riffley, AI Assistant: Auto-fill form');
       const box = await l.boundingBox(); assert.ok(box.height >= 52 && box.height <= 72, 'height ' + box.height);
-      const fit = await l.evaluate((e) => { const w = e.querySelector('.rl-words'), g = e.querySelector('img'), b = e.getBoundingClientRect(), f = [...e.parentNode.querySelectorAll('input,textarea,select')].filter((x) => x.offsetParent).map((x) => x.getBoundingClientRect()); return { cut: w.scrollWidth > w.clientWidth, logo: [g.offsetWidth, g.offsetHeight], out: f.length ? Math.min(...f.map((x) => x.left)) - b.left : 0 }; });
-      assert.ok(!fit.cut && fit.logo.join('x') === '99x40' && fit.out < 12, 'whole words and logo, as wide as the fields: ' + JSON.stringify(fit));
+      console.log('[' + tag + '] fit', f.a, JSON.stringify(await fits(p, l)));
+      const title = flat(await p.locator(TITLE[f.a] + ':visible').first().innerText());
+      const name = tag === 'RE4' && f.a === 'reimbursement' ? 'Ask to be paid back' : f.name;
+      assert.equal(title.replace(/^[^A-Za-z]+/, ''), name, 'the form’s own title');
       const offer = await p.evaluate(() => { const o = OOT_ASSIST_UI.formOffers(); return o && [o.action, o.name, !!o.host]; });
-      assert.deepEqual(offer, [f.a, f.name, true]);
-      await shoot(p, f.a + '-1form');
+      assert.deepEqual(offer, [f.a, name, true]);
+      if (shots) await shoot(p, f.a + '-1form');
       if (f.typed) await p.locator(f.typed[0]).last().fill(f.typed[1]);
       const picked = await p.evaluate((r) => { const e = [...document.querySelectorAll(r)].flatMap((x) => [...x.querySelectorAll('input[type=date]')]).filter((x) => x.offsetParent !== null)[0]; return e ? e.value : ''; }, ROOT);
       // There and back with ×: the form is as it was.
       await l.click(); await p.waitForSelector('#oot-assist .as-text', { state: 'visible' });
-      assert.match(flat(await p.innerText('#oot-assist .as-task-chip')), new RegExp('^' + f.name + '$'), 'the page says which form');
+      assert.match(flat(await p.innerText('#oot-assist .as-task-chip')), new RegExp('^' + name + '$'), 'the page says the form’s own title');
       assert.match(await p.innerText('#oot-assist .as-howto'), /^Talk, type or paste it here/);
       const ex = flat(await p.innerText('#oot-assist .as-example')).replace(/^For example: “|”$/g, '');
       assert.ok(ex.length > 5, 'an example');
-      await p.waitForTimeout(200); await shoot(p, f.a + '-2page');
+      await p.waitForTimeout(200); if (shots) await shoot(p, f.a + '-2page');
       await p.click('#oot-assist .as-close'); await p.waitForSelector('#oot-assist', { state: 'detached' });
       if (f.typed) assert.equal(await val(p, f.typed[0]), f.typed[1], 'typed text after ×');
       await linkOf(p, f.a).click(); await p.waitForSelector('#oot-assist .as-text', { state: 'visible' });
@@ -164,12 +181,12 @@ test('RE1 the bandleader: all 20 forms start with the link; it opens the page se
       const got = {}; for (const [sel, want] of Object.entries(f.fills)) { got[sel] = await val(p, sel); if (want instanceof RegExp) assert.match(String(got[sel]), want, sel); else assert.equal(got[sel], want, sel); }
       if (f.keeps) assert.equal(await val(p, f.keeps), picked, 'the gig’s day isn’t the day it was paid');
       if (f.typed && !f.adds) assert.equal(await val(p, f.typed[0]), f.typedAfter || f.typed[1], 'typed text after the fill');
-      console.log('[RE1]', f.a, JSON.stringify(ex), JSON.stringify(got), 'picked', picked);
+      console.log('[' + tag + ']', f.a, JSON.stringify(ex), JSON.stringify(got), 'picked', picked);
       const noted = await p.locator('.oot-af-note:visible').count();
       assert.equal(noted, 1, 'the note says it was filled');
       assert.equal(await p.locator('button.rl:visible').count(), 0, 'no link on a form already filled');
       assert.equal(await p.locator('#sg-find-q.oot-af-gap:visible, #si-find .oot-af-gap:visible').count(), 0, 'a search box isn’t shown as missing');
-      await shoot(p, f.a + '-3filled');
+      if (shots) await shoot(p, f.a + '-3filled');
       assert.equal(await data(B), before, 'nothing saved');
       // Every filled box emptied by hand (or put back as it was): the note goes and the link is back.
       if (CLEAR[f.a]) {
@@ -179,10 +196,28 @@ test('RE1 the bandleader: all 20 forms start with the link; it opens the page se
         await linkOf(p, f.a).waitFor({ timeout: 5000 }); assert.equal(await p.locator('.oot-af-note:visible').count(), 0, 'the note went');
         if (f.typed) assert.equal(await val(p, f.typed[0]), f.typed[1], 'typed text after clearing');
       }
-    } catch (e) { bad.push(f.a + ': ' + String(e.message).split('\n').slice(0, 6).join(' | ')); if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'FAIL-' + f.a + '.png') }); }
+    } catch (e) { bad.push(f.a + ': ' + String(e.message).split('\n').slice(0, 6).join(' | ')); if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'FAIL-' + tag + '-' + f.a + '.png') }); }
     // Leave the form without saving, as a person would (× and Discard), then start fresh.
     await p.reload(); await J.homeShows(p, BAND); await p.waitForFunction(() => !document.getElementById('oot-splash'), null, { timeout: 15000 });
   }
+  return bad;
+}
+
+test('RE1 the bandleader: all 20 forms start with the link; it opens the page set to that form; its own example fills that same form; typed text stays; X changes nothing; nothing is saved', { timeout: 1200000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
+  const avery = await phone('RE1-avery'); const p = avery.page;
+  p.on('pageerror', (e) => console.log('PAGEERROR', e.stack));
+  p.on('response', async (r) => { if (/\/assist$/.test(r.url())) console.log('ANSWER', await r.text().catch(() => '')); });
+  await J.startBand(avery, 'Avery Lane', 'avery@ckc.example.test', BAND);
+  const sam = await phone('RE1-sam'); await J.join(sam, await J.inviteLink(p), 'Sam Okafor', 'sam@ckc.example.test', BAND);
+  await J.closeOverlays(p);
+  await J.addGig(p, { months: 2, day: 20, name: 'Winter Social', venue: 'Elks Lodge', settime: '8:00 PM' });
+  const B = await bandId();
+  for (let i = 0; i < 40 && !/Elks Lodge/.test(JSON.stringify(await listDocs(testEnv, `bands/${B}/gigdetails`))); i++) await p.waitForTimeout(250);   // the gig's details have landed
+  const before = await data(B);
+  const only = process.env.OOT_RIFFLEY_ONLY;
+  if (SHOTS && !only) { await chooser(p); await linkOf(p, 'chooser').waitFor(); await shoot(p, '00-chooser'); await p.reload(); await J.homeShows(p, BAND); }
+  const bad = await walk(p, B, before, FORMS, 'RE1', !!SHOTS);
   assert.deepEqual(bad, []);
   for (const r of worker.got) { assert.doesNotMatch(r.raw, /555.?0142/); assert.doesNotMatch(r.raw, /dentist/i); }
   assert.deepEqual(pageErrors, []);
@@ -215,14 +250,14 @@ test('RE2 the chooser: words pick the right form on the tapped day; a blackout a
   await p.click('#oot-assist .as-close'); assert.ok(await p.isVisible('#evm.on'), '× goes back to the chooser');
   // Blackout with no day said: the tapped day; Sam sees it only after Mark unavailable.
   await say('i can’t play that day, work trip');
-  assert.equal(await openBest(), 'Open Blackout days');
+  assert.equal(await openBest(), 'Open New blackout');
   assert.equal(await val(p, '.av-start'), day);
   assert.equal(Object.keys(await listDocs(testEnv, `bands/${B}/availability`)).length, 0, 'not saved yet');
   await p.locator('#gig-detail-modal button', { hasText: 'Mark unavailable' }).last().click();
   // Custom date with its own words' day kept off: the tapped day.
   await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'));
   await say('our band photo shoot at 2, wear black');
-  assert.equal(await openBest(), 'Open Custom date');
+  assert.equal(await openBest(), 'Open New custom date');
   assert.deepEqual([await val(p, '#idate-date'), await val(p, '#idate-start-time')], [day, '14:00']);
   assert.match(await val(p, '#idate-name'), /photo shoot/i);
   assert.equal(Object.keys(await listDocs(testEnv, `bands/${B}/importantDates`)).length, 0, 'not saved yet');
@@ -271,4 +306,24 @@ test('RE3 a musician gets the link on the forms they may use; a sub made a Guest
     const b = s.locator(`#evm.on button[data-type="${t}"]`);
     if (await b.count()) { await b.click(); await s.waitForTimeout(600); assert.equal(await s.locator('button.rl').count(), 0, t); assert.equal(await s.evaluate(() => OOT_ASSIST_UI.formOffers()), null); await s.reload(); await J.homeShows(s, BAND); await J.openTab(s, 'cal', '#sc-cal .dc'); await J.toMonth(s, 2); await s.locator('#sc-cal .dc', { has: s.locator('.dn', { hasText: /^12$/ }) }).first().click(); await s.waitForTimeout(600); }
   }
+});
+
+// The forms a musician may use, each opened by his own taps.
+const MUSICIAN = ['gigOffer', 'rehearsal', 'busy', 'customDate', 'personal', 'addSongs', 'addSong', 'suggestSong', 'reimbursement', 'addContact'];
+test('RE4 a musician: every form he can open and Riffley may fill has the link, opens its page and fills from its example; the leaders’ forms are never offered', { timeout: 1200000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
+  const avery = await phone('RE4-avery');
+  await J.startBand(avery, 'Avery Lane', 'avery@ckc.example.test', BAND);
+  const sam = await phone('RE4-sam'); await J.join(sam, await J.inviteLink(avery.page), 'Sam Okafor', 'sam@ckc.example.test', BAND);
+  await J.closeOverlays(avery.page); await J.addGig(avery.page, { months: 2, day: 20, name: 'Winter Social', venue: 'Elks Lodge', settime: '8:00 PM' });
+  const s = sam.page, B = await bandId();
+  for (let i = 0; i < 40 && !/Elks Lodge/.test(JSON.stringify(await listDocs(testEnv, `bands/${B}/gigdetails`))); i++) await s.waitForTimeout(250);
+  const before = await data(B);
+  await chooser(s); await linkOf(s, 'chooser').waitFor();
+  const kinds = await s.locator('#evm.on button[data-type]').evaluateAll((e) => e.map((x) => x.getAttribute('data-type')));
+  console.log('[RE4] his event kinds', kinds.join(', '));
+  assert.ok(!kinds.includes('gig') && !kinds.includes('rehearsal'), 'no leaders’ kinds: ' + kinds);
+  await s.reload(); await J.homeShows(s, BAND);
+  assert.deepEqual(await walk(s, B, before, FORMS.filter((f) => MUSICIAN.includes(f.a)), 'RE4', false), []);
+  assert.deepEqual(pageErrors, []);
 });

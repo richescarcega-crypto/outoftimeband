@@ -439,6 +439,8 @@
     venueDetails: '\u201cCanyon Club, 12 Elm Row, Port Fiction, 555-0142\u201d',
     '': '\u201cCanyon Club offered us Fri Jan 8, $400\u201d or \u201cI can\u2019t make Saturday\u201d'
   };
+  /** From the event list, a match is called what the form it opens is titled. */
+  function formName(a) { var F = W.OOT_ASSIST_FORMS; return (S && S.from && S.from.chooser && F && F.nameOf(a)) || FORM[a]; }
   function taskLabel(a) { return TASK[a] || labelOf(a); }
   /** ASSIST-SEARCH-BAR: each action as a card names it, says what it does in one line, and the form it opens. */
   var FORM = { gig: 'New gig', gigOffer: 'Gig offer', gigChange: 'Change a gig', rehearsal: 'Rehearsal proposal', busy: 'Blackout days',
@@ -648,7 +650,7 @@
       ov.querySelector('.as-all').hidden = has && !!out.querySelector('.as-best');
     };
     var card = function (a, best, ctx) {
-      var name = FORM[a], extra = [];
+      var name = formName(a), extra = [];
       var tags = '';
       if (best && ctx) {
         var f = ctx.fields || {};
@@ -680,7 +682,7 @@
       if (clear) {
         S.findRead = { a: best.action, words: words, ai: ai };
         h = '<div class="as-lbl">Best match</div>' + card(best.action, true, read(best.action, words, ai)) +
-          '<div class="as-prim"><button type="button" class="as-open" data-a="' + best.action + '">' + esc(best.action === 'question' ? 'Ask' : 'Open ' + FORM[best.action]) + '</button></div>';
+          '<div class="as-prim"><button type="button" class="as-open" data-a="' + best.action + '">' + esc(best.action === 'question' ? 'Ask' : 'Open ' + formName(best.action)) + '</button></div>';
         var near = list.slice(1).filter(function (x) { return x.score >= 0.3; }).slice(0, 2);
         if (near.length) h += '<div class="as-lbl">Or did you mean</div>' + near.map(function (x) { return card(x.action, false); }).join('');
       } else if (list.length) {

@@ -82,7 +82,7 @@
     X + 'button.rl:focus-visible{outline:3px solid var(--ring) !important;outline-offset:2px !important;}',
     X + '.flp-body>button.rl,' + X + '.flp-body>.oot-af-note{margin-top:12px !important;}', X + '.ann-composer>button.rl,' + X + '.ann-composer>.oot-af-note{margin-top:10px !important;}',
     '@media (max-width:374px){' + X + 'button.rl{padding:0 11px 0 9px !important;}' + X + '.rl .rl-words{margin:0 6px 0 14px !important;}}',
-    '@media (max-width:374px){' + X + '.ann-composer>button.rl .rl-words{margin:0 5px 0 9px !important;}}',   // the announcement's own frame is narrower
+    '@media (max-width:374px){' + X + '.ann-composer>button.rl{padding:0 8px !important;}' + X + '.ann-composer>button.rl .rl-words{margin:0 5px 0 9px !important;}}',   // the announcement's own frame is narrower
     '@media (max-width:350px){' + X + 'button.rl{padding:0 9px 0 8px !important;}' + X + '.rl .rl-logo{width:86px !important;height:36px !important;}' + X + '.rl .rl-words{margin:0 4px 0 10px !important;font-size:19px !important;line-height:22px !important;}}',
     '@media (prefers-reduced-motion:reduce){' + X + 'button.rl{transition:none !important;}' + X + 'button.rl:active{transform:none !important;}}'
   ].join('\n');
@@ -110,7 +110,8 @@
   /** The form's own box, just under its title. */
   function after(el) { return el ? { host: el.parentNode, before: el.nextSibling } : null; }
   function firstIn(el) { return el ? { host: el, before: el.firstChild } : null; }
-  /** Every form, the one most likely on top last. at(): where the link goes, or null when that form isn't open for something new. */
+  /** name: the form's own title, word for word (riffley-forms.browser checks each against the screen).
+   *  Every form, the one most likely on top last. at(): where the link goes, or null when that form isn't open for something new. */
   var FORMS = [
     { action: '', chooser: true, name: 'an event', at: function () { var m = id('evm'), e = id('eex'); return m && m.classList.contains('on') && e && e.querySelector('button[data-type]') ? firstIn(e) : null; } },
     { action: 'gig', name: 'New gig', at: function () { return sheetIs('New gig') && id('gd-name') ? firstIn(id('gd-body')) : null; } },
@@ -118,7 +119,7 @@
     { action: 'busy', name: 'New blackout', at: function () { return sheetIs('New blackout') && q('#gd-body .av-start') ? firstIn(id('gd-body')) : null; } },
     { action: 'customDate', name: 'New custom date', at: function () { var m = id('idate-modal'); return m && m.classList.contains('on') && text(id('idate-title')) === 'New custom date' ? after(m.querySelector('.moh')) : null; } },
     { action: 'addSong', name: 'Add new song', at: function () { var m = id('song-info-modal'); return m && m.classList.contains('on') && text(id('si-title')) === 'Add new song' ? { host: id('si-body').parentNode, before: id('si-body') } : null; } },
-    { action: 'addSongs', name: 'Import songs', at: function () { var m = id('import-songs-modal'), h = id('import-songs-help'); return shown(m) && h ? { host: h.parentNode, before: h } : null; } },
+    { action: 'addSongs', name: 'Import or paste songs', at: function () { var m = id('import-songs-modal'), h = id('import-songs-help'); return shown(m) && h ? { host: h.parentNode, before: h } : null; } },
     { action: 'announcement', name: 'New announcement', at: function () { var d = q('#oot-ann .ann-composer'); return d && d.open && shown(d) ? after(d.querySelector('summary')) : null; } },
     { action: 'suggestSong', name: 'New suggestion', at: function () { return W._ootSugg && W._ootSugg.form ? firstIn(q('#oot-sugg .sg-form')) : null; } },
     { action: 'setlistFromDescription', name: 'New setlist', at: function () {
@@ -126,12 +127,12 @@
       try { if (W.OOT_SETLIST_PERMS && W.OOT_SETLIST_PERMS.blocked && W.OOT_SETLIST_PERMS.blocked()) return null; } catch (e) {}
       return after(c.firstElementChild); } },
     { action: 'gigChange', name: 'Change the gig', at: function () { var g = q('#oot-gc .gc-gig'); return g && q('#oot-gc .gc-f') && shown(g) ? { host: g.parentNode, before: g } : null; } },
-    { action: 'flyerWording', name: 'Flyer words', at: function () { var p = id('oot-flyer-panel'); return p && p.getAttribute('data-tab') === 'details' && W._ootFly && shown(p) ? firstIn(p.querySelector('.flp-body')) : null; } },
-    { action: 'rehearsal', name: 'Rehearsal proposal', at: function () { var b = q('#reh-sheet .reh-sheet-box'), d = W._ootRehFormDraft; return b && d && !d.id && b.querySelector('.reh-date-row') ? after(b.firstElementChild) : null; } },
+    { action: 'flyerWording', name: 'Edit words', at: function () { var p = id('oot-flyer-panel'); return p && p.getAttribute('data-tab') === 'details' && W._ootFly && shown(p) ? firstIn(p.querySelector('.flp-body')) : null; } },
+    { action: 'rehearsal', name: 'Propose rehearsal', at: function () { var b = q('#reh-sheet .reh-sheet-box'), d = W._ootRehFormDraft; return b && d && !d.id && b.querySelector('.reh-date-row') ? after(b.firstElementChild) : null; } },
     { action: 'gigOffer', name: 'Gig offer', at: function () { var f = q('#reh-sheet .gof-form'); return f ? { host: f, before: f.querySelector(':scope > .gof-help') || (f.firstElementChild && f.firstElementChild.nextSibling) } : null; } },
     { action: 'paySplit', name: 'Split gig pay', at: function () { return pay(false); } },
     { action: 'otherIncome', name: 'Other income', at: function () { return pay(true); } },
-    { action: 'reimbursement', name: 'Pay me back', at: function () { return q('#oot-pay-ask .rq-go') ? after(q('#oot-pay-ask .oot-sheet-card').firstElementChild) : null; } },
+    { action: 'reimbursement', name: 'Reimbursement', title: function () { return text(q('#oot-pay-ask .onb-brand')); }, at: function () { return q('#oot-pay-ask .rq-go') ? after(q('#oot-pay-ask .oot-sheet-card').firstElementChild) : null; } },
     { action: 'reimburseMate', name: 'Record reimbursement', at: function () { return q('#oot-pay-adjust .aj-go') ? after(q('#oot-pay-adjust .oot-sheet-card').firstElementChild) : null; } },
     { action: 'personal', name: 'Personal', at: function () { var c = q('#oot-personal .oot-sheet-card'); return c && shown(id('oot-personal')) && !c.querySelector('.ps-delete') ? after(c.firstElementChild) : null; } },
     { action: 'addContact', name: 'Add contact', at: function () { var m = id('contact-modal'); return m && m.classList.contains('on') && text(id('contact-modal-title')) === 'Add contact' ? after(m.querySelector('.ct-top')) : null; } },
@@ -152,7 +153,7 @@
   function describe(f, allowed) {
     var at = null; try { at = f.at(); } catch (e) {}
     if (!at || !at.host) return null;
-    var o = { host: at.host, before: at.before, action: f.action, name: f.name, form: f };
+    var o = { host: at.host, before: at.before, action: f.action, name: (f.title && f.title()) || f.name, form: f };   // (a musician's is titled "Ask to be paid back")
     if (!f.chooser) return allowed.indexOf(f.action) < 0 ? null : o;
     o.chooser = true;
     o.actions = Array.prototype.map.call(at.host.querySelectorAll('button[data-type]'), function (b) { return TYPES[b.getAttribute('data-type')]; }).filter(function (a, i, all) { return a && allowed.indexOf(a) >= 0 && all.indexOf(a) === i; });
@@ -334,7 +335,7 @@
   }
 
   W.OOT_ASSIST_FORMS = {
-    offer: offer, place: place, land: land, openNew: openNew, kind: kind, names: function () { return FORMS.map(function (x) { return x.name; }); },
+    offer: offer, place: place, land: land, openNew: openNew, kind: kind, nameOf: function (a) { var x = FORMS.filter(function (o) { return a && o.action === a; })[0]; return x ? x.name : ''; }, names: function () { return FORMS.map(function (x) { return x.name; }); },
     /** The chooser's "Try saying" lines. */
     TRY: [['gig', '\u201cElks Lodge, Sat Jan 16, 8 to 11, $900\u201d'], ['rehearsalNew', '\u201cRehearsal Monday at 7, Sam\u2019s garage\u201d'], ['rehearsal', '\u201cLet the band vote on Tuesday or Wednesday at 7\u201d'], ['busy', '\u201cI can\u2019t play the 22nd\u201d'], ['customDate', '\u201cBand anniversary, June 5\u201d'], ['personal', '\u201cDentist Monday, 2 to 3\u201d']],
     _: pure
