@@ -79,7 +79,7 @@ test('TALK8 answers a wider set of questions got wrong while building (they were
   at(['next gig', 'who\'s busy', '30th'], /^Busy on Sat Jan 30: Sam/);
   at(['next gig', 'can Maya make it?'], /^Maya hasn’t marked anything on Fri Jan 15/);
   at(['has the Maple Hall setlist been sent?'], /published to the band/);
-  at(['when\'s the last gig we have booked'], /Sat Feb 13/);
+  at(['when\'s the last gig we have booked'], /Sat May 8/);
 });
 
 test('TALK6 the switch: written into staging builds, never into the live build, and off without it', async () => {
@@ -126,10 +126,10 @@ test('Two gigs on one day: the earlier one is next, and "the one after that" goe
 
 test('Years, "after", "before", yesterday and the past are answered for the days that were meant', () => {
   for (const [w, has, not] of [
-    ['any gigs this year?', /5 gigs in the rest of 2027/, /2028/], ['any gigs next year?', /1 gig in 2028: Sat Jan 8, 2028/, /Maple/], ['any gigs after January 5?', /gigs after Tue Jan 5: Fri Jan 15/], ['any gigs after January 15?', /Sat Jan 30/, /Maple Hall/],
+    ['any gigs this year?', /8 gigs in the rest of 2027/, /2028/], ['any gigs next year?', /1 gig in 2028: Sat Jan 8, 2028/, /Maple/], ['any gigs after January 5?', /gigs after Tue Jan 5: Fri Jan 15/], ['any gigs after January 15?', /Sat Jan 30/, /Maple Hall/],
     ['any gigs before the 15th?', /^No gigs before Fri Jan 15/], ['what gigs do we have before February?', /3 gigs before Feb 2027/, /Elks/], ['who was busy yesterday?', /Tue Jan 5: Sam/], ['did we have a gig yesterday?', /no gig on Tue Jan 5/],
     ['what was the setlist on the 12th?', /Sat Dec 12 setlist is “Toy set”/], ['who was busy on the 28th?', /Mon Dec 28: Eli/], ['where did we play last Monday?', /Mon Jan 4: Dockside/], ['how many gigs did we play last month?', /2 gigs last month/], ['when did we last play Maple Hall?', /don’t see a past gig at Maple Hall/],
-    ['what was the load in on Jan 30 again?', /No load-in is set for the Sat Jan 30/], ['any gigs between January 10 and February 1?', /3 gigs from Sun Jan 10 to Mon Feb 1/], ['what gigs are on a Saturday?', /4 gigs on a Saturday/, /Fri Jan/], ['first gig in February?', /First gig in Feb: Sat Feb 13/], ['last gig in January?', /Last gig in Jan: Sat Jan 30/]
+    ['what was the load in on Jan 30 again?', /No load-in is set for the Sat Jan 30/], ['any gigs between January 10 and February 1?', /3 gigs from Sun Jan 10 to Mon Feb 1/], ['what gigs are on a Saturday?', /7 gigs on a Saturday/, /Fri Jan/], ['first gig in February?', /First gig in Feb: Sat Feb 13/], ['last gig in January?', /Last gig in Jan: Sat Jan 30/]
   ]) { const t = chat(w).text; assert.match(t, has, w); if (not) assert.doesNotMatch(t, not, w); }
 });
 
@@ -141,5 +141,22 @@ test('"The next gig everyone is free for" never names a day someone is busy, and
 });
 
 test('A question with something in it that can\'t be worked out gets "I can\'t", never the answer to another question', () => {
-  for (const w of ['which gigs have no setlist?', 'any gigs except Maple Hall?', 'what\'s our biggest gig?', 'any gigs starting before 8?', 'how many times have we played Maple Hall?', 'any gigs over Easter?', 'next gig everyone except Eli is free for', 'next free Saturday', 'do we rehearse the day before the gig?', 'which gigs is nobody free for?']) assert.match(chat(w).text || '', /can’t work that one out/, w);
+  for (const w of ['which gigs have no setlist?', 'any gigs except Maple Hall?', 'what\'s our biggest gig?', 'any gigs starting before 8?', 'how many times have we played Maple Hall?', 'any gigs over Easter?', 'next gig everyone except Eli is free for', 'do we rehearse the day before the gig?', 'which gigs is nobody free for?']) assert.match(chat(w).text || '', /can’t work that one out/, w);
+});
+
+test('The first blind set\'s misses, by kind: an open day, a day looked back on, a stretch, two things asked at once', () => {
+  for (const [w, has, not] of [
+    ['which saturdays are open in january', /Sat Jan 9, Sat Jan 16 and Sat Jan 23.*Not open: Sat Jan 30/, /Feb/], ['next free Saturday', /^Next open Saturday .*Sat Jan 9/], ['are any Fridays free in February?', /Fri Feb 5, Fri Feb 19 and Fri Feb 26|Fri Feb 5/, /open.*Fri Feb 12.*Not/],
+    ['how many gigs did we play last year', /2 gigs in 2026/], ['did we have anything yesterday', /Tue Jan 5/], ['what have we got after January 15', /Jan 27.*Jan 30/], ['when is Eli busy in february', /Feb 12, Sat Feb 13 and Sun Feb 14/, /Jan/],
+    ['is it gonna rain on the 15th cause we gotta load in outside', /^I don’t know the weather\./], ['when\'s the next rehearsal and where is it', /7:00 PM.*garage/], ['do we ever have a gig and a rehearsal on the same day coming up', /Sat May 8.*Tide Hall/],
+    ['ok so after this Sunday\'s practice when do we rehearse again', /Wed Jan 27/], ['remind me what the fee is on the 15th', /don’t read out pay/], ['number for the guy at maple hall', /gig’s own screen/], ['someone wants us Saturday Feb 6, everybody around?', /Sat Feb 6/], ['are we free Saturday Feb 13?', /Elks.*Eli/]
+  ]) { const t = chat(w).text || ''; assert.match(t, has, w); if (not) assert.doesNotMatch(t, not, w); }
+});
+
+test('A day with two events in the band file: each is told apart by its time', () => {
+  const ask = (...w) => walk(w, view('member'));
+  assert.equal(ask('what time\'s the second gig on April 17').open.to, 'gig:g5'); assert.equal(ask('what\'s the afternoon gig on April 17').open.to, 'gig:g6'); assert.equal(ask('any gigs in the evening on April 17').open.to, 'gig:g5');
+  assert.equal(ask('when\'s the Garden party?').open.to, 'gig:g6'); assert.equal(ask('when\'s the Garden party?', 'and the one after that?').open.to, 'gig:g5'); assert.equal(ask('do we rehearse before the Tide Hall gig?').open.to, 'rehearsal:r3');
+  assert.match(ask('what time do we need to be at Tide Hall on May 8?').text, /No load-in is set/); assert.match(ask('how long between the gigs on April 17').text, /can’t work that one out/);
+  assert.equal(ask('what time is load in on April 17?').options.length, 2);
 });

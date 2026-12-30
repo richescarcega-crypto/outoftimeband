@@ -19,6 +19,11 @@ const EVENTS = [
   { id: 'g2', type: 'gig', date: '2027-01-30', title: 'Blue Moon night' },
   { id: 'g3', type: 'gig', date: '2027-02-13', title: 'Valentine dance' },
   { id: 'g4', type: 'gig', date: '2027-02-19', title: 'Rusty Anchor', canceled: true },
+  // Two gigs on one day (listed evening first, as they may be stored), and a rehearsal on the day of a gig.
+  { id: 'g5', type: 'gig', date: '2027-04-17', title: 'Harbor Fair evening' },
+  { id: 'g6', type: 'gig', date: '2027-04-17', title: 'Garden party' },
+  { id: 'g7', type: 'gig', date: '2027-05-08', title: 'Spring Social' },
+  { id: 'r3', type: 'rehearsal', date: '2027-05-08', title: 'Rehearsal', startTime: '1:00 PM', endTime: '3:00 PM', location: 'Tide Hall' },
   { id: 'r1', type: 'rehearsal', date: '2027-01-10', title: 'Rehearsal', startTime: '7:00 PM', endTime: '10:00 PM', location: 'Sam’s garage' },
   { id: 'r2', type: 'rehearsal', date: '2027-01-27', title: 'Rehearsal', startTime: '6:30 PM', location: '' }
 ];
@@ -27,7 +32,10 @@ const DETAILS = {
   g1: { venue: 'Maple Hall', street: '14 Elm Row', city: 'Port Fiction', loadin: '6:00 PM', sc: '7:00 PM', settime: '9:00 PM', booking: 'confirmed', fee: '$900', contact: 'Lou 555-404-1212', notes: 'Fee $900, half up front' },
   g2: { venue: 'Blue Moon Saloon', settime: '8:00 PM' },
   g3: { venue: 'Elks Lodge', street: '3 Lodge Rd', city: 'Port Fiction', settime: '7:30 PM', booking: 'hold' },
-  g4: { venue: 'Rusty Anchor', settime: '9:00 PM' }
+  g4: { venue: 'Rusty Anchor', settime: '9:00 PM' },
+  g5: { venue: 'Harbor Pavilion', loadin: '6:30 PM', settime: '8:30 PM', booking: 'confirmed' },
+  g6: { venue: 'Fern House', loadin: '12:30 PM', settime: '2:00 PM', endtime: '4:00 PM', booking: 'confirmed' },
+  g7: { venue: 'Tide Hall', settime: '8:00 PM', booking: 'confirmed' }
 };
 /** Blackouts, bandmates' shared busy times: who and when, and a private reason the talk code must never say. */
 const BUSY = [
@@ -39,6 +47,7 @@ const BUSY = [
 const song = (t, d, k) => ({ t, d, k, n: 'watch the bridge', lyrics: 'la la secret words' });
 const SETS = [
   { id: 's1', name: 'Maple Hall set', linkedGigId: 'g1', state: 'sent', songs: [song('September', '3:35', 'A'), song('Mustang Sally', '4:00', 'C'), { divider: true, t: 'Set 2' }, song('Valerie', '3:39', 'Eb'), song('Proud Mary', '5:00', 'D')] },
+  { id: 's5', name: 'Fair set', linkedGigId: 'g5', state: 'sent', songs: [song('Dancing in the Street', '3:10', 'E'), song('My Girl', '2:55', 'C')] },
   { id: 's3', name: 'Valentine set', linkedGigId: 'g3', state: 'unsent', songs: [song('At Last', '3:00', 'F'), song('Let’s Stay Together', '', '')] }
 ];
 const PROPOSALS = [{ id: 'p1', status: 'open', title: 'January rehearsal', options: [{ date: '2027-01-20' }, { date: '2027-01-21' }], owed: ['u2', 'u4'] }];
