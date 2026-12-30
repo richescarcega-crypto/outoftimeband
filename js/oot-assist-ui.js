@@ -874,7 +874,9 @@
     // unreliable, or no speech API at all) it puts the cursor in the bar and says to use the keyboard's mic. Never
     // silently nothing.
     var SR = W.SpeechRecognition || W.webkitSpeechRecognition;
-    var iosApp = /iPad|iPhone|iPod/.test(str(W.navigator && W.navigator.userAgent)) && (W.navigator.standalone === true || (W.matchMedia && W.matchMedia('(display-mode: standalone)').matches));
+    var ua = str(W.navigator && W.navigator.userAgent);
+    // RIFFLEY-MIC-IPAD (Dec 30): an iPad calls itself a Mac; its touch screen tells them apart (as in oot-ios-install.js).
+    var iosApp = (/iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && W.navigator.maxTouchPoints > 1)) && (W.navigator.standalone === true || (W.matchMedia && W.matchMedia('(display-mode: standalone)').matches));
     var rec = null;
     var keyboardMic = function () {
       try { bar.focus(); } catch (e) {}

@@ -186,7 +186,10 @@ test('SB4 the mic never silently does nothing: with no speech API, and in an iPh
   const cases = [
     ['no speech API', STAGING + ' delete window.SpeechRecognition; delete window.webkitSpeechRecognition;', PHONE],
     ['iPhone home-screen app', STAGING + ' Object.defineProperty(navigator, "standalone", { get: () => true });',
-      { viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' }]
+      { viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' }],
+    // RIFFLEY-MIC-IPAD: an iPad says it's a Mac. Shortcut: a stand-in speech API that starts and never hears a word.
+    ['iPad home-screen app', STAGING + ' Object.defineProperty(navigator, "standalone", { get: () => true }); Object.defineProperty(navigator, "maxTouchPoints", { get: () => 5 }); window.SpeechRecognition = window.webkitSpeechRecognition = function () { this.start = this.stop = this.abort = function () {}; };',
+      { viewport: { width: 834, height: 1194 }, hasTouch: true, userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)' }]
   ];
   let n = 0;
   for (const [what, init, opts] of cases) {
