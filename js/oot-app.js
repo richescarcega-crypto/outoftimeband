@@ -35697,7 +35697,7 @@ function toggleHomeMenu(ev){
     gYours.items.push(mk((l.facebook || l.instagram) ? 'Band links (Facebook, Instagram)' : 'Add social links', '🔗', function(){ _ootOpenBandLinks(); }, { sub: 'Shown on the Home photo' }));
   }
   // ASSIST-P2 (staging only): the Assistant box first in Band (js/oot-assist-ui.js).
-  if(band && window.OOT_ASSIST_UI && OOT_ASSIST_UI.offered()) gBand.items.unshift(mk('Assistant', '✦', function(){ OOT_ASSIST_UI.open(); }, { cls: 'hm-assist', sub: 'Say what’s happening; it fills in the form' }));
+  if(band && window.OOT_ASSIST_UI && OOT_ASSIST_UI.offered()) gBand.items.unshift(mk('Ask ' + OOT_BRAND.assistant, OOT_ASSIST_UI.ICON, function(){ OOT_ASSIST_UI.open(); }, { cls: 'hm-assist', sub: 'Your AI assistant: say it, and the form is filled in' }));
   if(!band) gYours.items.push(mk('Band image', '🖼', function(){ if(typeof showBandImageModal === 'function') showBandImageModal(); }));
   // Me
   gMe.items.push(mk(band ? 'My notifications' : 'Notifications', '🔔', function(){ if(typeof showNotificationsModal === 'function') showNotificationsModal(); }, { cls: 'hm-notif', sub: 'Choose what you hear about' }));

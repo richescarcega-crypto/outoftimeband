@@ -75,7 +75,7 @@ async function openAssistant(page) {
   await J.closeOverlays(page);
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
-  await (await homeMenuItem(page, 'Assistant')).click();
+  await (await homeMenuItem(page, 'Ask Riffley')).click();
   // ASSIST-SEARCH-BAR: it opens on the bar and the mic (or on the words, when opened for a form).
   await page.waitForSelector('#oot-assist .as-step-find:not([hidden]) .as-find, #oot-assist .as-step-say:not([hidden]) .as-text');
 }
@@ -173,13 +173,13 @@ test('AI1 the bandleader tells the Assistant about a gig offer (two possible nig
   await (await homeMenuItem(p, 'Help & tutorials')).click();
   await p.waitForSelector('#oot-help .hlp-overview');
   assert.equal(await p.locator('#oot-help [data-l="assistant"]').count(), 1, 'the Assistant lesson is listed');
-  assert.match(await p.locator('#oot-help [data-l="assistant"] b').textContent(), /^Ask the Assistant to fill in a form$/);
+  assert.match(await p.locator('#oot-help [data-l="assistant"] b').textContent(), /^Ask Riffley to fill in a form$/);
   assert.equal(await p.locator('#oot-help [data-l="assistant"] .hlp-vtile .hlp-tlen').textContent(), H.TUTORIALS.topics.flatMap((t) => t.lessons).find((l) => l.id === 'assistant').len, 'its length on the poster tile (HELP-ROW-ONE-TAP)');
   assert.equal(await p.locator('#hlp-p-account [data-l]').last().getAttribute('data-l'), 'assistant', 'last of its heading\'s playable rows');
   await p.click('#oot-help .hlp-close'); await p.waitForSelector('#oot-help', { state: 'detached' });
 
   // Home ⋮ offers the Assistant first in the band group; the leader's actions as chips.
-  assert.ok((await homeMenuLabels(p)).includes('Assistant'));
+  assert.ok((await homeMenuLabels(p)).includes('Ask Riffley'));
   await J.closeSheet(p);
   await openAssistant(p);
   // ASSIST-SEARCH-BAR: the bar first; "Show everything I can do ›" is the list, most-used first; Gig offer picked; then what to say.

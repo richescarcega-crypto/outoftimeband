@@ -77,7 +77,7 @@
     'settle-up': 'paid owed mistake wrong amount reimburse',
     contacts: 'phone number call text email venue',
     'second-band': 'another band switch multiple bands',
-    assistant: 'assistant ai type say speak voice dictate fill form automatic',
+    assistant: 'riffley assistant ai type say speak voice dictate fill form automatic',
     feedback: 'bug problem idea suggestion report help contact',
     // TUTORIALS-REORG (Dec 25): lessons planned for the new features (hidden until filmed or given a Show me).
     'band-pictures': 'home photo band pictures images choose picture background',
@@ -263,7 +263,7 @@
         // rows, it shortcuts forms taught earlier, and its closing line ("That's the last lesson") stays true only as the
         // last video. Bandleader pill: the film books a gig. Listed only where the Assistant is offered (the same switch
         // as Home ⋮ → Assistant), so no one is taught a feature their app doesn't have.
-        { id: 'assistant', title: 'Ask the Assistant to fill in a form', aud: LEADER, file: 'tutorials/assistant', len: '1:41', rev: '0ba7b7ca', burned: false,
+        { id: 'assistant', title: 'Ask Riffley to fill in a form', aud: LEADER, file: 'tutorials/assistant', len: '1:41', rev: '0ba7b7ca', burned: false,
           when: function () { return !!(typeof window !== 'undefined' && window.OOT_ASSIST_UI && window.OOT_ASSIST_UI.offered()); } },
         { id: 'leave-band', title: 'Leave a band or delete your account', aud: ALL },
         { id: 'feedback', title: 'Send feedback', aud: ALL }

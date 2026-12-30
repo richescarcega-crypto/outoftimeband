@@ -84,7 +84,7 @@ test('AP1 a rehearsal proposed through the Assistant alerts each bandmate who ow
     await J.closeOverlays(p);
     await J.openTab(p, 'home', '#home-menu-btn');
     await p.click('#home-menu-btn');
-    await (await homeMenuItem(p, 'Assistant')).click();
+    await (await homeMenuItem(p, 'Ask Riffley')).click();
     // ASSIST-SEARCH-BAR: the words in the bar → Best match, Rehearsal proposal → Open → the form, filled from the same words.
     await p.waitForSelector('#oot-assist .as-find');
     await p.fill('#oot-assist .as-find', `can we rehearse ${N.sayTue} or ${N.sayWed} 7 to 10 at Rich's garage`);

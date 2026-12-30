@@ -2096,3 +2096,10 @@ it in other places too: sentence structure and word choice.
 - After seeing the 12 drawings again (Agenda, a mate's page, a song from a setlist, Help playing, Book a gig, a musician's Home, Create a band, a new band's Pay, Agenda in light): "yes. publish those...got with 'em".
 - Taken as: build them as drawn, then put them live once the full test passes. Phones stay the same. Anything that has to differ from a drawing is shown first.
 - The same day: "Publish the update" (Stage, Contacts and Agenda, from f8edfcff).
+
+## 545 — Dec 30: the Assistant becomes Riffley
+
+- "instead of Assistant, shouldn't it say Riffley the Assistant or something like that?" Answered with a table: Ask Riffley on the menu; the logo and a hello on its own screen; Riffley in its messages and its lesson. The bandleader, on the name check: "it has been checked, go withit", then "yes, go with it." and "and the logo, what about that?"
+- Built: Home ⋮ → Ask Riffley with the approved small mark (navy in light mode), the approved horizontal logo on its screen (dark and light), the hello on a phone's first two openings, Find anything, the welcome card, Privacy. The name lives in js/oot-brand.js. Nothing about what it does changed.
+- Its Help lesson says "Assistant" aloud, so it's filmed again and goes live with the change.
+- Proof: `assist-search.browser.test.mjs` RIF1.
