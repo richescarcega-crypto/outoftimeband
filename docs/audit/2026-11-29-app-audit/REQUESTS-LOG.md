@@ -2107,3 +2107,4 @@ it in other places too: sentence structure and word choice.
 - What was missed: check a new logo beside the app's own logo before showing it.
 - "on riffley..hold on." (held), then: "the sentence under riffley, change it to AI Assistant, make it a bit smaller and move it up so it nestles to the right of the "R" and under iffley." Built: **AI Assistant**, exactly as wide as the name above it on any phone's font.
 - "move the AI Assistant a little bit closer to the R and make the AI Assistant font smaller until if fits". Built: tight against the R's leg, ending inside the name.
+- "Riffley looks right": off hold. Goes live after its new lesson passes both reviews and the full test is green.
