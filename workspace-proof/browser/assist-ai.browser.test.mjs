@@ -631,7 +631,7 @@ test('AI7 the Canyon Club: the venue is read however it is dictated and survives
   for (const vp of [{ width: 360, height: 740 }, { width: 360, height: 560 }, { width: 390, height: 844 }]) {
     await p.setViewportSize(vp);
     await openAssistant(p);
-    await tell(p, `Gig at the canyon Club on ${saySat}, load in at 6, start time 8, pay is $500`);
+    await tell(p, `Gig at the canyon Club on ${saySat}, load in at 6, start time 8, pay is $500`, 'Book a gig');   // the last pass left Gig offer chosen
     await p.waitForSelector('#oot-assist .as-confirm', { timeout: 15000 });
     const card = flat(await p.innerText('#oot-assist .as-confirm'));
     assert.match(card, /New gig.*Canyon Club.*Load-in 6:00 PM.*Start 8:00 PM.*\$500/, 'the card has the club, both times and the pay: ' + card);
