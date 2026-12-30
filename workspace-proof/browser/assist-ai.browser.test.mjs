@@ -301,13 +301,13 @@ test('AI2 a musician proposes a rehearsal by talking: the proposal form filled w
   const ids = await Promise.all([rich, eli].map((x) => x.page.evaluate(() => String(ME))));
   for (const id of ids) assert.ok(JSON.stringify(prop).includes(id), 'vote recorded');
 
-  // The musician asks for a leader's job: the worker offers her path, and it lands in Band chat.
+  // The musician asks for a leader's job, no form chosen: the phone offers her path (nothing sent), and it lands in Band chat.
   worker.got.length = 0;
   await openAssistant(s);
   await tell(s, `Book us at the Blue Moon Saloon on ${D.saySat}, 9 to midnight`);
   const line = await said(s, /Suggest it to the band/);
   assert.match(line, /^Only the bandleader \(owner or admin\) can book gigs\. Suggest it to the band instead\?/);
-  assert.equal(worker.got[0].reply.body.action, 'suggestGig', 'the worker itself turned a musician\'s booking into a suggestion');
+  assert.equal(worker.got.length, 0, 'no form was chosen, so nothing left her phone');
   await shoot(s, 'assistant-member-suggest');
   await s.click('#oot-assist .as-suggest-gig');
   await s.waitForFunction(() => /^Gig idea: /.test((document.getElementById('cin') || {}).value || ''), null, { timeout: 15000 });
@@ -345,11 +345,10 @@ test('AI3 Rich is in two bands: an unsent draft stays with its own band; in the 
   await openAssistant(p);
   assert.equal(await p.inputValue('#oot-assist .as-find'), '', 'Fictional Fridays\' draft is not in Second Set');
   const ss0 = await bandData(SS), ff0 = await bandData(FF);
+  worker.got.length = 0;
   await tell(p, `Book the Elks Lodge on ${D.saySat} 8 to 11`);
   await said(p, /Suggest it to the band/);
-  const last = worker.got[worker.got.length - 1];
-  assert.equal(last.body.bandId, SS, 'the request named the band that is open');
-  assert.equal(last.reply.body.action, 'suggestGig', 'the worker checked his role in Second Set');
+  assert.equal(worker.got.length, 0, 'no form was chosen, so nothing left his phone');
   await p.click('#oot-assist .as-close');
   assert.equal(await bandData(SS), ss0); assert.equal(await bandData(FF), ff0);
   // Back in Fictional Fridays, his draft is waiting.
@@ -626,6 +625,8 @@ test('AI7 the Canyon Club: the venue is read however it is dictated and survives
   for (const vp of [{ width: 360, height: 740 }, { width: 360, height: 560 }, { width: 390, height: 844 }]) {
     await p.setViewportSize(vp);
     await openAssistant(p);
+    // After "Not quite" the box remembers the form picked there (PRIVATE-WORDS): Change, then "Or just tell me" starts over.
+    if (await p.isVisible('#oot-assist .as-text')) { await toList(p); await p.click('#oot-assist .as-free'); }
     await tell(p, `Gig at the canyon Club on ${saySat}, load in at 6, start time 8, pay is $500`);
     await p.waitForSelector('#oot-assist .as-confirm', { timeout: 15000 });
     const card = flat(await p.innerText('#oot-assist .as-confirm'));
@@ -839,5 +840,85 @@ test('AI9 AUTO-CAPS: a Pay me back said in lower case lands as "Cables that I bo
   await p.fill('#reh-sheet .gof-f-city', ''); await p.click('#reh-sheet .gof-f-city'); await p.keyboard.type('port FICTION');
   await p.click('#reh-sheet .gof-f-notes'); await p.waitForTimeout(600);
   assert.equal(await p.inputValue('#reh-sheet .gof-f-city'), 'port FICTION');
+  assert.deepEqual(pageErrors, []);
+});
+
+test('AI10 PRIVATE-WORDS: words no form is chosen for never leave the phone (typed and searched on Home, or "Or just tell me"), nor does the reason for a day they can\'t make; a band form the person chose is still read by the assistant', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0; delete worker.env.STUB_FAIL;
+  const D = dates();
+  const rich = await phone('AI10-rich');
+  await J.startBand(rich, 'Rich Rivers', 'rich@privatewords.example.test', 'Quiet Words Band');
+  const p = rich.page, B = await bandId('Quiet Words Band');
+  // Every request the phone makes to the assistant, answered or not.
+  const sent = []; p.on('request', (r) => { if (r.url().startsWith(worker.url) && r.method() === 'POST') sent.push(r.postData() || ''); });
+  await openAssistant(p);
+  for (const words of ['court date Tuesday', 'colonoscopy Tuesday at 9', 'AA meeting Tuesday at 7', 'chemo']) {
+    await p.fill('#oot-assist .as-find', words); await p.press('#oot-assist .as-find', 'Enter');
+    await p.waitForSelector('#oot-assist .as-results .as-none');
+    assert.match(flat(await p.innerText('#oot-assist .as-results')), /I can.t help with that one yet/, words);
+    await p.waitForTimeout(400);
+    assert.deepEqual(sent, [], 'searched on Home, "' + words + '" stayed on the phone');
+  }
+  // "Or just tell me": the phone says it can't tell which form, and still sends nothing.
+  await tell(p, 'custody hearing Tuesday 10am');
+  await said(p, /couldn.t tell which form/);
+  assert.deepEqual(sent, [], '"Or just tell me" sent nothing');
+  // A day they can't make: the form is filled from the phone's own rules, and the reason is not sent.
+  await toList(p); await p.click('#oot-assist .as-task[data-a="busy"]'); await p.waitForSelector('#oot-assist .as-text');
+  await p.fill('#oot-assist .as-text', 'I can\u2019t make ' + D.sayFri + ', surgery'); await goClear(p); await p.click('#oot-assist .as-go');
+  await p.waitForSelector('#oot-assist', { state: 'detached', timeout: 15000 });
+  assert.deepEqual(sent, [], 'the reason for a day off stayed on the phone');
+  await waitNote(p); assert.ok(Object.values(await marks(p)).includes(D.fri), 'the blackout form has the day');
+  await J.closeOverlays(p).catch(() => {});
+  if (await p.isVisible('#gig-detail-modal.on')) await closeEditorDiscarding(p).catch(() => {});
+  // A band form they chose is still read by the assistant.
+  await p.reload(); await J.homeShows(p, 'Quiet Words Band');
+  await openAssistant(p);
+  await tell(p, 'Gig at the Blue Note ' + D.sayFri + ', load-in 6', 'Book a gig');
+  await p.waitForFunction(() => !document.getElementById('oot-assist'), null, { timeout: 15000 });
+  assert.equal(sent.length, 1, 'the chosen band form asked the assistant once');
+  assert.equal(JSON.parse(sent[0]).action, 'gig'); assert.equal(JSON.parse(sent[0]).bandId, B);
+  assert.deepEqual(pageErrors, []);
+});
+
+// Extra shortcut named: window.OOT_ASSIST_CONFIRM = true is injected (addInitScript), as in AI6 (live builds have it on).
+test('AI11 PRIVATE-WORDS on the confirm card: "Not quite: change type" to a blackout date, then more words, sends nothing more and the button names the new form; private words searched on Home are not waiting in New gig\'s "Fill from a message"', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0; delete worker.env.STUB_FAIL;
+  const D = dates();
+  const rich = await J.phone('AI11-rich', [], staging(worker.url) + ' window.OOT_ASSIST_CONFIRM = true;', PHONE);
+  await J.startBand(rich, 'Rich Rivers', 'rich@notquite.example.test', 'Not Quite Band');
+  const p = rich.page;
+  const sent = []; p.on('request', (r) => { if (r.url().startsWith(worker.url) && r.method() === 'POST') sent.push(r.postData() || ''); });
+  await openAssistant(p);
+  await tell(p, 'I can\u2019t make ' + D.sayFri, 'Book a gig');
+  await p.waitForSelector('#oot-assist .as-notquite');
+  assert.equal(sent.length, 1, 'the band form he chose was read once');
+  await p.click('#oot-assist .as-notquite');
+  const busyChoice = p.locator('#oot-assist .as-opt', { hasText: /busy/i });
+  await busyChoice.first().click();
+  await p.waitForSelector('#oot-assist .as-open-form');
+  await p.fill('#oot-assist .as-text', 'I can\u2019t make ' + D.sayFri + ', surgery');
+  await goClear(p);
+  assert.equal(flat(await p.innerText('#oot-assist .as-go')), 'Prepare blackout', 'the button names the form he changed to');
+  await p.click('#oot-assist .as-go');
+  await p.waitForSelector('#oot-assist .as-open-form');
+  assert.equal(sent.length, 1, 'the reason he added stayed on the phone');
+  await p.click('#oot-assist .as-close');
+  // Private words searched on Home, then New gig's own "Fill from a message": its box is empty.
+  await p.reload(); await J.homeShows(p, 'Not Quite Band');
+  await openAssistant(p);
+  await p.fill('#oot-assist .as-find', 'court date Tuesday'); await p.press('#oot-assist .as-find', 'Enter');
+  await p.waitForSelector('#oot-assist .as-results .as-none');
+  await p.click('#oot-assist .as-close');
+  await J.openTab(p, 'cal', '#sc-cal .dc');
+  await J.toMonth(p, D.satMonths);
+  await p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + D.satDay + '$') }) }).first().click();
+  await p.waitForSelector('#evm.on, #cal-drawer .cal-drawer-add-btn', { timeout: 5000 }).catch(() => {});
+  if (!(await p.locator('#evm.on').count())) { await p.locator('#cal-drawer .cal-drawer-add-btn').first().click(); await p.waitForSelector('#evm.on'); }
+  await p.locator('#evm button', { hasText: 'Show, performance' }).click();
+  await p.waitForSelector('#gd-body .as-fill-line'); await p.click('#gd-body .as-fill-line');
+  await p.waitForSelector('#oot-assist .as-step-say:not([hidden]) .as-text');
+  assert.equal(await p.inputValue('#oot-assist .as-text'), '', 'the private words are not in the gig\'s box');
+  assert.equal(sent.length, 1);
   assert.deepEqual(pageErrors, []);
 });

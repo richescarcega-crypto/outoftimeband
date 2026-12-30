@@ -7610,3 +7610,6 @@ Found by the three designers beside what was asked; each is a proposal with pict
 - [ ] **CONTACT-EDIT-JUMP** (found filming the Contacts lesson, Dec 30) Saving an edit to a contact far down the list sends Mates to the top. *Who gets stuck:* a leader
   with a long contact list; a bandmate reading it while someone else edits. *Cause:* the list is emptied and measured before it is drawn again. *Proof:* contacts test CT8
   on two phones (own edit, rename, closing a card, a bandmate's edit, add and delete). Live needs the bandleader's yes.
+
+- **PRIVATE-WORDS (Dec 30, live since the Assistant's bar).** Who gets stuck: anyone who types something private on the Assistant's Home ("court date Tuesday"): words the rules didn't know were sent to the AI with no form chosen, and so was the reason given to "I'm busy". Fixed: `ask()` sends only for a band form the person chose, never for busy; "Not quite: change type" makes the picked form the current one; words typed with no form chosen don't wait in a form's box. Proof: AI10 and AI11 watch every request the phone makes (AI10 fails on the earlier build). Not covered: the bar's microphone uses the browser's own speech service, which on many phones listens over the internet; the privacy page doesn't say so yet (needs the bandleader's yes). Words typed in the bar don't follow into a form picked from the full list.
+

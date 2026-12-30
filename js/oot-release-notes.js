@@ -19,6 +19,9 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'The Assistant sends your words to its AI only after you pick a form. Until then, the app reads them by its own rules.',
+      'What you type for I\u2019m busy is never sent to the AI, so a reason you add stays out of it.'] },
+    { date: '2026-12-30-4', notes: [
       'In Stage mode, Start and the count-in stay on the screen at every text size. With large words, long lyrics could cover them.',
       'Lyrics corrected on one device reach Stage mode on your others by themselves, never while a song is playing.',
       'Saved for tonight now shows only when every song\u2019s current words are on that device. If not, it says how many songs still need a signal.',

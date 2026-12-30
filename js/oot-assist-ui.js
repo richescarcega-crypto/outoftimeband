@@ -479,6 +479,8 @@
     close(true);
     var b = bandId(), r = role(), allowed = SCHEMA().allowedFor(r, band());
     var d = drafts[b] || { text: '', chip: '' };
+    // PRIVATE-WORDS: words typed with no form chosen don't turn up in a form's box to be sent with it.
+    if (opts.action && !d.chip) d = { text: '', chip: '' };
     var chip = opts.action && allowed.indexOf(opts.action) >= 0 ? opts.action : (d.chip && allowed.indexOf(d.chip) >= 0 ? d.chip : '');
     var ov = doc.createElement('div'); ov.id = 'oot-assist'; ov.className = 'oot-sheet-ov oot-action-backdrop'; ov.style.display = 'flex';
     var closeBtn = typeof W._ootCloseBtn === 'function' ? W._ootCloseBtn('as-close') : '<button type="button" class="oot-x as-close" aria-label="Close">×</button>';
@@ -566,10 +568,10 @@
   }
   /**
    * ASSIST-SEARCH-BAR: the bar. Typing (or the mic, or a "Try saying" line) ranks what the words could mean with the
-   * phone's rules (no AI, nothing sent); Search or the end of speech settles it, asking the assistant worker only when
-   * the rules find nothing. A clear ask shows one best match with what it understood and "Open <form>", which fills
-   * that form from the same words (spoken once); vague words show equal choices; nothing shows a plain line and the
-   * full list. Nothing reaches the band until that form's own button.
+   * phone's rules (no AI, nothing sent); Search or the end of speech settles it. Words the
+   * rules can't place aren't sent anywhere (PRIVATE-WORDS). A clear ask shows one best match with what it understood
+   * and "Open <form>", which fills that form from the same words (spoken once); vague words show equal choices;
+   * nothing shows a plain line and the full list. Nothing reaches the band until that form's own button.
    */
   function find(ov, b, ta, sayStep, pickStep) {
     var step = ov.querySelector('.as-step-find'), bar = ov.querySelector('.as-find'), field = ov.querySelector('.as-field');
@@ -646,16 +648,9 @@
       if (!S || S.seq !== s0) return;
       var words = bar.value; drafts[b] = { text: words, chip: '' };
       var list = words.trim() ? ranked(words) : [];
-      if (list.length || !settled || !words.trim() || !str(W.OOT_ASSIST_URL)) { show(list, settled); return; }
-      // Nothing the rules know: the assistant reads it once (the same request Prepare would make; kept for it).
-      out.innerHTML = '<div class="as-working" role="status"><span class="as-spin" aria-hidden="true"></span>Thinking\u2026</div>';
-      var red = PARSE().redact(words.slice(0, 4000)).text;
-      ask(red, '').then(function (ai) {
-        if (!S || S.seq !== s0 || bar.value !== words) return;
-        var a = ai && ai.ok && ai.action && ai.action !== 'none' ? ai.action : '';
-        if (a && S.allowed.indexOf(a) < 0) a = a === 'gig' && S.allowed.indexOf('gigOffer') >= 0 ? 'gigOffer' : '';
-        show(a && FORM[a] ? [{ action: a, score: 1 }] : [], true, ai && ai.ok ? ai : null);
-      });
+      // PRIVATE-WORDS (Dec 30): words no form is chosen for never leave the phone. They may be about anything ("court
+      // date Tuesday"), so nothing is asked of the assistant worker here: the plain line and the full list show instead.
+      show(list, settled);
     };
     bar.addEventListener('input', function () { drafts[b] = { text: bar.value, chip: '' }; grow(); state(); clearTimeout(timer); timer = setTimeout(function () { search(false); }, 220); });
     bar.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); clearTimeout(timer); search(true); } });
@@ -743,6 +738,9 @@
   function ask(text, action) {
     var url = str(W.OOT_ASSIST_URL).replace(/\/+$/, '');
     if (!url) return Promise.resolve({ ok: false, why: 'off' });
+    // PRIVATE-WORDS (Dec 30): sent only for a band form the person chose. With none chosen, or for the days they can't
+    // make (where people say why), the phone's own rules read the words and nothing leaves the phone.
+    if (!action || action === 'busy') return Promise.resolve({ ok: false, why: 'phone' });
     var user = null; try { user = W.firebase.auth().currentUser; } catch (e) {}
     var body = { bandId: bandId(), text: text, today: today(), venues: venues() };
     if (action) body.action = action;
@@ -786,10 +784,14 @@
       var note = '';
       if (!ai.ok) {
         if (ai.why === 'role' || ai.why === 'not-in-band') { say(ai.why === 'role' ? 'That isn\u2019t open to your role in this band.' : 'You\u2019re not an active member of this band.'); return; }
-        note = FALLBACK[ai.why] || FALLBACK.offline;
+        note = ai.why === 'phone' ? '' : FALLBACK[ai.why] || FALLBACK.offline;
         ai = null;
       }
       var res = PARSE().combine(red.text, ctx, ai);
+      // PRIVATE-WORDS: with no form chosen, a day and a time alone ("custody hearing Tuesday 10am") are no gig: the plain
+      // line and the list, as on Home. Anything that sounds like one (a venue, a fee, an end time, a load-in) still is.
+      if (!S.chip && !ai && res.action === 'gig' && !PARSE().rank(raw, { today: ctx.today }, 1).length &&
+        !Object.keys(res.fields || {}).some(function (k) { return k !== 'date' && k !== 'settime'; })) { cannot(raw, '', ''); return; }
       if (ai && ai.action === 'suggestGig') res.action = 'suggestGig';
       if (ai && ai.action === 'none' && ai.cannot === 'role') res.action = '';
       // A musician asking for a leader's form (the rules' guess, with no AI): the same offer.
@@ -910,6 +912,9 @@
       var opts = P.likely(S.red, S.ctx, S.ai, res.action, S.allowed).map(function (a) { return { label: labelOf(a), value: a }; });
       choose('Which form is it?', opts.concat([{ label: 'None of these', value: '' }]), function (v) {
         if (!v) { back(); cannot(S.raw, '', ''); return; }
+        // PRIVATE-WORDS: the form picked here is the form now, so words changed after this go where that form's words go
+        // (for "I'm busy", nowhere), and the button names it.
+        S.chip = v; drafts[S.band] = { text: ta.value, chip: v }; S.sayStep(false);
         // The rules read the words again for the form picked (no second AI request). ASSIST-VENUE-MISSED (Dec 26): the
         // AI's answer goes with them, so a gig's venue, times and pay it read carry over to a Gig offer (PARSE.combine).
         var r = P.combine(S.red, Object.assign({}, S.ctx, { action: v }), S.ai);
