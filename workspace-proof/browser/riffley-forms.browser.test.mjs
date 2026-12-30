@@ -194,7 +194,7 @@ test('RE2 the chooser: words pick the right form on the tapped day; a blackout a
   await J.startBand(avery, 'Avery Lane', 'avery@ckc.example.test', BAND);
   const sam = await phone('RE2-sam'); await J.join(sam, await J.inviteLink(p), 'Sam Okafor', 'sam@ckc.example.test', BAND);
   const B = await bandId(), day = iso(PICK);
-  const say = async (words) => { await chooser(p); const l = linkOf(p, 'chooser'); await l.waitFor(); assert.equal(flat(await l.innerText()), 'Auto-fill form'); await l.click(); await p.waitForSelector('#oot-assist .as-find', { state: 'visible' }); await p.fill('#oot-assist .as-find', words); await p.press('#oot-assist .as-find', 'Enter'); };
+  const say = async (words) => { if (!(await p.isVisible('#evm.on'))) await chooser(p); const l = linkOf(p, 'chooser'); await l.waitFor(); assert.equal(flat(await l.innerText()), 'Auto-fill form'); await l.click(); await p.waitForSelector('#oot-assist .as-find', { state: 'visible' }); await p.fill('#oot-assist .as-find', words); await p.press('#oot-assist .as-find', 'Enter'); };
   const openBest = async () => { await p.waitForSelector('#oot-assist .as-open'); const t = flat(await p.innerText('#oot-assist .as-open')); await p.click('#oot-assist .as-open'); await p.waitForSelector('#oot-assist', { state: 'detached' }); await p.waitForSelector('.oot-af-note'); return t; };
   // Personal: filled on the tapped day; not one word leaves the phone.
   await say('dentist appointment at 9:30, bring the zebra folder');
