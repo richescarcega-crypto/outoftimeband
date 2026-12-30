@@ -40,7 +40,7 @@
     // ── Setlists ──
     { id: 'stage-mode', name: 'Stage mode', where: 'Setlists → a setlist → Stage', tab: 'sets',
       what: 'Big lyrics on your phone at the gig, while the band plays.',
-      words: 'stage live perform performance play show gig night big text one song at a time teleprompter prompter lyrics scrolling scroll words pedal page turner swipe next song', go: { setlist: 'stage', item: 'Stage mode' } },
+      words: 'stage live perform performance play show gig night big text one song at a time teleprompter prompter lyrics scrolling scroll words pedal page turner swipe next song full screen fullscreen only the words', go: { setlist: 'stage', item: 'Stage mode' } },
     { id: 'stage-settings', name: 'Stage settings: click, count-in, text size, pedal', where: 'Setlists → a setlist → ⋮ → Stage settings', tab: 'sets',
       words: 'stage scroll scrolling lyrics lyric click metronome count in countin cue ready set beat tempo bpm text size font bigger smaller pedal page turner bluetooth airturn stomp box screen awake sleep headphones audio visual volume', go: { call: 'OOT_STAGE_SETTINGS.open', item: 'Stage settings' } },
     { id: 'stage-setlist', name: 'Printable setlist: print or phone copy', where: 'Setlists → a setlist → ⋮ → Printable setlist', tab: 'sets', lesson: 'stage-setlist',

@@ -19,6 +19,7 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'Stage mode has a Full screen button: only your lyrics, larger when a tablet is sideways. While a song plays, tap the words to see Previous and Next song, and hold one to change songs.',
       'Meet Riffley, your ' + BRAND.name + ' AI Assistant: the Assistant has a name and a logo. Home \u22ee \u2192 Ask Riffley. Say or type what you need, and Riffley fills in the form; nothing goes to the band until you send it.',
       'Riffley fills the form you have open: tap the blue Riffley link, Auto-fill form, then say or paste the details. Nothing is saved until you tap the form\u2019s own button.',
       'Riffley now also fills New rehearsal, Custom date, Personal, Add song, Add contact, Other income, Paid back for a bandmate, and a venue\u2019s details. What you say for Personal is never sent to the AI.',

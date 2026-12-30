@@ -43,7 +43,8 @@
  * reset(memKey).
  * item: Stage mode's song card (bpm, ts, key) with .lyrics = { parts, timing, countBars, countBy, countSec, settleBars };
  * ctx: { memKey, ov, boxSlots ([left, right]: the top corners for the click's two boxes), clock, bpm, tempoLine, nextSong(), prevSong(),
- *   pinching(), onPhase(phase) }.
+ *   pinching(), onPhase(phase), onLine(line, of); STAGE-FULL: bare() (full screen with no buttons showing: a tap or a press may
+ *   only bring them back, never move the line) and wake() (bring them back) }.
  */
 (function (root) {
   'use strict';
@@ -286,6 +287,8 @@
       if (glide) { col.classList.add('glide'); setTimeout(function () { col.classList.remove('glide'); }, 500); }
       place();
     }
+    /** STAGE-FULL: a tap may only bring the buttons back; after a drag to look, a tap on a line is meant for the line. */
+    function bare() { return !look && !!(ctx.bare && ctx.bare()); }
     function cancelTouch() {
       if (!tp) return;
       clearTimeout(tp.holdT);
@@ -299,7 +302,7 @@
       var r = e.target.closest('.sl-line'), i = r ? Number(r.getAttribute('data-i')) : -1;
       tp = { id: e.pointerId, x: e.clientX, y: e.clientY, t: now(), i: i, row: r, moved: false, drag: false, held: false, base: shown };
       // A line already sung: a 0.3 s press, so a brush never jumps back a verse.
-      if (r && S.phase === 'run' && S.cur >= 0 && i < S.cur) {
+      if (r && S.phase === 'run' && S.cur >= 0 && i < S.cur && !bare()) {
         r.classList.add('pressing');
         tp.holdT = setTimeout(function () {
           if (!tp || tp.moved || tp.i !== i) return;
@@ -328,6 +331,7 @@
       var t = tp; tp = null;
       clearTimeout(t.holdT); if (t.row) t.row.classList.remove('pressing');
       if (t.drag) { col.classList.remove('drag'); look.base += look.dy; look.dy = 0; lookT = setTimeout(function () { endLook(true); }, LOOK_MS); return; }
+      if (!t.moved && !t.held && bare()) { ctx.wake(); return; }
       if (t.moved || t.held || t.i < 0) return;
       if (now() - t.t >= TAP_MS) return;   // a long touch isn't a tap
       if (S.phase !== 'run') return;   // Start first; a tap never starts a song by accident
@@ -490,6 +494,7 @@
       if (lb.length) lb[2].disabled = nextPartFrom(S.cur) < 0;
       hint.hidden = !(S.phase === 'run' && S.hint);
       evenRun.hidden = !(even && S.phase === 'run');
+      if (ctx.onLine) ctx.onLine(S.phase === 'run' ? S.cur : -1, n);
       if (!waiting && ls[S.cur] && sr.getAttribute('data-i') !== String(S.cur)) { sr.setAttribute('data-i', String(S.cur)); sr.textContent = ls[S.cur].text; }
       place();
     }

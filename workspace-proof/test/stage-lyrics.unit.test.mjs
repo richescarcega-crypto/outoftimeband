@@ -317,7 +317,7 @@ test('text size: tonight\'s pinch, then a size kept for the song, then this devi
     assert.equal(S.size.songCount(), 1);
     S.size.resetSongs(); assert.deepEqual([S.size.get('s1'), S.size.songCount()], [0.8, 0]);
     assert.deepEqual([S.size.clamp(0.1), S.size.clamp(9)], [0.55, 2], 'limits: the next lines stay at 13 px or more');
-    assert.deepEqual(S.prefs(), { songInfo: false, lineButtons: false, awake: true }, 'song info and line buttons off by default');
+    assert.deepEqual(S.prefs(), { songInfo: false, lineButtons: false, full: false, awake: true }, 'song info and line buttons off by default');
   } finally { delete global.localStorage; }
 });
 

@@ -90,7 +90,7 @@
     'vote-song': 'vote song suggestion thumbs yes no',
     'find-your-way': 'find way around tabs menu three dots red mark badge bell notices start new basics help',
     musicians: 'musician member player bandmate what do i do offer answer practice gig pay basics new',
-    'stage-mode': 'stage mode lyrics scroll scrolling teleprompter count in click metronome pedal stomp box airturn bluetooth big text',
+    'stage-mode': 'stage mode full screen fullscreen lyrics scroll scrolling teleprompter count in click metronome pedal stomp box airturn bluetooth big text',
     'play-along': 'play along practice practise home scrolling lyrics teleprompter karaoke words',
     'offline-show': 'offline no signal wifi venue no internet airplane',
     'leave-band': 'leave band quit delete account remove me close account'

@@ -25,7 +25,7 @@
  *  - song: the next song, only between songs (never mid-song).  part: the next part, only in a song.
  *  A learned button wins; the arrows, PageUp/PageDown, Space and Enter keep their usual jobs unless a learned button
  *  took them. Any other key does nothing.
- * prefs() -> { songInfo, lineButtons, awake };  setPrefs(change);  open(opts) / close();  isOpen().
+ * prefs() -> { songInfo, lineButtons, awake, full (STAGE-FULL: only the words, js/oot-stage-mode.js) };  setPrefs(change);  open(opts) / close();  isOpen().
  */
 (function (root) {
   'use strict';
@@ -39,7 +39,7 @@
 
   function prefs() {
     var p = read(PREFS, {}) || {};
-    return { songInfo: p.songInfo === true, lineButtons: p.lineButtons === true, awake: p.awake !== false };
+    return { songInfo: p.songInfo === true, lineButtons: p.lineButtons === true, full: p.full === true, awake: p.awake !== false };
   }
   function setPrefs(ch) { var p = prefs(); Object.keys(ch || {}).forEach(function (k) { p[k] = ch[k]; }); write(PREFS, p); return p; }
 
@@ -307,6 +307,8 @@
     awNote.setAttribute('data-ok', String(canWake));
     card.appendChild(awNote);
     aw.onchange = function () { setPrefs({ awake: aw.checked }); changed(); };
+    // STAGE-FULL: an iPad or iPhone in a browser tab can only lose the browser's bars from the Home Screen.
+    if (root.OOT_STAGE_MODE && root.OOT_STAGE_MODE.barsStay()) card.appendChild(el('div', 'ss-help ss-bars', 'The browser\u2019s bars stay on screen in a browser tab. To lose them, tap Share, then Add to Home Screen, and open the app from its icon.'));
 
     // More on the stage screen
     card.appendChild(el('h3', '', 'On the stage screen'));

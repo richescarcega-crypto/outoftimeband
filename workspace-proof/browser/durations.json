@@ -104,6 +104,7 @@
  "browser/windows.browser.test.mjs": 240,
  "browser/assist-talk.browser.test.mjs": 90,
  "browser/stagetablet.browser.test.mjs": 400,
+ "browser/stagefull.browser.test.mjs": 90,
  "browser/riffley-forms.browser.test.mjs": 420,
  "browser/phonesame.browser.test.mjs": 3000,
  "browser/tabletapp.browser.test.mjs": 1000,
