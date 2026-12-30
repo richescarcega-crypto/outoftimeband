@@ -1179,6 +1179,11 @@
       FAMILY[act].forEach(function (k) { if (ai.fields[k] != null && ai.fields[k] !== '') kept[k] = ai.fields[k]; });
       use = { fields: kept, unsure: (ai.unsure || []).filter(function (u) { return u && FAMILY[act].indexOf(String(u.key).split('.')[0]) >= 0; }) };
     }
+    // "Load-in … moved to 5:30": the words name the slot, so an AI that put 5:30 down as the start time doesn't move it.
+    if (use && use.fields) [['loadin', /\bload[\s-]?in\b/i], ['sc', /\bsound ?check\b/i]].forEach(function (x) {
+      var t = rules.fields && rules.fields[x[0]]; if (!t || use.fields[x[0]] || !x[1].test(text)) return;
+      ['loadin', 'sc', 'settime', 'endtime'].forEach(function (k) { if (use.fields[k] === t && !rules.fields[k]) { use = Object.assign({}, use, { fields: Object.assign({}, use.fields) }); delete use.fields[k]; } });
+    });
     var m = merge(rules, use || { fields: {}, unsure: [] });
     m.action = act;
     if (rules.local) m.local = rules.local;

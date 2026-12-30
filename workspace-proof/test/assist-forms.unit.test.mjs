@@ -239,3 +239,10 @@ test('Change the gig: "moved from 5 to 6" is 6; a set said as "8 to 11" is still
   for (const [w, want] of [['the gig moved from 5 to 6', { settime: '18:00' }], ['load-in changed from 5 to 6', { loadin: '18:00' }], ['start time changed from 8 to 9', { settime: '21:00' }], ['moved from 9 to 8', { settime: '20:00' }], ['sound check moved from 5:30 to 6', { sc: '18:00' }], ['load-in was 5, now 6', { loadin: '18:00' }], ['the show was at 8 and is now at 9', { settime: '21:00' }], ['set moved to 9 from 8', { settime: '21:00' }], ['changed from 8 pm to 9 pm', { settime: '21:00' }],
     ['sound check changed from 5 to 5:30 and load-in from 4 to 4:30', { sc: '17:30', loadin: '16:30' }], ['now we play from 8 to 11', { settime: '20:00' }], ['changed the set to 8 to 11', { settime: '20:00' }]]) assert.deepEqual(f(w), want, w);
 });
+
+test('An assistant (or an older worker) that puts a named load-in or sound check in another slot doesn\'t move it', () => {
+  const c = (w, fields) => P.combine(w, { ...ctx, action: 'gigChange', form: true }, { action: 'gigChange', fields, unsure: [] }).fields;
+  assert.deepEqual(c('load-in for the February 27 gig moved to 5:30', { gigDate: '2027-02-27', settime: '17:30' }), { gigDate: '2027-02-27', loadin: '17:30' });
+  assert.deepEqual(c('sound check is now 6 pm', { settime: '18:00' }), { sc: '18:00' });
+  assert.deepEqual(c('they moved our show up to 7:30', { settime: '19:30' }), { settime: '19:30' }, 'no slot named: the AI\'s stands');
+});
