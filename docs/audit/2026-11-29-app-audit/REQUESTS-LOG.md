@@ -2108,3 +2108,8 @@ it in other places too: sentence structure and word choice.
 - "on riffley..hold on." (held), then: "the sentence under riffley, change it to AI Assistant, make it a bit smaller and move it up so it nestles to the right of the "R" and under iffley." Built: **AI Assistant**, exactly as wide as the name above it on any phone's font.
 - "move the AI Assistant a little bit closer to the R and make the AI Assistant font smaller until if fits". Built: tight against the R's leg, ending inside the name.
 - "Riffley looks right": off hold. Goes live after its new lesson passes both reviews and the full test is green.
+
+## 546 — Dec 30: build up Riffley, without spending money
+
+- "so we're clear, i want to build or improve upon riffley's capabiltiies per the plan agreed to, i don't want to spend money right now...it moeny is required.  when and how much.  i know eventually we'll need to buy tokens or whatever, but for beta and personal use maybe not."
+- Step 2 (follow-up questions) started on its own branch. Free allowance only; see ROADMAP.

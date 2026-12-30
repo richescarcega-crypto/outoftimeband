@@ -1627,3 +1627,7 @@ Rich: "build the AI integration to staging… the beta is going to be delayed an
   before merchandise and website extras. It needs a paid AI allowance, because today's free one covers about 60 requests a day for every band together.
   Logo chosen Dec 29 (request 523); dark, light and scalable versions are made. Before it goes in: name clearance and one switch-over
   everywhere at once (menu, Assistant screen, Help, search, privacy page, its lesson).
+- **Dec 30 (request 546): building Riffley's next steps, no money spent.** "i want to build or improve upon riffley's capabiltiies per the plan agreed to, i don't want to
+  spend money right now." So steps 2, 3 and 4 are built in order and tested on the free daily AI allowance; each goes live only with the bandleader's yes. Rules for all of them: the
+  phone answers without the AI whenever it can; as little as possible is sent; when the free allowance is used up, Riffley falls back to today's form filling and says so
+  plainly; nothing is ever charged, because the account stays on the free plan. A paid allowance is a decision for the paid launch.
