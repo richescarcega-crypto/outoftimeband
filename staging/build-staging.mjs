@@ -121,6 +121,7 @@ html = replaceOnce(html, 'var db = firebase.firestore();', [
   '// STAGING BUILD — accounts on; separate project; no push.',
   'window.OOT_ACCOUNTS = true;',
   'window.OOT_STAGING = true;',
+  'window.OOT_RIFFLEY_TALK = true;',   // RIFFLEY-TALK: follow-up questions. Staging only; production/build-live.mjs never writes it
   versionLine(appVersion(ROOT)),   // the number this copy would publish as
   // Out of Time's own staging band (band ID from staging/oot-band.json): offered r968's logo and tagline.
   'window.OOT_R968_BAND_IDS = ' + JSON.stringify(R968_BAND_IDS) + ';',

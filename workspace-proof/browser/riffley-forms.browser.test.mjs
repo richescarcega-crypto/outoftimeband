@@ -9,7 +9,9 @@
 //     "an older assistant" and "no signal" are Playwright routes;
 //   - words are typed into the box (the keyboard's own mic types the same way); no real speech is tested;
 //   - Firestore is read with rules off to check nothing was written; never written;
-//   - the light theme for pictures is a class switch (OOT_RIFFLEY_SHOTS=dir).
+//   - `OOT_ASSIST_CONFIRM` (the card the live build has) injected in RE1, RE4 and RE5, and
+//     `OOT_RIFFLEY_TALK` (follow-up questions) in RE5;
+//   - the light theme for pictures and the header check is a class switch (OOT_RIFFLEY_SHOTS=dir).
 // Accounts, the band, joining, the role change, the gig and every form are done through the screens.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,7 +22,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { startAssistSender } from './assist-sender.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, listDocs, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
-import { journeys, flyerPanel } from './journeys.mjs';
+import { journeys, flyerPanel, homeMenuItem } from './journeys.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const SHOTS = process.env.OOT_RIFFLEY_SHOTS || '';
@@ -32,8 +34,9 @@ const iso = (x) => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, 
 const staging = (url) => `window.OOT_STAGING = true; window.OOT_ASSIST_URL = ${JSON.stringify(url)};`;
 // This machine may not reach the font server; OOT_FONTS_CSS names a file with the same fonts inside it (never in the repo).
 const FONTS = process.env.OOT_FONTS_CSS ? readFileSync(process.env.OOT_FONTS_CSS, 'utf8') : '';
-const phone = async (label) => {
-  const ph = await J.phone(label, [], staging(worker.url), { viewport: { width: 390, height: 844 } });
+/** card: the "Here’s what I understood" card on, as the live build has it. */
+const phone = async (label, card, talk) => {
+  const ph = await J.phone(label, [], staging(worker.url) + (card ? ' window.OOT_ASSIST_CONFIRM = true;' : '') + (talk ? ' window.OOT_RIFFLEY_TALK = true;' : ''), { viewport: { width: 390, height: 844 } });
   if (FONTS) { await ph.page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ contentType: 'text/css', body: FONTS })); await ph.page.reload(); }
   return ph;
 };
@@ -136,6 +139,29 @@ const CLEAR = { customDate: ['#idate-date', '#idate-name'], announcement: ['.ann
 /** Out of any box, as a tap on the form's title does. */
 const tapTitle = (p) => p.evaluate(() => { if (document.activeElement) document.activeElement.blur(); });
 
+/** What the header's line cuts through on Riffley's page, and where the card stands. */
+const cutByHeader = (p) => p.evaluate(() => {
+      const sh = document.querySelector('#oot-assist .oot-action-sheet'), head = sh.querySelector('.as-head'), line = head.getBoundingClientRect().bottom, s = sh.getBoundingClientRect(), box = sh.querySelector('.as-ask').getBoundingClientRect();
+      const cut = [...sh.querySelectorAll('button, textarea, svg, img, .as-howto, .as-example, .as-task-name, .as-note, .as-q, .as-card-title, li, .as-hint, .as-sub, .as-hello')].filter((x) => !head.contains(x) && x.getClientRects().length).map((x) => [x.className || x.nodeName, x.getBoundingClientRect()]).filter(([, b]) => b.height && b.top < line - 0.5 && b.bottom > line).map(([n, b]) => n + ' ' + Math.round(b.bottom - line) + 'px');
+      return { cut, scrolled: Math.round(sh.scrollTop), top: Math.round(box.top - line), under: Math.round(s.bottom - box.bottom), tall: Math.round(box.height), room: Math.round(s.bottom - line) };
+    });
+/** "Here’s what I understood" at both widths, dark and light: once the page has stopped moving nothing is cut through by
+ *  the header’s line, and the whole card can be read. again: back to the words, so the card comes up afresh. */
+async function clearOfHeader(p, again, a, shots) {
+  for (const [w, h] of [[360, 640], [390, 844]]) for (const theme of ['dark', 'light']) {
+    await again(); await p.setViewportSize({ width: w, height: h }); await p.evaluate((t) => document.body.classList.toggle('light', t === 'light'), theme);
+    await p.click('#oot-assist .as-go');
+    for (let i = 0; i < 3 && !(await p.locator('#oot-assist .as-ask:not([hidden]) .as-confirm').count()); i++) { const q = p.locator('#oot-assist .as-ask:not([hidden]) .as-opt:not([disabled])').first(); await Promise.race([q.waitFor(), p.locator('#oot-assist .as-confirm').waitFor()]); if (await q.count()) await q.click(); await p.waitForTimeout(500); }
+    await p.locator('#oot-assist .as-confirm').waitFor(); await p.waitForTimeout(700);
+    const r = await cutByHeader(p);
+    console.log('[card]', a, w, theme, JSON.stringify(r));
+    if (shots) await p.screenshot({ path: path.join(SHOTS, `${a}-4card-${w}-${theme}.png`) });
+    assert.deepEqual(r.cut, [], `${w} ${theme}: nothing cut through by the header’s line`);
+    assert.ok(r.top >= 0 && (r.under >= -1 || r.tall > r.room), `${w} ${theme}: the card is in view ` + JSON.stringify(r));
+  }
+  await p.evaluate(() => document.body.classList.remove('light')); await p.setViewportSize({ width: 390, height: 844 });
+}
+
 /** Every form in turn: the link, its page, × and back, its own example, and nothing saved. */
 async function walk(p, B, before, forms, tag, shots) {
   const only = process.env.OOT_RIFFLEY_ONLY, bad = [];
@@ -172,9 +198,16 @@ async function walk(p, B, before, forms, tag, shots) {
       assert.match(flat(await p.innerText('#oot-assist .as-go')), f.a === 'setlistFromDescription' ? /^Prepare setlist$/ : /^Fill in the form$/);
       await p.click('#oot-assist .as-go');
       for (let i = 0; i < 2; i++) {   // at most two questions ("Tue Jan 5 or Jan 12?"): the first answer
-        const r = await p.waitForFunction(() => { const q = document.querySelector('#oot-assist .as-ask:not([hidden]) .as-opt:not([disabled])'); return !document.getElementById('oot-assist') ? 'gone' : q ? 'q' : false; }, null, { timeout: 15000 }).then((h) => h.jsonValue());
+        const r = await p.waitForFunction(() => { if (document.querySelector('#oot-assist .as-ask:not([hidden]) .as-confirm')) return 'gone'; const q = document.querySelector('#oot-assist .as-ask:not([hidden]) .as-opt:not([disabled])'); return !document.getElementById('oot-assist') ? 'gone' : q ? 'q' : false; }, null, { timeout: 15000 }).then((h) => h.jsonValue());
         if (r === 'gone') break;
         await p.locator('#oot-assist .as-opt').first().click(); await p.waitForTimeout(500);
+      }
+      if (await p.locator('#oot-assist').count()) {
+        const c = p.locator('#oot-assist .as-confirm'); await c.waitFor();
+        assert.equal(flat(await c.locator('.as-card-title').innerText()), name, 'the card says the form’s own title');
+        assert.equal(flat(await c.locator('.as-open-form').innerText()), 'Fill in the form');
+        await clearOfHeader(p, () => p.click('#oot-assist .as-notquite'), f.a, shots);
+        await c.locator('.as-open-form').click();
       }
       await p.waitForSelector('#oot-assist', { state: 'detached' });
       await p.waitForTimeout(250);
@@ -205,11 +238,11 @@ async function walk(p, B, before, forms, tag, shots) {
 
 test('RE1 the bandleader: all 20 forms start with the link; it opens the page set to that form; its own example fills that same form; typed text stays; X changes nothing; nothing is saved', { timeout: 1200000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
-  const avery = await phone('RE1-avery'); const p = avery.page;
+  const avery = await phone('RE1-avery', true); const p = avery.page;
   p.on('pageerror', (e) => console.log('PAGEERROR', e.stack));
   p.on('response', async (r) => { if (/\/assist$/.test(r.url())) console.log('ANSWER', await r.text().catch(() => '')); });
   await J.startBand(avery, 'Avery Lane', 'avery@ckc.example.test', BAND);
-  const sam = await phone('RE1-sam'); await J.join(sam, await J.inviteLink(p), 'Sam Okafor', 'sam@ckc.example.test', BAND);
+  const sam = await phone('RE1-sam', true); await J.join(sam, await J.inviteLink(p), 'Sam Okafor', 'sam@ckc.example.test', BAND);
   await J.closeOverlays(p);
   await J.addGig(p, { months: 2, day: 20, name: 'Winter Social', venue: 'Elks Lodge', settime: '8:00 PM' });
   const B = await bandId();
@@ -312,9 +345,9 @@ test('RE3 a musician gets the link on the forms they may use; a sub made a Guest
 const MUSICIAN = ['gigOffer', 'rehearsal', 'busy', 'customDate', 'personal', 'addSongs', 'addSong', 'suggestSong', 'reimbursement', 'addContact'];
 test('RE4 a musician: every form he can open and Riffley may fill has the link, opens its page and fills from its example; the leaders’ forms are never offered', { timeout: 1200000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
-  const avery = await phone('RE4-avery');
+  const avery = await phone('RE4-avery', true);
   await J.startBand(avery, 'Avery Lane', 'avery@ckc.example.test', BAND);
-  const sam = await phone('RE4-sam'); await J.join(sam, await J.inviteLink(avery.page), 'Sam Okafor', 'sam@ckc.example.test', BAND);
+  const sam = await phone('RE4-sam', true); await J.join(sam, await J.inviteLink(avery.page), 'Sam Okafor', 'sam@ckc.example.test', BAND);
   await J.closeOverlays(avery.page); await J.addGig(avery.page, { months: 2, day: 20, name: 'Winter Social', venue: 'Elks Lodge', settime: '8:00 PM' });
   const s = sam.page, B = await bandId();
   for (let i = 0; i < 40 && !/Elks Lodge/.test(JSON.stringify(await listDocs(testEnv, `bands/${B}/gigdetails`))); i++) await s.waitForTimeout(250);
@@ -325,5 +358,39 @@ test('RE4 a musician: every form he can open and Riffley may fill has the link, 
   assert.ok(!kinds.includes('gig') && !kinds.includes('rehearsal'), 'no leaders’ kinds: ' + kinds);
   await s.reload(); await J.homeShows(s, BAND);
   assert.deepEqual(await walk(s, B, before, FORMS.filter((f) => MUSICIAN.includes(f.a)), 'RE4', false), []);
+  assert.deepEqual(pageErrors, []);
+});
+
+test('RE5 with follow-up questions on: Home’s page answers them, a form’s page never does; a personal question is never sent; Home’s "Here’s what I understood" stops clear of the header', { timeout: 600000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
+  const avery = await phone('RE5-avery', true, true), p = avery.page;
+  await J.startBand(avery, 'Avery Lane', 'avery@ckc.example.test', BAND);
+  const home = async () => { await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'Ask Riffley')).click(); await p.waitForSelector('#oot-assist .as-find', { state: 'visible' }); };
+  const ask = async (w) => { await p.fill('#oot-assist .as-find', w); await p.press('#oot-assist .as-find', 'Enter'); await p.waitForTimeout(1500); };
+  await home(); await ask('When’s our next gig?');
+  assert.equal(await p.locator('#oot-assist .as-turn .as-rif').count(), 1, 'Home answers');
+  for (const w of ['When is my dentist appointment?', 'my dentist appointment, is it before the zebra thing?']) await ask(w);
+  assert.ok(!/dentist|zebra/i.test(JSON.stringify(worker.got)), 'nothing personal sent: ' + JSON.stringify(worker.got));
+  await p.click('#oot-assist .as-close');
+  // From a form, and from the event list: that page is about filling in, with no questions and answers on it.
+  await kindOf('gig')(p); await linkOf(p, 'gig').click(); await p.waitForSelector('#oot-assist .as-text', { state: 'visible' });
+  const n = worker.got.length;
+  await p.fill('#oot-assist .as-text', 'When’s our next gig?'); await p.click('#oot-assist .as-go'); await p.waitForTimeout(1500);
+  assert.equal(await p.locator('#oot-assist .as-log, #oot-assist .as-turn').count(), 0, 'no conversation on a form’s page');
+  assert.ok(worker.got.slice(n).every((g) => JSON.parse(typeof g.body === 'string' ? g.body : JSON.stringify(g.body)).action !== 'question'), 'not sent as a question');
+  await p.click('#oot-assist .as-close').catch(() => {});
+  await chooser(p); await linkOf(p, 'chooser').click(); await p.waitForSelector('#oot-assist .as-find', { state: 'visible' });
+  assert.equal(await p.locator('#oot-assist .as-log, #oot-assist .as-over').count(), 0, 'none from the event list');
+  await p.click('#oot-assist .as-close');
+  // The lesson's own path: Home, a gig said, its card.
+  for (const [w, h] of [[360, 640], [390, 844], [412, 890]]) for (const theme of ['dark', 'light']) {
+    await p.setViewportSize({ width: w, height: h }); await p.evaluate((t) => document.body.classList.toggle('light', t === 'light'), theme);
+    await home(); await ask('Gig at the Lantern Room, Saturday February 6, load-in 6, start at 8'); await p.locator('#oot-assist .as-open').first().click();
+    await p.waitForSelector('#oot-assist .as-confirm'); await p.waitForTimeout(700);
+    const r = await cutByHeader(p); console.log('[RE5 card]', w, theme, JSON.stringify(r));
+    if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `home-4card-${w}-${theme}.png`) });
+    assert.deepEqual(r.cut, [], w + ' ' + theme + ': nothing cut through by the header’s line'); assert.ok(r.top >= 0 && r.under >= -1, JSON.stringify(r));
+    await p.click('#oot-assist .as-close');
+  }
   assert.deepEqual(pageErrors, []);
 });
