@@ -217,10 +217,11 @@ test('Fillers are taken out as whole words only: "Eric", "Ernie" and "Umbrella" 
 });
 
 test('Payment names never leave the phone, however they\'re given; the app\'s name and ordinary words stay', () => {
-  for (const [t, gone] of [['pay me on venmo, samlee99', /samlee/], ['pay me on venmo, samlee', /samlee/], ['Sam-L on venmo', /Sam-L/], ['I\'m samlee on venmo', /samlee/], ['find me on venmo as samlee', /samlee/], ['cash tag saml', /saml/], ['venmo account samlee99', /samlee/], ['venmo user samlee99', /samlee/], ['venmo handle is sam underscore l', /sam|\bl\b/], ['my handle is sam underscore l', /sam|\bl\b/], ['my cash app is dollar sign saml', /saml/], ['he uses venmo, name samlee99', /samlee/], ['venmo (samlee99)', /samlee/], ['zelle: sam.lee', /sam/]]) {
+  for (const [t, gone] of [['pay me on venmo, samlee99', /samlee/], ['pay me on venmo, samlee', /samlee/], ['Sam-L on venmo', /Sam-L/], ['send it to samlee on venmo', /samlee/], ['samlee via zelle', /samlee/], ['99samlee on venmo', /samlee/], ['on cash app, samlee, by Friday', /samlee/], ['I\'m samlee on venmo', /samlee/], ['find me on venmo as samlee', /samlee/], ['cash tag saml', /saml/], ['venmo account samlee99', /samlee/], ['venmo user samlee99', /samlee/], ['venmo handle is sam underscore l', /sam|\bl\b/], ['my handle is sam underscore l', /sam|\bl\b/], ['my cash app is dollar sign saml', /saml/], ['he uses venmo, name samlee99', /samlee/], ['venmo (samlee99)', /samlee/], ['zelle: sam.lee', /sam/]]) {
     const out = P.forSending(t); assert.doesNotMatch(out, gone, t); assert.match(out, /\[(?:payment|handle)\]/, t);
   }
-  for (const t of ['we\'ll pay by venmo, thanks', 'venmo, cash or check', 'pay me on venmo, Friday', '$500 on venmo', 'half-up-front on venmo', 'they pay by venmo by 8pm', 'the client will venmo us', 'paid on venmo Saturday', 'cash app, Elks Lodge', 'cash app is best', 'my username is fine']) assert.equal(P.forSending(t), t);
+  for (const t of ['we\'ll pay by venmo, thanks', 'venmo, cash or check', 'pay me on venmo, Friday', '$500 on venmo', 'half-up-front on venmo', 'they pay by venmo by 8pm', 'the client will venmo us', 'paid on venmo Saturday', 'cash app, load-in at 6', 'cash app is best', 'the deposit on venmo', 'the rest on zelle, half via paypal', 'tips on cash app', 'paid on venmo', 'pay me on venmo', 'send it on venmo', 'my username is fine']) assert.equal(P.forSending(t), t);
+  assert.equal(P.redact('Elks Lodge on venmo').text, 'Elks Lodge on venmo', 'the phone\'s own rules still read the whole sentence');
 });
 
 test('Phone numbers and emails with commas, slashes, dots between, "period" and "g mail"', () => {

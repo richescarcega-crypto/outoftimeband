@@ -82,29 +82,31 @@
   var PAY_IS = new RegExp('\\b((?:handle|user ?name|cash ?tag)\\s*(?:is|:|=|,)\\s*)(' + PAY_TOK + ')', 'gi');
   /** A name only an account has: letters with digits, or joined by _ - or a dot ("8pm", "2nd" and "$900" aren't). */
   function handleLike(h) { return /[a-z]/i.test(h) && (/\d/.test(h) || /[\w][._-]+[\w]/.test(h) || /\s/.test(h)) && !/^(?:half|co|pre|post|up|down|all|one|two|\d+)-[a-z-]+$/i.test(h) && !/^\d+(?::\d+)?(?:am|pm|a|p|k|st|nd|rd|th|x|min|mins|hrs?)$/i.test(h); }
-  function payNames(s, gone) {
+  // Next to a payment app a word that could be either is taken out: a missing word is seen, a payment name sent isn't
+  // taken back. These stay.
+  var PAY_MONEY = /^(?:deposits?|payments?|cash|money|tips?|paid|pay|half(?:-[a-z-]+)?|(?:load|check|sign|walk)-(?:in|out|up)|sound-?check|rest|balance|it|that|this|\[\w+\]|[\d.,:-]+(?:am|pm|k|st|nd|rd|th|-?percent)?)$/i;
+  function payStays(h) { return PAY_PLAIN.test(h) || PAY_MONEY.test(h); }
+  function payNames(s) {
     s = s.replace(PAY_AFTER, function (m, app, mid, h, at, all) {
       var bare = h.replace(/[.-]+$/, ''), cued = new RegExp(PAY_CUE + '\\W*(?:is\\W+|it[\'’]?s\\W+)?$', 'i').test(mid) || /cash ?tag/i.test(app) || h.charAt(0) === '@';
-      if (/^[\d.-]+$/.test(bare) || PAY_PLAIN.test(bare)) return m;
-      // After a comma with nothing to say it's a name ("venmo, thanks"): taken when it looks like one, or it's all that
-      // follows "pay me on venmo".
-      var lone = /[,;:(]/.test(mid) && /\b(?:pay|send|tip|my|me|i['’]?m)\b[^.!?]*$/i.test(all.slice(0, at)) && /^\s*(?:[).!?]|$)/.test(all.slice(at + m.length));
+      if (/^[\d.-]+$/.test(bare) || payStays(bare)) return m;
+      // After a comma, one word on its own ("on venmo, samlee"): more words are the rest of the sentence.
+      var lone = /[,;:(]/.test(mid) && /^\s*(?:[),.;!?]|$|(?:please|thanks|by|before)\b)/.test(all.slice(at + m.length));
       if (/\b(?:as|under)\s*$/i.test(mid) && /\b(?:find me|look me up|i['’]?m)\b[^.!?]*$/i.test(all.slice(0, at))) cued = true;
       if (!cued && !handleLike(bare) && !lone) return m;
-      gone(); return app + ' [payment]' + h.slice(bare.length);
+      return app + ' [payment]' + h.slice(bare.length);
     });
     s = s.replace(PAY_BEFORE, function (m, pre, h, rest, at, all) {
-      if (!handleLike(h) && !(/\b(?:i['’]?m|i am|it['’]?s|find me(?: at| as| under)?|me at|me as|handle|user ?name)\s*$/i.test(all.slice(0, at + pre.length)) && !PAY_PLAIN.test(h))) return m;
-      gone(); return pre + '[payment]' + rest;
+      if (payStays(h) || /^\$/.test(all.slice(at + pre.length - 1)) || !handleLike(h) && !/^\s+(?:on|via|through|thru)\b/i.test(rest)) return m;
+      return pre + '[payment]' + rest;
     });
-    return s.replace(PAY_IS, function (m, cue, h) { if (PAY_PLAIN.test(h)) return m; gone(); return cue + '[payment]'; });
+    return s.replace(PAY_IS, function (m, cue, h) { if (payStays(h)) return m; return cue + '[payment]'; });
   }
 
   function redact(text) {
     var s = str(text), removed = { phone: 0, email: 0, birthday: 0, payment: 0 };
     s = s.replace(RX.email, function () { removed.email++; return '[email]'; });
     s = s.replace(RX.payLink, function () { removed.payment++; return '[payment]'; });
-    s = payNames(s, function () { removed.payment++; });
     s = s.replace(RX.payNamed, function (m, app, mid, h) {
       // "venmo is fine" / "zelle or cash" keep the app's name (how they pay is a fact the form wants); a handle goes.
       if (PAY_PLAIN.test(h) && h.charAt(0) !== '@') return m;
@@ -981,46 +983,59 @@
         if (!last || d.at <= last.at) return;
         // "Monday and Wednesday" said on a Wednesday: the Wednesday after that Monday, not today.
         var day = d.date;
-        if (day < last.date && /^(?:mon|tue|wed|thu|fri|sat|sun)/.test(lower.slice(d.at).trim()) && addDays(day, 7) > last.date) day = addDays(day, 7);
-        if (day !== dates[0].date) { more.push({ at: d.at, date: day }); last = { at: d.at, date: day }; }
+        if (d.said == null && !d.weekend && day < last.date && /^(?:mon|tue|wed|thu|fri|sat|sun)/.test(lower.slice(d.at).trim()) ) while (day < last.date) day = addDays(day, 7);
+        if (day !== dates[0].date) { more.push({ at: d.at, len: d.len, date: day }); last = { at: d.at, date: day }; }
       });
       if (dates.length === 1) {
-        // "The 8th and 9th", "January 8 and 9th": the second day said with its number alone.
-        var nx = lower.slice(dates[0].at).match(/(?:\band\b|\bor\b|&|,|-|–|\bto\b|\bthrough\b|\bthru\b|\buntil\b)\s*(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\b/);
-        var nd = nx && dates[0].date.slice(0, 8) + pad(+nx[1]);
-        if (nd && nd > dates[0].date && isDay(nd)) more.push({ at: dates[0].at + nx.index + nx[0].length - 1, date: nd });
-        // "Jan 8 and 9", "January 3, 5 and 9": more days of the month just said, with bare numbers (never hours).
-        if (!more.length && new RegExp(MONRX).test(lower.slice(dates[0].at, dates[0].at + dates[0].len))) {
-          var end = dates[0].at + dates[0].len, list = lower.slice(end).match(/^((?:\s*(?:,\s*(?:and|or|&)?|\band\b|\bor\b|&)\s*\d{1,2}(?![\d:]))+)(?!\s*(?:to\b|till?\b|until\b|-|\u2013|[ap]\.?m\b|[ap]\b|o'?clock|in the|at night|hours?|gigs?|shows?|days?|people))/);
-          var ns = list ? list[1].match(/\d{1,2}/g).map(function (n) { return dates[0].date.slice(0, 8) + pad(+n); }) : [];
-          if (ns.length && ns.every(function (d, k) { return isDay(d) && d > (k ? ns[k - 1] : dates[0].date); })) {
-            ns.forEach(function (d, k) { more.push({ at: end + (k === ns.length - 1 ? list[1].length : 1), date: d }); });
-            times = times.filter(function (t) { return t.at >= end + list[1].length; });
+        var pos = dates[0].at + dates[0].len, prev = dates[0].date, nx, bare = /^(?:on\s+)?the\s/.test(lower.slice(dates[0].at)) ? false : /\d(?:st|nd|rd|th)?$/.test(lower.slice(dates[0].at, pos));
+        while ((nx = /^(\s*(?:,\s*(?:and|or)\b|,|and\b|or\b|&|-|–|to\b|through\b|thru\b|until\b)\s*(?:the\s+)?)(\d{1,2})(st|nd|rd|th)?\b/.exec(lower.slice(pos)))) {
+          var rest = lower.slice(pos + nx[0].length), nd = prev.slice(0, 8) + pad(+nx[2]);
+          // "Jan 8 and 9 pm": the 9th, or 9 PM? Ask, never quietly keep one day.
+          if (bare && !nx[3] && /and|&/.test(nx[1]) && /^\s*[ap]\.?m\b/.test(rest) && nd > prev && fromUTC(toUTC(nd)) === nd) {
+            if (nd === addDays(prev, 1)) unsure.push({ key: 'until', question: 'One day or both?', options: [{ label: dayLabel(prev, today) + ' and ' + dayLabel(nd, today), value: nd }, { label: 'Only ' + dayLabel(prev, today), value: '' }] });
+            else { more.push({ at: pos + nx[1].length, len: nx[2].length, date: nd }); pos += nx[0].length; }
+            break;
           }
+          if (nx[3] ? /^\s+(?:shift|grade|floor|street|st|ave|avenue|birthday|bday|b-day|anniversary|job|wedding|party)\b/.test(rest) : !bare || /^\s*(?::|\/|%|\d|[ap]\.?m\b|o'?clock\b|(?:-|–|to|till|til|until)\s*\d|(?:st|street|ave|avenue|songs?|sets?|people|hours?|hrs?|mins?|minutes?|days?|weeks?|months?|years?|kids?|gigs?|other|more|of)\b)/.test(rest)) break;
+          if (!(nd > prev) || fromUTC(toUTC(nd)) !== nd) break;
+          more.push({ at: pos + nx[1].length, len: nx[0].length - nx[1].length, date: nd });
+          prev = nd; pos += nx[0].length;
         }
+        if (more.length) times = times.filter(function (t) { return t.at >= pos || t.at + t.len <= dates[0].at; });
       }
       var d2 = more[0];
       if (d2) {
         // "Monday and Wednesday", "the 15th or the 22nd", "free Friday but not Saturday": separate days, not a span. Ask.
-        var mid = lower.slice(dates[0].at, more[more.length - 1].at), spanned = /\b(?:through|thru|until|till|til)\b|\s[-–]\s*(?=\D|\d{1,2}(?:st|nd|rd|th))/.test(mid) || /\bbetween\s+(?:the\s+)?$/.test(lower.slice(0, dates[0].at));
+        var mid = lower.slice(dates[0].at, more[more.length - 1].at), spanned = /\b(?:to|through|thru|until|till|til)\s+(?:the\s+)?$|[-–]\s*(?:the\s+)?\d{0,2}[snrt]?$/.test(lower.slice(0, d2.at)) || /\bbetween\s+(?:the\s+)?$/.test(lower.slice(0, dates[0].at));
         var days = [dates[0].date].concat(more.map(function (d) { return d.date; }));
-        var inRow = days.every(function (d, k) { return !k || d === addDays(days[k - 1], 1); });
+        var joined = more.every(function (d, k) { var p = k ? more[k - 1] : dates[0], g = lower.slice(p.at + (p.len || 0), d.at); return /^\S{0,3}(?:[\s,&]|\b(?:and|the|on|also|all day|night|evening|nights)\b)*$/.test(g); });
+        var inRow = joined && days.every(function (d, k) { return !k || d === addDays(days[k - 1], 1); });
         if (!spanned && /\b(?:and|or|but|not)\b|,|&/.test(mid)) {
           if (inRow && !times.length && !/\b(?:or|but|not)\b/.test(mid)) f.until = days[days.length - 1];   // "Friday and Saturday": both
           else { unsure = unsure.filter(function (u) { return u.key !== 'date'; }); ask('date', days.slice(0, 4)); }
         } else if (d2.date > dates[0].date && (spanned || thru)) f.until = d2.date;
-      } else if (dates[0] && dates[0].date > today && /\b(?:until|till|til|through|thru)\s+(?:about\s+|around\s+)?(?:the\s+)?$/.test(lower.slice(0, dates[0].at))) {
+      } else if (dates[0] && dates[0].date > today && !/(?:^|[^t]\s|n't\s)\b(?:free|available|open)\s+(?:until|till|til|through|thru)\b/.test(lower.replace(/\bnot\s+(?:free|available|open)/g, '')) && /\b(?:until|till|til|through|thru)\s+(?:about\s+|around\s+)?(?:the\s+)?$/.test(lower.slice(0, dates[0].at))) {
         // "Out until January 5": from today, not that one day.
         f.date = today; f.until = dates[0].date;
       }
       if (dates[0] && (dates[0].weekend || (!f.until && /\bweekend of\b/.test(lower) && new Date(dates[0].date + 'T12:00:00Z').getUTCDay() === 6))) f.until = addDays(dates[0].date, 1);
       if (times[0] && times[0].end) {
         f.from = times[0].t; f.to = times[0].end;
-        // "I work Friday 9 to 5": with no am/pm, seven hours or more past midnight is a working day, not a night.
+        // "9:00 to 17:00", "9 to noon": the end is plainly daytime, so a start with no am/pm is the morning.
+        if (/^\D*0?(?:[1-9]|1[01])(?::\d\d)?\s*(?:-|–|—|to|till|til|until|and|thru|through)/.test(lower.slice(times[0].at)) && f.from >= '18:00' && f.to >= '12:00' && f.to < f.from) f.from = pad(Number(f.from.slice(0, 2)) - 12) + f.from.slice(2);
+        // Hours with no am/pm that the reader put at night could be day or night ("10 to 2"), so ask. Filled without asking:
+        // a plain working day ("9 to 5", "8 to 4") when nothing else in the words hints at a night, and a night shift.
+        // Words only ever cause a question; they never move hours by themselves ("work party 8 to 11", "church gig 9 to 12").
         var said = lower.slice(times[0].at, times[0].at + times[0].len), H = function (t) { return Number(t.slice(0, 2)) * 60 + Number(t.slice(3)); };
-        var long = (H(f.to) - H(f.from) + 1440) % 1440;
-        if (!/\d\s*[ap]\b|[ap]\.?m|noon|midnight|\b(?:1[3-9]|2\d|0\d)\b(?!\s*(?:st|nd|rd|th))/.test(said.replace(/:\d\d/g, '')) && H(f.from) >= 1080 && H(f.to) < H(f.from) && long >= 420 && !/\b(?:night|nights|tonight|overnight|evening|graveyard|late)\b/.test(lower)) {
-          f.from = pad(Number(f.from.slice(0, 2)) - 12) + f.from.slice(2); f.to = pad(Number(f.to.slice(0, 2)) + 12) + f.to.slice(2);
+        var over = H(f.to) < H(f.from);
+        if (!/\d\s*[ap]\b|[ap]\.?m|noon|midnight|\b(?:1[3-9]|2\d|0\d)\b(?!\s*(?:st|nd|rd|th))/.test(said.replace(/:\d\d/g, '')) && H(f.from) >= 1080 && (over || H(f.from) >= 1200)) {
+          var flip = function (t) { return pad((Number(t.slice(0, 2)) + 12) % 24) + t.slice(2); };
+          var day = { from: flip(f.from), to: flip(f.to) }, night = { from: f.from, to: f.to };
+          if (!/\b(?:night\s?-?shift|overnight|graveyard)\b/.test(lower)) {
+            var plainDay = /^0[89]/.test(day.from) && day.to >= '16:00' && day.to <= '18:00' && !/\b(?:night\w*|tonight|evening|late|closing|close|third|3rd|gigs?|bar|club|bartend\w*|dj\w*|playing|party|wedding|reception|concert|show|sound)\b/.test(lower);
+            if (plainDay) { f.from = day.from; f.to = day.to; }
+            else unsure.push({ key: 'hours', question: 'Day or night?', options: [day, night].map(function (o) { return { label: timeLabel(o.from) + ' to ' + timeLabel(o.to), value: o }; }) });
+          }
         }
       } else { var part = partDay(lower); if (part.from) f.from = part.from; if (part.to) f.to = part.to; }
       var nt = spoken.match(/\b(?:for|got|have|it's|its)\s+(?:a |an |my |the )?((?:family|work|day job|wedding|funeral|vacation|trip|doctor|surgery|graduation|kid'?s|school|church|another gig|other gig|out of town)[\w\s'’-]{0,30})/i);
@@ -1171,6 +1186,7 @@
   }
   /** Put a chosen answer back: 'terms.cents' and 'dates.1.date' style keys. */
   function setPath(fields, key, value) {
+    if (key === 'hours' && value) { fields.from = value.from; fields.to = value.to; return fields; }   // both ends of one answer
     var parts = String(key).split('.'), o = fields;
     for (var i = 0; i < parts.length - 1; i++) { var p = /^\d+$/.test(parts[i]) ? +parts[i] : parts[i]; if (o[p] == null) o[p] = /^\d+$/.test(parts[i + 1]) ? [] : {}; o = o[p]; }
     o[parts[parts.length - 1]] = value;
@@ -1481,7 +1497,7 @@
   function forSending(text) {
     var s = plainMarks(text);
     s = cutSpans(s, findEmails(s), '[email]');
-    return redact(cutSpans(s, findPhones(s), '[phone]')).text;
+    return redact(payNames(cutSpans(s, findPhones(s), '[phone]'))).text;
   }
   function upFirst(s) { s = str(s).trim(); return s.charAt(0).toUpperCase() + s.slice(1); }
   var ROLE_WORDS = [[/\bpromot(?:er|es|ing|ions?)\b/, 'Promoter'], [/\bsound\b|\bfoh\b|\baudio\b/, 'Sound engineer'], [/\blighting\b|\blights? (?:guy|tech|person|designer|op)\b|\b(?:runs|does) (?:the )?lights\b/, 'Lighting'], [/\bstage manag|\bproduction manag/, 'Stage manager'],
