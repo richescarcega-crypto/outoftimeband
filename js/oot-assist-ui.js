@@ -563,7 +563,7 @@
     ['rehearsal', '\u201cRehearse Tuesday or Wednesday next week, 7 to 10\u201d']
   ];
   /** What's offered when the words could be anything, likeliest first. */
-  var UNPLACED = ['personal', 'busy', 'gig', 'gigOffer', 'rehearsalNew', 'rehearsal', 'customDate', 'announcement'];
+  var UNPLACED = ['personal', 'busy', 'gig', 'gigOffer', 'rehearsal', 'customDate', 'announcement'];
   var TRY_ASK = ['When\u2019s our next gig?', 'What\u2019s the setlist?', 'Who\u2019s busy this weekend?'];
   /** A ranked list from the rules, kept to what this person may open (a musician's "gig" is a Gig offer). */
   function ranked(text) {
