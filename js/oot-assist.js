@@ -156,7 +156,7 @@
     X + 'body.light .oot-af-gap:is(input,textarea)::-webkit-input-placeholder{color:#7a5800 !important;-webkit-text-fill-color:#7a5800 !important;}',
     // A time or date box can't show a placeholder: its empty "--:--" is hidden and a label sits over it instead.
     X + '.oot-af-gap.oot-af-native::-webkit-datetime-edit{opacity:0;}',
-    X + '.oot-af-ph{position:absolute;z-index:1;pointer-events:none;display:flex;align-items:center;white-space:nowrap;overflow:hidden;color:#f5c518 !important;-webkit-text-fill-color:#f5c518 !important;font:600 16px/1 "Exo 2",sans-serif;letter-spacing:0;text-transform:none;}',
+    X + '.oot-af-ph{position:absolute;z-index:4;pointer-events:none;display:flex;align-items:center;white-space:nowrap;overflow:hidden;color:#f5c518 !important;-webkit-text-fill-color:#f5c518 !important;font:600 16px/1 "Exo 2",sans-serif;letter-spacing:0;text-transform:none;}',
     X + 'body.light .oot-af-ph{color:#7a5800 !important;-webkit-text-fill-color:#7a5800 !important;}',
     X + '.oot-af-opt{display:inline;margin-left:6px;font:600 13px/1 "Exo 2",sans-serif;letter-spacing:0;text-transform:none;color:#a9b8d2;-webkit-text-fill-color:currentColor;}',
     X + 'body.light .oot-af-opt{color:#5b6b88;}',
@@ -286,7 +286,7 @@
         // Every other empty field of the form (the forms list only what was filled): what the Assistant couldn't fill.
         var at = s.spec.note ? s.spec.note() : null, box = at && (at.nodeType === 1 ? at : at.parent);
         if (box && box.querySelectorAll) Array.prototype.forEach.call(box.querySelectorAll('input, textarea'), function (el) {
-          if (done.indexOf(el) >= 0 || el.readOnly || /^(button|submit|reset|file|range|color|radio|checkbox|hidden|search)$/.test(el.type)) return;
+          if (done.indexOf(el) >= 0 || el.readOnly || (el.closest && el.closest('#si-find')) || /^(button|submit|reset|file|range|color|radio|checkbox|hidden|search)$/.test(el.type)) return;
           done.push(el); lit(el);
         });
         Array.prototype.forEach.call(doc.querySelectorAll('.oot-af-gap'), function (el) { if (done.indexOf(el) < 0) unlit(el); });
@@ -391,7 +391,9 @@
   function labelEl(el) {
     var l = el.closest && el.closest('label');
     if (!l && el.id) l = doc.querySelector('label[for="' + el.id + '"]');
-    if (!l && el.parentNode && el.parentNode.querySelector) { var c = el.parentNode.querySelector(':scope > label, :scope > .oot-form-label'); if (c && !c.contains(el) && !c.querySelector('input,select,textarea')) l = c; }
+    if (!l && el.parentNode && el.parentNode.querySelector) { // the nearest label above it, else the box's one
+      var cs = Array.prototype.filter.call(el.parentNode.querySelectorAll(':scope > label, :scope > .oot-form-label'), function (c) { return !c.contains(el) && !c.querySelector('input,select,textarea'); });
+      l = cs.filter(function (c) { return c.compareDocumentPosition(el) & 4; }).pop() || cs[0]; }
     return l || null;
   }
   /** The label's own words (not the tags we add), lower case: "Street address" → "street address". */

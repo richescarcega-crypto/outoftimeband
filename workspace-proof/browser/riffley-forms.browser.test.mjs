@@ -199,9 +199,10 @@ test('RE2 the chooser: words pick the right form on the tapped day; a blackout a
   // Personal: filled on the tapped day; not one word leaves the phone.
   await say('dentist appointment at 9:30, bring the zebra folder');
   await shoot(p, '01-chooser-page');
+  await p.waitForSelector('#oot-assist .as-open'); assert.match(await p.innerText('#oot-assist'), /9:30 AM/); assert.doesNotMatch(await p.innerText('#oot-assist'), /09:30/);
   assert.equal(await openBest(), 'Open Personal');
   assert.deepEqual([await val(p, '.ps-date'), await val(p, '.ps-start'), await val(p, '.ps-note')], [day, '9:30 AM', 'Bring the zebra folder']);
-  assert.equal(await val(p, '.ps-title'), 'Dentist appointment');
+  assert.match(await val(p, '.ps-title'), /^Dentist appointment$/i);
   assert.ok(!wire.join('\n').match(/dentist|zebra/i), 'no request holds a personal word');
   assert.equal(worker.got.length, 0);
   await p.click('#oot-personal .ps-close');

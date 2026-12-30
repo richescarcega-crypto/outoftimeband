@@ -581,7 +581,8 @@
       ov.querySelector('.as-step-find').hidden = true;
       ov.querySelector('.as-step-say').hidden = false;
       ov.querySelector('.as-task-name').textContent = from && !from.chooser ? from.name : S.chip ? taskLabel(S.chip) : 'Just tell me';
-      ov.querySelector('.as-example').textContent = 'For example: ' + (EXAMPLE[S.chip] || EXAMPLE['']);
+      var mate = S.chip === 'reimburseMate' ? (g('members') || []).filter(function (m) { return m && m.name && String(m.id) !== String(g('ME')); })[0] : null;   // whose money it is matters: a real name
+      ov.querySelector('.as-example').textContent = 'For example: ' + (EXAMPLE[S.chip] || EXAMPLE['']).replace('a bandmate', mate ? String(mate.name).split(' ')[0] : 'a bandmate');
       if (from && !from.chooser) {
         // The link on the form doesn't say how this works, so the page does, at a glance.
         ov.querySelector('.as-howto').textContent = 'Talk, type or paste it here. Say it like you\u2019d tell a bandmate.';

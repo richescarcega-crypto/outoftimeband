@@ -1106,6 +1106,14 @@
     if (has('sets') || has('minutes')) add(['sets', 'minutes'], [has('sets') ? f.sets + (f.sets == 1 ? ' set' : ' sets') : '', has('minutes') ? f.minutes + ' minutes' : ''].filter(Boolean).join(', '));
     if (has('energy')) add(['energy'], ({ low: 'Mellow', mixed: 'Mixed energy', high: 'High energy' })[f.energy] || f.energy);
     ['notes', 'note'].forEach(function (k) { if (has(k)) add([k], 'Note: ' + f[k]); });
+    // RIFFLEY-EVERYWHERE: the newer forms' own fields, in the forms' words.
+    if (has('start')) add(has('end') ? ['start', 'end'] : ['start'], T(f.start) + (has('end') ? '\u2013' + T(f.end) : ''));
+    if (has('end') && !has('start')) add(['end'], 'Ends ' + T(f.end));
+    if (f.allDay != null) add(['allDay'], f.allDay ? 'All day' : '');
+    if (f.yearly != null) add(['yearly'], f.yearly ? 'Repeats every year' : '');
+    if (f.costs != null && f.costs !== '') add(['costs'], money(f.costs) + ' costs');
+    if (f.kind === 'pay' || f.kind === 'reimb') add(['kind'], f.kind === 'pay' ? 'Extra pay' : 'Paid back');
+    [['focus', 'Focus'], ['who', 'Who'], ['what', 'What'], ['name', 'Name'], ['role', 'Role'], ['org', 'Venue or company'], ['pref', 'Prefers'], ['web', 'Website'], ['website', 'Website'], ['key', 'Key'], ['bpm', 'BPM'], ['vocal', 'Lead vocal'], ['dur', 'Length'], ['yt', 'YouTube']].forEach(function (x) { if (has(x[0]) && !shown[x[0]] && action !== 'question') add([x[0]], x[1] + ': ' + f[x[0]]); });
     // Anything else, said plainly: nothing filled is ever left off the card.
     leaves(f, '').forEach(function (k) {
       if (shown[k]) return;
