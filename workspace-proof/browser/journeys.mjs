@@ -178,6 +178,7 @@ export function journeys(getServer) {
   }
   async function openTab(page, id, readySelector) {
     await closeOverlays(page);
+    await closeProposals(page);
     const ready = async () => (await page.locator('#sc-' + id + '.on').count()) > 0 && await page.isVisible(readySelector);
     // The Calendar remembers Month or Agenda: a date tap needs Month, as a person would switch to it.
     const toMonth = async () => { if (id === 'cal' && /\.dc\b/.test(readySelector) && (await page.locator('#sc-cal.on #cal-viewseg button[data-v="month"][aria-pressed="false"]').count())) await page.click('#cal-viewseg button[data-v="month"]'); };
@@ -361,6 +362,13 @@ export function journeys(getServer) {
   return { keepsOtherBandsPrivate, appUrl, phone, waitOnb, createAccount, homeShows, startBand, closeOverlays, openTab, inviteLink, join, betaGate, switchBand, openBandChat, openDm, toMonth, addGig, addRehearsal, openGig, openHomeMenu, closeSheet, homeMenuLabels, openPayLog, closePayLog, setlistEdit };
 }
 
+/** Rehearsal proposals covers the Calendar and the tabs (CAL-PROPS-BACKDROP): a person closes it (×) before tapping anything behind it. */
+export async function closeProposals(page) {
+  const x = page.locator('#proposals-list .r828-proposal-close-btn');
+  if (!(await x.isVisible().catch(() => false))) return;
+  await x.click();
+  await page.waitForFunction(() => document.getElementById('proposals-list').style.display !== 'block', null, { timeout: 5000 });
+}
 /** Mates → Invite a musician: the "Invite your first bandmate" panel while it's showing (first-time setup), otherwise
  *  Mates ⋮ → Invite a musician. Mates must be open. */
 export async function openInvite(page) {

@@ -184,6 +184,15 @@ async function walkRow(page, who, tab, label, spec) {
   const opened = await snap(page);
   const rec = { who, from: spec.from, item: label, kind: null, title: '', ctl: null, back: '', x: '', lenBefore: before.len, lenOpen: opened.len, lenAfterBack: null, note: '' };
   if (opened.tab !== before.tab) { rec.kind = 'goes to tab'; rec.note = 'went to ' + opened.tab; record(rec); await spec.reset(); return rec; }
+  // Rehearsal proposals is a window on the Calendar itself (not a layer snap() knows): one Back closes it and stays on Calendar.
+  if (await page.locator('#proposals-list .r828-proposal-close-btn').isVisible().catch(() => false)) {
+    rec.kind = 'no screen (a window on the Calendar, checked here)'; await phoneBack(page);
+    const shut = !(await page.locator('#proposals-list .r828-proposal-close-btn').isVisible()), at = await snap(page);
+    rec.back = shut ? 'closed it' : 'nothing happened'; record(rec);
+    if (STRICT) assert.deepEqual([shut, at.tab, stillInApp(page)], [true, 'cal', true], who + ' ' + spec.from + ' → ' + label + ': one Back closes it and stays on Calendar');
+    for (let i = 0; i < 3 && (await snap(page)).n; i++) await phoneBack(page, 400);
+    return rec;
+  }
   if (!opened.n || opened.top === before.top) { rec.kind = 'no screen'; rec.note = 'does its job in place'; record(rec); for (let i = 0; i < 3 && (await snap(page)).n; i++) await phoneBack(page, 400); return rec; }
   Object.assign(rec, { kind: opened.kind, title: opened.title, ctl: opened.ctl, layer: opened.top });
   await shot(page, (who + '-' + spec.from + '-' + label).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60));

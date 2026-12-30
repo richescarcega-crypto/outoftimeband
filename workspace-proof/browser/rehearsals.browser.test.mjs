@@ -13,7 +13,7 @@
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { openProposalsMenu } from './journeys.mjs';
+import { openProposalsMenu, closeProposals } from './journeys.mjs';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import {
@@ -297,6 +297,7 @@ test('RS1 ALPHA: propose two dates, vote, change a vote to "can\'t", confirm onc
   assert.equal(c.reminders, 'Reminders stopped — rehearsal confirmed.');
 
   // Home shows the confirmed rehearsal; opening it lands on the Calendar day.
+  await closeProposals(blake.page);
   await blake.page.click('#tb-home');
   await blake.page.waitForFunction(() => /ALPHA Garage Session/.test(document.getElementById('sc-home').innerText), null, { timeout: 10000 });
   await shot(blake.page, 'rs1-home');
@@ -576,6 +577,7 @@ test('RL1 legacy (r968): shared single-date proposals and Yes/Maybe/No voting ar
 
 /** Opens a confirmed rehearsal from Home into the Calendar drawer. */
 async function openRehearsalDrawer(page, eventId, title) {
+  await closeProposals(page);
   await page.click('#tb-home');
   await page.waitForFunction((t) => new RegExp(t).test(document.getElementById('sc-home').innerText), title, { timeout: 10000 });
   await page.evaluate((eid) => _r535OpenHomeRehearsal(eid), eventId);
@@ -627,6 +629,7 @@ test('RS6 Cancel rehearsal on Calendar: details first, from two devices at once,
   assert.deepEqual(await listDocs(testEnv, `bands/${ALPHA}/notices`), {}, 'no second (old-style) notice');
   assert.equal((await readDoc(testEnv, `bands/${ALPHA}/events/${EV}`)).canceled, true, 'kept on the Calendar, marked canceled');
   // Blake (online): the notice on Home right away; the day card says CANCELED; Home's pill says so too.
+  await closeProposals(blake.page);
   await blake.page.click('#tb-home');
   await blake.page.waitForFunction(() => /ALPHA Garage Session is canceled/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 10000 });
   await blake.page.waitForFunction(() => { const p = document.querySelector('#oot-twin .oot-pill-reh'); return p && p.getAttribute('data-state') === 'canceled'; }, null, { timeout: 10000 });
@@ -681,6 +684,7 @@ test('RS8 "Still to respond" follows the membership while a proposal is open (gu
   };
   assert.deepEqual(await preview(), ['2 people haven\'t responded', 'Finley Bravo, Gray Bravo']);
   // Harper (guest): no proposals, no badge, no "response needed".
+  await closeProposals(harper.page);
   await harper.page.click('#tb-cal');
   await harper.page.waitForTimeout(800);
   assert.equal(await harper.page.$('#tb-cal .proposal-tab-badge'), null);
@@ -826,6 +830,7 @@ test('RS10 conflicts are shown before confirming (can\'t, maybe, no answer, mark
 /** Display mode on Home ⋮, switched the way a musician does it. */
 async function setTheme(page, want) {
   if ((await page.evaluate(() => document.body.classList.contains('light'))) === (want === 'light')) return;   // read-only probe
+  await closeProposals(page);
   await page.click('#tb-home');
   await page.click('#home-menu-btn');
   await page.locator('button:visible', { hasText: 'Display mode' }).click();
@@ -863,6 +868,7 @@ test('RS11 every date passed with none confirmed: "Expired: no date confirmed" i
   assert.deepEqual(layout, ['No open proposals. Tap + New proposal to suggest rehearsal dates.', 'History · confirmed, canceled and expired', 'card:' + SAME_ID]);
   await shot(avery.page, 'RS11-expired-dark');
   // No red dot on Calendar ⋮ and no "Vote needed" or ready-to-confirm button.
+  await closeProposals(avery.page);
   await avery.page.click('#tb-cal');
   assert.equal(await avery.page.locator('#cal-viewbar .cal-more').getAttribute('data-due'), null);
   assert.equal(await avery.page.locator('#cal-viewbar .cal-propbtn, #cal-viewbar .cal-propcircle').count(), 0);
@@ -882,6 +888,7 @@ test('RS11 every date passed with none confirmed: "Expired: no date confirmed" i
   const blake = await musician('RS11-blake', ALPHA, USERS.blake);
   await blake.page.waitForTimeout(3500);   // past the first reminder check after loading
   assert.ok(!/proposed a rehearsal|Reminder:/.test(await blake.page.evaluate(() => (document.getElementById('app-banner-title') || {}).innerText || '')), 'no banner');
+  await closeProposals(blake.page);
   await blake.page.click('#tb-cal');
   assert.equal(await blake.page.locator('#cal-viewbar .cal-propbtn, #cal-viewbar .cal-propcircle').count(), 0, 'no Vote needed');
   await openProposals(blake.page);

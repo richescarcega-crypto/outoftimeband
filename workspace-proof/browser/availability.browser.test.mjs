@@ -12,7 +12,7 @@
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { openProposalsMenu } from './journeys.mjs';
+import { openProposalsMenu, closeProposals } from './journeys.mjs';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import {
@@ -107,13 +107,6 @@ async function openUnavailableFor(page, date) {
   await page.evaluate((d) => { CY = Number(d.slice(0, 4)); CM = Number(d.slice(5, 7)) - 1; rCal(); openNewEventModal(Number(d.slice(8, 10))); }, date);
   await page.locator('#eex button', { hasText: 'Blackout' }).click();
   await page.waitForSelector('#gd-body[data-av-editor] .av-save');
-}
-/** Rehearsal proposals covers the tabs (CAL-PROPS-BACKDROP): a person closes it, here with a tap beside it, before going on. */
-async function closeProposals(page) {
-  const open = () => page.evaluate(() => (document.getElementById('proposals-list') || { style: {} }).style.display === 'block');
-  if (!(await open())) return;
-  await page.mouse.click(4, 4);
-  await page.waitForFunction(() => document.getElementById('proposals-list').style.display !== 'block', null, { timeout: 5000 });
 }
 /** Opens an existing entry the way tapping it on Calendar does. */
 async function openEntry(page, id) {
