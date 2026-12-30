@@ -22731,14 +22731,23 @@ function _wireCalSwipe(){
     if(dx < 0) navMonth(1); else navMonth(-1);
   }, {passive:true});
   // Mouse equivalents (desktop testing)
-  var mDown = false, mX = 0, mY = 0, mT = 0;
+  var mDown = false, mX = 0, mY = 0, mT = 0, mCell = null;
+  var dayOf = function(c){ var n = c && c.querySelector('.dn'); return CY + '-' + CM + '-' + (n ? n.textContent : ''); };
   wrap.addEventListener('mousedown', function(e){
     mDown = true; mX = e.clientX; mY = e.clientY; mT = Date.now();
+    var c = e.button === 0 && e.target.closest ? e.target.closest('.dc') : null; mCell = c ? { el: c, day: dayOf(c) } : null;
   });
   wrap.addEventListener('mouseup', function(e){
     if(!mDown) return; mDown = false;
     var dx = e.clientX - mX, dy = e.clientY - mY;
     var adx = Math.abs(dx), ady = Math.abs(dy);
+    // CLICK-REDRAW (Dec 30): the month drew itself again between press and release (a bandmate's change arriving), so the
+    // browser has no date to click: the same date, drawn new, takes it. A finger's tap is never lost this way.
+    if(mCell && !mCell.el.isConnected && adx < 8 && ady < 8){
+      var c = e.target.closest ? e.target.closest('.dc') : null, was = mCell.day; mCell = null;
+      if(c && dayOf(c) === was) c.click();
+      return;
+    }
     if(adx < 50) return;
     if(ady > adx * 0.7) return;
     if(Date.now() - mT > 600) return;

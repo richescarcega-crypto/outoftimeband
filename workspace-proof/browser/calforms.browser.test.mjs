@@ -151,6 +151,29 @@ test('CSV2 changing a gig, a rehearsal, a blackout, a custom date or a personal 
   await pat.ctx.close();
 });
 
+// CRD1 (CLICK-REDRAW, Dec 30): the month draws itself again while a date is being pressed. A mouse click was lost (the full
+// test met it once); a finger's tap wasn't. Shortcut: the redraw is started with page.evaluate; a customer meets it when a
+// bandmate's change arrives at that moment.
+test('CRD1 a date pressed while the Calendar redraws still opens, by mouse and by finger, and only once', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('CRD1-pat', [], null, CTX), p = pat.page;
+  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
+  const c = plus(12);
+  await openForm(p, 'custom', c); await p.fill('#idate-name', 'Band anniversary'); await p.click('#idate-save-btn'); await toastSays(p, /Custom date added/);
+  const cdp = await pat.ctx.newCDPSession(p);
+  const open = () => p.evaluate(() => { const d = document.getElementById('cal-drawer'); return d.style.display !== 'none' && /Band anniversary/.test(d.innerText); });
+  for (const how of ['mouse', 'touch']) for (const redraw of [false, true]) {
+    await J.closeOverlays(p); await month(p, c); await p.waitForTimeout(600);
+    const e = cell(p, c.getDate()); await e.scrollIntoViewIfNeeded(); const b = await e.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    if (how === 'mouse') { await p.mouse.move(x, y); await p.mouse.down(); } else await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    if (redraw) await p.evaluate(() => rCal());
+    if (how === 'mouse') await p.mouse.up(); else await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await p.waitForTimeout(800);
+    assert.equal(await open(), true, how + (redraw ? ', with a redraw' : ''));
+  }
+  await pat.ctx.close();
+});
+
 test('CPB1 Rehearsal proposals opens over the dimmed Calendar from Month and from Agenda: nothing behind it can be tapped, × stays in reach, a tap outside closes it', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const pat = await J.phone('CPB1-pat', [], null, CTX), p = pat.page;
