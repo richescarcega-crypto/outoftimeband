@@ -1,67 +1,67 @@
 {
- "seconds": 101.8,
+ "seconds": 108,
  "voices": [
   "af_bella"
  ],
- "len": "1:41",
- "rev": "0ba7b7ca",
+ "len": "1:47",
+ "rev": "824dc46d",
  "logo": "786adb65",
  "photo": "ae908326",
- "cues": 24,
+ "cues": 25,
  "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 8.3,
+   "len": 8.4,
    "zooms": 0
   },
   {
    "who": "pat",
-   "off": 8.3,
-   "len": 22.8,
+   "off": 8.4,
+   "len": 22.5,
    "zooms": 0
   },
   {
    "who": "pat",
-   "off": 31.1,
-   "len": 15.7,
+   "off": 30.9,
+   "len": 16.6,
    "zooms": 0
   },
   {
    "who": "pat",
-   "off": 46.7,
-   "len": 23.5,
+   "off": 47.5,
+   "len": 24.4,
    "zooms": 0
   },
   {
    "who": "pat",
-   "off": 70.2,
-   "len": 0.8,
+   "off": 71.9,
+   "len": 0.9,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 71.1,
-   "len": 7.5,
+   "off": 72.8,
+   "len": 5.5,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 78.5,
-   "len": 7.8,
+   "off": 78.3,
+   "len": 7.7,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 86.4,
-   "len": 8.6,
+   "off": 86,
+   "len": 9.2,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 95,
-   "len": 6.6,
+   "off": 95.2,
+   "len": 12.8,
    "zooms": 0
   }
  ],
@@ -72,6 +72,7 @@
   "+ Create another band",
   "Add gig",
   "Agenda",
+  "Auto-fill form",
   "Bands",
   "Change",
   "Confirmed",

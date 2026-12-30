@@ -1,12 +1,12 @@
 {
-  "title": "Ask the Assistant",
+  "title": "Ask Riffley to fill in a form",
   "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Thu 6:20 PM, Harbor Street Band of five with its logo, band photo and profile photos)",
   "voice": "af_bella (voice two)",
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
   "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last lesson in Help: its last line says what the viewer can now do, over the app, not a card (nothing follows it, so no \"Next:\").",
-  "note": "ASSIST-LESSON-SCRIPT (Dec 26; the bandleader asked for a standalone Assistant lesson with the overview's Assistant section). Pat: Home ⋮ → Assistant → types a booked gig (the words are typed: a phone's speech recognition can't be filmed) → Best match New gig → Open New gig → Here's what I understood (Not quite: change type named; a wrong detail is changed in the form) → Open the form → New gig, filled in (Tap any field to edit., gold empty fields) → Gig name edited → Add gig. Sam: the new gig's alert → Calendar → Sat Dec 26. Wording from js/oot-assist-ui.js; the live build's confirm card (OOT_ASSIST_CONFIRM) is on.",
+  "note": "ASSIST-LESSON-SCRIPT (Dec 26; the bandleader asked for a standalone Assistant lesson with the overview's Assistant section); refilmed Dec 30 for Riffley's name and logo (request 545). The film shows the first opening on this phone, with Riffley's hello. Pat: Home ⋮ → Ask Riffley → types a booked gig (the words are typed: a phone's speech recognition can't be filmed) → Best match New gig → Open New gig → Here's what I understood (Not quite: change type named; a wrong detail is changed in the form) → Open the form → New gig, filled in (Tap any field to edit., gold empty fields) → Gig name edited → Add gig. Sam: the new gig's alert → Calendar → Sat Dec 26. Wording from js/oot-assist-ui.js; the live build's confirm card (OOT_ASSIST_CONFIRM) is on.",
   "keep": [
     "Not quite: change type",
     "Open New gig",
@@ -20,7 +20,7 @@
     {
       "id": "hook",
       "who": "pat",
-      "text": "Tell GigLine what you need, and it fills in the right form for you."
+      "text": "Meet Riffley, the AI assistant that fills in forms for you."
     },
     {
       "id": "dots",
@@ -30,9 +30,9 @@
     {
       "id": "open",
       "who": "pat",
-      "text": "From the menu, tap Assistant.",
+      "text": "From the menu, tap Ask Riffley.",
       "taps": [
-        "Assistant"
+        "Ask Riffley"
       ]
     },
     {
@@ -48,7 +48,7 @@
     {
       "id": "best",
       "who": "pat",
-      "text": "The Assistant picked New gig, with the details Pat typed."
+      "text": "Riffley picked New gig, with the details Pat typed."
     },
     {
       "id": "others",
@@ -66,7 +66,7 @@
     {
       "id": "check",
       "who": "pat",
-      "text": "The Assistant shows what it understood, before anything is filled in."
+      "text": "Riffley shows what it understood, before anything is filled in."
     },
     {
       "id": "notquite",
@@ -99,7 +99,7 @@
     {
       "id": "name",
       "who": "pat",
-      "text": "To give the gig its own name, tap Gig name."
+      "text": "To change what the gig is called, tap Gig name."
     },
     {
       "id": "nametype",
@@ -143,14 +143,22 @@
       "text": "Load-in is 6:00 PM and the show is 8:00 PM, at the Lantern Room."
     },
     {
-      "id": "samx",
+      "id": "samadd",
       "who": "sam",
-      "text": "Sam taps the X to close this screen."
+      "text": "To add something of their own, Sam taps Add event.",
+      "taps": [
+        "Add event"
+      ]
+    },
+    {
+      "id": "link",
+      "who": "sam",
+      "text": "When you add an event, song or contact, look for Auto-fill form. It opens Riffley."
     },
     {
       "id": "last",
       "who": "sam",
-      "text": "Now you can tell the Assistant about a gig, and it fills in the form."
+      "text": "Now you can tell Riffley what to add, and it fills in the form."
     }
   ]
 }

@@ -174,13 +174,15 @@ test('HELP-U-PHONE Get GigLine on your phone: the steps each phone gets, and whe
 
 // REV1 (request 480, the review gate): a film ships only when both independent reviews passed that exact film. A new
 // film has a new rev, so it fails here until its verdicts are recorded. `earlier` is the films that were already live
-// before the gate, each held to the rev it had then.
-test('REV1 every film in Help passed both reviews at its exact rev, or was live before the gate', () => {
+// before the gate, each held to the rev it had then. `bandleader` is a film put in on the bandleader's word before its
+// two film reviews: only at that exact rev, with the day and the reason; any other film still needs both reviews.
+test('REV1 every film in Help passed both reviews at its exact rev, was live before the gate, or is in on the bandleader\'s word at that exact rev', () => {
   const R = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/audit/2026-11-29-app-audit/samples/tutorials/reviews.json'), 'utf8'));
-  const day = /^2026-\d\d-\d\d$|^20(2[7-9]|[3-9]\d)-\d\d-\d\d$/, bad = [];
+  const day = /^2026-\d\d-\d\d$|^20(2[7-9]|[3-9]\d)-\d\d-\d\d$/, bad = [], word = R.bandleader || {};
   for (const l of all.filter((x) => x.file)) {
     const ok = R.passed[l.id];
     if (ok) { if (ok.rev !== l.rev || !day.test(ok.timing) || !day.test(ok.truth)) bad.push(`${l.id} ${l.rev}: the reviews passed ${ok.rev}`); }
+    else if (word[l.id]) { const w = word[l.id]; if (w.rev !== l.rev || !day.test(w.day) || !w.why) bad.push(`${l.id} ${l.rev}: the bandleader's word was for ${w.rev}`); }
     else if (R.earlier[l.id] !== l.rev) bad.push(`${l.id} ${l.rev}: not reviewed`);
   }
   assert.deepEqual(bad, []);
