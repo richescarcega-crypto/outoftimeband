@@ -7660,3 +7660,7 @@ Found by the three designers beside what was asked; each is a proposal with pict
   shared busy time after asking. *Fix:* right in RIFFLEY-TALK's answers (js/oot-assist-talk.js); live gets them with that switch. *Proof:* RT1, and RT2 for a personal event shared as busy ("busy" and the hours, never what it is).
 - [x] **ASSIST-AI5-OLD-WORDS** (Dec 30) browser/assist-ai AI5 waited for the wording the allowance and no-signal notes had before the assistant was named, so it couldn't pass.
   Now it matches the words the app says.
+
+- **BUSY-ONE-DAY-ONLY (Dec 30, open; same in the live app today):** telling the assistant "week of January 11", "out for 3 days starting Friday", "every Tuesday", "all week except Friday" or "leave the 5th, return the 9th" marks one day (or the wrong one) without a question. Who gets stuck: a musician whose band books them on a day they said they were away. Fix: ask when the words mean more than one day. Proof: those sentences in the BUSY-READ unit test each ask or mark every day, and a bandmate's calendar shows them.
+- **BUSY-NEXT-WEEKEND (Dec 30, open; same in live):** "out next weekend" said midweek marks the coming weekend without asking. Fix and proof as above.
+- **BUSY-TWO-SEPARATE (Dec 30, open):** two unlinked days are asked about, but only one can be added at a time. Proof: both days marked from one message.
