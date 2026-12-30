@@ -169,27 +169,6 @@ test('HT1 the night before → midnight with Home open → Tonight in place: onc
   await dana.page.click('#oot-twin .oot-pill-gig');
   await dana.page.waitForSelector('#oot-show .sv-title');
   assert.match(await dana.page.innerText('#oot-show .sv-title'), /November Party/);
-  // TONIGHT-STAGESET-PLAIN: Stage settings wears the page's own button look with a gold edge; both buttons' words sit in
-  // the middle, and Directions is on its own line, clear of the venue's name. Dark and light. (Light is set by class here;
-  // a customer picks it in Display mode.)
-  for (const light of [false, true]) {
-    await dana.page.evaluate((l) => document.body.classList.toggle('light', l), light); await dana.page.waitForTimeout(400);
-    const look = await dana.page.evaluate(() => ['.sv-stageset', '.sv-maps'].map((q) => {
-      const e = document.querySelector('#oot-show ' + q); if (!e) return null;
-      const c = getComputedStyle(e), b = e.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(e); const t = r.getBoundingClientRect();
-      return { bg: c.backgroundColor, ink: c.color, edge: c.borderTopColor, off: (t.top + t.bottom) / 2 - (b.top + b.bottom) / 2, h: b.height, top: b.top, right: b.right };
-    }));
-    const venue = await dana.page.evaluate(() => { const e = document.querySelector('#oot-show .sv-maps').parentElement.querySelector('b'); return e.getBoundingClientRect().bottom; });
-    console.log('[STAGESET]', light ? 'light' : 'dark', JSON.stringify(look), 'venue ends', venue);
-    if (process.env.HT_SHOTS) await dana.page.screenshot({ path: process.env.HT_SHOTS + '/gold-' + (light ? 'light' : 'dark') + '.png' });
-    assert.equal(look[0].bg, look[1].bg, 'the page\'s own button look'); assert.equal(look[0].ink, look[1].ink);
-    assert.equal(look[0].edge, light ? 'rgb(168, 121, 0)' : 'rgb(245, 197, 24)', 'a gold edge');
-    assert.equal(await dana.page.innerText('#oot-show .sv-stageset .ss-d'), 'Click, lyric scroll, pedal');
-    assert.ok(await dana.page.evaluate(() => { const L = (q) => { const r = document.createRange(); r.selectNodeContents(document.querySelector('#oot-show .sv-stageset ' + q)); return r.getBoundingClientRect().left; }; return Math.abs(L('.ss-t') - L('.ss-d')) < 1; }), 'the small line starts under the S of Stage');
-    for (const b of look) { assert.ok(Math.abs(b.off) <= 1.5, 'words in the middle: ' + b.off); assert.ok(b.h >= 44); }
-    assert.ok(look[1].top >= venue + 6, 'Directions is clear of the venue\'s name');
-  }
-  await dana.page.evaluate(() => document.body.classList.remove('light'));
   // Dec 10 (Rich): on show night the setlist comes right after the times, before Where; no calendar-file button.
   const secs = await dana.page.locator('#oot-show .sv-sec > span').allTextContents();   // as written (COLOUR-E draws them in capitals)
   assert.ok(secs.indexOf('Setlist') >= 0 && secs.indexOf('Setlist') < secs.indexOf('Where'), 'Setlist before Where: ' + secs.join(' | '));

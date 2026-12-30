@@ -129,9 +129,7 @@ export function brief(spec) {
 // (gig, gigOffer, gigChange), and a prompt mostly about gigs. Under the JSON schema it answered "gig" with no fields for
 // questions, announcements, songs and rehearsals. It now sees distinct plain names, each with one line saying when it
 // applies; its answer is mapped back to the app's keys (the app's own keys are still accepted).
-export const MODEL_NAMES = { gig: 'new_booking', gigOffer: 'venue_offer', gigChange: 'change_gig', payTerms: 'payment_terms', paySplit: 'split_pay', reimbursement: 'pay_me_back', rehearsal: 'rehearsal', busy: 'busy', suggestSong: 'suggest_song', addSongs: 'add_songs', setlistFromDescription: 'setlist', announcement: 'announcement', flyerWording: 'flyer', question: 'question',
-  // RIFFLEY-EVERYWHERE (Dec 30): filled only when the phone names the form; `personal` is never here (phone only).
-  rehearsalNew: 'new_rehearsal', customDate: 'custom_date', addSong: 'one_song', addContact: 'contact', otherIncome: 'other_income', reimburseMate: 'record_reimbursement', venueDetails: 'venue_details' };
+export const MODEL_NAMES = { gig: 'new_booking', gigOffer: 'venue_offer', gigChange: 'change_gig', payTerms: 'payment_terms', paySplit: 'split_pay', reimbursement: 'pay_me_back', rehearsal: 'rehearsal', busy: 'busy', suggestSong: 'suggest_song', addSongs: 'add_songs', setlistFromDescription: 'setlist', announcement: 'announcement', flyerWording: 'flyer', question: 'question' };
 const WHEN = {
   question: 'the person ASKS something about the band (who hasn\'t answered, who is busy or out, next gig or rehearsal, the setlist for a gig, a gig\'s details, my pay). Any question is this, never a form.',
   announcement: 'a message for everyone in the band to read ("tell everyone", "let the band know", "heads up", "remind the guys", "post for everyone").',
@@ -145,13 +143,6 @@ const WHEN = {
   split_pay: 'divide a gig\'s money among the band, maybe minus expenses.',
   payment_terms: 'how or when a gig already on the calendar pays (check, cash, invoice, net 30, deposit), with no new date or time to book. "For the Feb 14 gig they\'ll mail a check" is this: the date names the gig.',
   change_gig: 'something about a gig already on the calendar changed: its time, load-in, sound check or venue ("moved", "pushed back", "now at").',
-  new_rehearsal: 'one rehearsal the bandleader has set: its date, start, end, location, focus (what to work on) and notes. title only if they name it.',
-  custom_date: 'a date for the band\'s calendar that is not a gig or rehearsal (anniversary, birthday, photo shoot, recording session). title is what it is. yearly only if they say every year; allDay only if they say all day.',
-  one_song: 'one song for the band\'s list: title, artist, key ("F#m"), bpm, dur (m:ss), vocal (the bandmate who sings lead), note.',
-  contact: 'a person to save: name, role (Venue / talent buyer, Booker / agent, Promoter, Sound engineer, Lighting, Stage manager, Photo / video, or their own word), org (their venue or company), pref only if they say how the person likes to be reached.',
-  other_income: 'money that is not gig pay: what (tips, merch, streaming), cents, costs (what comes off the top).',
-  record_reimbursement: 'the bandleader records money the band owes one bandmate: who, label (what for), cents, date; kind "pay" for extra pay, "reimb" for an expense.',
-  venue_details: 'a venue\'s public details: name, street, city, website.',
   venue_offer: 'a venue or client is asking or offering and the band hasn\'t said yes ("wants us", "they\'d like us", "asked if", "offered", "can pay", "inquiry"), even with a date, times and a fee.',
   new_booking: 'the band has said yes to a gig: a date with a place, time or fee ("booked", "locked in", "we\'re playing", "confirmed", "tentative"). An ask or an offer is venue_offer.'
 };
@@ -364,7 +355,7 @@ export async function handle(request, env, deps) {
   if (!text0.trim()) return reply(400, { ok: false, error: 'empty' });
   if (text0.length > MAX_CHARS) return reply(413, { ok: false, error: 'too-long', max: MAX_CHARS });
   // A second strip here, in case a phone running an older build didn't (never logged, never stored).
-  const text = PARSE.forSending(text0);
+  const text = PARSE.redact(text0).text;
   const today = /^\d{4}-\d{2}-\d{2}$/.test(String(body.today || '')) ? body.today : new Date(deps.now()).toISOString().slice(0, 10);
 
   const ctx = { fetch: deps.fetch, token, base: 'https://firestore.googleapis.com/v1/projects/' + P + '/databases/(default)/documents/' };
@@ -384,22 +375,7 @@ export async function handle(request, env, deps) {
 
   // What the words themselves ask for, read by the app's own rules (js/oot-assist-parse.js). Something this role
   // can't do is refused here, before any quota or model is used.
-  // An app from before the newer forms (oot-assist-schema.js `named`) can't open them. One is used only when the request
-  // asks for it by name, so the live app and this worker can be released in either order.
-  const known = (a) => a === want || !(SCHEMA.ACTIONS[a] || {}).named;
-  // PRIVATE-WORDS: words with no form chosen, for a blackout or for a personal event may be the person's own business. An
-  // older app may still send them. No model, no allowance and no log: the answer names at most the form the words name and
-  // carries no values, which older apps take as "fill it in from the phone's own rules", with no error on the screen.
-  // (ALLOW_NO_FORM is for the tests and evals that score the choice of form. No deploy sets it; the live worker ignores it.)
-  if (want ? !SCHEMA.sendable(want) : live || env.ALLOW_NO_FORM !== '1') {
-    const own = want || PARSE.named(text), a = own && (want || known(own)) ? own : 'none';
-    // "empty" is the word an older app takes as "no reading from the AI": its own rules then choose the form from the words.
-    return reply(200, { ok: true, action: a, fields: {}, unsure: [], cannot: a === 'none' ? 'empty' : '', phoneOnly: true, mode: env.ASSIST_MODE || 'ai' });
-  }
-  const said1 = want ? '' : PARSE.named(text);
-  const said0 = SCHEMA.sendable(said1) && !known(said1) ? '' : said1;
-  // Personal words are filled on the phone alone. Should some reach here, nothing reads them (no quota, no model).
-  if (said0 && !SCHEMA.sendable(said0)) return reply(200, { ok: true, action: 'none', fields: {}, unsure: [], cannot: 'phone-only', mode: env.ASSIST_MODE || 'ai' });
+  const said0 = want ? '' : PARSE.named(text);
   const said = SCHEMA.ORDER.indexOf(said0) >= 0 ? said0 : '';
   if (said && actions.indexOf(said) < 0 && !SCHEMA.fallback(said, role)) return reply(200, { ok: true, action: 'none', fields: {}, unsure: [], cannot: 'role', asked: said, mode: env.ASSIST_MODE || 'ai' });
 
@@ -413,7 +389,7 @@ export async function handle(request, env, deps) {
   // the model chooses among the person's own actions (plus the gig ones for a musician, so it can name what they
   // asked for). One form's fields is also a much shorter prompt (fewer Neurons).
   const chosen = want || said;
-  const offer = chosen ? [chosen] : role === 'member' ? SCHEMA.guessable(role, band).concat(actions.indexOf('gig') < 0 ? ['gig'] : []) : SCHEMA.guessable(role, band);
+  const offer = chosen ? [chosen] : role === 'member' ? actions.concat(actions.indexOf('gig') < 0 ? ['gig'] : []) : actions;
   let ans;
   let cost = 0;
   const askDeps = Object.assign({}, deps, { onUsage: (n) => { cost += n; } });
@@ -427,7 +403,7 @@ export async function handle(request, env, deps) {
 
   let action = chosen || String(ans.action || 'none');
   let instead = '';
-  if (action !== 'none' && (SCHEMA.ORDER.indexOf(action) < 0 || !known(action))) action = 'none';
+  if (action !== 'none' && SCHEMA.ORDER.indexOf(action) < 0) action = 'none';
   if (action !== 'none' && actions.indexOf(action) < 0) {
     const fb = SCHEMA.fallback(action, role);
     if (fb) { instead = action; action = fb; } else return reply(200, { ok: true, action: 'none', fields: {}, unsure: [], cannot: 'role', asked: action, mode: env.ASSIST_MODE || 'ai' });

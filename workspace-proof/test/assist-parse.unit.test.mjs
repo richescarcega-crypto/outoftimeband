@@ -207,8 +207,8 @@ test('merge and combine: rules first, the AI fills the rest; a disagreement on a
 test('schema: roles per action, a musician\'s gig becomes a suggestion, unknown keys dropped', () => {
   assert.deepEqual(S.allowedFor('owner'), S.ORDER);
   // GIG-OFFER-ANY-MEMBER (Dec 25): a musician sends gig offers too.
-  assert.deepEqual(S.allowedFor('member'), ['gigOffer', 'rehearsal', 'busy', 'suggestSong', 'addSongs', 'reimbursement', 'question', 'customDate', 'personal', 'addSong', 'addContact']);
-  assert.deepEqual(S.allowedFor('member', { setlistEdit: 'everyone' }), ['gigOffer', 'rehearsal', 'busy', 'suggestSong', 'addSongs', 'setlistFromDescription', 'reimbursement', 'question', 'customDate', 'personal', 'addSong', 'addContact']);
+  assert.deepEqual(S.allowedFor('member'), ['gigOffer', 'rehearsal', 'busy', 'suggestSong', 'addSongs', 'reimbursement', 'question']);
+  assert.deepEqual(S.allowedFor('member', { setlistEdit: 'everyone' }), ['gigOffer', 'rehearsal', 'busy', 'suggestSong', 'addSongs', 'setlistFromDescription', 'reimbursement', 'question']);
   assert.deepEqual(S.allowedFor('guest'), ['question']);
   assert.deepEqual(S.allowedFor(null), []);
   assert.equal(S.fallback('gig', 'member'), 'suggestGig');
@@ -377,18 +377,6 @@ test('ASSIST-SEARCH-BAR rank(): every action the words could mean, best first; i
 });
 
 
-test('"Book the Elks Lodge Saturday, 8 to 11" names a gig; a flight, a table or a haircut doesn\'t', () => {
-  for (const w of ['Book the Elks Lodge on January 16, 8 to 11', 'please book Maple Hall Friday 9 to midnight', 'The Canyon Club January 2, load in 6 pm, start time 8 pm, the pay is $500', 'January 2 at The Canyon Club, load in at 6, we start at 8, $500']) assert.equal(P.named(w), 'gig', w);
-  for (const w of ['book a flight Friday at 8', 'book my haircut Friday at 3', 'book a table at 7', 'zebra thing before the show at 9']) assert.notEqual(P.named(w), 'gig', w);
-});
-
-test('PRIVATE-WORDS: a day and a time alone name no form, so a gig is never offered as the answer', () => {
-  for (const w of ['custody hearing Tuesday 10am', 'Marla’s hearing Tuesday 10am', 'thing with Dana Friday 8pm', 'Tuesday at 9', 'interview at Maple Hall Tuesday at 10am', 'see Karen Friday at 9 at the club']) {
-    assert.notEqual(P.named(w), 'gig', w);
-    assert.ok(!P.rank(w, { today: '2026-12-30', venues: ['Maple Hall'] }, 3).some((r) => r.action === 'gig'), w);
-  }
-});
-
 test('BUSY-READ: "I\'m busy" is read on the phone alone, so a working day, two separate days and "until" are read right or asked', () => {
   const T = '2026-12-30';   // a Wednesday
   const p = (t) => parse(t, { today: T, action: 'busy' }), f = (t) => p(t).fields, asks = (t) => (p(t).unsure.find((u) => u.key === 'date') || { options: [] }).options.map((o) => o.value);
@@ -421,16 +409,4 @@ test('BUSY-READ: "I\'m busy" is read on the phone alone, so a working day, two s
   assert.deepEqual(asks('can\'t do the 15th, taxes due the 16th'), ['2027-01-15', '2027-01-16']);
   assert.deepEqual(asks('Monday 9 - 5 and Thursday 9 - 5'), ['2027-01-04', '2027-01-07']);
   assert.deepEqual(asks('busy January 8 and 9 at 7'), ['2027-01-08', '2027-01-09']);
-});
-
-test('BUSY-READ: bare day numbers after a month are days, never hours; the open form reads every busy day the same way', () => {
-  const T = '2026-12-30', p = (t, form) => P.combine(t, { today: T, action: 'busy', form }, null), asks = (t) => (p(t).unsure.find((u) => u.key === 'date') || { options: [] }).options.map((o) => o.value);
-  assert.deepEqual(p('busy January 3, 5 and 9').fields, { date: '2027-01-03' }); assert.deepEqual(asks('busy January 3, 5 and 9'), ['2027-01-03', '2027-01-05', '2027-01-09']);
-  assert.deepEqual(p('out Jan 8 and 9').fields, { date: '2027-01-08', until: '2027-01-09' }); assert.deepEqual(asks('Jan 8 or 15'), ['2027-01-08', '2027-01-15']);
-  for (const more of ['all day', 'with family', 'out of town', 'on vacation', 'both days']) assert.deepEqual(p('busy January 8 and 9 ' + more).fields.until, '2027-01-09', more);
-  for (const one of ['January 8, 2 kids to pick up', 'January 8, 3 hours', 'January 8, 20 people coming', 'January 8, 10 am dentist']) { assert.equal(p('busy ' + one).fields.until, undefined, one); assert.deepEqual(asks('busy ' + one), [], one); }
-  const both = p('busy Jan 8 and 9 pm'); assert.equal(both.fields.until, undefined); assert.deepEqual(both.unsure.map((u) => [u.key, u.options.map((o) => o.value)]), [['until', ['2027-01-09', '']]], 'the 9th or 9 PM: asked');
-  assert.deepEqual(asks('Jan 8 and 15 pm'), ['2027-01-08', '2027-01-15']);
-  assert.deepEqual(p('Jan 8, 9 to 5').fields, { date: '2027-01-08', from: '09:00', to: '17:00' });
-  for (const t of ['I work Friday 9 to 5', 'out until January 5', 'Monday and Wednesday', 'the 15th or the 22nd', 'not Saturday', 'Friday noon to 5', 'busy Friday until 3', 'busy Friday 10 to 2', 'busy January 3, 5 and 9']) assert.deepEqual([p(t, true).fields, p(t, true).unsure], [p(t, false).fields, p(t, false).unsure], t);
 });

@@ -237,8 +237,8 @@
 
   // Rehearsal Details ──────────────────────────────────────────────────────────────────────────────────────────────
   /** After index.html's _r382OpenRehearsalDetails: the date once, the empty read view in one line, canceled + Got it. */
-  api.decorateRehearsal = function (ev) {
-    var body = document.getElementById('gd-body'); if (!body || !ev) return;
+  api.decorateRehearsal = function (ev, into) {   // into: a tablet's day pane
+    var body = into || document.getElementById('gd-body'); if (!body || !ev) return;
     var d = typeof g('_r382RehearsalData') === 'function' ? g('_r382RehearsalData')(ev) : {};
     var fieldOf = function (label) { var l = Array.prototype.find.call(body.querySelectorAll('.r366-gig-label'), function (x) { return x.textContent.trim().toLowerCase() === label; }); return l ? l.parentNode : null; };
     // The date is in the header line already.
@@ -250,13 +250,13 @@
       line.innerHTML = '<span>No focus, songs or notes yet</span>' + (isLeader() ? ' · <button type="button" class="rc-add">Add</button>' : '');
       var grid = body.querySelector('.r366-gig-grid'); if (grid && grid.nextSibling) body.insertBefore(line, grid.nextSibling); else body.appendChild(line);
       var add = line.querySelector('.rc-add');
-      if (add) add.onclick = function () { W._ootEditReturn = { id: ev.id, to: 'details' }; W._ootEditFollow = null; g('openRehearsalSheet')(ev); };
+      if (add) add.onclick = function () { if (into) { g('_ootEditEvent')(ev); return; } W._ootEditReturn = { id: ev.id, to: 'details' }; W._ootEditFollow = null; g('openRehearsalSheet')(ev); };
     }
-    api.decorateRehearsalNotice(ev);
+    api.decorateRehearsalNotice(ev, into);
   };
   /** Canceled box and my notice's Got it (refreshed when my notices change). */
-  api.decorateRehearsalNotice = function (ev) {
-    var body = document.getElementById('gd-body'); if (!body || !ev) return;
+  api.decorateRehearsalNotice = function (ev, into) {
+    var body = into || document.getElementById('gd-body'); if (!body || !ev) return;
     var old = body.querySelector('#oot-rc-box'); if (old) old.remove();
     var det = (g('gigDetails') || {})[String(ev.id)] || {};
     var bandId = g('_ootBandIdNow')();
@@ -270,7 +270,8 @@
       html += '<div class="gc-mine" data-state="' + W.OOT_GIG_CHANGE.state(mine) + '"><div class="gc-kicker">REHEARSAL CANCELED · FROM ' + esc(String(g('_ootRehName')(mine.by)).toUpperCase()) + '</div>' +
         (mine.note ? '<div class="ns-note">“' + esc(mine.note) + '”</div>' : '') +
         (mine.ackAt ? '<div class="gc-acked">✓ You acknowledged this</div>' : '<button type="button" class="onb-primary gc-ack rc-ack" style="margin-top:8px">Got it</button>') + '</div>';
-      if (!mine.readAt) g('db').doc('bands/' + bandId + '/gigNotices/' + mine.id).update({ readAt: Date.now() }).catch(function () {});
+      var opened = function () { if (!mine.readAt) g('db').doc('bands/' + bandId + '/gigNotices/' + mine.id).update({ readAt: Date.now() }).catch(function () {}); };
+      if (into) W.OOT_TABLET_PANES.looked(into, opened); else opened();
     }
     box.innerHTML = html;
     var hero = body.querySelector('.r366-gig-hero');

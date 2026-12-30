@@ -3,13 +3,12 @@
   "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
   "voice": "af_bella (voice two, TUT-RECUT rule 5)",
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
-  "note": "TUT-RECUT lesson 7, contacts (all of it), moved to template 2. The contact is Marco Ruiz (fictional), the sound engineer at Pier Street Hall. GOES LIVE WITH OR AFTER the app fix CONTACT-EDIT-JUMP (commit 52f3711d; here 04324f74): the film shows Marco's card staying in place after Save changes, which the app only does with that fix.",
+  "note": "TUT-RECUT lesson 7, contacts (all of it), moved to template 2. The contact is Marco Ruiz (fictional), the sound engineer at Pier Street Hall.",
   "keep": [
     "Add contact",
     "Preferred way to reach them",
     "Sound engineer",
-    "Edit contact",
-    "Save changes"
+    "Edit contact"
   ],
   "lines": [
     {
@@ -154,7 +153,7 @@
     },
     {
       "id": "cardopen",
-      "text": "To add a detail, Sam taps Edit contact.",
+      "text": "To fix a detail, Sam taps Edit contact.",
       "who": "sam",
       "taps": [
         "Edit contact"
@@ -166,27 +165,14 @@
       "who": "sam"
     },
     {
-      "id": "cardnote",
+      "id": "cardx",
       "who": "sam",
-      "text": "In Notes, Sam types: Side door on Pier Road."
+      "text": "Sam taps the X to close it without changes."
     },
     {
-      "id": "cardsave",
+      "id": "menuclose",
       "who": "sam",
-      "text": "To keep the change, Sam taps Save changes.",
-      "taps": [
-        "Save changes"
-      ]
-    },
-    {
-      "id": "updated",
-      "who": "sam",
-      "text": "A green note says Marco's contact updated."
-    },
-    {
-      "id": "cardseen",
-      "who": "sam",
-      "text": "The new detail is on Marco's card, where bandmates can see it."
+      "text": "The contact's menu is back. Sam taps the X to close it too."
     },
     {
       "id": "next",

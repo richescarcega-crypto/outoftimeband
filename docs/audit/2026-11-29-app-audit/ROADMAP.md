@@ -397,7 +397,7 @@ These are now marked in [CHECKLIST.md](CHECKLIST.md) so they stop reappearing as
 ### 4.2 Carried forward (still open)
 
 - **Real-phone checks:** PH-1 to PH-17. They come together in one device session per platform, after Release A (section 6), because the sign-in and install flow changes what we'd test.
-- **Tablets (Dec 25, CHECKLIST TABLETS):** the app works on iPads and Android tablets as a centred phone column (measured at nine sizes, both ways). Open: the device session adds an iPad (iPadOS 16.4+) and an Android tablet (TABLET-REAL-DEVICE); the two-pane tablet design is drawn and combined from three (Dec 29, TABLET-DESIGN) and has Rich's yes to build, piece by piece (request 539); live needs a yes per piece. Done Dec 25 with his yes: the installed app may turn sideways (TABLET-ROTATE), with phones held sideways fixed and checked (TAB4).
+- **Tablets (Dec 25, CHECKLIST TABLETS):** the app works on iPads and Android tablets as a centred phone column (measured at nine sizes, both ways). Open: the device session adds an iPad (iPadOS 16.4+) and an Android tablet (TABLET-REAL-DEVICE); the two-pane tablet design is drawn and combined from three (Dec 29, TABLET-DESIGN) and has Rich's yes to build, piece by piece (request 539); live needs a yes per piece. Dec 30: all seven tabs are built on a local branch with phones unchanged pixel for pixel, and the 12 approved screens beyond them (Agenda, a bandmate, song and gig windows, Help, sign-in, a musician's Home, a new band's Pay) follow; next the smaller sheets, then a real iPad and Android tablet (TABLET-APP-DEVICE). Done Dec 25 with his yes: the installed app may turn sideways (TABLET-ROTATE), with phones held sideways fixed and checked (TAB4). *Dec 29:* the approved tablet design is being built (CHECKLIST TABLET-APP): the size rule, the frame, Every tab is built on a local branch; the full suite and a look on a real iPad and Android tablet are next, then a real iPad and Android tablet before publishing.
 - **Availability limits:**
   - AV-1: a range is edited one day at a time.
   - AV-2: no overnight entries.
@@ -1406,44 +1406,6 @@ Planning item only: no billing is built, the live app is unchanged, the project 
 - Full plan: [band-subscriptions-plan.md](band-subscriptions-plan.md).
 - **Working order from Dec 29:** [SUBSCRIPTIONS-NEXT.md](SUBSCRIPTIONS-NEXT.md).
 
-### 39a. Before selling: the assistant's daily AI allowance is shared by every band (2026-12-30)
-
-**Who gets stuck:** a paying band that did nothing unusual. Once other bands have used the day's allowance, its "Auto-fill form" falls back to the phone's own rules until 00:00 UTC. The form still fills, but messier messages fill less well, and the band can't do anything about it.
-
-**Today's limits, for ALL bands together, form filling included** (`.github/workflows/publish-live.yml`; whatever wasn't deployed that way uses the lower defaults in `staging/assist-worker/worker.mjs`):
-
-| | Live deploy setting | Worker's default |
-|---|---|---|
-| Neurons a day | 6,000 | 4,000 |
-| Requests a day, all bands | 250 | 90 |
-| Requests a day, one band / one person | 60 / 25 | 60 / 25 |
-
-The Cloudflare account's whole free allowance is 10,000 Neurons a day; staging and tests use the rest.
-
-**Form filling** (cost and accuracy measured in our own tests, Dec 24-27; fills a day calculated):
-
-| Model | Neurons a fill | Fills a day at 6,000 / 4,000 | Fair and tuning sets |
-|---|---|---|---|
-| gpt-oss-120b (live default) | about 75-100 | 60-80 / 40-53 | B 17/20, C 19/20, D 16/20 |
-| Llama 3.3 70B (cheaper) | about 33 | about 180 / 120 | B 8/20, C 15/20 (run 3) |
-
-So the live model uses the whole day in about 60 to 80 fills (40 if the lower cap applies). The cheaper one costs less than half but got far more wrong. The scores are from different days' rules, so they compare the models only roughly.
-
-**Questions about the band: parked (Dec 30), off in live, on in staging builds.** The phone answers only when it accounts for every word; otherwise it says so and offers questions it can answer. No question is sent to the AI. First-run scores on four blind sets of 60, each run once before anything was changed because of it, and marked by reading by the code's own author:
-
-| Set | Right | Wrong or misleading |
-|---|---|---|
-| 1 | 48 of 60 | 4 |
-| 2 (looser wording) | 36 of 60 | 5 |
-| 3 | everyday 34 of 40, hard 8 of 20 | 1 |
-| 4 (a new made-up band) | everyday 34 of 40, hard 9 of 20 | 1 |
-
-The bar is 0 wrong and 36 of 40 everyday, so it isn't met. Every wrong answer found was fixed, but fixing what one set finds doesn't lift the next one's score: people word things in more ways than rules can cover. Two choices for the bandleader:
-1. **Phone only.** About 34 of 40 everyday questions answered, tappable questions for the rest, no cost, nothing sent. A wrong answer is still possible now and then.
-2. **The AI picks, our code answers.** The AI turns the words into one of a fixed set of choices, names swapped out; the app looks up and writes every fact. Needs a paid allowance and a yes to sending questions. On paper only. Cost, calculated, not measured: about 25 Neurons a question on Llama 3.3 and 15 to 20 on two smaller models, guessing 500 tokens in and 60 out. That is about 240 questions a day for all bands at 6,000 with no form filling at all; twenty bands of five people asking two questions each is 200.
-
-**Before charging anyone:** decide whether to pay for allowance (check the price that day) or give each paying band its own share, so one band's busy day can't use up another's. **Proof:** with two bands on emulators, band A uses its share up, then band B's next fill still comes from the AI.
-
 ## 40. Calendar look: Gold Leaf (2026-12-09)
 Work branch only (`calendar-gold-leaf`); waits for the next publish Rich approves. Rich picked **1 · Gold Leaf** from [calendar-looks-2/](calendar-looks-2/README.md): today's Month view with the month in raised gold on a deep-blue band, clearer day numbers (past dimmed, weekends cooler, gigs gold, rehearsals blue, unavailable red), a coloured bar under gig and rehearsal days, and today as a gold disc in a gold ring. It also closes CAL-LIGHT-MARKS (light tiles in light mode). The look lives in one module, `js/oot-cal-month.js`, which replaced about 270 stacked rules in `index.html` (54,643 → about 53,380 lines), so later Calendar changes start from one block. Still open: a Galaxy/iPhone check on staging (CAL-GOLD-GALAXY), and re-recording the lessons that show the old calendar (CAL-GOLD-RERECORD). Decided: only the current month's past days are dimmed; earlier months show normally (CAL-PAST-MONTHS). The pop-up sheet restyle (SHEET-CONSISTENCY) is separate and doesn't touch the Month view.
 
@@ -1660,12 +1622,8 @@ Rich: "build the AI integration to staging… the beta is going to be delayed an
   band, 250 in all, 6,000 Neurons). Next: a blind set at the gate, then Rich decides whether the confirm card stays.
 
 - **Dec 29 (request 522, not approved for building): a conversational Assistant.** Today each request stands alone and seven kinds of question are answered. Proposed order,
-  each needing its own yes: (1) name clearance, wording and icon ideas; (2) follow-up questions, read-only: the phone's rules read them, the model picks the lookup only when they can't, and our code gives the answer (built Dec 30, staging builds only; RIFFLEY-TALK in the checklist);
+  each needing its own yes: (1) name clearance, wording and icon ideas; (2) follow-up questions, read-only: the model picks the lookup and our code gives the answer;
   (3) changing a draft by talking, starting with setlists; (4) several steps in a row. After hosting, billing, backups, music licensing, subs' access and the paid pilot;
   before merchandise and website extras. It needs a paid AI allowance, because today's free one covers about 60 requests a day for every band together.
   Logo chosen Dec 29 (request 523); dark, light and scalable versions are made. Before it goes in: name clearance and one switch-over
   everywhere at once (menu, Assistant screen, Help, search, privacy page, its lesson).
-- **Dec 30 (request 546): building Riffley's next steps, no money spent.** "i want to build or improve upon riffley's capabiltiies per the plan agreed to, i don't want to
-  spend money right now." So steps 2, 3 and 4 are built in order and tested on the free daily AI allowance; each goes live only with the bandleader's yes. Rules for all of them: the
-  phone answers without the AI whenever it can; as little as possible is sent; when the free allowance is used up, Riffley falls back to today's form filling and says so
-  plainly; nothing is ever charged, because the account stays on the free plan. A paid allowance is a decision for the paid launch.

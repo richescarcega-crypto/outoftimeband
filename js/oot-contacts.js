@@ -336,6 +336,8 @@
           (a.pref ? '<span class="ct-pref-tag" aria-hidden="true">Preferred</span>' : '') + '</a>';
       }).join('');
     }
+    /** The same three buttons for a bandmate's own page on a tablet (js/oot-tablet-panes.js). */
+    win._ootContactActs = function (name, ph, em) { return actsHtml({ name: name, ph: ph, em: em }); };
     function line(cls, html) { var d = doc.createElement('div'); d.className = 'ct-line ' + cls; d.style.cssText = 'font-size:12px;color:#e8f0ff;margin-top:6px;'; d.innerHTML = html; return d; }
     var CHEV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="6 9.5 12 15.5 18 9.5"/></svg>';
     var MAG = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
@@ -353,12 +355,14 @@
       var chips = pill.querySelector('.cd-chips'); if (chips) chips.remove();
       var ch = pill.querySelector('.cd-chev');
       if (!ch) { ch = doc.createElement('span'); ch.className = 'cd-chev'; ch.setAttribute('aria-hidden', 'true'); ch.innerHTML = CHEV; pill.appendChild(ch); }
-      pill.setAttribute('aria-expanded', open ? 'true' : 'false');
-      var el = $('contacts-list'); if (el) el.style.setProperty('--ct-stick', (pill.offsetHeight || 64) + 'px');
+      if (tab()) pill.removeAttribute('aria-expanded'); else pill.setAttribute('aria-expanded', open ? 'true' : 'false');
+      var el = $('contacts-list'); if (el) el.style.setProperty('--ct-stick', stickTop() + 'px');
       if (open && $('ct-az')) fitAz();
     };
-    function bandBody() { return $('band-body'); }
-    function stickTop() { var pill = $('contacts-pill'); return (pill && pill.offsetHeight) || 64; }
+    /** A tablet has Contacts beside the roster, open for good (js/oot-tablet-panes.js): the list scrolls there by itself. */
+    function tab() { return typeof win._ootTab === 'function' && win._ootTab(); }
+    function bandBody() { return tab() ? $('contacts-list') : $('band-body'); }
+    function stickTop() { if (tab()) return 0; var pill = $('contacts-pill'); return (pill && pill.offsetHeight) || 64; }
     /** Highlight what matched: the query's words where they start a word. */
     function marked(text, q) {
       var r = q ? hits(text, q) : null; text = String(text == null ? '' : text);
@@ -454,7 +458,8 @@
       var rail = el.querySelector('.ct-az-rail'); if (rail) rail.hidden = !!q;
       el.classList.toggle('has-az', !!rail && !q);
       // A search from far down the list: bring the results up under the search box.
-      if (scroll) { var body = bandBody(), pill = $('contacts-pill'); if (body && pill) { var d = el.getBoundingClientRect().top - (body.getBoundingClientRect().top + stickTop()); if (d < 0) body.scrollTop = Math.max(0, body.scrollTop + d); } }
+      if (scroll && tab()) el.scrollTop = 0;
+      else if (scroll) { var body = bandBody(), pill = $('contacts-pill'); if (body && pill) { var d = el.getBoundingClientRect().top - (body.getBoundingClientRect().top + stickTop()); if (d < 0) body.scrollTop = Math.max(0, body.scrollTop + d); } }
     }
     function searchBox() {
       var s = doc.createElement('div'); s.className = 'ct-search'; s.setAttribute('role', 'search');
@@ -474,13 +479,14 @@
      *  one #contacts-add-btn from index.html is moved here, so there is never a second one at the bottom. */
     function addInto(strip, compact) {
       var wrap = $('contacts-add-btn'); if (!wrap) return strip;
-      var b = wrap.querySelector('button');
+      var b = wrap.querySelector('button'), head = tab() && doc.querySelector('#contacts-pane .cp-head');
+      if (head) { compact = false; strip = strip || head; }   // beside the word Contacts
       if (b) { b.textContent = compact ? '+ Add' : '+ Add contact'; b.setAttribute('aria-label', 'Add contact'); }
       wrap.classList.toggle('is-compact', !!compact);
-      strip.appendChild(wrap);
+      (head || strip).appendChild(wrap);
       return strip;
     }
-    function addStrip() { var w = doc.createElement('div'); w.className = 'ct-strip ct-add-only'; return addInto(w, false); }
+    function addStrip() { if (tab()) { addInto(null, false); return doc.createDocumentFragment(); } var w = doc.createElement('div'); w.className = 'ct-strip ct-add-only'; return addInto(w, false); }
     /** A contact just added on this phone: scroll it into view below the strip (the list may be long). */
     function showJustAdded() {
       if (!justAdded) return;

@@ -84,6 +84,8 @@
   // about the walkthrough itself. A hands-on one says, once, that the member does each step (Dec 14: "interactive").
   var HANDS_ON = 'You do each step yourself. Tap Start, then tap what’s circled in gold.';
   var TAB_NAME = { home: 'Home', cal: 'Calendar', songs: 'Songs', sets: 'Setlists', chat: 'Chat', band: 'Mates', pay: 'Pay' };
+  /** The tabs are down the left (a tablet held sideways). */
+  function side() { try { return !!(root.OOT_TABLET && root.OOT_TABLET.side()); } catch (e) { return false; } }
   /** The cards a walkthrough opens with (its intro on Home, then the tap to its tab), then its own steps. */
   function stepsFor(id, all) {
     var G = GUIDES[id], pre = [];
@@ -99,11 +101,12 @@
         done: function () { var o = document.getElementById('oot-onboard'); return !o || o.style.display === 'none'; } });
     pre.push({ pre: 'intro', tab: 'home', target: null, text: line, clip: clipUrl(id, 'intro'), start: !G.auto });
     if (!G.auto && first.tab && first.tab !== 'home' && TAB_NAME[first.tab])
-      pre.push({ pre: 'nav', navTab: first.tab, target: '#tb-' + first.tab, text: 'Tap ' + TAB_NAME[first.tab] + ' at the bottom.', clip: 'tutorials/guide/nav/' + first.tab + '.mp3',
+      pre.push({ pre: 'nav', navTab: first.tab, target: '#tb-' + first.tab, text: 'Tap ' + TAB_NAME[first.tab] + (side() ? ' on the left.' : ' at the bottom.'), quiet: side(),   // the recorded line says "at the bottom"
+        clip: 'tutorials/guide/nav/' + first.tab + '.mp3',
         done: function () { var sc = document.getElementById('sc-' + first.tab); return !!(sc && sc.classList.contains('on')); } });
     return pre.concat(own);
   }
-  function stepClip(i) { var s = st.steps[i]; return s.clip || clipUrl(st.id, s._n || (i - st.pre + 1)); }
+  function stepClip(i) { var s = st.steps[i]; return s.quiet ? '' : s.clip || clipUrl(st.id, s._n || (i - st.pre + 1)); }
   function muted() { try { return localStorage.getItem(MUTE) === '1'; } catch (e) { return false; } }
   function setMuted(m) { try { localStorage.setItem(MUTE, m ? '1' : '0'); } catch (e) {} }
   function hush() { if (audio) { try { audio.pause(); audio.onended = audio.onerror = null; } catch (e) {} audio = null; } }
@@ -114,7 +117,7 @@
     if (typeof Audio === 'undefined' || muted()) return;
     for (var n = 0; n < st.steps.length; n++) {
       var u = stepClip(n);
-      if (!clips[u]) { try { var a = new Audio(); a.preload = 'auto'; a.src = u; clips[u] = a; } catch (e) {} }
+      if (u && !clips[u]) { try { var a = new Audio(); a.preload = 'auto'; a.src = u; clips[u] = a; } catch (e) {} }
     }
   }
   /** Speaks the step's line; onDone runs when it has been spoken (or at once when the voice is off or can't play). */
@@ -123,7 +126,7 @@
     var done = function () { if (onDone) { var f = onDone; onDone = null; f(); } };
     if (!st || muted() || typeof Audio === 'undefined') { done(); return; }
     try {
-      var u = clip || stepClip(st.i);
+      var u = clip || stepClip(st.i); if (!u) { audio = null; done(); return; }
       audio = clips[u] || new Audio(u);
       try { audio.currentTime = 0; } catch (e) {}
       audio.onended = done; audio.onerror = done;
@@ -138,6 +141,8 @@
     var cover = onbCover();
     for (var k = 0; k < all.length; k++) {
       var r = all[k].getBoundingClientRect();
+      // A tablet keeps its lists open on the tabs that aren't showing: they are laid out, but not on screen (GUIDE-HIDDEN-TAB: phones too).
+      if (root._ootTab && root._ootTab() && getComputedStyle(all[k]).visibility === 'hidden') continue;
       // REQUEST 205: a control under a full-screen sign-in or band chooser isn't on screen; never ring an empty spot.
       if (r.width > 0 && r.height > 0 && !(cover && !cover.contains(all[k]))) return all[k];
     }

@@ -19,15 +19,8 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
-      'Meet Riffley, your ' + BRAND.name + ' AI Assistant: the Assistant has a name and a logo. Home \u22ee \u2192 Ask Riffley. Say or type what you need, and Riffley fills in the form; nothing goes to the band until you send it.',
-      'Riffley fills the form you have open: tap the blue Riffley link, Auto-fill form, then say or paste the details. Nothing is saved until you tap the form\u2019s own button.',
-      'Riffley now also fills New rehearsal, Custom date, Personal, Add song, Add contact, Other income, Paid back for a bandmate, and a venue\u2019s details. What you say for Personal is never sent to the AI.',
-      'Names and titles with \u201cer\u201d or \u201cum\u201d in them come through whole when you say or type them: Eric no longer turns into \u201cic\u201d, and Umbrella keeps its first letters.',
-      'Subs: a bandmate\u2019s card now says that phone and email are shared with band members, not with subs. Show me for Tell the band how to pay you now takes you through Mates.',
-      'On a gig\u2019s Tonight page, Stage settings has a gold border and names lyric scroll, and Directions sits on its own line under the venue.',
-      'Song lookup names only the services it really asked, on each song and when you check many songs at once.',
-      'On a computer, clicking a date on Calendar opens it every time, even while the month is updating.',
-      'In Help, two lessons are made again: Change or cancel a gig, and Call, text or email from band contacts.'] },
+      'iPads and Android tablets have their own layout: lists stay open beside what you tap, and the tabs move to the side when you hold it sideways. Phones look the same as before.',
+      'A custom date always starts on the day you tapped. A very quick save could put it on today.'] },
     { date: '2026-12-30-5', notes: [
       'The Assistant sends your words to its AI only after you pick a form. Until then, the app reads them by its own rules.',
       'While I\u2019m busy is the form you picked, what you type isn\u2019t sent to the AI, so a reason you add stays out of it.'] },

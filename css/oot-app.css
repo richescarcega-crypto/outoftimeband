@@ -15727,10 +15727,7 @@ body.light #oot-verify .vf-msg{color:#7a4a00;}
    rise from the bottom, with their Save and Got it buttons there), at the top, over the dimmed band bar. Taps still go
    through it. */
 #app-toast{width:max-content;text-wrap:balance;box-sizing:border-box;bottom:calc(var(--toast-tabs, 0px) + 10px) !important;}
-body:has(.oot-sheet-ov:not([style*="display: none"]):not([style*="display:none"]), #oot-invite, #oot-r968-links, #oot-r968-pick, #oot-fb, :is(#oot-media, #oot-venue):not([style*="display: none"]):not([style*="display:none"]), .ov.on, #reh-sheet, .oot-action-backdrop, #oot-stagemode) #app-toast{
+body:has(.oot-sheet-ov:not([style*="display: none"]):not([style*="display:none"]), #oot-invite, #oot-r968-links, #oot-r968-pick, #oot-fb, :is(#oot-media, #oot-venue):not([style*="display: none"]):not([style*="display:none"]), .ov.on:not(.oot-docked), #reh-sheet, .oot-action-backdrop, #oot-stagemode) #app-toast{
   bottom:auto !important;top:calc(8px + env(safe-area-inset-top, 0px));}
 /* NOTE-BEHIND-SHEET (Dec 29): Pay's sheets (z 10010 and up) and feedback (30000) covered "Add the amount" and every other note. */
 body:has(.oot-pay-sheet, #oot-fb) #app-toast{z-index:30001 !important;}
-/* RIFFLEY: the assistant's small mark in Home ⋮, the approved dark and light versions. */
-.rif-ic{display:block;color:#fff;}
-body.light .rif-ic{color:#002042;}

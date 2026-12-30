@@ -50,20 +50,6 @@ bandleader shouldn't have to supply the better process or the better idea after 
   Show that one finished answer, what came from where, and only the choices that are truly the bandleader's.
 - Look past the first workable answer. Name the stronger idea even when it is more work, and say what it costs.
 - When the bandleader does improve on something, don't praise the idea: do it, and write down here what was missed.
-  - Missed Dec 30 (549): asked to direct people to the assistant, we put a whole talk-and-type card inside every form.
-    A link was enough: logo, a plain phrase saying what it does, one tap to the page that already exists. Reach for the
-    lightest thing that does the job, and use a page the app already has before building a second one.
-
-## Riffley's logo is locked (the bandleader's rule, Dec 30)
-
-"Lock it in so it never changes." The logo is version 5D: the guitar R in its navy box, with "Riffley" and "AI Assistant" centered
-beside it. Never redraw, recolor, respace, crop or stretch it, and never put a second big R next to it. Use the files in
-`brand/` (`Riffley-dark.svg`, `Riffley-light.svg`), always whole: never leave off "AI Assistant", even where the words beside it
-say it too. `riffley-logo.unit.test.mjs` fails if a file changes. Only the bandleader, in their own words, can unlock it.
-
-**The Riffley link on forms is locked too (Dec 30, "yes, lock that in"):** the whole white logo (`Riffley-dark.svg`, 99x40), then
-only the words "Auto-fill form" and the arrow in gold `#ffdd55`, on Electric blue `#1f6bff`, in dark and light mode, the same on
-every form. Don't change its words, colors or logo without the bandleader's own words.
 
 ## Say when you're not the right tool
 

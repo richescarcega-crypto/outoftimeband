@@ -17,6 +17,7 @@ export const EXPECTED_BLOCKED = new Set(['cdn.onesignal.com', 'fonts.googleapis.
 // Hosts that would mean production Firebase, Google auth, or the push worker. Never allowed.
 const FORBIDDEN_HOST = /^(firestore|identitytoolkit|securetoken|firebaseinstallations|fcmregistrations|firebase)\.googleapis\.com|firebaseio\.com|firebaseapp\.com|firebasestorage|www\.gstatic\.com\/firebasejs|workers\.dev|api\.onesignal\.com|onesignal\.com\/api/;
 
+const FONTS = process.env.OOT_FONTS ? fs.readFileSync(process.env.OOT_FONTS, 'utf8') : '';
 export const blockedHosts = new Set();
 export const forbiddenRequests = [];
 export const pageErrors = [];
@@ -32,6 +33,8 @@ export async function newMusicianPage(label, origin, contextOptions) {
   await ctx.route('**/*', (route) => {
     const url = new URL(route.request().url());
     if (url.hostname === '127.0.0.1' || url.hostname === 'localhost') return route.continue();
+    // OOT_FONTS=<a css file with the app's own letters in it>: the page has them, as a customer's does (they come from Google, blocked here).
+    if (FONTS && url.hostname === 'fonts.googleapis.com') return route.fulfill({ contentType: 'text/css', body: FONTS });
     blockedHosts.add(url.hostname);
     if (FORBIDDEN_HOST.test(url.hostname + url.pathname)) forbiddenRequests.push('[' + label + '] ' + url.href);
     return route.abort();

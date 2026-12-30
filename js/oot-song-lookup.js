@@ -351,7 +351,7 @@
       // straight away. It used to fall back to MusicBrainz, which phones often find busy, so a whole check waited and
       // retried for songs no service lists. The lyrics page still comes from Genius (asked in the same call).
       if (!j.failed && !j.found) {
-        var miss = { quick: true, fields: {}, runtime: runtime ? { value: runtime, source: { name: 'YouTube', url: watchUrl(o.videoId) } } : null };
+        var miss = { fields: {}, runtime: runtime ? { value: runtime, source: { name: 'YouTube', url: watchUrl(o.videoId) } } : null };
         if (o.videoId) miss.fields.yt = { state: 'found', value: watchUrl(o.videoId), source: { name: 'YouTube', url: watchUrl(o.videoId) }, note: o.videoTitle ? '“' + o.videoTitle + '”' + (o.channel ? ' · ' + o.channel : '') : '' };
         var lf = songFields(Object.assign({}, j, { dur: {}, bpm: {} }), Object.assign({}, o, { artist: artist || 'x' }), title, '');
         if (lf.lyrics) miss.fields.lyrics = lf.lyrics;
@@ -361,8 +361,7 @@
         miss.fields.bpm = { state: 'unavailable', value: '', source: DEEZER, note: 'Not found on Deezer; tap it in' };
         return miss;
       }
-      // quick: the helper answered, so MusicBrainz wasn't asked (LK-NOT-ASKED: the panel then doesn't say "Not found" there).
-      var out = { quick: true, fields: {}, runtime: runtime ? { value: runtime, source: { name: 'YouTube', url: watchUrl(o.videoId) } } : null };
+      var out = { fields: {}, runtime: runtime ? { value: runtime, source: { name: 'YouTube', url: watchUrl(o.videoId) } } : null };
       if (o.videoId) out.fields.yt = { state: 'found', value: watchUrl(o.videoId), source: { name: 'YouTube', url: watchUrl(o.videoId) }, note: o.videoTitle ? '“' + o.videoTitle + '”' + (o.channel ? ' · ' + o.channel : '') : '' };
       if (j.failed) {
         var why = 'Song lookup ' + (WHY[j.failed] || WHY.fail);

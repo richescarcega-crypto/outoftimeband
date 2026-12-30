@@ -18,8 +18,5 @@
   // BETA-NAME-HARDCODED (Dec 22): who runs the beta, as testers know them. The beta screens read this; change it here
   // (one place) if someone else runs a beta.
   var BETA_HOST = 'Rich';
-  // RIFFLEY (request 545, Dec 30): the assistant's name, in this one place. Buttons say "Ask Riffley"; its own screen shows
-  // the bandleader's locked logo (brand/Riffley-dark.svg and -light.svg). Never redraw or edit them: riffley-logo.unit.test.mjs holds their fingerprints.
-  var ASSISTANT = 'Riffley';
-  return Object.freeze({ name: NAME, upper: NAME.toUpperCase(), betaHost: BETA_HOST, assistant: ASSISTANT });
+  return Object.freeze({ name: NAME, upper: NAME.toUpperCase(), betaHost: BETA_HOST });
 });

@@ -8,7 +8,7 @@
     steps: [
       { target: '#tb-chat', text: 'Tap Chat.' },
       { target: '#chat-threads .chat-band-row .chat-thread-open', text: 'Tap Band Chat.',
-        done: function () { typed = ''; return vis('#chat-thread-screen .chat-input-bar'); } },
+        done: function () { typed = ''; return vis('#chat-thread-screen .chat-input-bar') && (!(window._ootTab && _ootTab()) || vis('#chat-threads .chat-band-row.is-open')); } },   // a tablet always has a conversation open: the band's is the one meant
       // Typing and send are one step: the ring holds the box and the send button together, so it never jumps mid-word.
       { target: '#chat-thread-screen .chat-input-bar', text: 'Type your message, then tap send.', say: 'Type your message, then tap the send arrow.',
         done: function () {

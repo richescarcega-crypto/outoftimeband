@@ -56,8 +56,8 @@ test('LEGAL1 the Privacy policy page says every sentence of PRIVACY-POLICY-DRAFT
 test('LEGAL5 the band assistant\'s privacy wording (approved Dec 26) shows only in builds that include the Assistant', () => {
   const md = fs.readFileSync(path.join(AUDIT, 'PRIVACY-POLICY-DRAFT.md'), 'utf8');
   const policy = section(md, '## ' + OOT_BRAND.name + ' privacy policy');
-  const para = policy.split('\n').find((l) => l.startsWith('If you use Riffley'));
-  const row = draftSentences(policy.split('\n').filter((l) => l.startsWith('| A daily count of how often you ask Riffley')).join('\n'));
+  const para = policy.split('\n').find((l) => l.startsWith('If you use the Assistant'));
+  const row = draftSentences(policy.split('\n').filter((l) => l.startsWith('| A daily count of your Assistant uses')).join('\n'));
   assert.ok(para && row.length === 3, 'the draft has the Assistant paragraph and row');
   const text = (cfg) => flat(L.plainText('privacy', cfg));
   const keys = ['OOT_STAGING', 'OOT_ASSIST_LIVE', 'OOT_ASSIST_URL'];
@@ -66,7 +66,7 @@ test('LEGAL5 the band assistant\'s privacy wording (approved Dec 26) shows only 
     keys.forEach((k) => { delete globalThis[k]; });
     const off = text(L.CONFIG);
     assert.equal(L.assistOn(L.CONFIG), false, 'a live build without production/assist.json has no Assistant');
-    assert.ok(!off.includes(flat(para)) && !/Assistant|Riffley/.test(off), 'no Riffley wording without the Assistant');
+    assert.ok(!off.includes(flat(para)) && !/Assistant/.test(off), 'no Assistant wording without the Assistant');
     for (const c of row) assert.ok(!off.includes(c), c);
     // Section 4 still reads in order without it.
     assert.ok(off.includes('which keeps only what it needs to deliver them. Links you open (YouTube'), 'section 4 joins up');
@@ -74,7 +74,7 @@ test('LEGAL5 the band assistant\'s privacy wording (approved Dec 26) shows only 
     const live = text(L.CONFIG);
     assert.ok(live.includes(flat(para)), 'a live build with the Assistant says what it sends');
     for (const c of row) assert.ok(live.includes(c), c);
-    assert.ok(live.indexOf('deliver them.') < live.indexOf('If you use Riffley') && live.indexOf('If you use Riffley') < live.indexOf('Links you open'), 'after the Cloudflare alerts sentence');
+    assert.ok(live.indexOf('deliver them.') < live.indexOf('If you use the Assistant') && live.indexOf('If you use the Assistant') < live.indexOf('Links you open'), 'after the Cloudflare alerts sentence');
     globalThis.OOT_ASSIST_URL = 'https://oot-staging-assist.example-test.workers.dev';
     assert.equal(L.assistOn(L.CONFIG), false, 'the live switch with another worker is not the Assistant (oot-assist-ui refuses it too)');
     delete globalThis.OOT_ASSIST_LIVE; delete globalThis.OOT_ASSIST_URL; globalThis.OOT_STAGING = true;

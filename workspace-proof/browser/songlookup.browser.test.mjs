@@ -655,7 +655,6 @@ test('LOOK10 88 songs in one tap: four at a time, one helper call each, finished
   assert.equal(seen.mb - mbBefore, 0, 'FIND-NO-LOOP: no MusicBrainz at all, even for the two originals');
   assert.match(flat(await rp.innerText('#oot-bulk .bk-prog')), /^Checked 88 of 88 songs\. Saved 252 details in 86 songs\./);
   assert.equal(flat(await rp.innerText('#oot-bulk .bk-sum')), '80 complete 3 need a look 5 not listed anywhere');
-  assert.doesNotMatch(flat(await rp.innerText('#oot-bulk')), /MusicBrainz/, 'LK-NOT-ASKED: a service that was not asked is not credited');
   console.log('# LOOK10 88 songs checked in ' + took.toFixed(1) + ' s');
   const d = await listDocs(testEnv, 'bands/' + B + '/songdetails');
   assert.equal(d.h1.dur, '3:01'); assert.equal(+d.h1.bpm, 91); assert.equal(d.h1.lyrics, 'https://genius.com/Harbor-nobody-harbor-song-01-lyrics');
@@ -665,36 +664,6 @@ test('LOOK10 88 songs in one tap: four at a time, one helper call each, finished
   await sam.page.fill('#song-search', 'Harbor Song 01');
   await sam.page.waitForFunction(() => /3:01/.test(document.body.innerText), null, { timeout: 15000 });
   await rich.ctx.close(); await sam.ctx.close();
-});
-
-// LOOK11 (LK-NOT-ASKED, Dec 30): the live app's lookup asks the band's helper first and never MusicBrainz, yet Add new song
-// could show "Title: Not found in MusicBrainz". With the helper answering, every card names the service really used, and
-// no card speaks for one that wasn't asked. Shortcuts: YouTube and the helper are local stand-ins; the helper's address is
-// set as the live build sets it.
-test('LOOK11 Add new song with the helper: length, tempo and lyrics page filled in, and nothing says MusicBrainz', { timeout: 180000 }, async () => {
-  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const HELPER = 'https://lyrics-helper.example.test';
-  const rich = await J.phone('LOOK11-rich', [], null, PHONE);
-  await standIns(rich.ctx);
-  await rich.ctx.addInitScript((u) => { window.OOT_LYRICS_URL = u; }, HELPER);
-  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization' };
-  await rich.ctx.route(HELPER + '/**', (route) => route.request().method() === 'OPTIONS' ? route.fulfill({ status: 204, headers: cors })
-    : route.fulfill({ headers: cors, json: { ok: true, source: 'deezer', ver: 3, found: true, match: { title: 'Walk Like an Egyptian', artist: 'The Bangles', url: 'https://www.deezer.com/track/900001' }, artist: { state: 'same', value: 'The Bangles' },
-      dur: { state: 'found', value: 204 }, bpm: { state: 'found', value: 103 }, lyrics: { state: 'found', url: 'https://genius.com/The-bangles-walk-like-an-egyptian-lyrics' } } }));
-  await J.startBand(rich, 'Rich Rivera', 'rich.look11@example.test', BAND);
-  const rp = rich.page, mb = seen.mb;
-  await songsMenu(rp, 'Add new song');
-  await rp.fill('#si-find .af-q', 'walk like an egyptian bangles'); await rp.click('#si-find .af-go');
-  await rp.waitForFunction(() => document.querySelectorAll('#si-find .af-result').length === 3);
-  await rp.locator('#si-find .af-result').first().click();
-  await rp.waitForSelector('#si-find .lk-panel[data-state="done"]', { timeout: 20000 });
-  assert.deepEqual([await rp.inputValue('#si-dur'), await rp.inputValue('#si-bpm'), await rp.inputValue('#si-lyrics')], ['3:24', '103', 'https://genius.com/The-bangles-walk-like-an-egyptian-lyrics']);
-  const panel = flat(await rp.innerText('#si-find .lk-panel')); console.log('# LOOK11 ' + panel);
-  assert.equal(seen.mb, mb, 'MusicBrainz was not asked');
-  assert.doesNotMatch(panel, /MusicBrainz/);
-  assert.deepEqual(await rp.locator('#si-find .lk-row').evaluateAll((els) => els.map((e) => e.dataset.f)), ['dur', 'bpm', 'lyrics']);
-  await shot(rp, 'look-11-helper');
-  await rich.ctx.close();
 });
 
 // LYR1 (LYR-FIND, Rich Dec 6): "Find lyrics" in Song details opened a web search, and a page opened in the browser can't

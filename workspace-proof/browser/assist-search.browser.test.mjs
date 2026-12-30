@@ -53,7 +53,6 @@ async function bandId(name) {
 const WATCHED = ['events', 'gigdetails', 'proposals', 'announcements', 'offers', 'gigOffers', 'messages', 'availability'];
 async function bandData(b) { const out = {}; for (const c of WATCHED) out[c] = await listDocs(testEnv, 'bands/' + b + '/' + c); return JSON.stringify(out); }
 
-const DPR = SHOTS ? { deviceScaleFactor: 2 } : {};
 async function shoot(page, name) {
   if (!SHOTS) return;
   await page.evaluate(() => { const s = document.querySelector('#oot-assist .oot-action-sheet'); if (s) s.scrollTop = 0; });
@@ -70,7 +69,7 @@ async function openAssistant(page) {
   await J.closeOverlays(page);
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
-  await (await homeMenuItem(page, 'Ask Riffley')).click();
+  await (await homeMenuItem(page, 'Assistant')).click();
   await page.waitForSelector('#oot-assist .as-step-find:not([hidden]) .as-find');
 }
 /** Close whatever form the Assistant opened, as a person would (its ×; "Discard" if it asks). */
@@ -105,7 +104,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('SB1-SB3 one bar and a big mic: a clear ask opens its form filled from the same words; vague words give equal choices that each open their form; words that fit nothing offer the forms, Personal first, and the full list', { timeout: 300000 }, async () => {
+test('SB1-SB3 one bar and a big mic: a clear ask opens its form filled from the same words; vague words give equal choices that each open their form; nothing matching offers the full list', { timeout: 300000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const F = friday();
   const rich = await J.phone('SB-rich', [], STAGING, PHONE);
@@ -167,9 +166,8 @@ test('SB1-SB3 one bar and a big mic: a clear ask opens its form filled from the 
   // ── SB3 nothing matches: one plain line, and the full list as the way on ──
   await openAssistant(p);
   await say(p, 'banana bread recipe');
-  await p.waitForSelector('#oot-assist .as-lost');
-  assert.match(await results(p), /^Which one\? I couldn’t tell which form that is, so your words weren’t sent to the AI\. Pick one and I’ll fill it in\. /i);
-  assert.deepEqual((await cards(p)).map((c) => c.a), ['personal', 'busy', 'gig', 'gigOffer', 'rehearsal', 'customDate', 'announcement']);
+  await p.waitForSelector('#oot-assist .as-none');
+  assert.equal(await results(p), 'I can’t help with that one yet. I can set up gigs, rehearsals, songs, setlists, flyers, pay and announcements. Try saying it another way.');
   await shoot(p, 'assist-4-no-match');
   await p.click('#oot-assist .as-all');
   await p.waitForSelector('#oot-assist .as-step-pick:not([hidden]) .as-task');
@@ -205,49 +203,5 @@ test('SB4 the mic never silently does nothing: with no speech API, and in an iPh
     await p.waitForSelector('#oot-assist .as-best[data-a="busy"]');
     assert.equal(flat(await p.textContent('#oot-assist .as-open')), 'Open Blackout days', what);
   }
-  assert.deepEqual(pageErrors, []);
-});
-
-// RIFFLEY (request 545, Dec 30): the assistant has a name and the bandleader's logo.
-test('RIF1 Home ⋮ says Ask Riffley with its mark; its screen shows the logo that fits the theme, says hello the first two times only, and fits a small phone; nothing still says Assistant on its own', { timeout: 200000 }, async () => {
-  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const ph = await J.phone('RIF-rich', [], STAGING, { ...PHONE, ...DPR });
-  await J.startBand(ph, 'Rich Rivers', 'rich@riffley.example.test', 'Harbor Riff Band');
-  const p = ph.page, HELLO = 'Hi, I’m Riffley, your GigLine AI Assistant. Tell me what you need, and I’ll fill in the form.';
-  await p.waitForFunction(() => !document.getElementById('oot-splash'), null, { timeout: 15000 });
-  await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn');
-  const row = await homeMenuItem(p, 'Ask Riffley');
-  assert.equal(await row.locator('.songs-sheet-btn-label').innerText(), 'Ask Riffley');
-  assert.equal(await row.locator('svg').count(), 1, 'its own mark');
-  for (const [light, want] of [[false, 'rgb(255, 255, 255)'], [true, 'rgb(0, 32, 66)']]) {
-    await p.evaluate((l) => document.body.classList.toggle('light', l), light);
-    assert.equal(await row.locator('svg').evaluate((e) => getComputedStyle(e.querySelector('path')).stroke), want, 'the mark can be seen on ' + (light ? 'light' : 'dark'));
-  }
-  await p.evaluate(() => document.body.classList.remove('light'));
-  if (SHOTS) { await row.scrollIntoViewIfNeeded(); await shoot(p, 'riffley-0-menu'); }
-  await p.keyboard.press('Escape'); await p.evaluate(() => { const m = document.getElementById('home-menu-popup'); if (m) m.remove(); });
-  for (const [n, size] of [[1, PHONE.viewport], [2, { width: 360, height: 640 }], [3, PHONE.viewport]]) {
-    await p.setViewportSize(size);
-    await openAssistant(p);
-    assert.equal(await p.locator('#oot-assist .as-hello').count(), n < 3 ? 1 : 0, 'hello on opening ' + n);
-    if (n < 3) assert.equal(flat(await p.innerText('#oot-assist .as-hello')), HELLO);
-    for (const light of [false, true]) {
-      await p.evaluate((l) => document.body.classList.toggle('light', l), light);
-      const vis = await p.$$eval('#oot-assist .as-logo img', (is) => is.filter((i) => i.offsetWidth).map((i) => [i.getAttribute('src').split('?')[0], i.naturalWidth > 0]));
-      assert.deepEqual(vis, [['brand/Riffley-' + (light ? 'light' : 'dark') + '.svg', true]], 'one logo, loaded, for the theme');
-    }
-    await p.evaluate(() => document.body.classList.remove('light'));
-    const m = await p.evaluate(() => { const r = (q) => document.querySelector('#oot-assist ' + q).getBoundingClientRect(); return { bar: r('.as-bar').bottom, x: r('.as-close').width, xr: r('.as-close').right, w: innerWidth, h: innerHeight }; });
-    assert.ok(m.bar < m.h && m.x >= 40 && m.xr <= m.w, 'the bar and the X are on the screen: ' + JSON.stringify(m));
-    const fit = await p.evaluate(() => { const G = [...document.querySelectorAll('#oot-assist .as-logo img')].find((e) => e.offsetWidth).getBoundingClientRect(), x = document.querySelector('#oot-assist .as-close').getBoundingClientRect(); return { shape: G.width / G.height, gap: x.left - G.right }; });
-    assert.ok(Math.abs(fit.shape - 1000 / 405) < 0.02 && fit.gap > 40, 'the locked logo keeps its shape and is clear of the X: ' + JSON.stringify(fit));
-    const g = await p.evaluate(() => { const r = (q) => { const x = [...document.querySelectorAll('#oot-assist ' + q)].find((e) => e.offsetWidth).getBoundingClientRect(); return { l: x.left, h: x.height, m: x.top + x.height / 2 }; }; return { logo: r('.as-logo img'), x: r('.as-close'), sub: r('.as-sub') }; });
-    assert.ok(g.logo.h <= 44 && g.logo.h >= 36, 'smaller than the 56 px app logo, still easy to read: ' + g.logo.h);
-    assert.ok(Math.abs(g.logo.m - g.x.m) <= 1.5 && Math.abs(g.logo.l - g.sub.l) <= 1, 'the X centres on the logo, and the logo lines up with the text: ' + JSON.stringify(g));
-    if (SHOTS) await shoot(p, 'riffley-' + n + '-opened');
-    await p.click('#oot-assist .as-close');
-  }
-  await openAssistant(p);
-  assert.doesNotMatch(flat(await p.innerText('#oot-assist')).replace('AI Assistant', ''), /\b[Aa]ssistant\b/, 'only the logo and the hello say AI Assistant');
   assert.deepEqual(pageErrors, []);
 });

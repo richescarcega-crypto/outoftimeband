@@ -159,7 +159,7 @@
     var card = el('div', 'ss-card'); ov.appendChild(card);
     var head = el('div', 'ss-head'); head.appendChild(el('b', '', 'Stage settings'));
     var done = button('ss-done', 'Done'); head.appendChild(done); card.appendChild(head);
-    card.appendChild(el('div', 'ss-help', 'For this phone or tablet only. Each song\u2019s scrolling and count-in are in its Set lyrics to scroll.'));
+    card.appendChild(el('div', 'ss-help', 'For this phone or tablet only. A song\u2019s own count-in is in its Set lyrics to scroll.'));
     if (opts.lesson && opts.onLesson) {   // STAGE-TIP: the lesson, always here
       var lb = button('ss-lesson', '\u25b6 Watch the Stage mode lesson' + (opts.lesson.len ? ' \u00b7 ' + opts.lesson.len : ''));
       lb.onclick = opts.onLesson; card.appendChild(lb);
