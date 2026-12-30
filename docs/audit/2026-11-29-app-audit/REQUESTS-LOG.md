@@ -2113,3 +2113,7 @@ it in other places too: sentence structure and word choice.
 
 - "so we're clear, i want to build or improve upon riffley's capabiltiies per the plan agreed to, i don't want to spend money right now...it moeny is required.  when and how much.  i know eventually we'll need to buy tokens or whatever, but for beta and personal use maybe not."
 - Step 2 (follow-up questions) started on its own branch. Free allowance only; see ROADMAP.
+
+## 547 — Dec 30: the Stage settings button on the Tonight page
+
+- "go with the new, but give it a gold border". Built: the page's outlined button with a gold edge (deeper gold in light), words centered in it and in Directions, and Directions on its own line under the venue. Not live yet.
