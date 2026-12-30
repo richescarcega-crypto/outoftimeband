@@ -2117,3 +2117,4 @@ it in other places too: sentence structure and word choice.
 ## 547 — Dec 30: the Stage settings button on the Tonight page
 
 - "go with the new, but give it a gold border". Built: the page's outlined button with a gold edge (deeper gold in light), words centered in it and in Directions, and Directions on its own line under the venue. Not live yet.
+- "the stage setting descrption should include scroll or lyric scroll or scrolling." and "that's what it is. it's the scrolling lyrics setup, isn't it?" Built: the button is a title with "For scrolling lyrics: click, text size, pedal" under it; the setlist menu says the same; the sheet says where each song's own scrolling is set; Help search finds it by scroll.

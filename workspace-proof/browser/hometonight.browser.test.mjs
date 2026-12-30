@@ -184,6 +184,7 @@ test('HT1 the night before → midnight with Home open → Tonight in place: onc
     if (process.env.HT_SHOTS) await dana.page.screenshot({ path: process.env.HT_SHOTS + '/gold-' + (light ? 'light' : 'dark') + '.png' });
     assert.equal(look[0].bg, look[1].bg, 'the page\'s own button look'); assert.equal(look[0].ink, look[1].ink);
     assert.equal(look[0].edge, light ? 'rgb(168, 121, 0)' : 'rgb(245, 197, 24)', 'a gold edge');
+    assert.equal(await dana.page.innerText('#oot-show .sv-stageset .ss-d'), 'For scrolling lyrics: click, text size, pedal');
     for (const b of look) { assert.ok(Math.abs(b.off) <= 1.5, 'words in the middle: ' + b.off); assert.ok(b.h >= 44); }
     assert.ok(look[1].top >= venue + 6, 'Directions is clear of the venue\'s name');
   }

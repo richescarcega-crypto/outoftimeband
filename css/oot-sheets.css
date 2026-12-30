@@ -224,6 +224,8 @@ body.light{
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show :is(.sv-stageset, .sv-maps){ display: flex !important; align-items: center !important; justify-content: center !important; width: fit-content !important; max-width: 100% !important; padding: 3px 16px 0 !important; line-height: 1.25 !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-maps{ margin: 10px 0 2px !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .gc-btn.sv-stageset{ border-color: #f5c518 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-stageset{ flex-direction: column !important; align-items: flex-start !important; padding: 9px 16px !important; text-align: left !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-stageset .ss-d{ font-size: 13px !important; font-weight: 400 !important; margin-top: 2px !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) body.light #oot-show .gc-btn.sv-stageset{ border-color: #a87900 !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) .gd-q .gd-q-ico{ color: var(--sh-icon) !important; background: none !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) .gd-q-txt b{ font-size: 15px !important; margin-top: 0 !important; }
