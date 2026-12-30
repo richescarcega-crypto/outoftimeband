@@ -65,6 +65,7 @@
   function read(words) {
     var s = str(words).toLowerCase().replace(/[’‘]/g, '\'').replace(/^(?:the )?(\d{1,2}(?:st|nd|rd|th))(?=[?.! ]*$)/, 'on the $1');
     SLIPS.forEach(function (x) { s = s.replace(x[0], x[1]); });
+    s = s.replace(new RegExp('\\bon (' + WDN.join('|') + ')days\\b', 'g'), 'on any $1day');
     s = P().prep(s).lower.replace(/\s+/g, ' ').trim().replace(/\b(next|the|that|last|this|previous|following|other) 1\b(?!:)/g, '$1 one');   // the number reader makes "the next one" a 1
     // "ok, …", "and …", "so …": how people carry on talking, not part of the question.
     var was; do { was = s; s = s.replace(/^(?:ok(?:ay)?|and|so|well|also|but|alright|all right|great|cool|hey|yo|hi|yeah|yes|no|right|then|please)\b[,.!]?\s+(?=\S)/, ''); } while (s !== was);
@@ -78,10 +79,13 @@
   var PLAIN = /^(?:the|a|an|at|of|and|hall|lodge|club|bar|pub|saloon|room|house|park|lounge|grill|tavern|inn|cafe|theater|theatre|center|centre|street|gig|show|night|party|dance|friday|saturday|sunday|monday|tuesday|wednesday|thursday|live|music|evening|morning|afternoon|set|setlist)$/;
   function key(name) { return norm(name).split(' ').filter(function (w) { return w && !PLAIN.test(w); }); }
   function venueOf(d, g) { return str((d.details[String(g.id)] || {}).venue || g.venue || g.title || 'the gig'); }
+  /** Its setlist's own name ("the Fair set"), when that is more than the word set. */
+  function setNames(d, g) { return (d.sets || []).filter(function (x) { return String(x.linkedGigId || '') === String(g.id); }).map(function (x) { return norm(x.name); }).filter(function (nm) { return key(nm).length && nm.split(' ').length > 1; }); }
   /** Gigs the words name by venue or title ("the Elks", "Maple Hall"): every telling word of the name must be there. */
   function named(low, d) {
     var w = norm(low);
     return gigs(d, true).filter(function (g) {
+      if (setNames(d, g).some(function (nm) { return has(w, nm); })) return true;
       return [venueOf(d, g), g.title].some(function (nm) { var k = key(nm); return has(w, norm(nm)) && norm(nm).split(' ').length > 1 || (k.length && k.join('').length >= 4 && k.every(function (x) { return has(w, x); })); });
     });
   }
@@ -372,7 +376,7 @@
     if (anchor) {
       var t0 = type === 'any' ? 'gig' : type, side = all(t0).filter(function (e) {   return s.named.indexOf(e) < 0 && (rel[1] === 'after' ? late(anchor, e) < 0 : late(e, anchor) < 0 && (anchor.date < d.today || e.date >= d.today)); }), pickOne = rel[1] === 'after' ? side[0] : side.pop();
       if ((side.length || (pickOne && /\bhow many\b/.test(s.low))) && /\bhow many\b|\b(?:gigs|shows|rehearsals|practices)\b/.test(s.low.slice(0, rel.index))) return { many: rel[1] === 'after' ? side : side.concat([pickOne]), w: { from: d.today, to: HERE, say: rel[1] + ' ' + called(d, anchor) } };
-      return pickOne ? { e: pickOne } : { none: 'There\u2019s no ' + t0 + ' ' + rel[1] + ' ' + called(d, anchor) + ' on the calendar.', open: openCal(anchor.date) };
+      return pickOne ? { e: pickOne, rel: cap(rel[1]) + ' ' + called(d, anchor) } : { none: 'There\u2019s no ' + t0 + ' ' + rel[1] + ' ' + called(d, anchor) + ' on the calendar.', open: openCal(anchor.date) };
     }
     if (s.named.length) {
       var up = s.named.filter(function (g) { return g.date >= d.today; });
@@ -452,7 +456,7 @@
       var e = r.e, N = e.type === 'gig' ? 'gig' : 'rehearsal', x = det(d, e), text;
       if (e.canceled) text = cap(called(d, e)) + ' is canceled.';
       else if (s.k.status) text = cap(called(d, e)) + ' is on the calendar' + (e.type !== 'gig' ? '' : x.booking === 'hold' ? ', but only on hold: not confirmed yet' : x.booking ? ' and confirmed' : ', and nothing says it\u2019s canceled') + '.';
-      else text = (r.of ? cap(r.of) + ' ' + N + ' ' + (s.when.from || s.when.date ? on(s.when) : 'from today on') + ': ' : e.date < d.today && s.last ? 'Last ' + N + ': ' : r.next || (s.fromNow && e.date >= d.today) ? 'Next ' + N + ': ' : s.step > 0 ? 'After that: ' : s.step < 0 ? 'Before that: ' : cap(N) + ': ') + line(d, e) + '.' + (/\bhow (?:many days|long|far|soon)\b/.test(s.low) && e.date >= d.today ? ' That\u2019s ' + (e.date === d.today ? 'today' : e.date === add(d.today, 1) ? 'tomorrow' : until(d.today, e.date) + ' days from today') + '.' : '') + (r.next && e.type === 'rehearsal' ? openProps(d) : '');
+      else text = (r.rel ? r.rel + ': ' : r.of ? cap(r.of) + ' ' + N + ' ' + (s.when.from || s.when.date ? on(s.when) : 'from today on') + ': ' : e.date < d.today && s.last ? 'Last ' + N + ': ' : r.next || (s.fromNow && e.date >= d.today) ? 'Next ' + N + ': ' : s.step > 0 ? 'After that: ' : s.step < 0 ? 'Before that: ' : cap(N) + ': ') + line(d, e) + '.' + (/\bhow (?:many days|long|far|soon)\b/.test(s.low) && e.date >= d.today ? ' That\u2019s ' + (e.date === d.today ? 'today' : e.date === add(d.today, 1) ? 'tomorrow' : until(d.today, e.date) + ' days from today') + '.' : '') + (r.next && e.type === 'rehearsal' ? openProps(d) : '');
       var out = A(text, openEv(e), at(e));
       // "And the one after that?" straight after "who's busy?" or "what's the setlist?": the date, and the same thing about it.
       if (s.step && !e.canceled && (st.focus.kind === 'busy' || st.focus.kind === 'setlist') && e.type === 'gig') {
@@ -715,7 +719,7 @@
       did: DID.test(low), saysGig: /\b(?:gig|show|rehearsal|practice)\b/.test(low) };
   }
   function done(st, s, kind, r, d) {
-    RAN = { s: s, k: s.k };
+    RAN = RAN && RAN.s === s ? RAN : { s: s, k: s.k, when: s.when || {} };
     var nx = { focus: Object.assign({}, st.focus), pending: null, turns: st.turns + 1 };
     if (r.options) { nx.pending = { kind: s.k, slot: r.slot, low: s.low, when: s.when.date || s.when.from ? s.when : null, person: s.who.list.length === 1 ? s.who.list[0].id : null, ids: r.slot === 'person' && s.who.ask ? s.who.ask.map(function (m) { return m.id; }) : null }; return { st: nx, reply: { text: r.text, options: r.options } }; }
     var f = r.f || {};
@@ -725,7 +729,7 @@
     return { st: nx, reply: { text: r.text, open: r.open || openCal() } };
   }
   function run(st, s, d) {
-    RAN = { s: s, k: s.k };
+    RAN = { s: s, k: s.k, when: s.when || {} };
     if (!d.ready && !/^(?:pay|contact|lyrics|chat)$/.test(s.k.kind)) return { st: st, reply: { text: (d.bandName || 'Your band') + '\u2019s calendar is still loading on this phone. Ask me again in a moment.', open: openCal() } };
     var r = DO_IT[s.k.kind](s, st, d);
     // Part of it can't be answered ("is it going to rain, we load in outside"): said, then the rest.
@@ -850,7 +854,7 @@
     start: 'start starts starting begin GOON', end: 'end ends finish finishes finishing over done wrap', loadin: 'LOADIN', arrive: 'ARRIVE', sc: 'SOUNDCHECK', busy: 'busy unavailable out away off', free: 'free available around',
     make: 'make come coming', not: 'not', can: 'can could able', next: 'next', last: 'last previous', first: 'first', nth: 'NTH', both: 'both else', rel: 'before after', still: 'still', conf: 'confirmed', canc: 'canceled', hold: 'hold',
     happ: 'HAPP happening plans planned booked calendar scheduled upcoming doing', setlist: 'setlist set list', sets: 'sets', song: 'song songs tune tunes', key: 'key', open: 'open opening opener', close: 'close closing closer',
-    sent: 'sent published done ready finished', big: 'longest shortest', left: 'left', dayw: 'day days date dates', votes: 'answered answer vote votes voted voting proposal proposals replied responded', back: 'back', same: 'same ever double',
+    sent: 'sent published done ready finished', big: 'longest shortest', left: 'left', dayw: 'day days date dates', votes: 'answered answer vote votes voted voting proposal proposals replied responded', seq: 'comes goes', back: 'back', same: 'same ever double',
     they: 'he she they him her them his their', past: 'did was were', saved: 'saved listed', run: 'run runs', minus: 'yet'
   }, IDEA = {};
   Object.keys(SAYS).forEach(function (k) { SAYS[k].split(' ').forEach(function (w) { (IDEA[w] = IDEA[w] || []).push(k); }); });
@@ -862,15 +866,15 @@
     clash: BASE + 'same reh happ', setlist: BASE + 'setlist sent song play', votes: 'what when who not reh votes still dayw they minus past happ set', lineup: BASE + 'who play can make they',
     'field:loadin': BASE + 'time loadin arrive', 'field:sc': BASE + 'time sc', 'field:time': BASE + 'time start play reh', 'field:end': BASE + 'time end reh play', 'field:where': BASE + 'where reh play addr time', 'field:address': BASE + 'addr where saved',
     'song:first': BASE + 'open first start song setlist play', 'song:last': BASE + 'close end song setlist play', 'song:list': BASE + 'song setlist play sets happ', 'song:count': BASE + 'many song setlist play', 'song:length': BASE + 'long setlist song run time',
-    'song:key': BASE + 'key song setlist play happ', 'song:has': 'gig rel song setlist play still', 'song:sets': BASE + 'many sets setlist play', 'song:longest': BASE + 'big song setlist', 'song:after': BASE + 'song setlist play', 'song:nth': BASE + 'song setlist play', 'song:whichset': BASE + 'setlist song'
+    'song:key': BASE + 'key song setlist play happ', 'song:has': 'gig rel song setlist play still', 'song:sets': BASE + 'many sets setlist play', 'song:longest': BASE + 'big song setlist', 'song:after': BASE + 'seq song setlist play', 'song:nth': BASE + 'song setlist play', 'song:whichset': BASE + 'setlist song'
   };
   var MO = '(?:' + MONTHS.join('|') + '|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)', DOW = '(?:(?:' + WDN.join('|') + ')days?|weekdays?|weeknights?|weekends)', NUM = '\\d{1,2}(?:st|nd|rd|th)?';
   var DOWS = '(?:' + DOW + '|sun|mon|tues?|wed|thu(?:rs?)?|fri|sat)';
   var DATES = [
     '(?:the )?(?:first|1st|2nd|3rd|4th|last) ' + DOW + ' (?:in|of) ' + MO, '(?:the )?weekend (?:of|around) (?:the )?(?:' + MO + ' ' + NUM + '|' + NUM + ')', '(?:the )?(?:rest|end) of (?:the|this) (?:month|year|week)',
     '(?:' + DOWS + ',? )?(?:the )?' + MO + '\\.? ' + NUM + '(?:,? 20\\d\\d)?', '(?:' + DOWS + ',? )?(?:the )?' + NUM + ' (?:of )?' + MO + '(?:,? 20\\d\\d)?', MO + ' 20\\d\\d', DOW + ',? (?:the )?' + '\\d{1,2}(?:st|nd|rd|th)', '\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?', '20\\d\\d-\\d\\d-\\d\\d',
-    '(?:the )?(?:day|night|week|weekend) (?:after|later)(?= *$)', '(?:the )?day (?:after tomorrow|before yesterday)', '(?:this|next|last|that|the same|the) (?:weekend|week|month|year)(?: after next)?', '(?:this|next|last|that|on a|a|any) ' + DOW, '(?:\\d{1,2}|a|an|two|three) (?:day|week|month)s? (?:ago|from (?:now|today))', '(?:in )?the next \\d{1,2} (?:day|week|month)s?',
-    '(?:that|the same|this|the next|the following|the) (?:day|night|evening|week|weekend)(?: (?:after|before))?(?= *$)', '(?:a|the) week (?:after|later)', '(?:that|the same) (?:day|night|date|evening)', 'last night', 'today|tonight|tomorrow|yesterday', 'the \\d{1,2}(?:st|nd|rd|th)', MO, DOW, '20\\d\\d'
+    '(?:the )?(?:day|night|week|weekend) (?:after|later)(?= *$)', '(?:the )?day (?:after tomorrow|before yesterday)', '(?:this|next|last|that|the same|the) (?:weekend|week|month|year)(?: after next)?(?! as)', '(?:this|next|last|that|on a|a|any) ' + DOW, '(?:\\d{1,2}|a|an|two|three) (?:day|week|month)s? (?:ago|from (?:now|today))', '(?:in )?the next \\d{1,2} (?:day|week|month)s?',
+    '(?:that|the same|this|the next|the following|the) (?:day|night|evening|week|weekend)(?: (?:after|before))?(?= *$)', '(?:a|the) week (?:after|later)', '(?:that|the same) (?:day|night|date|evening)(?! as)', 'last night', 'today|tonight|tomorrow|yesterday', 'the \\d{1,2}(?:st|nd|rd|th)', MO, DOW, '20\\d\\d'
   ].map(function (x) { return new RegExp('\\b(?:on |in |for |this |during |of )?(?:' + x + ')\\b(?!\')', 'g'); });
   var EVENTISH = /^(?:gigs?|shows?|rehearsals?|practice|night|friday|saturday|sunday|monday|tuesday|wednesday|thursday)$/;
   /** The words nothing used, for the answer the rules found. [] = read whole. */
@@ -886,6 +890,7 @@
     if (songs.length > 1) none.push('songs'); else if (songs.length) { if (k.kind !== 'song' || !/^(?:has|key|after|before|whichset)$/.test(k.at)) none.push(songs[0]); eat(songs[0].split(' ')); }
     if (k.kind === 'song' && !songs.length && k.name && /^(?:has|whichset|after|before)$/.test(k.at)) { var nw = norm(k.name).split(' '); if (nw.length <= 5 && !nw.some(function (w) { return IDEA[w] || new RegExp('^' + DOW + '$').test(w) || new RegExp('^' + MO + '$').test(w); })) eat(nw); }
     var names = s.dayOf ? named(s.low, d) : s.named.slice(), whole = names.filter(function (g) { return [venueOf(d, g), g.title].some(function (nm) { return norm(nm).split(' ').length > 1 && has(flat(), norm(nm)); }); });
+    names.forEach(function (g) { setNames(d, g).forEach(function (nm) { if (has(flat(), nm)) eat(nm.split(' ').filter(function (w) { return !/^set(?:list)?$/.test(w); })); }); });
     (whole.length ? whole : names).forEach(function (g) { [venueOf(d, g), g.title].forEach(function (nm) { var ws = norm(nm).split(' '), full = has(flat(), norm(nm)); if (full || key(nm).length && key(nm).every(function (x) { return has(flat(), x) || has(flat(), x + 's'); })) eat(ws.filter(function (w) { return full || !EVENTISH.test(w); })); }); });
     var who = (s.who.list || []).concat(s.who.ask || []);
     who.forEach(function (m) { eat(norm(m.name).split(' ')); });
@@ -898,7 +903,7 @@
     // "After this weekend": the day the answer used has to be after it, not it.
     var how = { after: /^(?:after|from)/, past: /^(?:after|from)/, from: /^(?:from|after)/, starting: /^(?:from|after)/, before: /^before/, by: /^(?:by|from today|before)/, until: /^(?:from today|before|through|by)/, till: /^(?:from today|before|through|by)/, through: /^(?:from|through)/, since: /^since/ };
     low = low.replace(/ (after|before|by|until|till|through|since|past|from|starting|between|around|near)(?: the)? @/g, function (m, x) { if (x === 'around' && /^busy/.test(k.kind)) return ' free @'; if (how[x] ? !how[x].test(str(s.when.say)) && !s.shift && !s.step && !(x === 'from' && s.when.to) : !(s.when.from && s.when.to)) none.push(x); return ' @'; }).replace(/ (?:morning|afternoon|evening|night)s?(?= )/g, function (m) { return s.when.date && k.kind === 'event' && gigs(d).filter(function (g) { return g.date === s.when.date; }).length > 1 ? '' : m; });
-    var asked = !!(s.when.date || s.when.from || s.when.alts || s.when.needs);
+    var w0 = RAN && RAN.when || s.when, asked = !!(w0.date || w0.from || w0.alts || w0.needs);
     if (marks > (s.when.wd ? 2 : 1) || marks && !asked && !s.step && !(s.pick)) none.push('days');
     if (!marks && asked && !s.pick && !s.shift && !s.filled && !s.dayOf) none.push('day');
     if (marks && s.when.date && s.named.length && !s.named.some(function (g) { return g.date === s.when.date; }) && /^(?:event|field|song|setlist)$/.test(k.kind)) none.push('day');
@@ -913,11 +918,14 @@
     if (who.length && /^(?:busy|busydays|back)$/.test(k.kind) && / (?:am i|i|me) /.test(low)) none.push('me');
     if (/\b(?:rain|raining|snow|weather|forecast)\b/.test(low)) low = low.replace(/ (?:rain|raining|snow|weather|forecast|outside|outdoors|inside|because|cause|gotta)(?= )/g, '');   // the answer says it doesn't know the weather
     low = ' ' + low.trim() + ' ';
+    if (/^(?:back|busydays)$/.test(k.kind) && !who.length && !/ (?:he|she|they|i|me) /.test(low)) none.push('who');
+    // "On Fridays" is every Friday, not the next one.
+    if (new RegExp('\\bon (?:' + WDN.join('|') + ')days\\b', 'i').test(s.raw) && !s.when.wd && !w0.wd) none.push('days');
     var W = low.trim().split(/\s+/).map(function (w) { return w.replace(/^'+|'+$/g, ''); }).filter(function (w) { return w && w !== '@'; }), seen = {};
     W.forEach(function (w) { if (EMPTY[w]) return; var is = IDEA[w] || []; if (is.length === 1) seen[is[0]] = 1; if (!is.some(function (x) { return uses.indexOf(x) >= 0; })) none.push(w); });
     // Two things asked about at once, or a relation nothing resolved.
     if (seen.reh && seen.gig && k.kind !== 'clash' && k.kind !== 'day' && !seen.rel) none.push('gig');
-    if (seen.rel && !s.step && !s.shift) { var tail = (s.low.match(/\b(?:after|before) (?:the |our )?(.+)$/) || [])[1] || ''; if (!(k.kind === 'song' && songs.length) && !(k.kind !== 'busy' && s.named.some(function (g) { return named(tail, d).indexOf(g) >= 0; })) && !(seen.reh && /^(?:next )?(?:gig|show)\b/.test(tail))) none.push('after'); }
+    if (seen.rel && !s.step && !s.shift) { var tail = (s.low.match(/\b(?:after|before) (?:the |our )?(.+)$/) || [])[1] || ''; if (!(k.kind === 'song' && songs.length) && !(/^(?:event|field|setlist|song)$/.test(k.kind) && s.named.some(function (g) { return named(tail, d).indexOf(g) >= 0; })) && !(seen.reh && /^(?:next )?(?:gig|show)\b/.test(tail))) none.push('after'); }
     // First, next and last say which one: they must stand by the thing they choose, one of them at a time.
     if ((seen.first ? 1 : 0) + (seen.last ? 1 : 0) + (seen.next ? 1 : 0) > 1) none.push('next');
     (low.match(/ (?:first|last|next|previous|NTH)(?: \S+)?(?: \S+)?/g) || []).forEach(function (m) {

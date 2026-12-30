@@ -186,3 +186,11 @@ test('What it couldn\'t read is said, and what it offers instead can all be answ
   // A part that may change the meaning (a day, a "not"): none of it is answered.
   assert.ok(walk(['how many gigs do we have, not counting weddings?'], view('member')).unsure);
 });
+
+test('Not the answer to a nearby question: every Friday, the gig after one, a day compared with a day', () => {
+  const ask = (w) => walk([w], view('owner'));
+  assert.match(ask('what gigs do we have on fridays').text, /^1 gig on a Friday: Fri Jan 15/);
+  assert.match(ask('whats the next show after blue moon').text, /^After the Sat Jan 30 gig at Blue Moon Saloon: Sat Feb 13/);
+  assert.match(ask('whats the shortest song in the fair set').text, /Fair set.*My Girl/);
+  for (const w of ['whats on after the garden party', 'what\'s happening after this weekend', 'does the band have a gig the same day as eli is busy', 'when is nobody busy in january', 'when are we back at the elks', 'what are the last songs at Maple Hall', 'who\'s busy not on January 15', 'what time is load-in in February at Maple Hall']) assert.ok(ask(w).unsure, w + ' → ' + ask(w).text);
+});

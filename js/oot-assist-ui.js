@@ -602,6 +602,8 @@
     var from = opts.from || null;
     if (from && from.chooser) allowed = from.actions.slice();
     var dk = draftKey(b, from || (opts.action && opts.action !== 'question' ? { action: opts.action } : null)), d = drafts[dk] || { text: '', chip: '' };
+    // PRIVATE-WORDS: a form's box opens only with words said for that form.
+    if (opts.action && opts.action !== 'question' && d.chip !== opts.action) d = { text: '', chip: '' };
     var chat = talkOn() && !from;   // RIFFLEY-TALK's questions and answers belong to Home's page, never to a form's
     if (chat && d.chip === 'question') d = { text: d.text, chip: '' };
     var chip = from ? from.action : opts.action && allowed.indexOf(opts.action) >= 0 ? opts.action : (d.chip && allowed.indexOf(d.chip) >= 0 ? d.chip : '');
@@ -1176,7 +1178,7 @@
       if (own) { box.hidden = true; back(); var sh = box.closest('.oot-action-sheet'); if (sh) { sh.style.removeProperty('padding-bottom'); sh.scrollTo({ top: 0 }); } ta.focus({ preventScroll: true }); return; }
       var opts = P.likely(S.red, S.ctx, S.ai, res.action, S.allowed).map(function (a) { return { label: labelOf(a), value: a }; });
       choose('Which form is it?', opts.concat([{ label: 'None of these', value: '' }]), function (v) {
-        if (!v) { back(); cannot(S.raw, '', ''); return; }
+        if (!v) { back(); S.chip = ''; S.sayStep(false); cannot(S.raw, '', ''); return; }   // none of them: no form is chosen any more
         // PRIVATE-WORDS: the form picked here is the form now: words changed after this are that form's (for Personal or a
         // blackout they aren't sent), and the button and the draft name it.
         S.chip = v; drafts[S.dk] = { text: ta.value, chip: v }; S.sayStep(false);

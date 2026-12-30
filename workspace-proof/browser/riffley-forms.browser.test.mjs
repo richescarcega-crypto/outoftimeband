@@ -531,7 +531,20 @@ test('RE9 the form picked on "Not quite: change type" is the form from then on; 
   assert.equal(flat(await p.innerText('#oot-assist .as-safe')), 'I fill this one in on your phone. Your words aren’t sent to the AI.');
   await p.fill(say, 'zebra hearing with Marla'); await p.click('#oot-assist .as-task-chip'); await p.locator('#oot-assist .as-task[data-a="gig"]').click(); await p.waitForTimeout(400);
   assert.equal(await p.inputValue(say), '', 'Personal’s words stay Personal’s');
+  await p.fill(say, ''); await x();
+  // A reason said for a blackout, or for Personal, and closed: New gig's own link starts empty.
+  for (const own of ['busy', 'personal']) {
+    await home(); await p.fill('#oot-assist .as-find', '').catch(() => {}); await p.click('#oot-assist .as-all'); await p.locator(`#oot-assist .as-task[data-a="${own}"]`).click(); await p.locator(say).waitFor(); await p.waitForTimeout(300);
+    await p.fill(say, 'zebra hearing with Marla'); await x();
+    await kindOf('gig')(p); await linkOf(p, 'gig').click(); await p.locator(say).waitFor(); assert.equal(await p.inputValue(say), '', own + '’s words are not New gig’s'); await x();
+    await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'Ask Riffley')).click(); await p.locator(say).waitFor(); await p.fill(say, ''); await p.click('#oot-assist .as-task-chip'); await x();
+  }
+  // The card, "None of these": no form is chosen any more, so changed words aren't sent for the old one.
+  await home(); await book(); await p.fill(say, 'Elks Lodge Saturday at 8 pm'); await p.click('#oot-assist .as-go'); await p.locator('#oot-assist .as-notquite').click(); wire.length = 0;
+  await p.locator('#oot-assist .as-opt', { hasText: 'None of these' }).click(); await p.waitForFunction(() => document.querySelector('#oot-assist .as-task-name').textContent === 'Just tell me');
+  await p.fill(say, 'zebra hearing with Marla Saturday at 8 pm'); await p.click('#oot-assist .as-go'); await p.waitForTimeout(900); assert.deepEqual(wire, [], 'nothing sent after None of these'); await p.fill('#oot-assist .as-find', ''); await x();
   // The card: a gig, then "I'm busy" instead. Words changed after that are the blackout's.
+  await home(); await book();
   await p.fill(say, 'Elks Lodge Saturday at 8 pm'); await p.click('#oot-assist .as-go'); await p.locator('#oot-assist .as-notquite').click();
   assert.deepEqual(wire.map((b) => b.action), ['gig'], 'the gig’s words went, for the gig'); wire.length = 0;
   await p.locator('#oot-assist .as-opt', { hasText: /busy/i }).click(); await p.waitForSelector('#oot-assist .as-confirm'); await shoot(p, 'changed-type');
