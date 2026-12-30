@@ -434,7 +434,7 @@ test('OB6 on a weak signal: Create my band and Join band open the band without a
 
   const link = await q.evaluate(() => window.OOT_BAND_SETUP.createInvite(db, { bandId: _ootBandIdNow(), bandName: 'Weak Signal Trio', inviterName: 'Quinn Vale', memberId: String(ME), href: location.href }).then((r) => r.link));   // SHORTCUT: the invitation screen has its own tests
   const remy = await phone('OB6-remy'), r = remy.page;
-  await openInvite(r, link);
+  await r.goto(link);
   await waitOnb(r, 'invite'); await r.click('#oot-onboard .onb-go-create');
   await waitOnb(r, 'create-account'); await createAccount(r, 'Remy Fox', 'remy@example.test');
   await waitOnb(r, 'join');
