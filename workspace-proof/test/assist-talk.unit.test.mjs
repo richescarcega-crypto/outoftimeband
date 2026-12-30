@@ -141,7 +141,7 @@ test('"The next gig everyone is free for" never names a day someone is busy, and
 });
 
 test('A question with something in it that can\'t be worked out gets "I can\'t", never the answer to another question', () => {
-  for (const w of ['which gigs have no setlist?', 'any gigs except Maple Hall?', 'what\'s our biggest gig?', 'any gigs starting before 8?', 'how many times have we played Maple Hall?', 'any gigs over Easter?', 'next gig everyone except Eli is free for', 'do we rehearse the day before the gig?', 'which gigs is nobody free for?']) assert.match(chat(w).text || '', /can’t work that one out/, w);
+  for (const w of ['which gigs have no setlist?', 'any gigs except Maple Hall?', 'what\'s our biggest gig?', 'any gigs starting before 8?', 'how many times have we played Maple Hall?', 'any gigs over Easter?', 'next gig everyone except Eli is free for', 'do we rehearse the day before the gig?', 'which gigs is nobody free for?']) assert.match(chat(w).text || '', /won’t guess/, w);
 });
 
 test('The first blind set\'s misses, by kind: an open day, a day looked back on, a stretch, two things asked at once', () => {
@@ -149,7 +149,7 @@ test('The first blind set\'s misses, by kind: an open day, a day looked back on,
     ['which saturdays are open in january', /Sat Jan 9, Sat Jan 16 and Sat Jan 23.*Not open: Sat Jan 30/, /Feb/], ['next free Saturday', /^Next open Saturday .*Sat Jan 9/], ['are any Fridays free in February?', /Fri Feb 5, Fri Feb 19 and Fri Feb 26|Fri Feb 5/, /open.*Fri Feb 12.*Not/],
     ['how many gigs did we play last year', /2 gigs in 2026/], ['did we have anything yesterday', /Tue Jan 5/], ['what have we got after January 15', /Jan 27.*Jan 30/], ['when is Eli busy in february', /Feb 12, Sat Feb 13 and Sun Feb 14/, /Jan/],
     ['is it gonna rain on the 15th cause we gotta load in outside', /^I don’t know the weather\./], ['when\'s the next rehearsal and where is it', /7:00 PM.*garage/], ['do we ever have a gig and a rehearsal on the same day coming up', /Sat May 8.*Tide Hall/],
-    ['ok so after this Sunday\'s practice when do we rehearse again', /Wed Jan 27/], ['remind me what the fee is on the 15th', /don’t read out pay/], ['number for the guy at maple hall', /gig’s own screen/], ['someone wants us Saturday Feb 6, everybody around?', /Sat Feb 6/], ['are we free Saturday Feb 13?', /Elks.*Eli/]
+    ['ok so after this Sunday\'s practice when do we rehearse again', /Wed Jan 27/], ['remind me what the fee is on the 15th', /don’t read out pay/], ['number for the guy at maple hall', /gig’s own screen/], ['are we free Saturday Feb 13?', /Elks.*Eli/]
   ]) { const t = chat(w).text || ''; assert.match(t, has, w); if (not) assert.doesNotMatch(t, not, w); }
 });
 
@@ -157,6 +157,32 @@ test('A day with two events in the band file: each is told apart by its time', (
   const ask = (...w) => walk(w, view('member'));
   assert.equal(ask('what time\'s the second gig on April 17').open.to, 'gig:g5'); assert.equal(ask('what\'s the afternoon gig on April 17').open.to, 'gig:g6'); assert.equal(ask('any gigs in the evening on April 17').open.to, 'gig:g5');
   assert.equal(ask('when\'s the Garden party?').open.to, 'gig:g6'); assert.equal(ask('when\'s the Garden party?', 'and the one after that?').open.to, 'gig:g5'); assert.equal(ask('do we rehearse before the Tide Hall gig?').open.to, 'rehearsal:r3');
-  assert.match(ask('what time do we need to be at Tide Hall on May 8?').text, /No load-in is set/); assert.match(ask('how long between the gigs on April 17').text, /can’t work that one out/);
+  assert.match(ask('what time do we need to be at Tide Hall on May 8?').text, /No load-in is set/); assert.match(ask('how long between the gigs on April 17').text, /won’t guess/);
   assert.equal(ask('what time is load in on April 17?').options.length, 2);
+});
+
+test('Every word has to be accounted for: one word more, wherever it stands, and the answer isn\'t given', () => {
+  const asked = ['When\'s our next gig?', 'who\'s busy on January 15', 'what time is load-in at Maple Hall', 'how many gigs in January?', 'any gigs after January 15?', 'where\'s the next rehearsal', 'what key is Valerie in at Maple Hall', 'is the Rusty Anchor gig still on', 'which Saturdays are open in January', 'what are the songs at Maple Hall', 'next gig everyone is free for', 'has the Maple Hall setlist been sent', 'what\'s happening this weekend', 'who hasn\'t answered about rehearsal'];
+  let checked = 0;
+  for (const w of asked) {
+    const plain = walk([w], view('owner')); assert.ok(plain.text && !plain.unsure && !plain.off, w + ' is answered: ' + plain.text);
+    const ws = w.split(' ');
+    for (let i = 0; i <= ws.length; i++) for (const extra of ['cheapest', 'zorble', 'except']) {
+      const said = ws.slice(0, i).concat(extra, ws.slice(i)).join(' '), a = walk([said], view('owner')); checked++;
+      assert.ok(a.form || a.off || a.unsure || a.options || /^I don’t (?:know anyone|see a gig at) |I left out “/.test(a.text), said + ' → ' + a.text);
+    }
+  }
+  assert.ok(checked > 250);
+});
+
+test('What it couldn\'t read is said, and what it offers instead can all be answered, for the person\'s role', () => {
+  for (const who of ['owner', 'admin', 'member', 'guest']) for (const w of ['what\'s our cheapest gig', 'what is the cheapest load-in at Maple Hall']) {
+    const d = view(who), a = walk([w], d); assert.ok(a.unsure && a.options.length >= 3 && a.options.length <= 4, who + ' ' + w);
+    for (const o of a.options) { const b = walk([o.label], d); assert.ok(b.text && !b.unsure && !b.off && !b.form && !b.options, who + ': ' + o.label + ' → ' + b.text); }
+  }
+  // Two questions in one: the part it can answer, and the part it left out in the person's own words.
+  const two = walk(['what time do we go on at Blue Moon and will the drive be okay?'], view('member')).text;
+  assert.match(two, /8:00 PM/); assert.match(two, /left out “will the drive be okay”/);
+  // A part that may change the meaning (a day, a "not"): none of it is answered.
+  assert.ok(walk(['how many gigs do we have, not counting weddings?'], view('member')).unsure);
 });

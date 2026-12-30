@@ -31,7 +31,7 @@ export function runCase(c) {
     for (const re of want.has || []) if (!re.test(text)) bad(`${re} not in: ${text}`);
     for (const re of want.not || []) if (re.test(text)) bad(`${re} must not be in: ${text}`);
     if (want.ask) { if (!a.options || !a.options.length) bad('should ask back, got: ' + text); else if (want.ask !== true && !a.options.some((o) => want.ask.test(o.label))) bad('choices: ' + a.options.map((o) => o.label).join(' | ')); }
-    else if (a.options) bad('asked back: ' + text);
+    else if (a.options && !a.off && !a.unsure) bad('asked back: ' + text);
     if (want.open && (!a.open || a.open.to !== want.open)) bad(`button ${a.open && a.open.to}, not ${want.open} (${text})`);
     if (!want.ask && !want.off && !(a.open && a.open.to && a.open.label)) bad('no button: ' + text);
     if (want.off && !a.off) bad('should say it can\'t help, got: ' + text);

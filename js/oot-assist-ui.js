@@ -32,9 +32,9 @@
  * switch is dropped; an unfinished draft stays with its own band and never shows in another.
  *
  * RIFFLEY-TALK (request 546, Dec 30; window.OOT_RIFFLEY_TALK, staging builds only): questions are answered in a short
- * back-and-forth above the bar, follow-ups included, by js/oot-assist-talk.js on the phone. The AI is asked only when
- * those rules can't read a question, and only when every word left in it is one the band uses (bandOnly(); bandmates' names,
- * venues and amounts are taken out first); it only names the lookup. Any other line stays on the phone.
+ * back-and-forth above the bar, follow-ups included, by js/oot-assist-talk.js on the phone. It answers only a question it
+ * read whole; otherwise it says so and offers a few it can answer. No question is sent anywhere (whether the AI may help
+ * read them is the bandleader's decision, still open).
  * The conversation is one object in memory for one band, person and role (M): it goes when any of them changes.
  *
  * Pure part (top) is unit-tested in workspace-proof/test/assist-ui.unit.test.mjs; the rest uses index.html's globals.
@@ -409,13 +409,12 @@
   function isNewForm(a) { return (PARSE().NEW_ACTIONS || []).indexOf(a) >= 0; }
   function mates() { return (g('members') || []).filter(function (m) { return m && m.name; }).map(function (m) { return str(m.name); }); }
   // ── RIFFLEY-TALK: the conversation, in memory only ──
-  var M = null;         // { key, st, log: [{ me, reply }], tick }
-  var usedUp = '';      // the UTC day the free AI allowance ran out: not asked again until tomorrow
+  var M = null;         // { key, st, log: [{ me, reply }] }
   var KEEP = 12;        // exchanges kept on the screen
   function talkOn() { return W.OOT_RIFFLEY_TALK === true && !!W.OOT_ASSIST_TALK; }
   /** One band, one person, one role, one opening of the band (closing it moves the app's own counter on). */
   function talkKey() { return [bandId(), str(g('ME')), str(role()), str(g('_ootBandListenerGen'))].join('|'); }
-  function talk() { var k = talkKey(); if (!M || M.key !== k) M = { key: k, st: W.OOT_ASSIST_TALK.fresh(), log: [], tick: 0 }; return M; }
+  function talk() { var k = talkKey(); if (!M || M.key !== k) M = { key: k, st: W.OOT_ASSIST_TALK.fresh(), log: [] }; return M; }
   function dropTalk() { if (M && (!inBand() || M.key !== talkKey())) { M = null; if (S && S.redraw && bandId() === S.band) S.redraw(); } }
   /** When a gig ends: the app keeps it as "Plays 8:00 PM\u201311:00 PM" in the gig's notes; only that time is handed on. */
   function endIn(y) { var m = str(y.notes || y.note).match(/\bplays\s+\d{1,2}(?::\d{2})?\s*(?:[ap]m)?\s*(?:-|\u2013|to)\s*(\d{1,2}(?::\d{2})?\s*[ap]m)\b/i); return str(y.endtime) || (m ? m[1] : ''); }
@@ -794,10 +793,9 @@
       log.innerHTML = L.map(function (x, i) {
         var a = x.reply, last = i === end;
         return '<div class="as-turn"><div class="as-you">' + esc(x.me) + '</div>' +
-          (a ? '<div class="as-rif">' + esc(a.text) +
+          '<div class="as-rif">' + esc(a.text) +
             (last && a.options ? '<div class="as-picks" role="group" aria-label="Pick one">' + a.options.map(function (o, k) { return '<button type="button" class="as-chip as-pick" data-k="' + k + '">' + esc(o.label) + '</button>'; }).join('') + '</div>' : '') +
-            (last && a.open ? '<div class="as-show"><button type="button" class="as-open as-goto">' + esc(a.open.label) + '</button></div>' : '') + '</div>'
-            : '<div class="as-rif as-wait" role="status"><span class="as-spin" aria-hidden="true"></span>Thinking\u2026</div>') + '</div>';
+            (last && a.open ? '<div class="as-show"><button type="button" class="as-open as-goto">' + esc(a.open.label) + '</button></div>' : '') + '</div></div>';
       }).join('');
       var a = end >= 0 && L[end].reply, go1 = log.querySelector('.as-goto');
       if (go1) go1.onclick = function () { if (!alive(s0)) return; close(); goPlace(a.open.to); };
@@ -811,9 +809,6 @@
         sh.scrollTo({ top: Math.max(0, Math.min(to, Math.max(need, 0))), behavior: W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       }, 30);
     };
-    var USED = 'I\u2019ve used up today\u2019s free AI allowance, and I need it for that one. I can still answer things like \u201CWhen\u2019s our next gig?\u201D or \u201CWho\u2019s busy Friday?\u201D, and fill in the app\u2019s forms.';
-    var CANT = 'I couldn\u2019t work that one out without a connection. I can still answer things like \u201CWhen\u2019s our next gig?\u201D or \u201CWho\u2019s busy Friday?\u201D';
-    var utc = function () { return new Date().toISOString().slice(0, 10); };
     /** What the phone's rules make of the words: a question for the conversation, or not (then today's forms). */
     var heard = function (words) {
       if (!chat || !words.trim()) return null;
@@ -824,34 +819,22 @@
       out = T.turn(st, 'tell me ' + words, d);
       return out.reply.form ? null : out;
     };
-    /** One exchange: the person's words, then the answer. kind: the AI already named the lookup. */
-    var say1 = function (words, pick, kind) {
+    /** One exchange: the person's words, then the answer. */
+    var say1 = function (words, pick) {
       if (!S || S.seq !== s0) return false;
       words = words.trim(); if (!words) return false;
-      var T = W.OOT_ASSIST_TALK, m = talk(), out = kind ? T.fromAi(m.st, words, kind, talkData()) : pick ? T.turn(m.st, words, talkData(), pick) : heard(words);
+      var T = W.OOT_ASSIST_TALK, m = talk(), out = pick ? T.turn(m.st, words, talkData(), pick) : heard(words);
       if (!out || out.reply.form) return false;
-      var x = { me: words, reply: out.reply.ai ? null : out.reply }, tick = ++m.tick;
-      m.log = m.log.filter(function (y) { return y.reply; }).concat([x]).slice(-KEEP);   // a question passed over while waiting goes
-      if (x.reply) m.st = out.st;
+      m.log = m.log.concat([{ me: words, reply: out.reply }]).slice(-KEEP);
+      m.st = out.st;
       bar.value = ''; delete drafts[dk]; ta.value = ''; S.chip = ''; out1(); grow(); setHint(HINT);
       try { bar.blur(); } catch (e) {}
       draw(true);
-      if (x.reply) return true;
-      var done = function (r, st) { if (M !== m || m.tick !== tick) return; x.reply = r; if (st) m.st = st; if (S && S.redraw) S.redraw(true); };   // closed and opened again while it was thinking: shown there
-      if (usedUp === utc()) { done({ text: USED, off: true }); return true; }
-      // Anything in it the band's own words don't cover could be private: nothing is sent, and they pick what to ask.
-      var red = T.aiText(words, talkData());
-      if (ownBusiness(words) || !T.bandOnly(red)) { done({ text: 'I\u2019m not sure what that\u2019s about, so your words weren\u2019t sent to the AI. I can look these up:', options: TRY_ASK.map(function (t) { return { label: t }; }) }); return true; }
-      ask(red, 'question', true).then(function (ai) {
-        if (M !== m || m.key !== talkKey()) return;   // another band, person or role since: nothing is shown
-        if (ai.ok) { var o = T.fromAi(m.st, words, ai.fields && ai.fields.kind, talkData()); done(o.reply, o.st); return; }
-        done({ text: ai.why === 'quota' ? USED : ai.why === 'not-in-band' ? 'You\u2019re not an active member of this band.' : ai.why === 'offline' || ai.why === 'sign-in' ? CANT : T.fromAi(m.st, words, '', talkData()).reply.text, off: true });
-      });
       return true;
     };
     var out1 = function () { out.innerHTML = ''; };
     if (chat) S.redraw = draw;
-    S.talkAsk = function (words, kind) { if (!chat) return false; if (!kind && !heard(words)) return false; S.findStep(''); setTimeout(function () { try { bar.blur(); } catch (e) {} }, 90); return say1(words, null, kind); };
+    S.talkAsk = function (words) { if (!chat || !heard(words)) return false; S.findStep(''); setTimeout(function () { try { bar.blur(); } catch (e) {} }, 90); return say1(words); };
     if (chat) over.onclick = function () { M = null; draw(); setHint(HINT); try { bar.focus({ preventScroll: true }); } catch (e) {} };
     var search = function (settled) {
       if (!S || S.seq !== s0) return;
@@ -984,7 +967,7 @@
   function alive(s) { return !!S && S.seq === s && bandId() === S.band; }
 
   /** POST to the assistant worker with the person's sign-in. → { ok, …answer } or { ok:false, why: 'quota'|'offline'|'role'|'off'|… } */
-  function ask(text, action, alone) {
+  function ask(text, action) {
     // RIFFLEY-EVERYWHERE: the person's own business is never sent to the AI, whichever form it's for, and nothing goes out with a phone number or an
     // email in it, however it was said ("five five five…", "dana at elks dot org"). The one place words are sent from.
     // No form chosen, a blackout (where people say why) or Personal: nothing is sent.
@@ -993,7 +976,7 @@
     var url = str(W.OOT_ASSIST_URL).replace(/\/+$/, '');
     if (!url) return Promise.resolve({ ok: false, why: 'off' });
     var user = null; try { user = W.firebase.auth().currentUser; } catch (e) {}
-    var body = { bandId: bandId(), text: text, today: today(), venues: alone ? [] : venues() };   // alone (RIFFLEY-TALK): the words and nothing else
+    var body = { bandId: bandId(), text: text, today: today(), venues: venues() };
     if (action) body.action = action;
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
@@ -1003,7 +986,6 @@
       clearTimeout(timer);
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (r.ok && j.ok) return j;
-        if (r.status === 429) usedUp = new Date().toISOString().slice(0, 10);
         return { ok: false, why: r.status === 429 ? 'quota' : r.status === 403 ? (j.error || 'role') : r.status === 413 ? 'long' : r.status === 401 ? 'sign-in' : 'offline', status: r.status };
       });
     }, function () { clearTimeout(timer); return { ok: false, why: 'offline' }; });
@@ -1125,7 +1107,7 @@
   function finish() {
     var res = S.res, b = S.band, note = S.note;
     if (res.action === 'question') {
-      if (!S.from && talkOn() && S.talkAsk(S.raw, res.fields.kind || 'none')) return;
+      if (!S.from && talkOn() && S.talkAsk(S.raw)) return;
       var a = answer(Object.assign({ kind: res.fields.kind, date: res.fields.date }, data()));
       say(esc(a.text) + (a.open ? ' <button type="button" class="as-chip as-open">Show me</button>' : ''), true);
       var ob = S.ov.querySelector('.as-open');
@@ -1211,16 +1193,6 @@
     var voters = []; try { voters = call('_ootRehVoterIds') || []; } catch (e) {}
     return { today: today(), events: g('events') || [], details: g('gigDetails') || {}, proposals: st && st.list ? st.list() : [], members: g('members') || [], me: g('ME'),
       owed: function (p) { try { return R.owedIds(p, voters); } catch (e) { return []; } }, sets: g('sets') || [] };
-  }
-  /** RIFFLEY-TALK: words about the person's own business (a personal event said in so many words, or one of theirs by its
-   *  title or note) are never sent, whatever the question. The words are compared on the phone. */
-  function ownBusiness(words) {
-    if (PARSE().isPrivate(words)) return true;
-    var bare = function (t) { return ' ' + str(t).toLowerCase().replace(/[\u2018\u2019']/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' '; }, w = bare(words);
-    var common = /^(with|from|that|this|then|when|what|where|have|time|date|days?|week|weekend|today|tonight|tomorrow|morning|afternoon|evening|night|band|bandmates?|gigs?|shows?|songs?|sets?|setlists?|music|play(ing)?|practice|rehearsals?|venues?|busy|free|next|last|after|before|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|june|july|august|september|october|november|december)$/;
-    return (g('_ootPersonal') || []).some(function (x) { return [x.title, x.note].some(function (t) {
-      return bare(t).trim().split(' ').some(function (k) { return k.length >= 4 && !common.test(k) && w.indexOf(' ' + k) >= 0; });
-    }); });
   }
   function goPlace(w) { show(w); }   // find() has a show() of its own
   function show(where) {

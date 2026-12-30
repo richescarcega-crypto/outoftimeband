@@ -1,6 +1,6 @@
 // RIFFLEY-TALK browser story (request 546; local emulators, a fictional band): a bandleader, a musician and a sub ask
 // Riffley follow-up questions on their own phones ("When's our next gig?", "What's the setlist?", "who's busy that day?",
-// "and the one after that?"), tap through to the real screens, run out of the day's free AI allowance, and change bands.
+// "and the one after that?"), tap through to the real screens, ask something it can't read, and change bands.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - `?accounts=1` and the emulator test build; the band, joins, gigs, rehearsal, songs, setlist, busy day and the
@@ -198,23 +198,15 @@ test('RT1 a bandleader, a musician and a sub each ask follow-up questions and ge
   await p.waitForFunction(() => Array.from(document.querySelectorAll('.setlist-expanded-panel, #se')).some((x) => x.offsetParent && /September/.test(x.innerText)), null, { timeout: 10000 });
   await J.closeOverlays(p).catch(() => {}); await openRiffley(p);
 
-  // A line the phone can't read: that one line goes, with names and the venue taken out and no venue list.
-  await say(p, 'whereabouts has Eli got the band performing after Maple Hall');
-  assert.equal(worker.got.length, 1);
-  const sent = worker.got[0].body;
-  assert.doesNotMatch(worker.got[0].raw, /Eli|Maple|Dana|Theo|setlist is/, 'no names, venue or earlier lines: ' + worker.got[0].raw);
-  assert.deepEqual([sent.action, sent.venues], ['question', []]);
-  // Allowance used up: said plainly, not asked again, and the phone's rules carry on.
-  worker.env.STUB_FAIL = 'quota';
-  assert.match(await say(p, 'whereabouts is the band performing in summer'), /used up today’s free AI allowance/);
-  assert.equal(worker.got.length, 2);
-  await say(p, 'which venues are the band performing at near the coast');
-  assert.equal(worker.got.length, 2, 'not asked again today');
+  // A question it can't read whole: it says so and offers some it can answer. Nothing is sent, whatever was asked.
+  for (const w of ['whereabouts has Eli got the band performing after Maple Hall', 'what’s our cheapest gig?', 'which venues are the band performing at near the coast']) assert.match(await say(p, w), /^I’m not sure I read all of that right, so I won’t guess\. I can answer these:/, w);
+  await readable(p); await shoot(p, 'talk-unsure');
+  const offer = p.locator('#oot-assist .as-pick').first(), label = flat(await offer.innerText()); await offer.click();
+  await p.waitForFunction((t) => [...document.querySelectorAll('#oot-assist .as-you')].pop().textContent === t, label);
+  assert.match(flat(await p.locator('#oot-assist .as-rif').last().innerText()), /Maple Hall|gig/, 'a tapped one is answered');
   assert.match(await say(p, 'when’s rehearsal?'), new RegExp(`^Next rehearsal: ${D.reh.say} at 7:00 PM, Sam’s garage`));
-  await readable(p); await shoot(p, 'talk-used-up');
-  delete worker.env.STUB_FAIL;
   assert.match(await say(p, 'who won the game last night?'), /only answer about Harbor Lights Band/);
-  assert.equal(worker.got.length, 2, 'off-topic: no AI');
+  assert.equal(worker.got.length, 0, 'no question was sent');
   assert.equal(await everything(), before1, 'reading only: nothing in the band changed');
   // Start over.
   await p.click('#oot-assist .as-over');
@@ -287,9 +279,8 @@ test('RT2 with follow-up questions on: a personal event is never sent and shows 
     assert.deepEqual(wire, [], 'nothing sent for: ' + w); assert.equal(await e.locator('#oot-assist .as-wait').count(), 0);
   }
   assert.equal(worker.got.length, 0);
-  await e.fill('#oot-assist .as-find', 'whereabouts is the band performing in summer'); await e.press('#oot-assist .as-find', 'Enter');
-  for (let i = 0; i < 40 && !wire.length; i++) await e.waitForTimeout(250);
-  assert.equal(wire.length, 1, 'the watch works: an ordinary unclear question is sent');
+  await e.fill('#oot-assist .as-find', 'whereabouts is the band performing in summer'); await e.press('#oot-assist .as-find', 'Enter'); await e.waitForTimeout(1200);
+  assert.deepEqual(wire, [], 'nor an ordinary question the phone can’t read');
   // The allowance used up, then no signal: the form still fills from the words, and says why.
   const book = async (words, why) => {
     if (await p.locator('#oot-assist').count()) await p.click('#oot-assist .as-close');
