@@ -35531,7 +35531,17 @@ function adPay(){
 }
 
 // MODALS
-function opM(id){document.getElementById(id).classList.add('on');}
+function opM(id){
+  var m = document.getElementById(id), was = m.classList.contains('on'); m.classList.add('on');
+  if(id === 'gig-detail-modal' && _ootTab()) _ootGdFromTop(m, was);
+}
+/** On a tablet a gig, rehearsal or blackout opens at its top: the browser keeps how far down the last one was left, and the date and the
+ *  name would be above the window. The same screen drawn again while it's open stays where the reader is. */
+function _ootGdFromTop(m, was){
+  var f = m.querySelector('#gd-body input, #gd-body textarea'), t = document.getElementById('gd-title'), now = (t ? t.textContent : '') + '|' + (f ? f.id : ''), card = m.querySelector('.mo');
+  if(card && !(was && m._ootShows === now)) card.scrollTop = 0;
+  m._ootShows = now;
+}
 /**
  * The event editor shares #gig-detail-modal with Details. Closing it (×, phone Back, after Save) returns to the screen
  * that opened it: Details → Details (fresh); the drawer or the show view → closes back onto them.
