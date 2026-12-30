@@ -13,11 +13,19 @@ const same = (a, b) => { try { assert.deepEqual(a, b); return true; } catch { re
 
 // ── The plain shapes ──
 const T = '\\d{1,2}(?::\\d\\d)?(?: ?[ap]m)?', MIN = (t) => { const m = /(\d+)(?::(\d\d))?/.exec(t); return (+m[1] % 12) * 60 + (+m[2] || 0); };
-const SLOT = '(?:the |our )?(?:load[ -]?in|sound ?check|set|start|show|gig)(?: time)?', WHICH = "(?: (?:for|on|at) [a-z0-9' ]+?)?", VERB = '(?:mov(?:ed?|es)|chang(?:ed?|es)|push(?:ed)?|bump(?:ed)?|shift(?:ed)?|switch(?:ed)?|went)(?: up| back)?';
-const LEAD = "^(?:hey guys, )?(?:the )?(?:(?:jan \\d+|friday)(?:'s)? )?";
+const SLOT = '(?:the |our )?(?:load[ -]?in|sound ?check|set|start|show|gig)(?: time)?', WHICH = "(?:(?:,? (?:for |on |at )?(?:the |our )?)(?:jan(?:uary)? \\d+|friday|elks lodge|blue moon saloon)(?:'s)?(?: gig| show)?| (?:for|on|at) (?:the |our )?(?:gig|show)){0,3}", VERB = '(?:mov(?:ed?|es)|chang(?:ed?|es)|push(?:ed)?|bump(?:ed)?|shift(?:ed)?|switch(?:ed)?|went)(?: up| back)?';
+const LEAD = "^(?:hey guys, )?(?:the )?(?:(?:jan \\d+|friday|saturday)(?:'s)? )?";
 const NOW = new RegExp(`${LEAD}${SLOT}${WHICH}(?:'s| is)?(?: got| was)?(?: now(?: at)?| (?:now )?at| ${VERB} to| is) ${T}(?: now)?${WHICH}$`, 'i');
-const WASNOW = new RegExp(`${LEAD}(?:${SLOT}${WHICH} )?was (?:at )?${T}(?: to ${T})?,? (?:but )?(?:it's )?now (?:at )?${T}(?: to ${T})?${WHICH}(?:, jan \\d+)?$`, 'i');
-const MOVE = new RegExp(`\\b${VERB} (?:(?:the |our )?(?:jan \\d+ )?${SLOT} (?:(?:for|on) (?:the )?\\w+ ?\\d* )?)?from (${T}|noon) to (${T}|noon)(?: to ${T} to (?:${T}|midnight))?(?![\\d:])`, 'ig');
+// One time and one time, or two and two; never a range and then a single time.
+const WASNOW = new RegExp(`${LEAD}(?:${SLOT}${WHICH} )?was (?:at |from )?(?:${T},? (?:but )?(?:it's |is )?now (?:at |from )?${T}|${T} to ${T},? (?:but )?(?:it's |is )?now (?:at |from )?${T} to (?:${T}|midnight))${WHICH}$`, 'i');
+/** The new time, worked out here from the words alone: the last "to", or what follows "now". A bare 12 to 4 after an evening time is after midnight when that is nearer. */
+function newTime(said) {
+  const s = said.toLowerCase().replace(/\b(?:jan|january) \d+(?:st|nd|rd|th)?\b|\bthe \d+(?:st|nd|rd|th)\b|\bfeb \d+/g, ' DAY ').replace(/noon/g, '12 pm').replace(/midnight/g, '12 am'), all = [...s.matchAll(new RegExp(T, 'g'))].map((m) => m[0]);
+  const at = (t, from) => { const m = MIN(t); if (/am/.test(t)) return m; if (/pm/.test(t)) return m + 720; const late = m, day = m + 720; if (from == null || from < 1020 || m >= 300) return day; const gap = (x) => Math.min(Math.abs(x - from), 1440 - Math.abs(x - from)); return gap(late) < gap(day) ? late : day; };
+  const i = all.length === 4 ? 2 : all.length - 1, first = /\bnow\b|\bfrom\b/.test(s) && all.length > 1 ? at(all[0]) : null, v = at(all[i], first); return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0');
+}
+const MOVER = "(?:^|[,.;:] |\\b(?:and|but|so) )(?:(?:the )?(?:jan \\d+|saturday's) )?(?:(?:" + SLOT + WHICH + " |it |we )?(?:was |got |has been )?|(?:(?:they|we|the [a-z]+) |(?:can we|they want to|please) )?)";
+const MOVE = new RegExp(`${MOVER}${VERB} (?:(?:the |our )?(?:jan \\d+ )?${SLOT} (?:(?:for|on) (?:the )?\\w+ ?\\d* )?)?from (${T}|noon) to (${T}|noon)(?: to ${T} to (?:${T}|midnight))?(?![\\d:])`, 'ig');
 /** Does the sentence hold a plain shape? */
 function plain(said) {
   const s = said.toLowerCase().replace(/[.!]+$/, '');
@@ -27,6 +35,13 @@ function plain(said) {
 
 // ── The sentences ──
 const DAY='Jan 16', out={gigChange:new Set(),busy:new Set()};
+// Other times a gig has, each one said where the slot's name could swallow it.
+const other=['doors','curfew','finish time','end time','the opener','the soundman','dinner','the last song','van departure','the headliner','meet time','the crew'];
+for(const w of other)for(const v of ['moved to','is now','are now','now','now at'])for(const h of ['11','7','12'])for(const f of [`The show on ${DAY} ${w} ${v} ${h}`,`The gig at Elks Lodge ${w} ${v} ${h}`,`Show for ${DAY} ${w} ${v} ${h}`,`Set on ${DAY} for ${w} ${v} ${h}`,`Load-in for ${DAY} ${w} ${v} ${h}`])out.gigChange.add(f);
+for(const w of other)for(const f of [`${w} moved from 7 to 8 ${DAY}`,`The show on ${DAY} ${w} pushed from 11 to 12`,`${DAY} show ${w} changed from 8 to 9`])out.gigChange.add(f);
+for(const a of ['8','9','10:30','11','8 pm','9 to 1','8 to 11'])for(const b of ['9','10:30','11','12','12:30','1','9 to 12','11 to 2'])for(const s of ['Start','The set','Load-in',`${DAY} show`,'Sound check'])for(const j of [', now ',', now at ',' but now '])out.gigChange.add(`${s} was at ${a}${j}${b}, ${DAY}`);
+for(const n of ["hasn't been","hasn't","isn't","was never","won't be","wasn't"])for(const s of ['The show','Load-in','The set'])out.gigChange.add(`${s} ${n} moved from 8 to 9 ${DAY}`);
+for(const n of ["Don't","We can't","They didn't","We won't","Nobody","Never","If they"])for(const v of ['move','push','change'])out.gigChange.add(`${n} ${v} the set from 8 to 9 ${DAY}`);
 const slots=['load-in','sound check','the set','the show','start time','the gig'], verbs=['moved','changed','pushed back','bumped','switched','is','is now','goes','went','stays','is still','is not','starts','runs','was moved','got moved'];
 const times=['to 9','at 9','from 8 to 9','from 8 to 11','8 to 9','to 8 to 11','from 8 to 9 to 9 to 10','an hour later at 9','an hour later','the same at 6','30 minutes earlier, 5:30','until 9','by 6','after 7','before 6','back to 6','up to 7:30','not 8 but 9','9 instead of 8','9'];
 const forms=[(s,v,t)=>`${s} for ${DAY} ${v} ${t}`,(s,v,t)=>`${DAY} ${s} ${v} ${t}`,(s,v,t)=>`${s} ${v} ${t} on ${DAY}`,(s,v,t)=>`${DAY} changed: ${s} ${v} ${t}`];
@@ -45,7 +60,8 @@ test('gig changes: a new silent reading only for a plain shape; anything else re
     const o = read(LIVE, t, 'gigChange'), n = read(NEW, t, 'gigChange');
     if (same(o.f, n.f)) { if (n.ask.length > o.ask.length) asked++; continue; }
     const k = ['loadin', 'sc', 'settime'].filter((x) => n.f[x] !== o.f[x] && n.f[x]); if (k.length && k.every((x) => n.ask.some((u) => u.key === x))) { asked++; continue; }
-    silent++; if (!plain(t)) bad.push(t + '\n   live ' + JSON.stringify(o.f) + '\n   now  ' + JSON.stringify(n.f));
+    silent++; const got = ['loadin', 'sc', 'settime'].filter((x) => n.f[x] && n.f[x] !== o.f[x]).map((x) => n.f[x]), right = newTime(t);
+    if (!plain(t) || got.length !== 1 || !/ and |, (?!(?:but )?(?:it's )?(?:now|jan|on jan)\b)[a-z]/i.test(t) && got[0] !== right) bad.push(t + '\n   live ' + JSON.stringify(o.f) + '\n   now  ' + JSON.stringify(n.f));
   }
   assert.ok(said.size > 8000 && silent > 400 && asked > 200, [said.size, silent, asked].join());
   assert.equal(bad.length, 0, bad.length + ':\n' + bad.slice(0, 12).join('\n'));
@@ -57,6 +73,24 @@ test('gig changes: a plain shape changes only the time it names, and a time said
     const slots = [/load-?\s?in/i.test(t) && 'loadin', /sound check/i.test(t) && 'sc', /\b(?:set|show|start|gig|it)\b/i.test(t) && 'settime'].filter(Boolean);
     for (const k of ['loadin', 'sc', 'settime']) if (n.f[k] && !slots.includes(k)) assert.fail(t + ' put a time in ' + k + ': ' + JSON.stringify(n.f));
     if (slots.length === 1) assert.deepEqual(Object.keys(n.f).filter((k) => k !== 'gigDate'), slots, t);
+  }
+});
+
+test('gig changes: the third review\'s sentences, by the time itself, with and without an AI answer', () => {
+  const G = '2027-01-16', L = 'live';   // L: as live, silent or asked; q: it asks
+  for (const [said, want, q] of [['Start was at 11, now 12, Jan 16', { settime: '00:00' }], ['The set was at 9, now at 12:30 Jan 16', { settime: '00:30' }], ['Start was at 10:30, now at 12 Jan 16', { settime: '00:00' }], ['Show was 10 to 1, now 11 to 2 Jan 16', { settime: '23:00' }],
+    ['Jan 16 show was 9 to 1, now 12', L, true], ['The set was 8 to 11, now 10:30 Jan 16', L, true], ['Jan 16 was 8 to 11, now 10', L, true], ['Load-in was at 5, now 12, Jan 16', L, true],
+    ['The show on Jan 16 doors moved to 7', L], ['The gig at Elks Lodge doors now 7', L], ['The show at Elks Lodge curfew is now 11', L], ['Show for Jan 16 finish time is now 11', L], ['Set on Jan 16 for the opener is now 7', L], ['Show for Jan 16 sound guy moved to 5', L], ['The show on Jan 16 load in is now 5', L], ['Gig on Jan 16, doors moved to 7', L],
+    ["Don't move the show from 8 to 9 Jan 16", L], ["Can't move Jan 16 set from 8 to 9", L], ["The show hasn't moved from 8 to 9 Jan 16", L], ["Load in can't be moved from 5 to 6 Jan 16", L], ['Doors moved from 7 to 8 Jan 16', L], ['Curfew pushed from 11 to 12 Jan 16', L], ['Jan 16 the band before us went from 7 to 8', L], ['Change our set from 8 to 9 songs Jan 16', L], ['Jan 16 crew went from 5 to 6 people', L], ['Move Jan 16 from 8 to 9 or 10', L],
+    ['Sound check at Elks Lodge on Jan 16 is now 5', { sc: '17:00' }], ['Start moved from 11 to 12 Jan 16', { settime: '00:00' }], ['Set moved from 9 to 12 to 12 to 3 Jan 16', { settime: '00:00' }], ['Set moved from 10 to 2 to 9 to 1 Jan 16', { settime: '21:00' }], ['The venue moved the Jan 16 show from 8 to 9', { settime: '21:00' }]]) {
+    const o = read(LIVE, said, 'gigChange'), n = read(NEW, said, 'gigChange');
+    if (want === L) assert.deepEqual(n.f, o.f, said); else { const f = { ...n.f }; delete f.gigDate; delete f.venue; assert.deepEqual(f, want, said); }
+    assert.equal(n.ask.some((u) => u.key !== 'gigDate'), !!q, said + ' ' + JSON.stringify(n.ask));
+    // An AI that says noon for "12", or the range's end for the start, never replaces it quietly.
+    for (const t of ['12:00', '22:30', '19:00']) {
+      const r = NEW.combine(said, { today: '2026-12-30', venues: ['Elks Lodge'], action: 'gigChange' }, { ok: true, action: 'gigChange', fields: { gigDate: G, settime: t }, unsure: [] });
+      if (n.f.settime) { assert.equal(r.fields.settime, n.f.settime, said + ' with the AI at ' + t); assert.ok(r.unsure.length || t === n.f.settime, said + ' with the AI at ' + t); }
+    }
   }
 });
 

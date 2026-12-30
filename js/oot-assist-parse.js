@@ -459,20 +459,22 @@
    * GIG CHANGES. What today's app reads from the times stands (labelled times, the first one for each slot), with three
    * plain shapes that read better, because a new reading may be silent only when the words leave no doubt. Anything else is
    * read as before, or asked about. Never add words here to rescue a sentence: a new shape needs its own whole pattern.
-   *   1. The whole message names one slot and its new time: "Load-in for the Jan 16 gig moved to 5:30", "Set time is now 9".
-   *   2. A change verb straight before "from A to B", an hour or less apart: "moved from 8 to 9", "push the set from 8 to 9".
-   *      More than an hour could be when it runs, so it's asked. "from 8 to 11 to 9 to 12": the second pair is the new one.
-   *   3. The whole message is "(slot) was A, now B".
+   *   1. The whole message names one slot and its new time, and nothing else but the gig, its date or a saved venue:
+   *      "Load-in for the Jan 16 gig moved to 5:30", "Set time is now 9". (Doors, a curfew or an opener is another time.)
+   *   2. "from A to B" straight after a change verb, in a plain clause about the slot or somebody moving it, an hour or less
+   *      apart: "moved from 8 to 9", "push the set from 8 to 9". More than an hour could be when it runs, so it's asked.
+   *      "from 8 to 11 to 9 to 12": the second pair is the new one.
+   *   3. The whole message is "(slot) was A, now B", one time and one time, or two and two. Else it's asked.
    * And asked: a time said to be the old one ("not 8", "was 8") when another time is there too.
    * → { fields, ask: [[key, [first, other]]], slot } (slot: shape 1 or 3 named it, so an AI can't put it elsewhere).
    */
   var CH = {
     slot: '(?:the |our )?(load(?:ing)?[\\s-]?in|sound ?check|set|start|show|gig|show ?time)(?:[\\s-]times?)?',
     verb: '(?:mov(?:ed?|es|ing)|chang(?:ed?|es|ing)|push(?:ed|es|ing)?|bump(?:ed|s|ing)?|shift(?:ed|s|ing)?|switch(?:ed|es|ing)?|went)',
-    // Which gig, in words that say nothing else: "for the ‹d› gig at the elks lodge".
-    which: '(?:\\s+(?:for|on|at|of)(?:\\s+(?!(?:is|was|are|were|be|been|no|not|and|but|so|or|if|same|stays?|still|now|off|on|up|until|till|before|after|later|earlier|by|then|hour|hours|minutes|from|to|at|mov\\w*|chang\\w*|push\\w*|bump\\w*|shift\\w*|switch\\w*|went|goes|gets?|got|starts?|ends?|load\\w*|sound\\w*|set|we|us|they|he|she|i|it|you|usual|when|while|which|that)\\b)[\\w\'&‹›-]+){1,7})?'
+    // Which gig: a date, a saved venue (‹v›), "the gig", "the show". Any other word could be another time's name.
+    which: '(?:,? ‹d›| (?:for|on|at) (?:the |our )?(?:(?:‹[dv]›(?:\'s)?)(?: ‹[dv]›)*(?: gig)?|gig|show)| for (?:the |our )?(?:‹[dv]›(?:\'s)? )+show){0,3}'
   };
-  function gigTimes(lower, today) {
+  function gigTimes(lower, today, venues) {
     var out = { fields: {}, ask: [], slot: '' }, f = out.fields, times = findTimes(lower), by = {};
     times.forEach(function (t, i) {
       var L = labelOf(lower, t.at), k = L === 'loadin' && !f.loadin ? L : L === 'sc' && !f.sc ? L : !f.settime && (L === 'settime' || !L) ? 'settime' : '';
@@ -481,46 +483,75 @@
     // The words with days and times as marks: ‹d›, ‹t› (one time), ‹r› (two, "8 to 11"). "now 9" is a time here.
     var s = lower.replace(/\bnow\s+(?=\d{1,2}(?::\d\d)?\s*(?:$|[,.;!)]|(?:for|on)\b))/g, 'now at ').replace(/\b(was|used to be)\s+(?=\d{1,2}(?::\d\d)?,?\s+(?:and |but )?(?:it'?s )?now\b)/g, '$1 at '), marks = [], spans = findTimes(s).map(function (t) { return { at: t.at, len: t.len, t: t }; });
     findDates(s, today).forEach(function (d) { if (!spans.some(function (x) { return d.at < x.at + x.len && x.at < d.at + d.len; })) spans.push({ at: d.at, len: d.len }); });
+    (venues || []).forEach(function (v) {
+      var n = str(v).trim().toLowerCase().replace(/^the\s+/, ''), at = n.length < 3 ? -1 : s.search(new RegExp('\\b' + reEsc(n).replace(/\s+/g, '\\s+') + '(?![\\w-])'));
+      if (at >= 0 && !spans.some(function (x) { return at < x.at + x.len && x.at < at + n.length; })) spans.push({ at: at, len: n.length, v: 1 });
+    });
     spans.sort(function (a, b) { return b.at - a.at; }).forEach(function (x) {
       var said = s.slice(x.at, x.at + x.len), lead = (/^(?:(?:for|on|at|from|to)\s+)*(?:the\s+(?=\d|[a-z]+day))?/.exec(said) || [''])[0], trail = (/\s*$/.exec(said) || [''])[0];
       if (x.t) marks.unshift({ t: x.t, said: said });
-      s = s.slice(0, x.at) + lead + (x.t ? x.t.end ? '‹r›' : '‹t›' : '‹d›') + trail + s.slice(x.at + x.len);
+      s = s.slice(0, x.at) + lead + (x.v ? '‹v›' : x.t ? x.t.end ? '‹r›' : '‹t›' : '‹d›') + trail + s.slice(x.at + x.len);
     });
     s = s.replace(/^\W*(?:(?:hey|hi|ok|okay|so|all|guys|everyone|update|heads up|fyi)[\s,:!-]+)*/, function (x) { return x.replace(/[^‹]/g, ''); }).replace(/\s+/g, ' ').replace(/[\s.!]+$/, '').replace(/\s+at ‹d›/g, ' ‹d›');
     var key = function (w) { return /^load/.test(w || '') ? 'loadin' : /^sound/.test(w || '') ? 'sc' : 'settime'; };
     var pre = '^(?:(?:the )?‹d›(?:\'s)? (?:gig |show )?)?', m;
     // 1. and 3.: the whole message.
-    var one = new RegExp(pre + CH.slot + CH.which + '(?:\'s| is| are| was| has been| got| gets)?(?: now| been)?(?: ' + CH.verb + '(?: up| back)?(?: to)?(?: now)?)?(?: at)? ‹t›(?: now)?(?: (?:for|on))?' + CH.which + '(?: ‹d›)?$').exec(s);
-    if (one && marks.length === 1 && /\bnow\b|\bto ‹t›|\bis ‹t›|\bis at ‹t›/.test(s)) { out.slot = key(one[1]); out.fields = {}; out.fields[out.slot] = marks[0].t.t; out.ask = []; return out; }
-    var two = new RegExp(pre + '(?:' + CH.slot + CH.which + ' )?(?:was|used to be)(?: at| from)? ‹([tr])›,?(?: and| but)?(?: is| it\'?s| it is)? now(?: at| from| it\'?s)? ‹([tr])›(?:,? (?:for|on))?' + CH.which + '(?:,? ‹d›)?$').exec(s);
-    if (two && marks.length === 2) { out.slot = two[1] ? key(two[1]) : ''; out.fields = {}; out.fields[out.slot || 'settime'] = marks[1].t.t; out.ask = []; return out; }
+    var one = new RegExp(pre + CH.slot + CH.which + '(?:\'s| is| are| was| has been| got| gets)?(?: now| been)?(?: ' + CH.verb + '(?: up| back)?(?: to)?(?: now)?)?(?: at)? ‹t›(?: now)?' + CH.which + '$').exec(s);
+    if (one && marks.length === 1 && !(key(one[1]) === 'settime' && bare12(marks[0].said)) && /\bnow\b|\bto ‹t›|\bis ‹t›|\bis at ‹t›/.test(s)) { out.slot = key(one[1]); out.fields = {}; out.fields[out.slot] = marks[0].t.t; out.ask = []; return out; }
+    var two = new RegExp(pre + '(?:' + CH.slot + CH.which + ' )?(?:was|used to be)(?: at| from)? ‹([tr])›,?(?: and| but)?(?: is| it\'?s| it is)? now(?: at| from| it\'?s)? ‹([tr])›' + CH.which + '$').exec(s);
+    if (two && marks.length === 2) {
+      var slot = two[1] ? key(two[1]) : 'settime', to = newTime(marks[0].t.t, marks[1].t.t, firstOf(marks[1].said), slot);
+      if (two[2] === two[3] && to.length === 1 && !(slot === 'settime' && bare12(firstOf(marks[0].said)))) { out.slot = two[1] ? slot : ''; out.fields = {}; out.fields[slot] = to[0]; return out; }
+      // Is it a new start, or a new end? Midday, or midnight? As before, and ask.
+      if (f[slot]) out.ask.push([slot, [f[slot]].concat(to.filter(function (t) { return t !== f[slot]; }))]);
+      return out;
+    }
     // 2. "moved from 8 to 9". The marks are in the same order as today's times, so each keeps its slot.
-    var move = new RegExp('\\b' + CH.verb + '(?: up| back)?(?: (?:the |our )?(?:‹d›(?:\'s)? )?(?:(?:load(?:ing)?[\\s-]?in|sound ?check|set|start|show|gig)(?:[\\s-]times?)?)(?: (?:for|on) (?:the )?‹d›)?)? from ‹r›$');
+    var NAME = '(?:load(?:ing)?[\\s-]?in|sound ?check|set|start|show|gig)(?:[\\s-]times?)?', DAY = '(?:(?:the )?‹d›(?:\'s)? )?';
+    // The clause up to its times: the slot (or "it", or nothing) moved; or somebody plainly moved the slot, or asks to.
+    var move = new RegExp('(?:^|[,.;:!?]\\s*|\\b(?:and|but|so) )' + DAY + '(?:(?:(?:the |our )?(?:‹d› )?' + NAME + CH.which + ' |it |we )?(?:was |were |got |has |has been |\'s been )?' + CH.verb + '(?: up| back)?' +
+      '|(?:(?:they|we|i|he|she|‹v›|(?:the|our) (?:[a-z]+|‹v›|‹d› (?:gig|show)))(?: just|\'ve|\'s| have| has| had to)? |(?:please|can we|could we|can you|could you|let\'s|we need to|we have to|they want to|they need to|they\'d like to) )?' + CH.verb + '(?: up| back)? (?:the |our )?(?:‹d›(?:\'s)? )?' + NAME + '(?: (?:for|on) (?:the )?‹d›)?) from ‹r›$');
+    // What may come after them: the end, a new clause, or which gig. "from 8 to 9 songs", "from 8 to 9 or 10" aren't plain.
+    var plainRest = function (x) { return /^(?:$|[,.;:!?)]| to ‹| (?:now|and|but|so)\b| (?:for |on |at )?(?:the |our )?(?:‹[dv]›|gig\b|show\b))/.test(x); };
     // When the whole message is one slot's move, it's that slot's, however far its name is from the times.
-    var whole = new RegExp(pre + CH.slot + CH.which + '(?: was| got| has been)? ' + CH.verb + '(?: up| back)? from ‹r›(?: to ‹[tr]›)?(?:,? (?:for|on))?' + CH.which + '(?:,? ‹d›)?$').exec(s);
+    var whole = new RegExp(pre + CH.slot + CH.which + '(?: was| got| has been)? ' + CH.verb + '(?: up| back)? from ‹r›(?: to ‹[tr]›)?' + CH.which + '$').exec(s);
     if (whole && times.length === marks.length && marks.length <= 2) { out.slot = key(whole[1]); out.fields = f = {}; f[out.slot] = marks[0].t.t; by = { 0: out.slot }; }
     var parts = s.split(/(‹[tr]›)/), n = -1, sofar = '', done = {};
     parts.forEach(function (x, i) {
       sofar += x; if (!/^‹[tr]›$/.test(x)) return; n++;
       var k = by[n]; if (!k || times.length !== marks.length || !marks[n].t.end || !/\bfrom ‹r›$/.test(sofar)) return;
-      var straight = move.test(sofar), next = marks[n + 1], pair = straight && next && parts[i + 1] === ' to ';
-      if (pair) { f[k] = next.t.t; if (by[n + 1] && by[n + 1] !== k) delete f[by[n + 1]]; by[n + 1] = ''; done[k] = 1; return; }
-      var b = endOf(marks[n]), gap = Math.abs(minutes(b) - minutes(marks[n].t.t)); gap = Math.min(gap, 1440 - gap);
-      if (straight && gap && gap <= 60) { f[k] = b; done[k] = 1; }
-      else if (straight || (move.test(s.slice(0, s.indexOf('›') + 1)) && gap <= 60)) { if (b !== f[k]) out.ask.push([k, [f[k], b]]); done[k] = 1; }
+      var straight = move.test(sofar) && plainRest(parts.slice(i + 1).join('')), next = marks[n + 1], pair = straight && next && parts[i + 1] === ' to ';
+      if (pair) {
+        var start = newTime(f[k], next.t.t, firstOf(next.said), k);
+        if (start.length > 1 || k === 'settime' && bare12(firstOf(marks[n].said))) { out.ask.push([k, [f[k]].concat(start.filter(function (t) { return t !== f[k]; }))]); by[n + 1] = ''; done[k] = 1; return; }
+        f[k] = start[0]; if (by[n + 1] && by[n + 1] !== k) delete f[by[n + 1]]; by[n + 1] = ''; done[k] = 1; return; }
+      var to = newTime(f[k], endOf(marks[n]), marks[n].said, k), gap = Math.abs(minutes(to[0]) - minutes(f[k])); gap = Math.min(gap, 1440 - gap);
+      if (straight && gap && gap <= 60 && to.length === 1 && !(k === 'settime' && bare12(firstOf(marks[n].said)))) { f[k] = to[0]; done[k] = 1; }
+      else if (straight || gap && gap <= 60 && move.test(s.slice(0, s.indexOf('›', s.search(/‹[tr]/)) + 1))) { to = to.filter(function (t) { return t !== f[k]; }); if (to.length) out.ask.push([k, [f[k]].concat(to)]); done[k] = 1; }
     });
     // "Not at 8, at 9": the one said to be old was read first.
     n = -1; sofar = '';
     var old = [], fresh = [];
     parts.forEach(function (x) { if (/^‹[tr]›$/.test(x)) { n++; (/\b(?:not|was|were|used to be|instead of|rather than)(?: at| from)? $/.test(sofar) ? old : fresh).push(n); } sofar += x; });
-    if (times.length === marks.length && old.length === 1 && fresh.length === 1 && old[0] < fresh[0] && by[old[0]] && !done[by[old[0]]] && f[by[old[0]]] === times[old[0]].t && times[fresh[0]].t !== times[old[0]].t && (!by[fresh[0]] || by[fresh[0]] === by[old[0]])) out.ask.push([by[old[0]], [f[by[old[0]]], times[fresh[0]].t]]);
+    if (times.length === marks.length && old.length === 1 && fresh.length === 1 && old[0] < fresh[0] && by[old[0]] && !done[by[old[0]]] && f[by[old[0]]] === times[old[0]].t && times[fresh[0]].t !== times[old[0]].t && (!by[fresh[0]] || by[fresh[0]] === by[old[0]])) out.ask.push([by[old[0]], [f[by[old[0]]]].concat(newTime(f[by[old[0]]], times[fresh[0]].t, firstOf(marks[fresh[0]].said), by[old[0]]))]);
     return out;
   }
   function minutes(t) { return Number(t.slice(0, 2)) * 60 + Number(t.slice(3)); }
+  /** The first of the times in "from 9 to 12". */
+  function firstOf(said) { return said.replace(/^\s*(?:(?:from|to|at|between)\s+)+/, '').split(/\s*(?:-|\u2013|\u2014|\b(?:to|till?|until|and|through|thru)\b)/)[0]; }
+  /** "12" or "12:30" with nothing to say midday or midnight. */
+  function bare12(said) { return /(?:^|\D)12(?::\d\d)?(?!\s*[ap]\.?m|[\d:])/.test(said); }
   /** "8 to 9" as a move: the second time by itself (as an end, "8 to 7" would be the next morning). */
   function endOf(mark) {
-    var bits = mark.said.split(/\s*(?:-|\u2013|\u2014|\bto\b|\btill?\b|\buntil\b|\bthrough\b|\bthru\b)\s*/), one = findTimes('at ' + bits[bits.length - 1])[0], b = one ? one.t : mark.t.end;
-    return b === '12:00' && !/pm|noon/.test(mark.said) && mark.t.t >= '17:00' ? '00:00' : b;   // "from 9 to 12", at night
+    var bits = mark.said.split(/\s*(?:-|\u2013|\u2014|\bto\b|\btill?\b|\buntil\b|\bthrough\b|\bthru\b)\s*/), one = findTimes('at ' + bits[bits.length - 1])[0]; return one ? one.t : mark.t.end;
+  }
+  /** The new time, moved from `a` in the evening: "12", "12:30" or "1" with no am or pm is after midnight when that's the nearer one
+   *  ("was at 11, now 12"). → [time], or [time, other] when it can't be told. */
+  function newTime(a, b, said, slot) {
+    var last = said.split(/\bto\b|[-\u2013\u2014]/).pop(); if (a < '17:00' || b < '12:00' || b >= '17:00' || /noon|midnight/.test(said)) return [b];
+    var night = pad(Number(b.slice(0, 2)) - 12) + b.slice(2), day = minutes(a) - minutes(b), late = minutes(night) + 1440 - minutes(a);
+    if (/[ap]\.?m/.test(last)) return b < '13:00' && late < day ? [night, b] : [b];   // "11 pm to 12 pm"
+    return slot !== 'settime' && b < '13:00' ? [b, night] : late < day ? [night] : late === day ? [night, b] : [b];
   }
   /** Which label a time belongs to: the nearest label word before it (within 28 characters), else ''. */
   function labelOf(lower, at) {
@@ -1019,7 +1050,7 @@
       if (Object.keys(terms).length) f.terms = terms;
     } else if (action === 'gigChange') {
       if (dates[0]) setDate('gigDate', dates[0]);
-      var gt = gigTimes(lower, today);
+      var gt = gigTimes(lower, today, ctx.venues);
       Object.keys(gt.fields).forEach(function (k) { f[k] = gt.fields[k]; });
       gt.ask.forEach(function (q) { ask(q[0], q[1]); });
       slotSaid = gt.slot;

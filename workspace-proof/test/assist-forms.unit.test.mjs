@@ -195,7 +195,7 @@ test('Propose rehearsal: another day goes in the next empty row, and never over 
 test('Change the gig: "load-in for the February 27 gig moved to 5:30" is the load-in, not the public show time', () => {
   const f = (w) => P.combine(w, { ...ctx, action: 'gigChange', form: true }, null).fields;
   assert.deepEqual(f('load-in for the February 27 gig moved to 5:30'), { gigDate: '2027-02-27', loadin: '17:30' });
-  assert.deepEqual(f('sound check at the Elks gig is now 6 pm'), { sc: '18:00' });
+  assert.deepEqual(f('sound check for the gig is now 6 pm'), { sc: '18:00' });
   assert.equal(f('we start at 9 now, load-in stays the same').settime, '21:00');
 });
 
