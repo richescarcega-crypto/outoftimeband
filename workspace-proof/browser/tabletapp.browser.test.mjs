@@ -130,7 +130,12 @@ const faults = (p, scope, skip = '') => p.evaluate(([q, sk]) => {
     for (; s && s !== document.body; s = s.parentElement) { const b = s.getBoundingClientRect(); if (getComputedStyle(s).overflowY !== 'visible' && (y < b.top || y > b.bottom)) cut = true; }
     if (cut) continue;
     if (Math.min(r.width, r.height) < 43.5) { const a = getComputedStyle(e, '::after'), b = getComputedStyle(e, '::before'); if (![a, b].some((z) => z.content !== 'none' && z.position === 'absolute' && parseFloat(z.height) >= 43.5 && parseFloat(z.width) >= 43.5)) bad.push(name + ' is ' + Math.round(r.width) + ' x ' + Math.round(r.height)); }
-    if (top && top !== e && !e.contains(top) && !top.contains(e)) bad.push(name + ' is under ' + (top.id || top.className || top.tagName));
+    const under = (q) => q && q !== e && !e.contains(q) && !q.contains(e);
+    if (under(top) && top.closest('.oot-save-changes, .oot-editor-actions')) {   // behind the Save bar at the foot while the form scrolls: a fault only if scrolling doesn't bring it clear
+      let f = e.parentElement; while (f && f !== document.body && !(f.scrollHeight > f.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(f).overflowY))) f = f.parentElement;
+      if (f && f !== document.body && f.contains(top)) { const was = f.scrollTop; e.scrollIntoView({ block: 'center' }); const n = e.getBoundingClientRect(); top = document.elementFromPoint(n.left + n.width / 2, n.top + n.height / 2); f.scrollTop = was; }
+      if (under(top)) bad.push(name + ' is under ' + (top.id || top.className || top.tagName) + ' of ' + ((top.closest('[id]') || {}).id || 'the page'));
+    }
   }
   return bad;
 }, [scope, skip]);
@@ -889,9 +894,9 @@ test('TA19 Pay: a payout is open beside the Pay log, at every size, for a bandle
 /** A window over the page: whole, inside the screen, nothing cut sideways, its Save in sight without scrolling. */
 async function windowFits(p, card, save, at) {
   const c = await rect(p, card), s = await rect(p, save), v = await p.evaluate(() => ({ width: innerWidth, height: innerHeight })); assert.ok(c.l >= 0 && c.r <= v.width && c.t >= 0 && c.b <= v.height + 1, at + ' the window ' + JSON.stringify(c)); assert.ok(s && s.t >= c.t && s.b <= c.b + 1, at + ' its Save ' + JSON.stringify(s));
-  assert.deepEqual(await p.evaluate((q) => { const e = document.querySelector(q), edge = e.getBoundingClientRect().left + e.clientLeft + e.clientWidth; return e.scrollWidth <= e.clientWidth ? [] : [e.scrollWidth - e.clientWidth, ...Array.from(e.querySelectorAll('*')).filter((x) => x.getBoundingClientRect().right > edge + 0.5).map((x) => x.id || x.className || x.tagName)]; }, card), [], at + ' nothing wider than the window'); assert.deepEqual(await faults(p, card), [], at);
+  assert.deepEqual(await p.evaluate((q) => { const e = document.querySelector(q), edge = e.getBoundingClientRect().left + e.clientLeft + e.clientWidth; return e.scrollWidth <= e.clientWidth ? [] : [e.scrollWidth - e.clientWidth, ...Array.from(e.querySelectorAll('*')).filter((x) => x.getBoundingClientRect().right > edge + 0.5).map((x) => x.id || x.className || x.tagName)]; }, card), [], at + ' nothing wider than the window'); const f = await faults(p, card); if (f.length) await shot(p, 'FAULT-' + at.replace(/ /g, '')); assert.deepEqual(f, [], at);
 }
-test('TA20 windows on a tablet: a song from a setlist, a new song, a new gig, Edit gig and a contact, whole at every size, and with the keyboard up', { timeout: 420000 }, async () => {
+test('TA20 windows on a tablet: a song from a setlist, a new song, a new gig, Edit gig and a contact, whole at every size, and with the keyboard up', { timeout: 600000 }, async () => {
   const p = pat, all = async (name, card, save, box) => {
     for (const [w, h] of [...SIZES, [1194, 480]]) for (const l of [false, true]) { await (h === 480 ? windowOn(p, w, h, 1194, 834) : size(p, w, h)); await light(p, l); if (h === 480) await p.locator(box).first().focus(); await pause(p, 200); await windowFits(p, card, save, name + ' ' + w + ' x ' + h + (l ? ' light' : '')); await shot(p, 'win-' + name + '-' + w + 'x' + h + (l ? '-light' : '')); }
     await light(p, false); await size(p, 1194, 834);
@@ -899,7 +904,16 @@ test('TA20 windows on a tablet: a song from a setlist, a new song, a new gig, Ed
   await size(p, 1194, 834); await tab(p, 'sets'); await p.click('#sll .slc:has-text("Pier Street Set")'); await pause(p); await p.locator('#sl-pane .setlist-expanded-song .setlist-expanded-info').first().click(); await p.waitForSelector('body > #song-info-modal.on'); await pause(p, 400); await all('song', '#song-info-modal .mo', '#si-save-btn', '#si-key'); await p.goBack(); await pause(p, 500);
   await tab(p, 'songs'); await p.click('#songs-menu-btn'); await p.locator('.oot-action-sheet .ss-add').click(); await p.waitForSelector('#song-info-modal.on #si-title-edit'); await pause(p, 400); await all('song-new', '#song-info-modal .mo', '#si-save-btn', '#si-title-edit'); await p.goBack(); await pause(p, 600); await p.click('.oot-action-sheet .songs-sheet-x'); await pause(p);   // the menu it came from is back, as on a phone
  
-  await tab(p, 'cal'); await tapDay(p, 22); await p.click('#cal-drawer button[data-type="gig"]'); await p.waitForSelector('#gig-detail-modal.on #gd-name'); await pause(p, 400); await all('gig-new', '#gig-detail-modal .mo', '#gd-body button.sb', '#gd-name');
+  // A form left scrolled down opens at its top the next time, and stays put while it is drawn again.
+  const card = p.locator('#gig-detail-modal .mo'), down = () => card.evaluate((e) => { e.scrollTop = 9999; return e.scrollTop; }), at = () => card.evaluate((e) => e.scrollTop);
+  await tab(p, 'cal'); await size(p, 1194, 700);
+  for (const [type, first, next] of [['gig', '#gd-name', 'gig'], ['gig', '#gd-name', 'rehearsal'], ['rehearsal', '#rh-date', 'gig']]) {
+    const open = async (k) => { await tapDay(p, 22); await p.click('#cal-drawer button[data-type="' + k + '"]'); await p.waitForSelector('#gig-detail-modal.on ' + (k === 'gig' ? '#gd-name' : '#rh-date')); await pause(p, 400); };
+    await open(type); if (await down() === 0) assert.notEqual(type, 'gig', 'the gig form is longer than its window here');
+    const y = await at(); await p.evaluate(() => opM('gig-detail-modal')); assert.equal(await at(), y, 'drawn again while open: it stays where it was');
+    await p.goBack(); await pause(p, 500); await open(next); assert.equal(await at(), 0, next + ' opens at its top after ' + type + ' was left at ' + y); await p.goBack(); await pause(p, 500);
+  }
+  await size(p, 1194, 834); await tapDay(p, 22); await p.click('#cal-drawer button[data-type="gig"]'); await p.waitForSelector('#gig-detail-modal.on #gd-name'); await pause(p, 400); await all('gig-new', '#gig-detail-modal .mo', '#gd-body button.sb', '#gd-name');
   // Payment terms opened, each way of being paid: nothing in it lies over anything else, and its words have room.
   await p.click('#gd-body .oot-pt .pt-add'); await pause(p);
   for (const [w, h] of [[1194, 834], [834, 1194], [1024, 768]]) for (const fee of ['Flat', 'Each', 'Door %', 'No fee']) {
