@@ -93,16 +93,34 @@
   function room() {
     var sc = document.getElementById('sc-home'), row = document.getElementById('home-social-row');
     if (!sc || !row) return null;
+    if (window._ootTab && window._ootTab()) return { w: 386, h: 384 };   // framed on a tablet: a phone's shape, as most bandmates see it
     var r = row.getBoundingClientRect();
     if (!(r.width > 40 && r.height > 0)) return null;
     var g = grown(sc);
     return { w: r.width, h: r.height + g - GROW_BASE - freed() };
   }
 
+  /** TABLET-APP: css/oot-tablet.css sizes the panels. A photo the panel would cut by more than a quarter shows whole, over
+   *  a blurred copy of itself. */
+  function tablet() {
+    var slot = document.getElementById('oot-home-photo'); if (!slot) return;
+    var img = slot.getAttribute('data-fit') === 'fill' ? slot.querySelector('img.oot-home-photo-img') : null, bd = slot.querySelector('.oot-home-photo-backdrop[data-home-fit]');
+    var w = slot.clientWidth, h = slot.clientHeight, k = img && img.complete && img.naturalWidth && w && h ? (img.naturalWidth / img.naturalHeight) / (w / h) : 1;
+    showWhole(slot, bd, img, Math.min(k, 1 / k) < 0.75);
+  }
+  function showWhole(slot, bd, img, yes) {
+    if (!yes) { if (slot.hasAttribute('data-room')) slot.removeAttribute('data-room'); if (bd) bd.remove(); return; }
+    if (slot.getAttribute('data-room') !== 'whole') slot.setAttribute('data-room', 'whole');
+    if (!bd) { bd = document.createElement('div'); bd.className = 'oot-home-photo-backdrop'; bd.setAttribute('data-home-fit', '1'); slot.insertBefore(bd, slot.firstChild); }
+    var bg = 'url("' + img.getAttribute('src') + '")';
+    if (bd.style.backgroundImage !== bg) bd.style.backgroundImage = bg;
+  }
+
   function fit() {
     if (!on()) return;
     var sc = document.getElementById('sc-home'), row = document.getElementById('home-social-row');
     if (!sc || !row) return;
+    if (window._ootTab && window._ootTab()) { tablet(); return; }
     var rm = room(); if (!rm) return;
     var fr = freed(), full = rm.h + fr, extraMax = EXTRA_MAX + fr;
     var grow = GROW_BASE, roomy = false, wholeH = 0;
@@ -120,16 +138,7 @@
       if (drawn && spare > extraMax + 0.5) roomy = true;
     } else grow += fr;   // no photo framed to fill (empty panel, "Show the whole photo"): the logo panel takes the freed height
     if (slot) {
-      var bd = slot.querySelector('.oot-home-photo-backdrop[data-home-fit]');
-      if (roomy) {
-        if (slot.getAttribute('data-room') !== 'whole') slot.setAttribute('data-room', 'whole');
-        if (!bd) { bd = document.createElement('div'); bd.className = 'oot-home-photo-backdrop'; bd.setAttribute('data-home-fit', '1'); slot.insertBefore(bd, slot.firstChild); }
-        var bg = 'url("' + img.getAttribute('src') + '")';
-        if (bd.style.backgroundImage !== bg) bd.style.backgroundImage = bg;
-      } else {
-        if (slot.hasAttribute('data-room')) slot.removeAttribute('data-room');
-        if (bd) bd.remove();
-      }
+      showWhole(slot, slot.querySelector('.oot-home-photo-backdrop[data-home-fit]'), img, roomy);
     }
     // HOME-CROWDED: keep the photo a fair share of the screen; the logo panel gives up the height.
     var vh = window.innerHeight || document.documentElement.clientHeight || 800;
@@ -152,7 +161,7 @@
   var queued = false;
   function soon() {
     if (queued) return; queued = true;
-    (window.requestAnimationFrame || setTimeout)(function () { queued = false; try { fit(); } catch (e) {} });
+    (window.requestAnimationFrame || setTimeout)(function () { queued = false; try { fit(); window._ootHomeFitDone = 1; } catch (e) { window._ootHomeFitError = e; } });   // both only for the tests: an error here must not pass unseen
   }
 
   function watch() {

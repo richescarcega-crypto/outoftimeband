@@ -710,7 +710,44 @@
     var card = q('.hlp-card'), list = q('.hlp-list'), pl = q('.hlp-player'), v = q('video'), x = q('.hlp-close');
     var ccBtn = q('.hlp-cc'), cap = q('.hlp-cap'), capTx = q('.hlp-cap>span'), end = q('.hlp-end');
     var opener, cur = null, track = null;
-    var tutorials = function () {
+    // ── A tablet (TABLET-HELP): the lessons beside the list of topics, in the tab's place, so one topic is open at a time and
+    // the list stays while a lesson plays. Look: css/oot-tablet.css. A phone has none of it. ──
+    var beside = function () { return typeof window !== 'undefined' && !!window._ootTab && window._ootTab(); };
+    var oneOpen = function () { var id = allIds.filter(isOpen)[0] || (allIds.indexOf('start') >= 0 ? 'start' : allIds[0]); if (st.open !== id) setOpen(id); };
+    var tabletLayout = function () {
+      var on = beside(), sc = doc.querySelector('#cnt > .sc.on'), door = doc.getElementById('oot-onboard');
+      box.querySelectorAll('.hlp-phead,.hlp-about').forEach(function (n) { n.remove(); });
+      box.classList.toggle('hlp-in', on && !!sc && (!door || door.style.display === 'none') && !doc.getElementById('oot-stagemode'));
+      box.style.background = box.classList.contains('hlp-in') ? getComputedStyle(sc).background : '';
+      if (!on) return;
+      gs.forEach(function (g) {
+        var h = doc.createElement('div'); h.className = 'hlp-phead';
+        h.innerHTML = '<span class="hlp-pico" aria-hidden="true">' + g.ico + '</span><span class="hlp-pt"><b>' + esc(g.title) + '</b><small>' + lessonsN(g.lessons.length) + '</small></span>';
+        q('#hlp-p-' + g.id).prepend(h);
+      });
+      oneOpen(); if (!pl.hidden) about();
+    };
+    /** Under the lesson that is playing: what it is, and the topic's other lessons. */
+    var about = function () {
+      var old = q('.hlp-about'); if (old) old.remove(); if (!cur) return;
+      var g = gs.filter(function (x) { return isOpen(x.id) && x.lessons.indexOf(cur) >= 0; })[0] || gs.filter(function (x) { return x.lessons.indexOf(cur) >= 0; })[0];
+      if (g) setOpen(g.id);
+      card.classList.toggle('hlp-ov', !g);
+      var more = g ? g.lessons.filter(function (l) { return l.file && l !== cur; }) : [], a = doc.createElement('div'); a.className = 'hlp-about';
+      a.innerHTML = (DESC[cur.id] ? '<p>' + esc(DESC[cur.id]) + '</p>' : '') + (g ? meta(cur, { chip: true }) : '') +
+        (more.length ? '<h3>More in ' + esc(g.title) + '</h3>' + more.map(function (l) {
+          var tab = tabOf(l.id); return '<button type="button" class="hlp-mrow" data-m="' + esc(l.id) + '"><span class="hlp-mpic">' + img(l) + plIco + '</span><span><b>' + esc(l.title) + '</b><small>' + esc([l.len, AUD[l.aud], tab].filter(Boolean).join(' · ')) + '</small></span></button>'; }).join('') : '');
+      a.querySelectorAll('.hlp-mrow').forEach(function (b) { b.onclick = function () { play(byId(T, b.getAttribute('data-m'))); }; });
+      pl.appendChild(a);
+    };
+    /** Another tab, or a button of the band's bar: Help goes, and what was tapped opens. */
+    var away = function (e) {
+      if (!box.isConnected) { doc.removeEventListener('click', away, true); return; }
+      if (box.classList.contains('hlp-in') && e.target.closest && e.target.closest('#tabs .tb, #oot-band-bar button')) shut();
+    };
+    doc.addEventListener('click', away, true);
+    box.ootLayout = tabletLayout;
+    var tutorials = function (typing) {
       if (pl.hidden || !box.isConnected) return;
       pl.hidden = true; card.classList.remove('hlp-playing'); end.hidden = true; cur = null; track = null;
       v.pause(); v.removeAttribute('src'); v.removeAttribute('poster'); v.replaceChildren(); v.load();
@@ -718,6 +755,7 @@
       paintHero(); paintTicks();
       x.setAttribute('aria-label', 'Close Help & tutorials');
       card.scrollTop = st.top || 0;
+      card.classList.remove('hlp-ov'); if (beside()) { oneOpen(); if (typing === true) return; }
       (opener || x).focus({ preventScroll: true });
     };
     // HELP-TOP (Rich, Dec 12): Help opens at the top every time; only Back from a video returns to where he was.
@@ -728,6 +766,7 @@
     var direct = !!opts.play;
     if (direct) box.setAttribute('data-direct', '1');
     var undirect = function () { direct = false; box.removeAttribute('data-direct'); };
+    var shut = function () { direct = true; close(); };
     var close = function () { if (!pl.hidden && !direct) { tutorials(); return; } if (!pl.hidden) { try { v.pause(); } catch (e) {} } st.top = 0; save(); box.remove(); doc.removeEventListener('keydown', onEsc, true); };
     // Escape closes one step, as × does (a keyboard or a tablet with one).
     var onEsc = function (e) {
@@ -737,7 +776,7 @@
     };
     doc.addEventListener('keydown', onEsc, true);
     x.setAttribute('aria-label', 'Close Help & tutorials');
-    x.onclick = close;
+    x.onclick = function (e) { if (beside() && e.isTrusted) shut(); else close(); };   // a tablet: the list is there already, so × leaves Help; Back still goes a step at a time
     // A leader-task walkthrough opened by someone who isn't an owner or admin in this band: say so plainly, show the video
     // if there is one, and offer each band they do lead (switching there, then Help again, runs it).
     var leaderGate = function (id) {
@@ -828,6 +867,7 @@
     box.querySelectorAll('.hlp-tbtn').forEach(function (b) {
       b.onclick = function () {
         var id = b.parentNode.getAttribute('data-t'), was = isOpen(id);
+        if (beside()) { tutorials(true); setOpen(id); q('#hlp-p-' + id).scrollTop = 0; return; }
         if (J) setOpen(allIds.filter(function (x) { return x === id ? !was : isOpen(x); }).join(','));
         else setOpen(was ? '' : id);
         if (was) return;
@@ -863,6 +903,7 @@
       var norm = function (t) { return String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); };
       var apply = function () {
         var words = norm(inp.value).split(' ').filter(Boolean);
+        if (beside() && words.length) tutorials(true);   // the lesson that was playing makes way for what is found
         clr.hidden = !inp.value;
         list.classList.toggle('hlp-searching', !!words.length);
         box.querySelectorAll('.hlp-allbar, .hlp-section-title').forEach(function (el) { el.hidden = !!words.length; });
@@ -883,6 +924,10 @@
           tp.querySelector('.hlp-tbtn').setAttribute('aria-expanded', String(!!n));
           tp.querySelector('.hlp-panel').hidden = !n;
         });
+        if (beside()) {   // one topic beside the list: the one that was open if it has a match, else the first that does
+          var has = Array.prototype.filter.call(box.querySelectorAll('.hlp-topic'), function (tp) { return !tp.hidden; }), pick = has.filter(function (tp) { return isOpen(tp.getAttribute('data-t')); })[0] || has[0];
+          if (pick) setOpen(pick.getAttribute('data-t')); else box.querySelectorAll('.hlp-panel').forEach(function (p) { p.hidden = true; });
+        }
         hits += nf;
         none.hidden = !!hits;
         none.textContent = hits ? '' : 'Nothing matches "' + inp.value.trim() + '". Try another word, like gig, setlist or pay, or tell us what you were looking for: Home ⋮ → Send feedback.';
@@ -909,7 +954,8 @@
       list.hidden = true; pl.hidden = false; card.classList.add('hlp-playing'); card.scrollTop = 0;
       showCc();
       x.setAttribute('aria-label', direct ? 'Close video' : 'Close video and return to tutorials');
-      q('.hlp-back').focus({ preventScroll: true });
+      if (beside()) { about(); x.setAttribute('aria-label', 'Close Help & tutorials'); }
+      (beside() ? (ccBtn.disabled ? x : ccBtn) : q('.hlp-back')).focus({ preventScroll: true });
       var p = v.play(); if (p && p.catch) p.catch(function () {});
     };
     box.querySelectorAll('.hlp-list .hlp-item[data-l], .hlp-list .hlp-vtile[data-l]').forEach(function (b) {
@@ -933,13 +979,18 @@
       if (want_.length) {
         setOpen(want_.join(','));
         var first_ = q('#hlp-t-' + want_[0]);
-        if (first_) { var head_ = q('.hlp-top'); card.scrollTop = Math.max(0, card.scrollTop + first_.getBoundingClientRect().top - card.getBoundingClientRect().top - (head_ ? head_.offsetHeight : 0) - 6); }
+        if (first_ && !beside()) { var head_ = q('.hlp-top'); card.scrollTop = Math.max(0, card.scrollTop + first_.getBoundingClientRect().top - card.getBoundingClientRect().top - (head_ ? head_.offsetHeight : 0) - 6); }
       }
     }
+    tabletLayout();
     var want = opts.play && byId(T, opts.play);
     if (want && want.file) play(want);
     return box;
   }
+
+  if (typeof window !== 'undefined') window.addEventListener('load', function () {   // the window became a tablet's, or a phone's
+    if (window.OOT_TABLET) window.OOT_TABLET.changed(function () { var b = document.getElementById('oot-help'); if (b && b.ootLayout) b.ootLayout(); });
+  });
 
   /** Has this phone started the overview? (Home's "New here?" line, the Home ⋮ dot.) */
   function overviewWatched() { return get('local', 'oot_overview_watched') === '1'; }

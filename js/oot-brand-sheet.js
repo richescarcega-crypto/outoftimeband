@@ -161,6 +161,8 @@
   // ── Where things are on Home (measured when Home is on screen; kept for when the sheet opens from another tab) ──
   var lastHero = null;
   function heroGeom() {
+    // A tablet's Home always shows the whole logo: the place chosen here is for phones, so it is shown as on a phone.
+    if (window._ootTab && window._ootTab()) return { W: 386, H: 283, G: 6, K: 1, bgImage: 'linear-gradient(160deg,#2b8cf0 0%,#1258c9 55%,#0b3a8c 100%)', bgColor: '#0b3a8c' };
     try {
       var hero = document.querySelector('#sc-home .hero'), sc = document.getElementById('sc-home');
       if (hero && hero.clientWidth > 40 && hero.clientHeight > 40) {

@@ -277,6 +277,12 @@
   var rosterWait = null;
   /** GOF-CARD-TAP: the › in the card's top line (drawn by CSS, so the card's words stay its words). */
   function go(o) { return '<button type="button" class="gof-go" aria-label="Open gig offer: ' + esc(GO().headline(o)) + '"></button>'; }
+  /** The card's title. In a tablet's narrow column (TABLET-APP) the date and the time each stay in one piece. */
+  function what(o) {
+    var t = GO().headline(o); if (!W._ootTab || !W._ootTab()) return esc(t);
+    // Each piece carries its dot in front, in the 14 px the outer box cuts off: a piece that starts a line shows none.
+    return '<span class="gof-parts"><span>' + t.split(' · ').map(function (x, i) { return '<span class="gof-part">' + (i ? '<i> · </i>' : '') + esc(x) + '</span>'; }).join('') + '</span></span>';
+  }
   function renderHome() {
     var el = homeHost(); if (!el) return;
     // Who owes an answer needs the roster: until it has loaded, wait (never "0 of 0 answered").
@@ -288,7 +294,7 @@
     if (mine) {
       mode = 'answer:' + mine.id;
       var rem = (store.reminders() || []).filter(function (r) { return String(r.offerId) === String(mine.id); });
-      html = '<div class="gof-k"><span>Gig offer — are you in?</span>' + go(mine) + '</div><div class="gof-what">' + esc(GO().headline(mine)) + '</div>' +
+      html = '<div class="gof-k"><span>Gig offer — are you in?</span>' + go(mine) + '</div><div class="gof-what">' + what(mine) + '</div>' +
         '<div class="gof-sub">From ' + esc(first(mine.createdBy)) + (mine.answerBy ? (GO().answerByPassed(mine, Date.now()) ? ' · answers were due ' : ' · answer by ') + esc(GO().prettyDate(mine.answerBy)) : '') + ' · not booked yet</div>' +
         (rem.length ? '<div class="gof-rem">🔔 Reminder received ' + esc(when(rem[rem.length - 1].createdAt)) + '</div>' : '') +
         ((mine.options || []).length === 1
@@ -297,7 +303,7 @@
     } else if (lead) {
       mode = 'lead:' + lead.id;
       var s = GO().summarize(lead, members());
-      html = '<div class="gof-k"><span>Gig offer · ' + esc(s.countText) + '</span>' + go(lead) + '</div><div class="gof-what">' + esc(GO().headline(lead)) + '</div>' +
+      html = '<div class="gof-k"><span>Gig offer · ' + esc(s.countText) + '</span>' + go(lead) + '</div><div class="gof-what">' + what(lead) + '</div>' +
         '<div class="gof-sub">' + esc(s.owed.length ? 'Still to answer: ' + names(s.owed) : leader() ? 'Everyone has answered: book it or decline.' : 'Everyone has answered. The bandleader books it or declines.') + '</div>';
     }
     if (el.getAttribute('data-html') !== html) {

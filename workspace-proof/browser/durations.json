@@ -101,5 +101,8 @@
  "browser/menuflash.browser.test.mjs": 95,
  "browser/findreturn.browser.test.mjs": 150,
  "browser/windows.browser.test.mjs": 240,
+ "browser/phonesame.browser.test.mjs": 3000,
+ "browser/tabletapp.browser.test.mjs": 1000,
+ "browser/tablet-states.browser.test.mjs": 900,
   "browser/stagetablet.browser.test.mjs": 400
 }

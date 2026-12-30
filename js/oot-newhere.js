@@ -35,6 +35,7 @@
    *  of top, below the corner pill, bottom, above the bottom links. If none is free it sits at the top (✕ clears it). */
   var SPOTS = [{ top: '8px', bottom: 'auto' }, { top: '48px', bottom: 'auto' }, { top: 'auto', bottom: '8px' }, { top: 'auto', bottom: '64px' }];
   function place(row, el) {
+    if (tab()) { row.classList.remove('nh-tight'); el.style.top = el.style.bottom = ''; return; }
     row.classList.remove('nh-tight');   // measure with the social buttons in place (same frame: nothing flickers)
     var ctl = Array.prototype.filter.call(row.querySelectorAll('button, a, [role="button"]'), function (c) {
       return !el.contains(c) && c.getClientRects().length > 0;
@@ -52,16 +53,23 @@
     el.style.top = SPOTS[0].top; el.style.bottom = SPOTS[0].bottom;
     row.classList.add('nh-tight');
   }
+  /** On a tablet (TABLET-APP) both lines are cards in Home's column, off the band photo; on a phone they sit on the photo. */
+  function tab() { return !!(window._ootTab && window._ootTab()); }
+  function host(row) { return tab() ? row.parentNode : row; }
+  function inHost(row, el) {
+    var h = host(row); if (el.parentNode === h) return;
+    if (h === row) row.appendChild(el); else h.insertBefore(el, document.getElementById('oot-twin') || row);
+  }
   function render() {
     var row = document.getElementById('home-social-row');
     var el = document.getElementById('oot-newhere');
     if (!row || !due()) { if (el) el.remove(); if (row) row.classList.remove('nh-tight'); return; }
-    if (el) { place(row, el); return; }
+    if (el) { inHost(row, el); place(row, el); return; }
     el = document.createElement('div');
     el.id = 'oot-newhere';
     el.innerHTML = '<button type="button" class="nh-go"><span class="nh-play" aria-hidden="true">▶</span><span><b>New here?</b> Watch the quick overview</span></button>' +
       '<button type="button" class="nh-x" aria-label="Not now">✕</button>';
-    row.appendChild(el);
+    inHost(row, el);
     place(row, el);
     el.querySelector('.nh-go').onclick = function (e) { e.stopPropagation(); el.remove(); row.classList.remove('nh-tight'); try { window._ootOpenHelp({ play: 'overview' }); } catch (x) {} };
     el.querySelector('.nh-x').onclick = function (e) {
@@ -100,6 +108,7 @@
   function placeSetup(row, el) {
     var box = row.querySelector('.oot-home-photo-add'), nh = document.getElementById('oot-newhere');
     if (box) box.style.transform = '';
+    if (tab()) { row.classList.remove('nh-tight'); el.style.top = el.style.visibility = ''; setupClose(el, !!row.querySelector('.oot-home-photo-img')); return; }
     if (!nh) row.classList.remove('nh-tight');
     var rb = row.getBoundingClientRect(), h = el.offsetHeight;
     var ctl = Array.prototype.filter.call(row.querySelectorAll('button, a, [role="button"]'), function (c) {
@@ -143,8 +152,8 @@
     if (!el) {
       el = document.createElement('div'); el.id = 'oot-setup';
       el.innerHTML = '<button type="button" class="su-main"><span class="su-t"><span class="su-n"></span><span class="su-next"></span></span><span class="su-go" aria-hidden="true">›</span></button>';
-      row.appendChild(el);
     }
+    inHost(row, el);
     var next = steps.filter(function (s) { return !s.done; })[0];
     var n = 'Set up your band · ' + steps.filter(function (s) { return s.done; }).length + ' of ' + steps.length + ' done', t = 'Next: ' + next.next;
     if (el.querySelector('.su-n').textContent !== n) el.querySelector('.su-n').textContent = n;
@@ -188,5 +197,6 @@
     '#oot-setup .su-t{flex:1 1 auto;min-width:0;}#oot-setup .su-n{display:block;color:#f5c518;font-size:13px;}#oot-setup .su-next{display:block;}#oot-setup .su-go{font-size:20px;}';
   document.head.appendChild(css);
   setInterval(function () { try { render(); } catch (e) {} try { renderSetup(); } catch (e) {} }, 1500);
+  if (window.OOT_TABLET) window.OOT_TABLET.changed(function () { try { render(); renderSetup(); } catch (e) {} });
   window._ootNewHere = { render: render, due: due, SHIPPED: SHIPPED };
 })();

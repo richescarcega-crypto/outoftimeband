@@ -508,7 +508,7 @@
     } catch (e) {}
   }
   function paintOwn() {
-    document.querySelectorAll('#gd-body .pt-ownfield, #oot-show .pt-ownfield').forEach(function (el) {
+    document.querySelectorAll('#gd-body .pt-ownfield, #cal-drawer .pt-ownfield, #oot-show .pt-ownfield').forEach(function (el) {
       var x = mine.byGig[el.getAttribute('data-gig')];
       el.hidden = !x;
       var v = el.querySelector('.r366-gig-value, b'); if (v) v.textContent = x ? ownText(x.cents, { bal: '' }) + (x.when ? ' · ' + x.when : '') : '';
@@ -634,6 +634,7 @@
     if (nt.done && d.booking !== 'paid') { d.booking = 'paid'; ws.push(db.doc('bands/' + b + '/gigdetails/' + id).set({ booking: 'paid' }, { merge: true })); }
     return Promise.all(ws).then(function () {
       try { var m = document.getElementById('gig-detail-modal'); if (m && m.classList.contains('on') && document.querySelector('#gd-body .oot-pt-card[data-gig="' + id + '"]')) call('_r366OpenGigReadOnly', ev); } catch (e) {}
+      try { if (call('_ootCalPane')) root.OOT_TABLET_PANES.calFill(); } catch (e) {}
       try { call('_ootRenderNoticeBadges'); } catch (e) {}
       try { renderCollect(); } catch (e) {}
       try { if (document.querySelector('#oot-show .pt-show[data-gig="' + id + '"]')) call('_ootRenderShow'); } catch (e) {}

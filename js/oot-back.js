@@ -108,7 +108,7 @@
   function bandNow() { try { return typeof root._ootBandIdNow === 'function' ? String(root._ootBandIdNow() || '') : ''; } catch (e) { return ''; } }
   /** The layers on screen, bottom to top (what the person sees over the tab). */
   function layers() {
-    var sel = '.oot-action-backdrop, .oot-sheet-ov, .ov.on, #oot-help, #oot-find, #oot-fb, #oot-onboard, #oot-stage, #oot-stagemode, #oot-stageset, #oot-show, #oot-gc, #oot-flyer, #oot-flyer-view, #oot-pub, #oot-social, #oot-invite, #oot-media, #oot-links, #oot-prefs, #oot-roles, #oot-tonight, #oot-notice-sheet, #reh-sheet, #song-picker, #share-chooser-overlay, #app-confirm, #app-prompt, #oot-legal, [data-oot-layer]';
+    var sel = '.oot-action-backdrop, .oot-sheet-ov, .ov.on:not(.oot-docked), #oot-help, #oot-find, #oot-fb, #oot-onboard, #oot-stage, #oot-stagemode, #oot-stageset, #oot-show, #oot-gc, #oot-flyer, #oot-flyer-view, #oot-pub, #oot-social, #oot-invite, #oot-media, #oot-links, #oot-prefs, #oot-roles, #oot-tonight, #oot-notice-sheet, #reh-sheet, #song-picker, #share-chooser-overlay, #app-confirm, #app-prompt, #oot-legal, [data-oot-layer]';
     var found = Array.prototype.slice.call(doc.querySelectorAll(sel));
     try { if (cfg && cfg.extra) cfg.extra().forEach(function (el) { if (found.indexOf(el) < 0) found.push(el); }); } catch (e) {}
     var list = found.filter(function (el) {

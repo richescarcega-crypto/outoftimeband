@@ -190,7 +190,7 @@
     { id: 'band-name', name: 'Change the band\u2019s name', where: 'Mates → ⋮ → Band name', tab: 'band', who: 'owner',
       words: 'band name rename change name', go: { menu: 'band', item: 'Band name' } },
     { id: 'contacts', name: 'Band contacts: call, text, email', where: 'Mates → Contacts', tab: 'band', who: 'can:contacts.read', hideIfNot: true, lesson: 'contacts',
-      words: 'contacts contact phone number call text email venue promoter sound tech booker', go: { tab: 'band', focus: '#contacts-list, #ml' } },
+      words: 'contacts contact phone number call text email venue promoter sound tech booker', go: { tab: 'band', focus: '#contacts-list, #ml' }, tablet: { where: 'Mates → Contacts', go: { call: '_ootShowContacts', focus: '#contacts-pane' } } },
     { id: 'share-contacts', name: 'Share contacts', where: 'Mates → ⋮ → Share contacts', tab: 'band', who: 'can:contacts.read', hideIfNot: true,
       words: 'share contacts vcf export address book', go: { menu: 'band', item: 'Share contacts' } },
 
@@ -198,7 +198,7 @@
     { id: 'pay', name: 'Split the gig pay', where: 'Pay → + New transaction → Split gig pay', tab: 'pay', who: 'leader', hideIfNot: true, lesson: 'pay',
       words: 'pay money split payout cut share fee cash earnings paid gig pay', go: { tab: 'pay' } },
     { id: 'pay-log', name: 'Pay log: every payout', where: 'Pay → ⋮ → Pay log', tab: 'pay', who: 'can:pay.read', hideIfNot: true,
-      words: 'pay log payouts payout history money paid earnings my pay gig pay', go: { menu: 'pay', item: /^pay log/i } },
+      words: 'pay log payouts payout history money paid earnings my pay gig pay', go: { menu: 'pay', item: /^pay log/i }, tablet: { where: 'Pay → Pay log', go: { tab: 'pay', focus: '#pl .pay-log-row' } } },
     { id: 'pay-report', name: 'Pay report', where: 'Pay → ⋮ → Pay report', tab: 'pay', who: 'can:pay.read', hideIfNot: true,
       words: 'pay report money statement earnings total year tax', go: { menu: 'pay', item: /pay report$/i } },
     { id: 'reimburse', name: 'Reimbursement requests', where: 'Pay → ⋮ → My paid-back requests', tab: 'pay', who: 'can:pay.read', hideIfNot: true,
@@ -210,7 +210,8 @@
     { id: 'pay-open', name: 'Who sees the band\u2019s money', where: 'Pay → ⋮ → Who sees the band\u2019s money', tab: 'pay', who: 'leader', lesson: 'pay-open',
       words: 'money private open see visibility who sees pay fee', go: { menu: 'pay', item: 'Who sees the band' } },
     { id: 'settle-up', name: 'Mark people paid, or report a pay mistake', where: 'Pay → bandmates to pay, or ⋮ → Pay log → a payout', tab: 'pay', who: 'can:pay.read', hideIfNot: true, lesson: 'settle-up',
-      words: 'paid owed settle settle up mistake wrong amount money', go: { tab: 'pay', hint: 'Tap the \u201cbandmates to pay\u201d line, or \u22ee \u2192 Pay log and the gig\u2019s payout.' } },
+      words: 'paid owed settle settle up mistake wrong amount money', go: { tab: 'pay', hint: 'Tap the \u201cbandmates to pay\u201d line, or \u22ee \u2192 Pay log and the gig\u2019s payout.' },
+      tablet: { where: 'Pay → a payout in the Pay log', go: { tab: 'pay', focus: '#pl .pay-log-row', hint: 'Tap the gig\u2019s payout. It opens beside the log.' } } },
     { id: 'share-pay', name: 'Share the pay log', where: 'Pay → ⋮ → Share Pay log', tab: 'pay', who: 'can:pay.read', hideIfNot: true,
       words: 'share pay log export csv spreadsheet money', go: { menu: 'pay', item: 'Share Pay log' } },
 
@@ -277,6 +278,7 @@
     'Fill practice band': 'staging practice data',
     'Practice Set A': 'staging practice data', 'Practice Set B · Acoustic': 'staging practice data',
     'Switch account (staging)': 'staging only',
+    'Share rehearsal': 'one rehearsal\u2019s own share, on its day; Share the band schedule is the entry for sharing dates',
     'Band photo': 'the same as Change band photo (Mates ⋮)', 'Band logo': 'the same as Change logo (Mates ⋮)',
     'Change band photo': 'indexed as band-photo', 'Change logo': 'indexed as band-logo',
     'Filter events': 'indexed as filter-events (All events ⋮)', 'Share All events': 'the All events list\u2019s share (indexed under share-schedule\u2019s words)',
@@ -532,7 +534,7 @@
     W._expandedSetlistId = s.id;
     try { if (typeof glob('setsViewState') !== 'undefined') (0, eval)('setsViewState = "list"'); } catch (e) {}
     try { call('rSets'); } catch (e) {}
-    return wait(function () { return document.querySelector('#sll .expanded-setlist-header'); }, 2500);
+    return wait(function () { return document.querySelector('#sc-sets .expanded-setlist-header'); }, 2500);
   }
   function chooseHint(kind) {
     return kind === 'setlist' ? 'Open a setlist, then ⋮.' : kind === 'gig' ? 'Open a gig on the Calendar, then ⋮.' : '';
@@ -549,14 +551,15 @@
    *  - { call }                     a function, then `focus`.
    * `missing`: what to say when the ⋮ item isn't there for you.
    */
+  function here(f) { return f.tablet && W._ootTab && W._ootTab() ? f.tablet : f; }   // where a tablet has it, when that differs
   function run(f, back) {
-    var g = f.go || {}, d = bandData();
+    var g = here(f).go || {}, d = bandData();
     var done = function (ok) {
       if (ok === false) {
         // FIND-RETURN: nothing opened, so the person stays on the results they were reading (same words, same place),
         // with the note saying why, instead of being left on a tab with nothing to show.
         if (back && back.q) open({ q: back.q, back: true, at: back.at });
-        toast(g.missing || ('It\u2019s not available to you here. It lives at: ' + f.where)); return;
+        toast(g.missing || ('It\u2019s not available to you here. It lives at: ' + here(f).where)); return;
       }
       if (g.panel) asScreen(g.panel);
       if (g.focus) spot(g.focus).then(function (el) { if (el && g.type) try { el.focus(); } catch (e) {} });
@@ -575,7 +578,7 @@
       return expandSetlist(p.setlist).then(function () {
         if (g.setlist === 'stage' && fnAt('_ootOpenStageMode')) return W._ootOpenStageMode(p.setlist);
         if (g.setlist === 'print' && fnAt('_ootOpenStage')) return W._ootOpenStage(p.setlist);
-        return viaMenu(function () { var k = document.querySelector('#sll .setlist-expanded-kebab'); if (k) k.click(); }, g.item, g.show).then(done);
+        return viaMenu(function () { var k = document.querySelector('#sc-sets .setlist-expanded-kebab'); if (k) k.click(); }, g.item, g.show).then(done);
       });
     }
     if (g.gig) {
@@ -585,7 +588,7 @@
       if (g.gig === 'call' && fnAt(g.call)) { W[g.call](ev.id); return Promise.resolve(); }
       try { if (fnAt('openGigSheet')) W.openGigSheet(ev); else call('showGigDetail', ev.id); } catch (e) {}
       if (g.gig === 'open') { done(true); return Promise.resolve(); }
-      return wait(function () { return document.querySelector('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab'); }, 3000).then(function (k) {
+      return wait(function () { return document.querySelector('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab') || (window._ootCalPane && _ootCalPane() ? (OOT_TABLET_PANES.gigHost(ev.id) || document.createElement('i')).querySelector('.oot-detail-kebab') : null); }, 3000).then(function (k) {
         if (!k) { done(false); return; }
         return viaMenu(function () { k.click(); }, g.item, g.show).then(done);
       });
@@ -774,7 +777,7 @@
     }
     var card = function (f, i, max) {
       var l = lessonById(f.lesson);
-      return '<div class="fnd-res" data-f="' + esc(f.id) + '"' + (i >= max ? ' hidden' : '') + '><span class="fnd-name">' + esc(f.name) + '</span>' + (f.what ? '<span class="fnd-what">' + esc(f.what) + '</span>' : '') + '<span class="fnd-where">' + esc(f.where) + '</span>' +
+      return '<div class="fnd-res" data-f="' + esc(f.id) + '"' + (i >= max ? ' hidden' : '') + '><span class="fnd-name">' + esc(f.name) + '</span>' + (f.what ? '<span class="fnd-what">' + esc(f.what) + '</span>' : '') + '<span class="fnd-where">' + esc(here(f).where) + '</span>' +
         '<div class="fnd-acts"><button type="button" class="fnd-go" data-f="' + esc(f.id) + '">Take me there</button>' +
         (l ? '<button type="button" class="fnd-how" data-l="' + esc(l.id) + '"' + (l.file ? '' : ' data-guide="1"') + '><span aria-hidden="true">' + (l.file ? '▶' : '☝') + '</span> Show me how</button>' : '') + '</div></div>';
     };
@@ -795,7 +798,7 @@
     if (r.leaderOnly.length) {
       h += '<h3 class="fnd-sec">Bandleader only</h3>';
       r.leaderOnly.forEach(function (f) {
-        h += '<div class="fnd-res fnd-lo" data-f="' + esc(f.id) + '"><span class="fnd-name">' + esc(f.name) + '</span>' + (f.what ? '<span class="fnd-what">' + esc(f.what) + '</span>' : '') + '<span class="fnd-where">' + esc(f.where) + '</span><span class="fnd-pill">Bandleader only</span></div>';
+        h += '<div class="fnd-res fnd-lo" data-f="' + esc(f.id) + '"><span class="fnd-name">' + esc(f.name) + '</span>' + (f.what ? '<span class="fnd-what">' + esc(f.what) + '</span>' : '') + '<span class="fnd-where">' + esc(here(f).where) + '</span><span class="fnd-pill">Bandleader only</span></div>';
       });
     }
     var b = r.band, MAXB = 5, grp = function (title, list, fn) {
