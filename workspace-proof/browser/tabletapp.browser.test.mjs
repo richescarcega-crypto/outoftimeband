@@ -129,6 +129,7 @@ const faults = (p, scope, skip = '') => p.evaluate(([q, sk]) => {
     let top = document.elementFromPoint(x, y), s = e.parentElement, cut = false;   // scrolled out of its own list: not on screen
     for (; s && s !== document.body; s = s.parentElement) { const b = s.getBoundingClientRect(); if (getComputedStyle(s).overflowY !== 'visible' && (y < b.top || y > b.bottom)) cut = true; }
     if (cut) continue;
+    if (c.position === 'static') for (const z of ['::before', '::after']) { const a = getComputedStyle(e, z); if (a.content !== 'none' && a.position === 'absolute' && a.pointerEvents !== 'none' && (parseFloat(a.width) > r.width + 12 || parseFloat(a.height) > r.height + 12)) bad.push(name + ' takes taps meant for what is beside it: ' + a.width + ' x ' + a.height); }
     if (Math.min(r.width, r.height) < 43.5) { const a = getComputedStyle(e, '::after'), b = getComputedStyle(e, '::before'); if (![a, b].some((z) => z.content !== 'none' && z.position === 'absolute' && parseFloat(z.height) >= 43.5 && parseFloat(z.width) >= 43.5)) bad.push(name + ' is ' + Math.round(r.width) + ' x ' + Math.round(r.height)); }
     const under = (q) => q && q !== e && !e.contains(q) && !q.contains(e);
     if (under(top) && top.closest('.oot-save-changes, .oot-editor-actions')) {   // behind the Save bar at the foot while the form scrolls: a fault only if scrolling doesn't bring it clear
@@ -917,20 +918,23 @@ test('TA20 windows on a tablet: a song from a setlist, a new song, a new gig, Ed
   // Payment terms opened, each way of being paid: nothing in it lies over anything else, and its words have room.
   await p.click('#gd-body .oot-pt .pt-add'); await pause(p);
   for (const [w, h] of [[1194, 834], [834, 1194], [1024, 768]]) for (const fee of ['Flat', 'Each', 'Door %', 'No fee']) {
-    await size(p, w, h); await p.locator('#gd-body .pt-fee button', { hasText: fee }).click(); await p.locator('#gd-body .pt-bal button', { hasText: 'Net' }).click(); await pause(p, 150);
+    await size(p, w, h); await p.locator('#gd-body .pt-fee button', { hasText: fee }).click(); if (fee === 'No fee') assert.equal(await p.locator('#gd-body .pt-bal').isVisible(), false, 'no fee: nothing to be paid, so no balance to choose'); else await p.locator('#gd-body .pt-bal button', { hasText: 'Net' }).click(); await pause(p, 150);
     const bad = await p.evaluate(() => {
       const seen = Array.from(document.querySelectorAll('#gd-body .oot-pt :is(.pt-lbl, .pt-hint, .pt-seg button, .r366-gig-edit-field, .pt-ownrow, .pt-remove)')).filter((e) => e.getClientRects().length).map((e) => ({ n: (e.className + ' ' + e.textContent).slice(0, 60), e, b: e.getBoundingClientRect() })), out = [];
       seen.forEach((x, i) => seen.slice(i + 1).forEach((y) => { if (!x.e.contains(y.e) && !y.e.contains(x.e) && x.b.left < y.b.right - 1 && y.b.left < x.b.right - 1 && x.b.top < y.b.bottom - 1 && y.b.top < x.b.bottom - 1) out.push(x.n + ' | ' + y.n); }));
-      const own = document.querySelector('#gd-body .pt-ownrow span').getBoundingClientRect(); if (own.width < 300) out.push('Show each player their own pay has ' + Math.round(own.width) + ' px');
+      const own = document.querySelector('#gd-body .pt-ownrow span').getBoundingClientRect(); if (own.width && own.width < 300) out.push('Show each player their own pay has ' + Math.round(own.width) + ' px');
       return out;
     });
     assert.deepEqual(bad, [], 'payment terms, ' + fee + ', ' + w + ' x ' + h);
   }
-  await size(p, 1194, 834); await p.locator('#gd-body .pt-bal').scrollIntoViewIfNeeded(); await shot(p, 'win-gig-terms');
+  await size(p, 1194, 834); await p.locator('#gd-body .pt-fee button', { hasText: 'Flat' }).click(); await p.locator('#gd-body .pt-bal').scrollIntoViewIfNeeded(); await shot(p, 'win-gig-terms');
   // Booked with the keyboard up, from the button in the heading; it is the gig that is open beside the month.
   await windowOn(p, 1194, 480, 1194, 834); await p.fill('#gd-name', 'Breakwater Night'); await p.fill('#gd-venue', 'The Breakwater'); await p.click('#gd-body button.sb'); await p.waitForFunction(() => !document.querySelector('#gig-detail-modal.on')); await size(p, 1194, 834); await pause(p, 500); assert.match(await text(p, '#cal-drawer'), /Breakwater Night/);
   await jo.waitForFunction(() => events.some((e) => e.title === 'Breakwater Night'), null, { timeout: 10000 });
-  await p.click('#cal-drawer .r366-gig-hero .oot-detail-kebab'); await p.click('#detail-action-sheet >> text=Edit gig'); await p.waitForSelector('#gig-detail-modal.on #gd-name'); await pause(p, 500); await all('gig-edit', '#gig-detail-modal .mo', '#gd-body button.sb', '#gd-name'); await p.goBack(); await pause(p, 600);
+  await p.click('#cal-drawer .r366-gig-hero .oot-detail-kebab'); await p.click('#detail-action-sheet >> text=Edit gig'); await p.waitForSelector('#gig-detail-modal.on #gd-name'); await pause(p, 500); await all('gig-edit', '#gig-detail-modal .mo', '#r366-gig-save', '#gd-name');
+  // The heading: its words are not a button, and ⋮ and × are each their own.
+  assert.deepEqual(await p.evaluate(() => { const hit = (q) => { const r = document.querySelector(q).getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('button'); return x ? (x.classList.contains('oot-detail-kebab') ? 'menu' : x.classList.contains('oot-close') ? 'close' : x.className) : ''; }, m = '#gig-detail-modal .moh '; return [hit(m + '.mot'), hit(m + '.oot-detail-kebab'), hit(m + '.oot-close')]; }), ['', 'menu', 'close']);
+  await p.goBack(); await pause(p, 600); await J.closeOverlays(p); assert.equal(await p.locator('#gig-detail-modal.on').count(), 0);   // the menu Edit gig came from is back, as on a phone
   await tab(p, 'band'); await p.click('#contacts-pill'); await p.click('#contacts-add-btn button'); await p.waitForSelector('#contact-modal.on #ct-name'); await pause(p, 400); await all('contact', '#contact-modal .ct-card', '#contact-save-btn', '#ct-name'); await p.goBack(); await pause(p, 400);
   assert.deepEqual(pageErrors.splice(0), [], 'no page errors');
 });
@@ -989,7 +993,7 @@ test('TA23 news while something else is in front: no pane draws itself over it, 
   await tab(jo, 'chat'); await jo.click('#chat-threads .chat-band-row .chat-thread-open'); await jo.fill('#cin', 'Half a thought'); const was = await still(jo); assert.equal(was.focus, 'cin');
   // The leader changes something for every tab.
   await setSong(p, jo, 'Harbor Lights', '#si-key', 'F'); assert.deepEqual(await still(jo), was, 'a song');
-  await tab(p, 'cal'); await tapDay(p, 22); await p.click('#cal-drawer .r366-gig-hero .oot-detail-kebab'); await p.click('#detail-action-sheet >> text=Edit gig'); await p.waitForSelector('#gig-detail-modal.on #gd-name'); await p.fill('#gd-street', '9 Slip Road'); await p.click('#gd-body button.sb'); await p.click('#oot-edit-review .er-save'); await p.waitForFunction(() => !document.querySelector('#gig-detail-modal.on'));
+  await tab(p, 'cal'); await tapDay(p, 22); await p.click('#cal-drawer .r366-gig-hero .oot-detail-kebab'); await p.click('#detail-action-sheet >> text=Edit gig'); await p.waitForSelector('#gig-detail-modal.on #gd-name'); await p.fill('#gd-street', '9 Slip Road'); await p.click('#r366-gig-save'); await p.click('#oot-edit-review .er-save'); await p.waitForFunction(() => !document.querySelector('#gig-detail-modal.on'));
   await jo.waitForFunction(() => JSON.stringify(gigDetails).includes('9 Slip Road'), null, { timeout: 15000 }); await pause(jo, 400); assert.deepEqual(await still(jo), was, 'a gig');
   await tab(p, 'sets'); await p.click('#sll .slc:has-text("NYE Countdown Set")'); await pause(p); await p.click('#sl-pane .sl-add-song'); await p.waitForSelector('#picker-list .pk-t'); await p.locator('#picker-list > div:not(:has(.pk-in))').first().click(); await p.click('#song-picker > button.sb');
   await jo.waitForFunction((n) => sets.find((s) => s.name === 'NYE Countdown Set').songs.filter((x) => !_ootIsBreak(x)).length > n, songsWere, { timeout: 15000 }); await pause(jo, 400); assert.deepEqual(await still(jo), was, 'a setlist');
@@ -1017,7 +1021,7 @@ test('TA23 news while something else is in front: no pane draws itself over it, 
   await tab(p, 'sets'); await p.click('#sll .slc:has-text("Pier Street Set")'); await pause(p); await p.locator('#sl-pane .setlist-expanded-song', { hasText: 'Last Call' }).locator('.setlist-expanded-info').click(); await p.waitForSelector('body > #song-info-modal.on'); await pause(p, 400);
   await typing('a song from a setlist, that same song changed', '#si-key', 'Bb'); await p.goBack(); await pause(p); if (await asked(p)) await p.click('#app-confirm-ok'); await pause(p, 500);
   await tab(p, 'band'); await p.click('#contacts-pill'); await p.click('#contacts-add-btn button'); await p.waitForSelector('#contact-modal.on #ct-name'); await typing('Add contact', '#ct-name', 'Half a name'); await p.goBack(); await pause(p); if (await asked(p)) await p.click('#app-confirm-ok'); await pause(p, 500);
-  await tab(p, 'home'); await p.click('#home-menu-btn'); await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click(); await p.waitForSelector('#oot-help.hlp-in'); await pause(p, 400); await typing('Help', '#hlp-find-input', 'pay'); await p.click('#oot-help .hlp-close'); await pause(p, 400);
+  await tab(p, 'home'); await p.click('#home-menu-btn'); await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click(); await p.waitForSelector('#oot-help.hlp-in'); await pause(p, 400); await typing('Help', '#hlp-find-input', 'pay'); await p.click('#oot-help .hlp-close'); await pause(p, 400); await J.closeOverlays(p);   // Home's menu, where Help was opened, is back
   await tab(p, 'sets'); await p.click('#sll .slc:has-text("NYE Countdown Set")'); await pause(p); await p.click('#sl-pane .setlist-expanded-kebab'); await p.click('.songs-sheet-btn:has-text("Reorder songs")'); await p.waitForSelector('#ssl .sr'); await pause(p, 500);
   const order = () => p.evaluate(() => Array.from(document.querySelectorAll('#ssl .sr[data-song-id]')).map((r) => r.getAttribute('data-song-id')).join()), first = await order();
   const grip = await p.locator('#ssl .sr .grip').first().boundingBox(), third = await p.locator('#ssl .sr').nth(2).boundingBox(); await p.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2); await p.mouse.down(); await pause(p, 450);
