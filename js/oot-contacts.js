@@ -314,6 +314,8 @@
       try { win._knownContactIds[String(id)] = true; } catch (e) {}   // added here: no "New contact added" banner on your own phone
       // ADD-AT-TOP: the list brings a new contact into view once it arrives (the button stays up top, so the row may be far down).
       if (!wasEditing) { justAdded = String(id); win.clearTimeout(addedT); addedT = win.setTimeout(function () { justAdded = ''; }, 15000); }
+      // CONTACT-EDIT-JUMP: the card just edited is the one that stays put when the list is drawn again.
+      else { justEdited = String(id); win.clearTimeout(editedT); editedT = win.setTimeout(function () { justEdited = ''; }, 15000); }
       var saved = win._ootBandWrite(function () { return win._ootBandScopedCollection('contacts').doc(String(id)).set(c); }, 'contact');
       // Private bands: like every other save, a green note once the band has it (Dec 13: Add contact showed nothing).
       if (bandMode() && win._ootAfterWrite) {
@@ -338,7 +340,7 @@
     var CHEV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="6 9.5 12 15.5 18 9.5"/></svg>';
     var MAG = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
     var AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#'.split('');
-    var query = '', seq = [], justAdded = '', addedT = 0;
+    var query = '', seq = [], justAdded = '', addedT = 0, justEdited = '', editedT = 0;
     /** The Contacts strip on Mates (MATES-CONTACTS-COMPACT, option A): CONTACTS and a 40px round chevron button, like
      *  the roster's ⋮ (gold while open). No role chips and no count (the bandleader, Dec 26). A band with no contacts
      *  yet still gets one line saying what Contacts is for. */
@@ -492,8 +494,27 @@
         body.scrollTop = Math.max(0, body.scrollTop + r.top - top);
       }, 60);
     }
+    /** CONTACT-EDIT-JUMP: drawing the list again keeps your place. Before the list is emptied, note one card you can see
+     *  (the one just saved here, else the first on screen below the strip); once drawn, put that card back where it was. */
+    function holdPlace(el) {
+      var body = bandBody(); if (!body || !body.clientHeight) return function () {};
+      var b = body.getBoundingClientRect(), strip = el.querySelector('.ct-strip'), top = strip ? strip.getBoundingClientRect().bottom : b.top;
+      var was = body.scrollTop, held = null, find = function (id) { return Array.prototype.filter.call(el.querySelectorAll('[data-contact-id]'), function (n) { return n.getAttribute('data-contact-id') === id; })[0]; };
+      var seen = seq.filter(function (n) { if (n.hidden) return false; var h = (n.firstChild || n).getBoundingClientRect(); return h.height && h.top >= top - 1 && h.top < b.bottom; });
+      var mine = justEdited && seen.filter(function (n) { return n.getAttribute('data-contact-id') === justEdited; })[0];
+      if (mine) seen = [mine].concat(seen);
+      held = seen.map(function (n) { return { id: n.getAttribute('data-contact-id'), y: n.getBoundingClientRect().top }; });
+      return function () {
+        body.scrollTop = was;
+        for (var i = 0; i < held.length; i++) {   // the first one still in the list (a deleted card can't hold the place)
+          var n = find(held[i].id);
+          if (n && !n.hidden) { body.scrollTop = Math.max(0, body.scrollTop + n.getBoundingClientRect().top - held[i].y); return; }
+        }
+      };
+    }
     win.rContacts = function () {
       var el = $('contacts-list'); if (!el) return;
+      var putBack = holdPlace(el);
       var contacts = win.contacts || [], cardStates = win.cardStates || (win.cardStates = {});
       win._ootContactsPillText();
       // Typing in the search box survives a new contact arriving or a row opening (both draw the list again).
@@ -586,6 +607,7 @@
       });
       applyQuery();
       if (many) fitAz();
+      putBack();
       if (typing) { var inp = $('ct-search-input'); if (inp) { try { inp.focus({ preventScroll: true }); inp.setSelectionRange(caret, caret); } catch (e) {} } }
       showJustAdded();
     };

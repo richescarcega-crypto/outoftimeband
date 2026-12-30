@@ -773,3 +773,84 @@ test('CT7 + Add contact stays at the top of the opened list however many contact
   }
   for (const s of [rich, dana, eli, fay]) await s.ctx.close();
 });
+
+// CONTACT-EDIT-JUMP (Dec 30, found while filming the Contacts lesson): saving an edit to a contact far down the list sent
+// Mates to the top, because the list was emptied and measured before it was drawn again. On this phone the edited card
+// stays where it was (even renamed); closing a card stays put; and a bandmate reading further down keeps their place
+// when someone else edits, adds or deletes a contact above. All through the app's own buttons.
+test('CT8 the list keeps your place: after your own edit, a rename, closing a card, and a bandmate\'s edit, add and delete', { timeout: 600000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('CT8-rich', [], null, CTX), dana = await J.phone('CT8-dana', [], null, CTX);
+  await J.startBand(rich, 'Rich', 'rich.ct8@example.test', BAND);
+  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana.ct8@example.test', BAND);
+  const page = rich.page, two = dana.page, all = CT7_ADDS.slice(0, 18);
+  await openContacts(page);
+  await page.waitForTimeout(500); await settled(page);
+  for (const c of all) { await addContact(page, c); await page.waitForTimeout(150); }
+  await openContacts(two);
+  await two.waitForFunction((n) => document.querySelectorAll('#contacts-list [data-contact-id]').length === n, all.length, { timeout: 15000 });
+  await two.waitForTimeout(500); await settled(two);
+
+  const oli = F6('Oli Park'), nia = F6('Nia Owens');
+  const y = async (p, name) => { await settled(p); return (await row(p, name).locator('[data-cid2]').boundingBox()).y; };
+  const stays = async (p, name, was, label) => {
+    const now = await y(p, name), v = await visibleBand(p);
+    assert.ok(Math.abs(now - was) <= 2, label + ': the card stays where it was (was ' + was.toFixed(1) + ', now ' + now.toFixed(1) + ')');
+    assert.ok(now >= v.top - 2 && now < v.bottom, label + ': and on screen');
+  };
+  const edit = async (p, name, field, value) => {
+    await row(p, name).locator('.oot-pop-kebab').tap();
+    await p.click('.cal-ev-menu .oot-contact-edit');
+    await p.waitForSelector('#contact-modal.on #ct-name');
+    await p.fill(field, value);
+    await p.click('#contact-save-btn');
+    await p.waitForFunction(() => !document.querySelector('#contact-modal.on'));
+  };
+  const has = (p, text) => p.waitForFunction((t) => document.getElementById('contacts-list').innerText.includes(t), text, { timeout: 15000 });
+
+  // 1. My own edit, far down the list.
+  await row(page, oli).locator('.ct-id').tap();
+  await row(page, oli).locator('.oot-pop-kebab').waitFor();
+  await page.waitForTimeout(600);
+  let was = await y(page, oli);
+  assert.ok(await scrollTopOf(page) > 200, 'the card is far down the page');
+  await edit(page, oli, '#ct-note', 'Side door on Pier Road');
+  await has(page, 'Side door on Pier Road'); await page.waitForTimeout(400);
+  await stays(page, oli, was, 'own edit');
+  await shot(page, 'after-ct8-own-edit');
+
+  // 2. A bandmate reading further down: the edit above, a new contact above and a delete above all leave their place alone.
+  await row(two, F6('Ray Stone')).scrollIntoViewIfNeeded(); await settled(two);
+  const ray = await y(two, F6('Ray Stone'));
+  await edit(page, oli, '#ct-note', 'Load in at five');
+  await two.waitForTimeout(1500);
+  await stays(two, F6('Ray Stone'), ray, 'a bandmate\'s phone, after the edit');
+
+  // 3. Renamed so it sorts elsewhere: the card you just saved is still in front of you.
+  was = await y(page, oli);
+  await edit(page, oli, '#ct-name', F6('Bo Park'));
+  await row(page, F6('Bo Park')).waitFor(); await page.waitForTimeout(400);
+  const bo = await row(page, F6('Bo Park')).locator('[data-cid2]').boundingBox();
+  assert.ok(inside(bo, await visibleBand(page)), 'renamed: the card is still on screen');
+  await two.waitForTimeout(800);
+  await stays(two, F6('Ray Stone'), ray, 'a bandmate\'s phone, after the rename');
+
+  // 4. Opening then closing a card far down: closing leaves it under the thumb.
+  await row(page, nia).locator('.ct-id').tap(); await page.waitForTimeout(700);
+  was = await y(page, nia);
+  await row(page, nia).locator('.ct-id').tap(); await page.waitForTimeout(400);
+  await stays(page, nia, was, 'closing a card');
+
+  // 5. A new contact, then a delete, above a bandmate's place.
+  await addContact(page, { name: F6('Abe Ash'), ph: '555-0277' });
+  await row(two, F6('Abe Ash')).waitFor({ state: 'attached' }); await two.waitForTimeout(400);
+  await stays(two, F6('Ray Stone'), ray, 'a bandmate\'s phone, after an add above');
+  await row(page, F6('Abe Ash')).locator('.ct-id').tap();
+  await row(page, F6('Abe Ash')).locator('.oot-pop-kebab').tap();
+  await page.click('.cal-ev-menu .oot-contact-delete');
+  await page.waitForSelector('#app-confirm', { state: 'visible' }); await page.click('#app-confirm-ok');
+  await row(two, F6('Abe Ash')).waitFor({ state: 'detached', timeout: 15000 }); await two.waitForTimeout(400);
+  await stays(two, F6('Ray Stone'), ray, 'a bandmate\'s phone, after a delete above');
+  await shot(two, 'after-ct8-bandmate');
+  for (const s of [rich, dana]) await s.ctx.close();
+});
