@@ -29,12 +29,12 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, returnedMenu, cleanScreen, trimNextTap, clearTapRing, imagesReady } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, returnedMenu, trimNextTap, clearTapRing, imagesReady } from './tutorial-kit.mjs';
 import { lessonBand, CLOCK, PIER, BANDS } from './lesson-band.mjs';
 const BAND = BANDS.harbor.name;
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { calendarKey, bothWays, tapToast, gigDetails } from './tutorial-calfind.mjs';
-import { glide, glideStep, holdDim, inView } from './tutorial-holddim.mjs';
+import { glide, holdDim, inView } from './tutorial-holddim.mjs';
 import { saveToast, toastTap } from './tutorial-recut.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
@@ -145,8 +145,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   { const det = p.locator('#gig-detail-modal.on');
     const field = (name) => det.locator('.r366-gig-field', { has: p.locator('.r366-gig-label', { hasText: name }) }).first();
     for (const n of ['Venue', 'Load-in', 'Sound check', 'Set time']) await field(n).waitFor({ state: 'visible', timeout: 10000 });
-    if (RECORD) { await glide(p, det.locator('.r366-gig-grid').first(), { margin: 16, ms: 600 }); await glideStep(p, RECORD, 'TUT-CHG', 'details'); }   // FILM-PAGE-JUMPS (0:22.4, 112 px): it stopped at Set time, and the ring on the whole grid jumped the rest
-    
+    if (RECORD) await glide(p, field('Set time'), { margin: 24, ms: 600 });
     R.say(pat, 'det1');
     await RR.along(pat, 'det1', [[det.locator('.r366-gig-grid').first(), "gig's details"], [field('Venue'), 'with the venue'], [[field('Load-in'), field('Sound check'), field('Set time')], 'times']]);
     await R.settle(); }
@@ -155,7 +154,8 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   if (RECORD) await glide(p, kebab, { to: 0, ms: 600 });
   R.say(pat, 'change3');
   await R.quick(pat, kebab);
-  await p.waitForSelector('#detail-action-sheet .songs-sheet-btn');   // no settle: the tap's own 2 s hold shows the menu (3.3 s of quiet before)
+  await p.waitForSelector('#detail-action-sheet .songs-sheet-btn');
+  await R.settle();
   const opt = (t) => p.locator('#detail-action-sheet .songs-sheet-btn', { hasText: t }).first();
   const labels = await p.locator('#detail-action-sheet .songs-sheet-btn').evaluateAll((els) => els.map((e) => (e.querySelector('.songs-sheet-btn-label') || e).innerText.split('\n')[0].trim()));
   // What the gig ⋮ holds (checked, not read out: MENU-RULE). The closing names Cancel gig, so it must be here.
@@ -169,7 +169,8 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await watchHandoff(p);
   await R.quick(pat, opt('Send a gig change'));   // its label element also holds the subtitle, so no sameLabel check
   await p.waitForSelector('#oot-gc .gc-save');
-  await handedOff(p, 'Change the gig');   // no settle, as above
+  await handedOff(p, 'Change the gig');
+  await R.settle();
   R.say(pat, 'type');
   const lf = p.locator('#oot-gc .gc-f[data-k="loadin"]');
   await lf.fill('');
@@ -218,8 +219,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await sp.waitForFunction(() => /Load-in changed/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
   assert.match(flat(await sp.innerText('#oot-home-notices')), new RegExp('^NEEDS MY ATTENTION 1 ' + BAND + ': Load-in changed: 6:00 PM → 5:30 PM ' + GIG));
   await artShows(sp);
-  await cleanScreen(sp);
-  if (RECORD) await sp.waitForTimeout(1500);
+  if (RECORD) await sp.waitForTimeout(800);
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'notice');

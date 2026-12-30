@@ -15731,6 +15731,3 @@ body:has(.oot-sheet-ov:not([style*="display: none"]):not([style*="display:none"]
   bottom:auto !important;top:calc(8px + env(safe-area-inset-top, 0px));}
 /* NOTE-BEHIND-SHEET (Dec 29): Pay's sheets (z 10010 and up) and feedback (30000) covered "Add the amount" and every other note. */
 body:has(.oot-pay-sheet, #oot-fb) #app-toast{z-index:30001 !important;}
-/* RIFFLEY: the assistant's small mark in Home ⋮, the approved dark and light versions. */
-.rif-ic{display:block;color:#fff;}
-body.light .rif-ic{color:#002042;}

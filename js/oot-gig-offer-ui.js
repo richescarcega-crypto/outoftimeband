@@ -868,6 +868,6 @@
     if (!voters().length && (tries || 0) < 30) { setTimeout(function () { openFromAlert(id, (tries || 0) + 1); }, 200); return; }
     var o = get(id); if (o && owesMe(o)) openAnswer(id); else openOffer(id);
   }
-  W.OOT_GIG_OFFER_UI = { listen: listen, reset: reset, canSend: canSend, openForm: openForm, fillForm: function (p) { return draft ? fillPrefill(p) : null; }, openOffer: openOffer, openAnswer: openAnswer, openList: openList, has: has, openFromAlert: openFromAlert,
+  W.OOT_GIG_OFFER_UI = { listen: listen, reset: reset, canSend: canSend, openForm: openForm, openOffer: openOffer, openAnswer: openAnswer, openList: openList, has: has, openFromAlert: openFromAlert,
     pip: pip, dayNote: dayNote, afterSave: afterSave, dueCount: dueCount, count: function () { return list().length; }, sweep: sweepNow, renderHome: renderHome };
 })(typeof window !== 'undefined' ? window : null);

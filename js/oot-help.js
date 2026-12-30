@@ -77,7 +77,7 @@
     'settle-up': 'paid owed mistake wrong amount reimburse',
     contacts: 'phone number call text email venue',
     'second-band': 'another band switch multiple bands',
-    assistant: 'riffley assistant ai type say speak voice dictate fill form automatic',
+    assistant: 'assistant ai type say speak voice dictate fill form automatic',
     feedback: 'bug problem idea suggestion report help contact',
     // TUTORIALS-REORG (Dec 25): lessons planned for the new features (hidden until filmed or given a Show me).
     'band-pictures': 'home photo band pictures images choose picture background',
@@ -205,7 +205,7 @@
         { id: 'remove-member', title: 'Remove someone from the band', aud: LEADER, file: 'tutorials/remove-member', len: '1:49', rev: '300c9c73', burned: false },
         { id: 'cancel-invite', title: 'Cancel an invitation', aud: LEADER, file: 'tutorials/cancel-invite', len: '1:18', rev: '879c8a7c', burned: false },
         { id: 'setlist-permission', title: 'Choose who can edit setlists', aud: LEADER },
-        { id: 'contacts', title: 'Call, text or email from band contacts', aud: ALL, file: 'tutorials/contacts', len: '2:32', rev: '3e3f3297', burned: false }
+        { id: 'contacts', title: 'Call, text or email from band contacts', aud: ALL, file: 'tutorials/contacts', len: '2:26', rev: '9e6343e0', burned: false }
       ] },
       { id: 'cal', title: 'Calendar & rehearsals', lessons: [
         { id: 'phone-calendar', title: 'Put band dates in your phone\'s calendar', aud: ALL, file: 'tutorials/phone-calendar', len: '3:02', rev: '1b264cf4', burned: false },
@@ -221,7 +221,7 @@
         { id: 'answer-offer', title: 'Answer a gig offer', aud: ALL },
         { id: 'book-gig', title: 'Book a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:11', rev: 'a4407b6c', burned: false },
         // Request 307 (tutorial proposal, approved Dec 17): the change-and-cancel video, filmed Dec 14.
-        { id: 'change-gig', title: 'Change or cancel a gig', aud: LEADER, file: 'tutorials/change-gig', len: '2:21', rev: 'cd4af5bd', burned: false },
+        { id: 'change-gig', title: 'Change or cancel a gig', aud: LEADER, file: 'tutorials/change-gig', len: '2:24', rev: '4b2bd571', burned: false },
         { id: 'sub-gig', title: 'Bring in a sub for a gig', aud: LEADER, file: 'tutorials/sub-gig', len: '2:42', rev: '089187b2', burned: false },
         { id: 'flyer', title: 'Make and share a gig flyer', aud: ALL, file: 'tutorials/flyer', len: '3:32', rev: 'fb3889c8', burned: false }
       ] },
@@ -263,7 +263,7 @@
         // rows, it shortcuts forms taught earlier, and its closing line ("That's the last lesson") stays true only as the
         // last video. Bandleader pill: the film books a gig. Listed only where the Assistant is offered (the same switch
         // as Home ⋮ → Assistant), so no one is taught a feature their app doesn't have.
-        { id: 'assistant', title: 'Ask Riffley to fill in a form', aud: LEADER, file: 'tutorials/assistant', len: '1:41', rev: '0ba7b7ca', burned: false,
+        { id: 'assistant', title: 'Ask the Assistant to fill in a form', aud: LEADER, file: 'tutorials/assistant', len: '1:41', rev: '0ba7b7ca', burned: false,
           when: function () { return !!(typeof window !== 'undefined' && window.OOT_ASSIST_UI && window.OOT_ASSIST_UI.offered()); } },
         { id: 'leave-band', title: 'Leave a band or delete your account', aud: ALL },
         { id: 'feedback', title: 'Send feedback', aud: ALL }

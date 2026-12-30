@@ -156,7 +156,7 @@
     X + 'body.light .oot-af-gap:is(input,textarea)::-webkit-input-placeholder{color:#7a5800 !important;-webkit-text-fill-color:#7a5800 !important;}',
     // A time or date box can't show a placeholder: its empty "--:--" is hidden and a label sits over it instead.
     X + '.oot-af-gap.oot-af-native::-webkit-datetime-edit{opacity:0;}',
-    X + '.oot-af-ph{position:absolute;z-index:4;pointer-events:none;display:flex;align-items:center;white-space:nowrap;overflow:hidden;color:#f5c518 !important;-webkit-text-fill-color:#f5c518 !important;font:600 16px/1 "Exo 2",sans-serif;letter-spacing:0;text-transform:none;}',
+    X + '.oot-af-ph{position:absolute;z-index:1;pointer-events:none;display:flex;align-items:center;white-space:nowrap;overflow:hidden;color:#f5c518 !important;-webkit-text-fill-color:#f5c518 !important;font:600 16px/1 "Exo 2",sans-serif;letter-spacing:0;text-transform:none;}',
     X + 'body.light .oot-af-ph{color:#7a5800 !important;-webkit-text-fill-color:#7a5800 !important;}',
     X + '.oot-af-opt{display:inline;margin-left:6px;font:600 13px/1 "Exo 2",sans-serif;letter-spacing:0;text-transform:none;color:#a9b8d2;-webkit-text-fill-color:currentColor;}',
     X + 'body.light .oot-af-opt{color:#5b6b88;}',
@@ -195,9 +195,6 @@
   // opens the form), so the form's note says what the Assistant did and what's left. Any other fill keeps
   // "From your message". Used once.
   var nextFromAssistant = false;
-  // RIFFLEY-EVERYWHERE (Dec 30): the next fill lands in a form the person already has open. keep(field, cur) → the value
-  // to set, or null to leave what's there (js/oot-assist-forms.js: what they typed stays). Used once.
-  var nextKeep = null;
   function valueOf(f) {
     if (f.get) return f.get();
     var el = f.find();
@@ -217,8 +214,6 @@
     end();
     var s = { spec: spec, fields: [], ended: false, assistant: nextFromAssistant, blank: [], seen: [] };
     nextFromAssistant = false;
-    var keep = nextKeep; nextKeep = null;
-    if (keep) (spec.fields || []).forEach(function (f) { if (f.value == null || str(f.value) === '') return; var cur = valueOf(f); if (cur !== undefined && !f.quiet) f.value = keep(f, str(cur)); });
     (spec.fields || []).forEach(function (f) {
       if (f.value == null || str(f.value) === '') { if (!f.quiet) s.blank.push(f); return; }
       var prev = valueOf(f);
@@ -276,8 +271,7 @@
       var needed = 0, gaps = 0;
       var reqEls = (s.spec.required || []).map(function (q) { return q.find(); }).filter(Boolean);
       var lit = function (el) {
-        var want = s.assistant && el && !(el.closest && el.closest('#si-find')) && !/^search\b/.test(fieldName(el)) &&   // a finder isn't a missing answer
-          /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'hidden' && el.type !== 'checkbox' &&
+        var want = s.assistant && el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'hidden' && el.type !== 'checkbox' &&
           !el.disabled && el.offsetParent !== null && !str(el.value).trim() && s.seen.indexOf(el) < 0 && doc.activeElement !== el;
         if (want) { glow(el, reqEls.indexOf(el) < 0); gaps++; } else unlit(el);
       };
@@ -392,9 +386,7 @@
   function labelEl(el) {
     var l = el.closest && el.closest('label');
     if (!l && el.id) l = doc.querySelector('label[for="' + el.id + '"]');
-    if (!l && el.parentNode && el.parentNode.querySelector) { // the nearest label above it, else the box's one
-      var cs = Array.prototype.filter.call(el.parentNode.querySelectorAll(':scope > label, :scope > .oot-form-label'), function (c) { return !c.contains(el) && !c.querySelector('input,select,textarea'); });
-      l = cs.filter(function (c) { return c.compareDocumentPosition(el) & 4; }).pop() || cs[0]; }
+    if (!l && el.parentNode && el.parentNode.querySelector) { var c = el.parentNode.querySelector(':scope > label, :scope > .oot-form-label'); if (c && !c.contains(el)) l = c; }
     return l || null;
   }
   /** The label's own words (not the tags we add), lower case: "Street address" → "street address". */
@@ -589,19 +581,15 @@
     open: function (p) {
       var ev = findGig(p); if (!ev) { noGig(); return; }
       call('_ootOpenGigChange', ev, {});
-      fillGigChange(p);
-    }
-  });
-  /** The open Change the gig sheet, filled. */
-  function fillGigChange(p) {
       var GC = W.OOT_GIG_CHANGE, ov = doc.getElementById('oot-gc'), first = ov && ov.querySelector('.gc-f');
       var fields = ['loadin', 'settime', 'venue', 'street', 'city', 'dayContact'].filter(function (k) { return p[k]; }).map(function (k) {
         return { key: k, value: (k === 'loadin' || k === 'settime') && GC ? GC.normTime(p[k]) : p[k], find: inside('#oot-gc', '.gc-f[data-k="' + k + '"]') };
       });
       if (p.note) fields.push({ key: 'note', value: p.note, find: inside('#oot-gc', '.gc-note') });
-      return fill({ fields: fields, note: function () { var g = $('#oot-gc .gc-gig'); return g ? { parent: g.parentNode, before: g.nextSibling } : null; },
+      fill({ fields: fields, note: function () { var g = $('#oot-gc .gc-gig'); return g ? { parent: g.parentNode, before: g.nextSibling } : null; },
         alive: function () { return !!first && first.isConnected; } });
-  }
+    }
+  });
 
   R.register('rehearsal', {
     label: 'Propose rehearsal', button: 'Post proposal', sends: 'Sends the proposal to the band: everyone votes, reminders follow, then it\u2019s Ready to confirm.', roles: MEMBERS, deny: 'Only band members can propose rehearsals.',
@@ -671,21 +659,17 @@
     },
     open: function (p) {
       call('openQuickPasteSongs');
-      fillSongs(p);
-    }
-  });
-  /** The open Quick Paste songs, filled. */
-  function fillSongs(p) {
       var ov = doc.getElementById('import-songs-modal');
       // Quick Paste reads "Title - Artist" lines, one per song; its preview shows each song before anything is added.
       var text = p.text || (p.songs || []).map(function (s) { return s.artist ? s.title + ' - ' + s.artist : s.title; }).join('\n');
-      return fill({
+      fill({
         fields: [{ key: 'songs', value: text, find: byId('import-songs-textarea') }],
         required: [{ key: 'songs', find: byId('import-songs-textarea'), label: function () { return doc.getElementById('import-songs-help'); } }],
         note: function () { var h = doc.getElementById('import-songs-help'); return h ? { parent: h.parentNode, before: h } : null; },
         alive: function () { return !!ov && ov.style.display !== 'none' && ov.isConnected; }
       });
-  }
+    }
+  });
 
   R.register('busy', {
     label: 'Mark unavailable', button: 'Mark unavailable', sends: 'Marks the dates on the band\u2019s calendar, so gig and rehearsal checks warn whoever books them.', roles: MEMBERS, deny: 'Only band members can mark themselves unavailable.',
@@ -698,11 +682,6 @@
     },
     open: function (p) {
       call('openBlackoutSheet', null);
-      fillBusy(p);
-    }
-  });
-  /** The open New blackout, filled. */
-  function fillBusy(p) {
       var st = W._ootAvEditor;
       if (!st) return;
       var b = '#gd-body';
@@ -710,13 +689,14 @@
       // Whose entry: a leader's own choice (a member's is always their own).
       if (p.who && call('_ootIsBandAdmin')) fields.push({ key: 'who', value: p.who, find: inside(b, '.av-who') });
       [['date', 'av-start'], ['until', 'av-end'], ['from', 'av-startTime'], ['to', 'av-endTime'], ['note', 'av-note']].forEach(function (k) { if (p[k[0]]) fields.push({ key: k[0], value: p[k[0]], find: inside(b, '.' + k[1]) }); });
-      return fill({
+      fill({
         fields: fields,
         required: [{ key: 'date', find: inside(b, '.av-start'), text: 'Pick a start date' }],
         note: function () { return doc.getElementById('gd-body'); },
         alive: function () { return W._ootAvEditor === st && !!doc.querySelector('#gd-body[data-av-editor]'); }
       });
-  }
+    }
+  });
 
   R.register('announcement', {
     label: 'New announcement', button: 'Post to the band', sends: 'Posts it on every bandmate\u2019s Home and alerts bandmates who have phone alerts on.', roles: LEADERS, deny: 'Only the bandleader (owner or admin) can post announcements.',
@@ -753,25 +733,20 @@
       when(function () { var F = W._ootFly; return F && F !== before && F.ev && String(F.ev.id) === String(ev.id) && doc.getElementById('oot-flyer') ? F : null; }).then(function (F) {
         if (!F) return;
         call('_ootFlyerPanel', 'details');
-        fillFlyer(p);
-      });
-    }
-  });
-  /** The open flyer's words, filled. */
-  function fillFlyer(p) {
-        var F = W._ootFly; if (!F) return;
         var text = function (k) { return { key: k, value: p[k], find: inside('#oot-flyer-panel', '.fly-text[data-key="' + k + '"]') }; };
         var extra = function (k) { return { key: k, value: p[k], find: inside('#oot-flyer-panel', '.fly-extra[data-key="' + k + '"]') }; };
         // The catchphrase is under Look: it's set on the flyer the way its own box sets it, and marked when Look is open.
         var catchF = { key: 'catch', value: p['catch'], find: inside('#oot-flyer-panel', '.fly-catch'),
           get: function () { return str(F.text['catch']); },
           set: function (v) { var el = $('#oot-flyer-panel .fly-catch'); if (el) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); return; } F.text['catch'] = v; F.touched = true; call('_ootFlyerPreview'); } };
-        return fill({
+        fill({
           fields: [catchF, extra('doors'), extra('cover'), extra('tickets'), text('message')],
           note: function () { return $('#oot-flyer-panel .flp-body') || $('#oot-flyer .fly-card'); },
           alive: function () { return W._ootFly === F; }
         });
-  }
+      });
+    }
+  });
 
   W.OOT_ASSIST = {
     register: R.register, list: R.list, open: R.open, allowed: R.allowed, get: R.get,
@@ -783,8 +758,6 @@
     /** The next fill is the Assistant's (its note counts what it filled). js/oot-assist-ui.js calls this before it opens a form. */
     fromAssistant: function () { nextFromAssistant = true; setTimeout(function () { nextFromAssistant = false; }, 10000); },
     optionalTag: optionalTag,
-    keepNext: function (fn) { nextKeep = typeof fn === 'function' ? fn : null; },
-    fillGigChange: fillGigChange, fillSongs: fillSongs, fillBusy: fillBusy, fillFlyer: fillFlyer,
     fillGig: fillGig, fillRehearsal: fillRehearsal, fillSuggestion: fillSuggestion, fillAnnouncement: fillAnnouncement,
     time24: time24, pick: pick
   };

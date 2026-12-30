@@ -15998,7 +15998,7 @@ function _ootRenderShow(){
     (!OOT_EVENT_CANCEL.syncShown({ online: online, syncedAt: synced, pending: _ootSync.pending, pendingSince: _ootSync.since, shown: _ootSync.shown }) ? '' : '<div class="sv-sync" data-online="' + online + '">' + (online ? 'Up to date · last checked ' + when(synced) : 'Offline — showing what this phone last loaded at ' + when(synced) + '. Changes since then aren\'t shown yet.') + ((_ootSync.shown = OOT_EVENT_CANCEL.pendingShown({ online: online, pending: _ootSync.pending, pendingSince: _ootSync.since, shown: _ootSync.shown })) ? '<br>' + _ootSync.pending + ' change' + (_ootSync.pending === 1 ? '' : 's') + ' from you waiting to sync.' : '') + '</div>') +
     (savedLine.text ? '<div class="sv-saved" data-saved="' + savedLine.saved + '">' + _ootE(savedLine.text) + '</div>' : '') +
     (sl && window.OOT_STAGE_TEMPO ? '<div class="sv-notempo" hidden></div>' : '') +   // STAGE-LYRICS: songs with no tempo
-    (sl && window.OOT_STAGE_SETTINGS ? '<button type="button" class="gc-btn sv-stageset" style="display:block;margin:6px 0 12px;"><span class="ss-g" aria-hidden="true">⚙</span><span class="ss-x"><span class="ss-t">Stage settings</span><span class="ss-d">Click, lyric scroll, pedal</span></span></button>' : '') +   // STAGE-LYRICS: set once before the show
+    (sl && window.OOT_STAGE_SETTINGS ? '<button type="button" class="sv-stageset" style="display:block;margin:6px 0 0;min-height:44px;padding:0 14px;border-radius:12px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;">⚙ Stage settings: click, text size, pedal</button>' : '') +   // STAGE-LYRICS: set once before the show
     ((ev.canceled || det.canceled) ? '<div class="gc-canceled sv-cxnote"><b>CANCELED</b>' + (det.cancelNote ? ' — ' + _ootE(det.cancelNote) : '') + '</div>' : '') +
     _ootAnnForShow(ev) +
     '<div class="sv-grid"><div><span>Load-in</span><b class="sv-loadin' + (det.loadin ? '">' + _ootE(det.loadin) : ' oot-empty">Not set') + '</b></div>' + (det.sc ? '<div><span>Sound check</span><b class="sv-sc">' + _ootE(det.sc) + '</b></div>' : '') + '<div><span>Show</span><b class="sv-settime">' + _ootE(det.settime || 'Time TBD') + '</b></div></div>' +
@@ -22731,23 +22731,14 @@ function _wireCalSwipe(){
     if(dx < 0) navMonth(1); else navMonth(-1);
   }, {passive:true});
   // Mouse equivalents (desktop testing)
-  var mDown = false, mX = 0, mY = 0, mT = 0, mCell = null;
-  var dayOf = function(c){ var n = c && c.querySelector('.dn'); return CY + '-' + CM + '-' + (n ? n.textContent : ''); };
+  var mDown = false, mX = 0, mY = 0, mT = 0;
   wrap.addEventListener('mousedown', function(e){
     mDown = true; mX = e.clientX; mY = e.clientY; mT = Date.now();
-    var c = e.button === 0 && e.target.closest ? e.target.closest('.dc') : null; mCell = c ? { el: c, day: dayOf(c) } : null;
   });
   wrap.addEventListener('mouseup', function(e){
     if(!mDown) return; mDown = false;
     var dx = e.clientX - mX, dy = e.clientY - mY;
     var adx = Math.abs(dx), ady = Math.abs(dy);
-    // CLICK-REDRAW (Dec 30): the month drew itself again between press and release (a bandmate's change arriving), so the
-    // browser has no date to click: the same date, drawn new, takes it. A finger's tap is never lost this way.
-    if(mCell && !mCell.el.isConnected && adx < 8 && ady < 8){
-      var c = e.target.closest ? e.target.closest('.dc') : null, was = mCell.day; mCell = null;
-      if(c && dayOf(c) === was) c.click();
-      return;
-    }
     if(adx < 50) return;
     if(ady > adx * 0.7) return;
     if(Date.now() - mT > 600) return;
@@ -26558,7 +26549,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
     // `opens` (MENU-SHEET-GAP): the sheet the item opens after loading; the menu stays up until it's in the page.
     var _mk = function(label, sub, icon, fn, opens){ var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.innerHTML = '<span class="songs-sheet-btn-icon">' + icon + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + label + '</span><span class="songs-sheet-btn-sub">' + sub + '</span></span>'; b.onclick = function(e){ e.stopPropagation(); if(opens){ _ootSetlistMenuHandOff(opens, fn); return; } _ootSetlistMenuGo(fn); }; sheet.appendChild(b); };
     // Stage mode is the Stage button in the open setlist's header (js/oot-setlist-stage.js), not here as well.
-    if((s.songs || []).some(function(x){ return !x.divider; }) && window.OOT_STAGE_SETTINGS) _mk('Stage settings', 'Click, lyric scroll and pedal, on this phone or tablet', '⚙', function(){ OOT_STAGE_SETTINGS.open(); }, '#oot-stageset');
+    if((s.songs || []).some(function(x){ return !x.divider; }) && window.OOT_STAGE_SETTINGS) _mk('Stage settings', 'Click, text size and pedal buttons, for this phone or tablet', '⚙', function(){ OOT_STAGE_SETTINGS.open(); }, '#oot-stageset');
     // STAGE-GIG-DUPES (Dec 25 duplicates review): "Stage setlist" read as a twin of "Stage mode". It is the big-print
     // setlist for the floor or the monitor, so it says so. Find keeps "stage setlist" as a word for it.
     _mk('Printable setlist', 'Big print for the floor, or a phone copy; every page says which version it is', '▤', function(){ return _ootOpenStage(s); }, '#oot-stage');
@@ -31359,7 +31350,7 @@ function toggleBandRosterMenu(ev){
     if(_ootCan('contacts.read')) add(btn('Share contacts', 'Send phone numbers and emails', '⇧', function(){ if(typeof exportContactsVCF === 'function') exportContactsVCF(); }));   // GUEST-UI
     if(_ootCanInvite() && _ootR968Roster().length) add(btn('Musicians from the original app', 'Who still needs to join', '↺', function(){ _ootOpenR968Links(); }), 'rm-r968');
     group('You');
-    if(window.OOT_PAY_UI) add(btn('How to pay me', 'Venmo, Zelle… Only band leaders see it', '$', function(){ window.OOT_PAY_UI.handlesSheet(); }), 'rm-payme');
+    if(window.OOT_PAY_UI) add(btn('How to pay me', 'Venmo, Zelle… Only band leaders see it', '$', function(){ window.OOT_PAY_UI.handlesSheet(); }));
     if(_ootCan('portrait.own')) add(btn('My profile photo', 'Shows on Mates and in Chat', '☺', function(){ _ootOpenMediaEditor('portrait'); }), 'rm-photo');
     if(admin){
       group('Band settings');
@@ -31897,18 +31888,10 @@ function rBand() {
       // DUPE-H: a musician linked to the original app shows the phone, email, address and birthday their stand-in held
       // until they set their own (read-only; editing writes their own).
       var _cw = (!inEdit && _ootIsBandMode() && !m.sample) ? (_ootLinkedStandIns(m.id)[0] || {}) : {};
-      // SUB-MATE-NOTSET: a sub can't read bandmates' details, so say that; "Not set" would mean nobody filled them in.
-      if(_ootIsBandMode() && !_ootCan('contacts.read') && String(m.id) !== String(ME)){
-        var noRead = document.createElement('div'); noRead.className = 'mbr-noread';
-        noRead.style.cssText = 'margin-top:8px;font-size:14px;line-height:1.4;color:' + _bandValColor + ';font-family:Exo 2,sans-serif;';
-        noRead.textContent = 'Phone and email are shared with band members, not with subs.';
-        detail.appendChild(noRead);
-      } else {
-        detail.appendChild(makeRow('Phone:','tel',m.ph || _cw.ph,'(555) 555-5555','ph'));
-        detail.appendChild(makeRow('Email:','email',m.em || _cw.em,'email@example.com','em'));
-        detail.appendChild(makeRow('Address:','text',m.addr || _cw.addr,'City, State','addr'));
-        detail.appendChild(makeRow('Birthday:','date',m.bday || _cw.bday,'','bday'));
-      }
+      detail.appendChild(makeRow('Phone:','tel',m.ph || _cw.ph,'(555) 555-5555','ph'));
+      detail.appendChild(makeRow('Email:','email',m.em || _cw.em,'email@example.com','em'));
+      detail.appendChild(makeRow('Address:','text',m.addr || _cw.addr,'City, State','addr'));
+      detail.appendChild(makeRow('Birthday:','date',m.bday || _cw.bday,'','bday'));
 
       // ── Edit toggle + member options ───────────────────────
       var optsRow = document.createElement('div');
@@ -33486,7 +33469,7 @@ function _ootBulkRender(){
     if(asks) html += '<button type="button" class="onb-primary bk-fill"' + (t.n ? '' : ' disabled') + '>' + (t.n ? 'Fill ' + t.n + ' detail' + (t.n === 1 ? '' : 's') : 'Nothing selected') + '</button>';
     if(!t.n) html += '<button type="button" class="' + (asks ? 'onb-secondary' : 'onb-primary') + ' bk-still">See what\'s left</button>';
   }
-  html += _ootLkCredit({ quick: B.items.every(function(it){ return !it.res || it.res.quick; }), fields: B.items.reduce(function(o, it, k){ (it.rows || []).forEach(function(r, n){ o[k + '-' + n] = { source: r.source, options: r.options }; }); return o; }, {}) }) + '</div>';
+  html += _ootLkCredit({ fields: B.items.reduce(function(o, it, k){ (it.rows || []).forEach(function(r, n){ o[k + '-' + n] = { source: r.source, options: r.options }; }); return o; }, {}) }) + '</div>';
   var keep = ov.querySelector('.bk-list'), sc = keep ? keep.scrollTop : 0;
   ov.innerHTML = html;
   var nl = ov.querySelector('.bk-list'); if(nl) nl.scrollTop = sc;
@@ -35697,7 +35680,7 @@ function toggleHomeMenu(ev){
     gYours.items.push(mk((l.facebook || l.instagram) ? 'Band links (Facebook, Instagram)' : 'Add social links', '🔗', function(){ _ootOpenBandLinks(); }, { sub: 'Shown on the Home photo' }));
   }
   // ASSIST-P2 (staging only): the Assistant box first in Band (js/oot-assist-ui.js).
-  if(band && window.OOT_ASSIST_UI && OOT_ASSIST_UI.offered()) gBand.items.unshift(mk('Ask ' + OOT_BRAND.assistant, OOT_ASSIST_UI.ICON, function(){ OOT_ASSIST_UI.open(); }, { cls: 'hm-assist', sub: 'Your AI assistant: say it, and the form is filled in' }));
+  if(band && window.OOT_ASSIST_UI && OOT_ASSIST_UI.offered()) gBand.items.unshift(mk('Assistant', '✦', function(){ OOT_ASSIST_UI.open(); }, { cls: 'hm-assist', sub: 'Say what’s happening; it fills in the form' }));
   if(!band) gYours.items.push(mk('Band image', '🖼', function(){ if(typeof showBandImageModal === 'function') showBandImageModal(); }));
   // Me
   gMe.items.push(mk(band ? 'My notifications' : 'Notifications', '🔔', function(){ if(typeof showNotificationsModal === 'function') showNotificationsModal(); }, { cls: 'hm-notif', sub: 'Choose what you hear about' }));

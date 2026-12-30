@@ -147,7 +147,7 @@ test('ASSIST-P0 each form opens filled and marked; Clear all restores it; nothin
   await p.waitForTimeout(800);
   const saved = Object.entries(await listDocs(testEnv, 'bands/' + B + '/events')).map(([id, d]) => Object.assign({ id }, d)).find((e) => e.title === 'Maple Hall Saturday');
   assert.ok(saved && saved.date === F.sat, 'Add gig saved the filled gig on its date');
-  let det; for (let i = 0; i < 40 && !(det = (await listDocs(testEnv, 'bands/' + B + '/gigdetails'))[saved.id]); i++) await p.waitForTimeout(250);   // its details follow the date
+  const det = (await listDocs(testEnv, 'bands/' + B + '/gigdetails'))[saved.id];
   assert.equal(det.venue, 'Maple Hall Social Club'); assert.equal(det.settime, '9:00 PM'); assert.equal(det.booking, 'hold');
   await mo.page.waitForFunction(() => window.__banners.some((b) => /^New gig \| Maple Hall Saturday/.test(b)), null, { timeout: 15000 });
   assert.ok(await mo.page.evaluate(() => events.some((e) => e.title === 'Maple Hall Saturday')), 'the gig is on Mo\'s calendar');

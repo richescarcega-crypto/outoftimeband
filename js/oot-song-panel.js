@@ -116,13 +116,12 @@ function _ootLkFrom(f, src, fromVideo){
 }
 /** The sources this lookup used, credited and linked: "Found with MusicBrainz, YouTube and Deezer." */
 function _ootLkCredit(res){
-  var names = res && res.quick ? [] : ['MusicBrainz'];   // LK-NOT-ASKED (Dec 30): not named when the helper answered
+  var names = ['MusicBrainz'];
   var add = function(n){ if(n && _OOT_LK_CREDIT[n] && names.indexOf(n) < 0) names.push(n); };
   if(res){
     if(res.runtime && res.runtime.source) add(res.runtime.source.name);
     Object.keys(res.fields || {}).forEach(function(k){ var f = res.fields[k]; if(f && f.source) add(f.source.name); (f && f.options || []).forEach(function(o){ add(o.source && o.source.name); }); });
   }
-  if(!names.length) return '';
   var order = Object.keys(_OOT_LK_CREDIT); names.sort(function(a, b){ return order.indexOf(a) - order.indexOf(b); });
   var links = names.map(function(n){ return '<a href="' + _OOT_LK_CREDIT[n] + '" target="_blank" rel="noopener">' + n + '</a>'; });
   return '<div class="lk-credit">Found with ' + (links.length > 1 ? links.slice(0, -1).join(', ') + ' and ' + links[links.length - 1] : links[0]) + '.</div>';
@@ -188,10 +187,10 @@ function _ootLkRender(host, st, ctx){
     return c;
   });
   // Every field the lookup looks for gets a card, found or not (FOUND-REPORT): a lyrics page already linked isn't searched
-  // again; a title and artist MusicBrainz couldn't place say so, when it was asked (LK-NOT-ASKED, Dec 30).
+  // again; a title and artist MusicBrainz couldn't place say so.
   var has = function(f){ return cards.some(function(c){ return c.f === f; }); };
   if(current.lyrics && !has('lyrics')) cards.push({ f: 'lyrics', act: 'kept', st: 'set', val: _ootLkVal('lyrics', current.lyrics), src: 'already linked, so not looked up again' });
-  if(st.res.fields.dur && !st.res.quick) ['title', 'artist'].forEach(function(f){ if(!has(f)) cards.push({ f: f, act: 'none', st: 'none', mine: current[f] || '', src: 'Not found in MusicBrainz' + (current[f] ? ' · yours is kept' : '') }); });
+  if(st.res.fields.dur) ['title', 'artist'].forEach(function(f){ if(!has(f)) cards.push({ f: f, act: 'none', st: 'none', mine: current[f] || '', src: 'Not found in MusicBrainz' + (current[f] ? ' · yours is kept' : '') }); });
   cards.sort(function(a, b){ return _OOT_FR_ORDER.indexOf(a.f) - _OOT_FR_ORDER.indexOf(b.f); });
   var foundAny = cards.some(function(c){ return c.st !== 'none' && c.act !== 'kept'; });
   head = headOf(foundAny ? 'ok' : 'miss');

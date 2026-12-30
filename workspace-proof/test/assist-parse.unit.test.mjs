@@ -207,8 +207,8 @@ test('merge and combine: rules first, the AI fills the rest; a disagreement on a
 test('schema: roles per action, a musician\'s gig becomes a suggestion, unknown keys dropped', () => {
   assert.deepEqual(S.allowedFor('owner'), S.ORDER);
   // GIG-OFFER-ANY-MEMBER (Dec 25): a musician sends gig offers too.
-  assert.deepEqual(S.allowedFor('member'), ['gigOffer', 'rehearsal', 'busy', 'suggestSong', 'addSongs', 'reimbursement', 'question', 'customDate', 'personal', 'addSong', 'addContact']);
-  assert.deepEqual(S.allowedFor('member', { setlistEdit: 'everyone' }), ['gigOffer', 'rehearsal', 'busy', 'suggestSong', 'addSongs', 'setlistFromDescription', 'reimbursement', 'question', 'customDate', 'personal', 'addSong', 'addContact']);
+  assert.deepEqual(S.allowedFor('member'), ['gigOffer', 'rehearsal', 'busy', 'suggestSong', 'addSongs', 'reimbursement', 'question']);
+  assert.deepEqual(S.allowedFor('member', { setlistEdit: 'everyone' }), ['gigOffer', 'rehearsal', 'busy', 'suggestSong', 'addSongs', 'setlistFromDescription', 'reimbursement', 'question']);
   assert.deepEqual(S.allowedFor('guest'), ['question']);
   assert.deepEqual(S.allowedFor(null), []);
   assert.equal(S.fallback('gig', 'member'), 'suggestGig');

@@ -129,40 +129,6 @@ test('GUEST-UI a guest is offered only what a guest may do; a musician keeps eve
   assert.ok(musician.matesMenu.includes('Share contacts'));
   assert.ok(musician.matesMenu.includes('My profile photo') && musician.steps.includes('Add your profile photo'), 'a musician keeps their photo');
 
-  // SUB-MATE-NOTSET (Dec 30): Pat has a phone number saved. A bandmate sees it; a sub is told it isn't shared, not "Not set".
-  await J.openTab(p, 'band', '#band-roster-menu-btn');
-  await p.locator('#ml [data-mid]', { hasText: CAST.pat.name }).first().locator('.oot-pop-kebab').click();
-  await p.click('.cal-ev-menu .mbr-contact'); await p.waitForSelector('#oot-mbr-contact .mc-ph');
-  await p.locator('#oot-mbr-contact .mc-ph').pressSequentially('3105550151');
-  await p.click('#oot-mbr-contact .mc-save'); await p.waitForSelector('#oot-mbr-contact', { state: 'detached' });
-  const card = async (page, name) => {
-    await J.openTab(page, 'band', '#band-roster-menu-btn');
-    const row = page.locator('#ml [data-mid]', { hasText: name }).first();
-    await row.getByText(name, { exact: true }).first().click(); await page.waitForTimeout(500);
-    return page.locator('#ml .mc', { hasText: name }).first();   // the whole card: the details sit under the name row
-  };
-  const samSees = await card(sp, CAST.pat.name);
-  await samSees.locator('a.mbr-tel').waitFor({ timeout: 15000 });
-  assert.equal(await samSees.locator('.mbr-noread').count(), 0, 'a musician gets the number, not the note');
-  const rosaSees = await card(rp, CAST.pat.name);
-  await rosaSees.locator('.mbr-noread').waitFor({ timeout: 5000 });
-  const patCard = flat(await rosaSees.innerText());
-  assert.match(patCard, /Phone and email are shared with band members, not with subs\./);
-  assert.doesNotMatch(patCard, /Not set|555-0151/);
-  if (process.env.GUI_SHOTS) await rp.screenshot({ path: process.env.GUI_SHOTS + '/sub-card-dark.png' });
-  // Light mode as a person turns it on: Home ⋮ → Display mode → Light, then back to Mates. Names and the note stay readable.
-  await J.openTab(rp, 'home', '#home-menu-btn'); await rp.click('#home-menu-btn');
-  await rp.locator('#home-menu-popup button', { hasText: 'Display mode' }).click();
-  await rp.click('#mode-btn');
-  await rp.locator('#display-mode-modal.on [onclick*="clM"]').first().click();
-  await J.openTab(rp, 'band', '#band-roster-menu-btn'); await rp.waitForTimeout(500);
-  if (!await rp.locator('#ml .mbr-noread').isVisible().catch(() => false)) await card(rp, CAST.pat.name);
-  const inks = await rp.evaluate(() => [...document.querySelectorAll('#ml .mbr-noread')].map((e) => getComputedStyle(e).color).concat(getComputedStyle([...document.querySelectorAll('#ml .mc *')].find((e) => !e.children.length && e.textContent.trim() === 'Pat Rivera')).color));
-  if (process.env.GUI_SHOTS) await rp.screenshot({ path: process.env.GUI_SHOTS + '/sub-card-light.png' });
-  for (const c of inks) assert.ok(c.match(/\d+/g).slice(0, 3).reduce((a, b) => a + Number(b), 0) < 360, 'dark ink on the light cards: ' + inks.join(' / '));
-  const own = flat(await (await card(rp, CAST.rosa.name)).innerText());
-  assert.doesNotMatch(own, /shared with band members/, 'a sub still sees their own details: ' + own);
-
   // Rosa is still payable: Pat's Split gig pay lists her as a guest.
   await J.openTab(p, 'pay', '#pay-menu-btn');
   await p.click('#sc-pay button.ab');

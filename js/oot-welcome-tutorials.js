@@ -105,9 +105,9 @@
   // WELCOME-HIGHLIGHTS: the bandleader's list, in his order. Every sentence is checked against the code (CHECKLIST
   // WELCOME-HIGHLIGHTS); change the words there and here together. `icon` is a 24×24 stroke path, drawn in gold.
   var HIGHLIGHTS = [
-    { id: 'assistant', title: 'Riffley types for you', icon: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z',
+    { id: 'assistant', title: 'The Assistant types for you', icon: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z',
       when: function () { try { return !!(window.OOT_ASSIST_UI && window.OOT_ASSIST_UI.offered()); } catch (e) { return false; } },
-      text: 'Your AI assistant, and a time-saving way to cut down on manual entry. In the Home ⋮ menu, describe what you need, like “Gig at the Blue Note, Friday the 15th, load-in 6,” and the right form opens already filled in, from gigs and rehearsals to blackout days and new songs. Look it over, then one tap sends it to the band.' },
+      text: 'A time-saving way to cut down on manual entry. In the Home ⋮ menu, describe what you need, like “Gig at the Blue Note, Friday the 15th, load-in 6,” and the right form opens already filled in, from gigs and rehearsals to blackout days and new songs. Look it over, then one tap sends it to the band.' },
     { id: 'propose', title: 'Propose gigs and rehearsals', icon: 'M4 12.5l5 5L20 6.5',
       text: 'Settle the date without chasing a group text. Send a gig offer or rehearsal proposal with dates to vote on; the band gets a notice and automatic reminders, and you see who’s in and who hasn’t answered. Confirm a rehearsal and it goes on everyone’s calendar; book an offer and the gig form opens filled in.' },
     { id: 'calendar', title: 'Band and personal calendar', icon: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
