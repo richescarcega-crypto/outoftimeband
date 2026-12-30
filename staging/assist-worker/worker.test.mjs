@@ -2,7 +2,10 @@
 // are stood in. Run: node --test staging/assist-worker/worker.test.mjs
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { handle, systemPrompt, ground, _test, MAX_CHARS, neuronsOf, PRICES } from './worker.mjs';
+
+const PARSE = createRequire(import.meta.url)('../../js/oot-assist-parse.js');
 
 const P = 'demo-oot-workspace';
 const ORIGIN = 'https://oot-staging.web.app';
@@ -314,4 +317,17 @@ test('RIFFLEY-EVERYWHERE: a spoken phone number or email is stripped here too', 
   await call('lee', { text: 'pat rivera, five five five oh one four two, pat at maple dot com', action: 'addContact' }, env({ ASSIST_MODE: 'ai' }), d);
   const sent = JSON.stringify(d.seen.ai);
   assert.ok(d.seen.ai.length >= 1); assert.doesNotMatch(sent, /five five five|maple/);
+});
+
+test('an app that doesn\'t ask for one of the newer forms by name is never given one, whichever is released first', async () => {
+  const NEW = PARSE.NEW_ACTIONS, words = ['Band anniversary June 5', 'Photo shoot Saturday at 2', 'New contact Dana Cole, books the Elks', 'Add Dana Cole to our contacts', 'Recording session Jan 16 10 to 4'];
+  for (const text of words) for (const who of ['lee', 'mo']) {
+    const old = JSON.stringify((await call(who, { text })).body);
+    for (const a of NEW) assert.ok(!old.includes('"' + a + '"'), text + ' → ' + old);
+  }
+  // An app that has the form asks for it by name.
+  assert.deepEqual((await call('mo', { text: words[0], action: 'customDate' })).body.fields, { date: '2027-06-05', title: 'Band anniversary' });
+  // The model naming one itself (it is never offered them) is no answer either.
+  const d = deps({ ai: () => ({ response: JSON.stringify({ action: 'customDate', fields: { title: 'Zebra' } }) }) });
+  assert.equal((await call('lee', { text: 'zebra Saturday' }, env({ ASSIST_MODE: 'ai' }), d)).body.action, 'none');
 });

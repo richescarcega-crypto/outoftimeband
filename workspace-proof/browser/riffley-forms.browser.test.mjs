@@ -400,3 +400,108 @@ test('RE5 with follow-up questions on: Home’s page answers them, a form’s pa
   }
   assert.deepEqual(pageErrors, []);
 });
+
+test('RE6 "Choose different date" ends the fill: the next New gig opened by hand is empty, in this band and in another; "Continue anyway" still fills', { timeout: 600000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
+  const kim = await phone('RE6-kim'); await J.startBand(kim, 'Kim Vale', 'kim@ss.example.test', 'Second Set');
+  const avery = await phone('RE6-avery'), p = avery.page;
+  await J.startBand(avery, 'Avery Lane', 'avery@ckc.example.test', BAND);
+  await J.join(avery, await J.inviteLink(kim.page), 'Avery Lane', 'avery@ckc.example.test', 'Second Set');
+  await J.closeOverlays(kim.page); await J.openTab(kim.page, 'band', '#band-roster-menu-btn');
+  await kim.page.locator('#ml [data-mid]', { hasText: 'Avery Lane' }).first().locator('.oot-pop-kebab').click(); await kim.page.locator('.cal-ev-menu .mbr-role-item').click();
+  await kim.page.locator('#oot-roles .roles-row', { hasText: 'Avery Lane' }).locator('.roles-set[data-role="admin"]').click();
+  await J.switchBand(p, BAND);
+  // Avery can't play the 12th.
+  await kindOf('blackout')(p); await p.locator('#gig-detail-modal button', { hasText: 'Mark unavailable' }).last().click();
+  await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'));
+  const say = async () => {
+    await chooser(p); await linkOf(p, 'chooser').click(); await p.waitForSelector('#oot-assist .as-find', { state: 'visible' });
+    await p.fill('#oot-assist .as-find', 'We’re booked at the Elks Lodge, 8 to 11, $900'); await p.press('#oot-assist .as-find', 'Enter');
+    await p.click('#oot-assist .as-open'); await p.waitForSelector('#app-confirm-cancel', { state: 'visible' });
+  };
+  const empty = async (where) => {
+    await p.waitForSelector('#gd-venue'); await p.waitForTimeout(900);
+    assert.deepEqual([await val(p, '#gd-venue'), await val(p, '#gd-name'), await p.locator('.oot-af-note').count()], ['', '', 0], where);
+    await p.reload(); await p.waitForFunction(() => !document.getElementById('oot-splash') && document.querySelector('#oot-band-bar .bb-name'), null, { timeout: 20000 });
+  };
+  await say(); assert.equal(flat(await p.innerText('#app-confirm-cancel')), 'Choose different date'); await p.click('#app-confirm-cancel');
+  await p.waitForSelector('#app-confirm', { state: 'hidden' });
+  // Another day, New gig tapped by hand.
+  await p.click('#evm .moh button'); await chooser(p, 2, 13); await p.click('#evm button[data-type="gig"]');
+  await empty('New gig by hand after "Choose different date"');
+  await say(); await p.click('#app-confirm-cancel'); await p.waitForSelector('#app-confirm', { state: 'hidden' }); await p.click('#evm .moh button');
+  await J.switchBand(p, 'Second Set'); await chooser(p, 2, 14); await p.click('#evm button[data-type="gig"]');
+  await empty('New gig in another band');
+  await J.switchBand(p, BAND); await say(); await p.click('#app-confirm-ok'); await p.waitForSelector('#gd-body .oot-af-note');
+  assert.equal(await val(p, '#gd-venue'), 'Elks Lodge'); assert.equal(await val(p, '#gd-date'), iso(PICK));
+  assert.deepEqual(pageErrors, []);
+});
+
+const OWN = ['colonoscopy Tuesday at 9', 'AA meeting Tuesday at 7', 'custody hearing', 'chemo', 'MRI', 'job interview', 'court date', 'couples counseling', 'doctor appointment Tuesday at 9 during the show', 'is my chemo on the same day as the gig?', 'does the hernia thing clash with the gig?', 'zebra thing on Tuesday at 9'];
+for (const talk of [false, true]) test(`RE7 from Home${talk ? ', with follow-up questions on' : ''}: words the phone can’t place, or that are the person’s own business, are never sent; the forms are offered first, Personal among them; a band form chosen sends them`, { timeout: 600000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
+  const avery = await phone('RE7-avery', false, talk), p = avery.page, wire = [];
+  p.on('request', (r) => { const b = r.postData(); if (b && r.url().startsWith(worker.url)) wire.push(b); });
+  await J.startBand(avery, 'Avery Lane', 'avery@ckc.example.test', BAND);
+  const home = async () => { await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'Ask Riffley')).click(); await p.locator('#oot-assist .as-find').waitFor(); };
+  await home();
+  const leaked = [];
+  for (const w of OWN) {
+    await p.fill('#oot-assist .as-find', w); await p.press('#oot-assist .as-find', 'Enter'); await p.waitForTimeout(900);
+    if (wire.length) { leaked.push(w); wire.length = 0; }
+    if (!/\?$/.test(w)) assert.ok(await p.locator('#oot-assist .as-results [data-a="personal"]').count(), 'Personal is offered for: ' + w);
+    if (w === 'zebra thing on Tuesday at 9') await shoot(p, 'home-unplaced' + (talk ? '-talk' : ''));
+    if (w === 'does the hernia thing clash with the gig?') await shoot(p, 'home-unclear' + (talk ? '-talk' : ''));
+  }
+  // The long way round: Show everything, "Or just tell me what's happening".
+  for (const w of ['chemo on Tuesday', 'zebra thing on Tuesday at 9']) {
+    await p.click('#oot-assist .as-close'); await home(); await p.fill('#oot-assist .as-find', ''); await p.click('#oot-assist .as-all'); await p.click('#oot-assist .as-free'); await p.fill('#oot-assist .as-text', w); await p.click('#oot-assist .as-go'); await p.waitForTimeout(900);
+    if (wire.length) { leaked.push('just tell me: ' + w); wire.length = 0; }
+    assert.ok(await p.locator('#oot-assist .as-results [data-a="personal"]:visible').count(), 'Personal is offered for: ' + w);
+  }
+  assert.deepEqual(leaked, [], 'words that left the phone');
+  // Picking a band form is the person's say-so: then its words go, once, for that form.
+  await p.locator('#oot-assist .as-rcard[data-a="busy"]').click(); await p.waitForSelector('#gd-body .av-start');
+  assert.deepEqual(wire.map((b) => JSON.parse(b).action), ['busy']); assert.match(await val(p, '.av-start'), /^\d{4}-/);
+  assert.deepEqual(pageErrors, []);
+});
+
+test('RE8 a form’s page never touches Home’s unfinished words; "or Wednesday at 7" adds a day beside the one picked; Change the gig says so when the words name another gig’s day; a gig’s end time is answered', { timeout: 600000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
+  const avery = await phone('RE8-avery', false, true), p = avery.page;
+  await J.startBand(avery, 'Avery Lane', 'avery@ckc.example.test', BAND);
+  const home = async () => { await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'Ask Riffley')).click(); await p.locator('#oot-assist .as-find').waitFor(); };
+  const x = async () => { await p.click('#oot-assist .as-close'); await p.waitForSelector('#oot-assist', { state: 'detached' }); };
+  const half = 'Book the Lantern Room on February';
+  await home(); await p.fill('#oot-assist .as-find', half); await p.waitForTimeout(400); await x();
+  await kindOf('blackout')(p); await linkOf(p, 'busy').click(); assert.equal(await p.inputValue('#oot-assist .as-text'), '', 'the form’s page starts with its own'); await p.fill('#oot-assist .as-text', 'I can’t play'); await x();
+  await linkOf(p, 'busy').click(); assert.equal(await p.inputValue('#oot-assist .as-text'), 'I can’t play'); await x();
+  await home(); assert.equal(await p.inputValue('#oot-assist .as-find'), half, 'Home’s words are still there'); await p.fill('#oot-assist .as-find', ''); await x();
+  // Two days for a rehearsal: the first picked by hand, the second said.
+  await FORMS.find((f) => f.a === 'rehearsal').open(p); await linkOf(p, 'rehearsal').waitFor();
+  const rows = () => p.$$eval('#reh-sheet .reh-date-row', (r) => r.map((y) => [y.querySelector('.reh-date').value, y.querySelector('.reh-startTime').value]));
+  const monday = new Date(); monday.setDate(monday.getDate() + ((8 - monday.getDay()) % 7 || 7) + 7); const wed = new Date(monday); wed.setDate(monday.getDate() + 2);
+  await p.locator('#reh-sheet .reh-date').first().fill(iso(monday)); await p.locator('#reh-sheet .reh-startTime').first().fill('19:00');
+  await linkOf(p, 'rehearsal').click(); await p.fill('#oot-assist .as-text', `or ${wed.toLocaleString('en-US', { month: 'long', day: 'numeric' })} at 7:30`); await p.click('#oot-assist .as-go');
+  await p.waitForSelector('#oot-assist', { state: 'detached' }); await p.waitForTimeout(300);
+  assert.deepEqual((await rows()).filter((r) => r[0]), [[iso(monday), '19:00'], [iso(wed), '19:30']]);
+  await p.reload(); await J.homeShows(p, BAND);
+  // A gig with an end time, made from its words.
+  await chooser(p, 2, 20); await p.locator('#evm button[data-type="gig"]').click(); await linkOf(p, 'gig').click();
+  await p.fill('#oot-assist .as-text', 'Elks Lodge, 8 to 11'); await p.click('#oot-assist .as-go'); await p.waitForSelector('#gd-body .oot-af-note');
+  await p.locator('#gig-detail-modal button', { hasText: /^\W*Add gig/i }).last().click(); await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on') || !document.getElementById('gd-name'));
+  // Its change form, with words about another day.
+  await FORMS.find((f) => f.a === 'gigChange').open(p); await linkOf(p, 'gigChange').click();
+  const other = new Date(PICK.getFullYear(), PICK.getMonth(), 27), words = `load-in for the ${other.toLocaleString('en-US', { month: 'long', day: 'numeric' })} gig moved to 5:30`;
+  await p.fill('#oot-assist .as-text', words); await p.click('#oot-assist .as-go');
+  await p.waitForSelector('#oot-assist .as-ask:not([hidden]) .as-opt'); const q = flat(await p.innerText('#oot-assist .as-ask')); console.log('[RE8]', q); await shoot(p, 'other-gig');
+  assert.match(q, /^You said .*27.*, but this is Elks Lodge on .*20/);
+  await p.locator('#oot-assist .as-opt', { hasText: 'Go back' }).click(); await p.waitForTimeout(500);
+  assert.equal(await p.inputValue('#oot-assist .as-text'), words); assert.notEqual(await val(p, '.gc-f[data-k="loadin"]'), '5:30 PM', 'nothing filled');
+  await p.click('#oot-assist .as-go'); await p.locator('#oot-assist .as-opt', { hasText: 'Change this gig anyway' }).click(); await p.waitForSelector('#oot-assist', { state: 'detached' });
+  await p.waitForFunction(() => /5:30/.test((document.querySelector('.gc-f[data-k="loadin"]') || {}).value || ''));
+  await p.reload(); await J.homeShows(p, BAND);
+  await home(); for (const w of ['When’s our next gig?', 'When does it end?']) { await p.fill('#oot-assist .as-find', w); await p.press('#oot-assist .as-find', 'Enter'); await p.waitForTimeout(700); }
+  assert.match(flat(await p.locator('#oot-assist .as-rif').last().innerText()), /ends? .*11:00 PM|end time.*11:00 PM/i);
+  assert.deepEqual(pageErrors, []);
+});

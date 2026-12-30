@@ -115,6 +115,10 @@ async function tell(page, words, chip) {
   await page.fill('#oot-assist .as-text', words);
   await goClear(page);
   await page.click('#oot-assist .as-go');
+  if (chip) return;
+  // With no form picked, the bar offers the one it could be; its Open button is the person's say-so.
+  await page.waitForSelector('#oot-assist .as-results .as-open, #oot-assist .as-suggest-gig', { state: 'visible', timeout: 15000 });
+  if (await page.isVisible('#oot-assist .as-results .as-open')) await page.click('#oot-assist .as-results .as-open');
 }
 const asked = (page) => page.waitForSelector('#oot-assist .as-ask:not([hidden]) .as-q', { timeout: 15000 }).then(() => page.innerText('#oot-assist .as-q'));
 const said = async (page, re) => { await page.waitForFunction((s) => new RegExp(s).test((document.querySelector('#oot-assist .as-msg') || {}).innerText || ''), re.source, { timeout: 15000 }); return flat(await page.innerText('#oot-assist .as-msg')); };
@@ -308,7 +312,7 @@ test('AI2 a musician proposes a rehearsal by talking: the proposal form filled w
   await tell(s, `Book us at the Blue Moon Saloon on ${D.saySat}, 9 to midnight`);
   const line = await said(s, /Suggest it to the band/);
   assert.match(line, /^Only the bandleader \(owner or admin\) can book gigs\. Suggest it to the band instead\?/);
-  assert.equal(worker.got[0].reply.body.action, 'suggestGig', 'the worker itself turned a musician\'s booking into a suggestion');
+  assert.equal(worker.got.length, 0, 'worked out on the phone: no form was picked, so nothing was sent');
   await shoot(s, 'assistant-member-suggest');
   await s.click('#oot-assist .as-suggest-gig');
   await s.waitForFunction(() => /^Gig idea: /.test((document.getElementById('cin') || {}).value || ''), null, { timeout: 15000 });
@@ -321,7 +325,7 @@ test('AI2 a musician proposes a rehearsal by talking: the proposal form filled w
   assert.deepEqual(pageErrors, []);
 });
 
-test('AI3 Rich is in two bands: an unsent draft stays with its own band; in the band where he is a musician the Assistant offers only musicians\' actions, the worker refuses a booking there, and a reply still on its way when he closes the box opens nothing', { timeout: 300000 }, async () => {
+test('AI3 Rich is in two bands: an unsent draft stays with its own band; in the band where he is a musician the Assistant offers only musicians\' actions and a booking becomes a suggestion, and a reply still on its way when he closes the box opens nothing', { timeout: 300000 }, async () => {
   const D = dates();
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0; delete worker.env.STUB_FAIL;
   const rich = await phone('AI3-rich');
@@ -348,9 +352,7 @@ test('AI3 Rich is in two bands: an unsent draft stays with its own band; in the 
   const ss0 = await bandData(SS), ff0 = await bandData(FF);
   await tell(p, `Book the Elks Lodge on ${D.saySat} 8 to 11`);
   await said(p, /Suggest it to the band/);
-  const last = worker.got[worker.got.length - 1];
-  assert.equal(last.body.bandId, SS, 'the request named the band that is open');
-  assert.equal(last.reply.body.action, 'suggestGig', 'the worker checked his role in Second Set');
+  assert.equal(worker.got.length, 0, 'nothing sent: no form was picked');
   await p.click('#oot-assist .as-close');
   assert.equal(await bandData(SS), ss0); assert.equal(await bandData(FF), ff0);
   // Back in Fictional Fridays, his draft is waiting.
@@ -365,6 +367,7 @@ test('AI3 Rich is in two bands: an unsent draft stays with its own band; in the 
   await p.click('#oot-assist .as-close');
   await p.waitForTimeout(3500);
   worker.set({ delayMs: 0 });
+  assert.equal(worker.got[worker.got.length - 1].body.bandId, FF, 'the request named the band that is open');
   assert.equal(await p.evaluate(() => !!document.querySelector('#gig-detail-modal.on, .oot-af-note, #oot-assist')), false, 'nothing opened after the box was closed');
   assert.equal(await bandData(FF), ff0);
   assert.deepEqual(pageErrors, []);

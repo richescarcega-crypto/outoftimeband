@@ -8,7 +8,9 @@
  *   fresh()                    → an empty conversation (what was last spoken of: a gig, a day, a person, a song)
  *   turn(st, words, d, pick)   → { st, reply }
  *   fromAi(st, words, kind, d) → { st, reply }     the AI only named the lookup; the facts are written here
- *   aiText(words, d)           → the few words the AI gets: no names, venues, amounts, phone numbers, emails or reasons
+ *   aiText(words, d)           → the words an AI could get: the band's own names, venues and amounts swapped out, no phone numbers,
+ *                                emails or reasons. A name the band doesn't have would still be in it, so:
+ *   bandOnly(text)             → whether that line may go: every word in it is an everyday or a band word
  *   reply: { text, open: { to, label } }           an answer, with the one button to the real screen
  *          { text, options: [{ label, pick }] }    it asks back (at most five choices to tap; typing works too)
  *          { ai: true }                            the phone's rules can't read it: the AI may be asked which lookup it is
@@ -663,7 +665,12 @@
     return s.replace(/\s+/g, ' ').trim();
   }
 
-  var api = { fresh: fresh, turn: turn, fromAi: fromAi, aiText: aiText, _read: read, _kindOf: kindOf };
+  /** The only questions that may go to the AI: every word left (names and venues are already out) is one of these. Anything
+   *  else could be the person's own business, which no list of private words would ever be long enough to catch. */
+  var KNOWN = (' a about after again all also always am an and any anybody anyone anything are around as ask at away back band bandmate bandmates be been before below best between big bit book booked booking both busy but by can cancel canceled check city clash close closest coast come coming could date dates day days did do does doing done down during each early earlier earliest east either else end ends enough ever every everybody everyone everything far few find first follow following for free from further get gets getting gig gigs give go goes going gone good got group had happen happening happens has have having he hear heard her here him his hold home how i if in into inside is it its just keep know last late later latest least left let like line list live ll load load-in local long longer longest look looking lot made make many map may me mean might miss mode month months more most much music musicians my near nearest need needs never new next night nights no nobody nor north not nothing now of off offer offers offered ok on once one ones only open opener opening or order other others our out outdoor outdoors over own past people perform performance performing performs place places plan planned plans play played playing plays please point possible practice practices practise prior proposal proposals re really rehearsal rehearsals rehearse rehearsing remind right road room run running same say schedule scheduled season see set setlist setlists sets setup shall she should show shows since slot slots so some somebody someone something somewhere song songs soon sooner soonest sound soundcheck south stage start starting starts state still stop studio summer supposed sure ve tell than that the their them then there these they thing things think this those time times to today together told tomorrow tonight too total town travel tune tunes until up upcoming us usual venue venues vote voted votes voting waiting want was way we week weekend weekends weeks well went were west what when whens where whereabouts whether which while who whole whom whos why will winter with within without won work working would year years yes yesterday yet you your fall autumn spring evening evenings morning afternoon noon midnight am pm early monday tuesday wednesday thursday friday saturday sunday mondays tuesdays wednesdays thursdays fridays saturdays sundays january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec mon tue tues wed thu thur thurs fri sat sun s t d m st nd rd th answer answered answers reply replied respond responded available unavailable availability calendar event events confirmed confirm anywhere empty full gap gaps number miles closing closer encore length minutes hour hours money pay paid paying some fee ').split(' ');
+  function bandOnly(text) { return str(text).toLowerCase().replace(/[\u2018\u2019']/g, ' ').split(/[^a-z0-9-]+/).every(function (w) { return !w || /^\d{1,4}(?:st|nd|rd|th|am|pm)?$/.test(w) || KNOWN.indexOf(w) >= 0; }); }
+
+  var api = { bandOnly: bandOnly, fresh: fresh, turn: turn, fromAi: fromAi, aiText: aiText, _read: read, _kindOf: kindOf };
   if (node) module.exports = api;
   if (root) root.OOT_ASSIST_TALK = api;
 })(typeof window !== 'undefined' ? window : null);

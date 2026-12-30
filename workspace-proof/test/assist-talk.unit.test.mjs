@@ -97,3 +97,8 @@ test('TALK7 the conversation is never written anywhere: no storage and no databa
   assert.ok(part.length > 1000);
   for (const src of [read('js/oot-assist-talk.js'), part]) assert.doesNotMatch(src, /localStorage|sessionStorage|indexedDB|firebase|firestore|\bfetch\(/i);
 });
+
+test('A question goes to the AI only when every word left in it is the band\'s own', () => {
+  for (const w of ['whereabouts has a bandmate got the band performing after the venue', 'whereabouts is the band performing in summer']) assert.ok(T.bandOnly(w), w);
+  for (const w of ['is my chemo on the same day as the gig?', 'does my zebra thing clash with rehearsal', 'when am I meeting Dr Bell', 'is the hernia thing before the show']) assert.ok(!T.bandOnly(w), w);
+});

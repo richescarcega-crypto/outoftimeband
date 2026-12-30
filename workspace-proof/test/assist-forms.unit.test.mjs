@@ -130,3 +130,63 @@ test('a venue never keeps "on Sat" from the words after it', () => {
   for (const [t, v] of [['Gig at the Rusty Anchor on Sat Jan 16, 8 to 11, $500', 'Rusty Anchor'], ['Booked at the Elks Lodge on Fri Jan 15', 'Elks Lodge'], ['Gig at the Rising Sun on Jan 16 at 8', 'Rising Sun']])
     assert.equal(P.combine(t, { today: '2026-12-30', venues: [], action: 'gig' }, null).fields.venue, v, t);
 });
+
+test('Waiting for a form to open: once, given up when told to stop, and a question on screen doesn\'t use up the time', async () => {
+  const run = (over) => new Promise((done) => { let n = 0; F.waitFor(over.test || (() => null), over.stop || (() => false), over.hold || (() => false), over.ms, (x) => { n++; setTimeout(() => done([x, n]), 150); }); });
+  let t = Date.now(); assert.deepEqual(await run({ ms: 1000, test: () => Date.now() - t > 100 && 'form' }), ['form', 1]);
+  t = Date.now(); assert.deepEqual(await run({ ms: 1000, stop: () => Date.now() - t > 100, test: () => Date.now() - t > 100 && 'form' }), [null, 1], 'stopped: the form that opens then gets nothing');
+  assert.deepEqual(await run({ ms: 200 }), [null, 1], 'time up');
+  t = Date.now(); assert.deepEqual(await run({ ms: 200, hold: () => Date.now() - t < 500, test: () => Date.now() - t > 550 && 'form' }), ['form', 1], 'a question still being read');
+});
+
+test('The person\'s own business is recognised, and the Personal form comes first for it, even with a show in the words', () => {
+  for (const w of ['colonoscopy Tuesday at 9', 'AA meeting Tuesday at 7', 'custody hearing', 'chemo', 'MRI', 'job interview', 'court date', 'couples counseling', 'doctor appointment Tuesday at 9 during the show', 'therapy on Monday', 'dentist Tuesday at 9', 'meeting my lawyer at 3']) {
+    assert.ok(P.isPrivate(w), w); assert.equal(P.rank(w, { today: TODAY })[0].action, 'personal', w);
+  }
+  for (const w of ['is my chemo on the same day as the gig?', 'can\'t make rehearsal Friday, I have court', 'I\'m out Feb 6, my wife\'s surgery', 'coffee with my sister']) assert.ok(P.isPrivate(w), w);
+  for (const w of ['gig at the Hearing Room Friday 8 to 11', 'Court Street Tavern booked us Jan 16', 'radio interview Friday at 3', 'birthday party for Dana at the Elks, 8 to 11, $900', 'private event Saturday 8 to 11 $900', 'rehearsal Monday at 7', 'looking forward to hearing back from Maple Hall']) assert.ok(!P.isPrivate(w), w);
+});
+
+test('A song\'s title is never cut: a lead-in comes off only when one was said', () => {
+  const T = [['New York, New York'], ['Do It Again'], ['Play That Funky Music'], ['Learn to Fly'], ['New Kid in Town'], ['Put a Ring on It'], ['The Weight', 'The Band'], ['Stand by Me'], ['Stand by Me', 'Ben E. King'], ['Add It Up', 'Violent Femmes'], ['Hey Jude', 'The Beatles'], ['So What', 'Miles Davis'], ['Maybe I\'m Amazed'], ['Another One Bites the Dust', 'Queen'], ['Let\'s Stay Together', 'Al Green'], ['The Song Is You'], ['Down by the River', 'Neil Young'], ['Girl from the North Country', 'Bob Dylan'], ['Cover Me', 'Bruce Springsteen']];
+  for (const [title, artist] of T) for (const lead of ['', 'add the song ', 'let\'s learn ', 'we should do ', 'how about ', 'um, add a new song called ']) for (const action of ['addSong', 'suggestSong', 'addSongs']) {
+    const words = lead + title + (artist ? ' by ' + artist : ''), f = P.combine(words, { ...ctx, action, form: true }, null).fields, got = action === 'addSongs' ? (f.songs || [])[0] || {} : f;
+    if (action === 'addSongs' && title === 'New York, New York') assert.equal(f.songs.length, 1, words);
+    assert.deepEqual([got.title, got.artist], [title, artist], action + ': ' + words + ' → ' + JSON.stringify(f));
+  }
+  assert.deepEqual(P.combine('learn Valerie by Amy Winehouse', { ...ctx, action: 'addSong' }, null).fields, { title: 'Valerie', artist: 'Amy Winehouse' });
+  assert.deepEqual(P.combine('Add Brown Eyed Girl, Mustang Sally and Proud Mary', { ...ctx, action: 'addSongs', form: true }, null).fields.songs.map((x) => x.title), ['Brown Eyed Girl', 'Mustang Sally', 'Proud Mary']);
+});
+
+test('Phone numbers and emails are taken out however they\'re written or said; dates, times, money and tempo stay', () => {
+  const cut = ['5550142', '555–0142', '555‑0142', '555−0142', '(555) 555–0142', '555/555-0142', '+44 20 7946 0958', '+44 7700 900123', '+44 (0)20 7946 0958', '07700 900123', '07700 900 123', '020 7946 0958', '(01632) 960 001', 'five five five oh one four two', 'five fifty five oh one forty two', 'oh seven seven double oh nine hundred one two three', 'five five five dash oh one four two',
+    'pat (at) maple.com', 'pat at maple dot studio', 'pat [at] maple [dot] com', 'pat at maple.studio', 'pat dot lee at maple dot co dot uk', 'pat.lee(at)maple.co.uk'];
+  for (const t of cut) assert.match(P.forSending('Dana, ' + t + ', Friday'), /^Dana, \[(phone|email)\], Friday$/, t);
+  for (const t of ['Feb 6 2027 8 to 11 $1,200 118 BPM', '2027-02-06 at 19:00', 'load-in 6, 8-11 pm, Jan 15-17', '$5550142', 'at 7 30 to 10 30 jan 16', 'ten thirty nine fifty', 'seven thirty, eight thirty and nine', '15.01.2027 at 20.00', '09-01-2027 10-00', '1250000 streams', 'doors 1900 show 2000', 'at five oh five to seven oh five']) assert.equal(P.forSending(t), t);
+  assert.equal(P.parse('Dana Cole, +44 7700 900123', { ...ctx, action: 'addContact' }).local.ph, '+447700900123'); assert.equal(F.phoneText('+447700900123'), '+447700900123'); assert.equal(F.phoneText('+15555550142'), '(555) 555-0142');
+});
+
+test('A blackout for part of a day is never the whole day', () => {
+  for (const form of [true, false]) for (const [w, from, to] of [['Friday after 6', '18:00'], ['I\'m out Friday after six thirty', '18:30'], ['can\'t do Friday before noon', undefined, '12:00'], ['busy Friday until 3', undefined, '15:00'], ['can\'t make Friday from 6 on', '18:00'], ['busy Friday 2 to 5', '14:00', '17:00'], ['I\'m away from Jan 3 until Jan 6'], ['out from Feb 12 to 15']]) {
+    const f = P.combine(w, { ...ctx, action: 'busy', form }, null).fields; assert.deepEqual([f.from, f.to], [from, to], w + ' ' + JSON.stringify(f));
+  }
+});
+
+test('A gig named only to say when isn\'t where the rehearsal is; a day isn\'t what the money was for', () => {
+  const venues = ['Elks Lodge', 'Maple Hall'];
+  for (const [w, loc] of [['Monday at 7 before the Elks gig'], ['Monday at 7 for Saturday\'s Elks gig'], ['Monday at 7 for the show at Maple Hall'], ['Monday at 7 at Elks Lodge', 'Elks Lodge'], ['Monday at 7 at the Elks Lodge before the Maple Hall gig', 'Elks Lodge'], ['Monday at 7, Sam\'s garage, for the Elks gig', 'Sam\'s garage']]) {
+    for (const action of ['rehearsalNew', 'rehearsal']) { const f = P.combine(w, { ...ctx, venues, action, form: true }, null).fields; assert.equal(f.location, loc, action + ' ' + w); assert.deepEqual(action === 'rehearsal' ? f.dates.map((d) => d.date) : [f.date], ['2027-01-04'], w); }
+  }
+  for (const [w, label] of [['strings $18 on Dec 28', 'strings'], ['$18 for strings on Dec 28', 'strings'], ['drum heads, $45, yesterday', 'drum heads'], ['paid $40 on Monday']]) assert.equal(P.combine(w, { ...ctx, action: 'reimbursement', form: true }, null).fields.label, label, w);
+});
+
+test('Propose rehearsal: another day goes in the next empty row, and never over one already picked', () => {
+  const W = { date: '2027-01-06', start: '19:00' }, M = { date: '2027-01-04', start: '19:00' }, none = { date: '', start: '' };
+  assert.deepEqual(F.rowsFor([W], [{ ...M, start: '' }], 'or Wednesday at 7').map((d) => d.row), [1]);
+  assert.deepEqual(F.rowsFor([W], [M], 'Wednesday at 7').map((d) => d.row), [1], 'the first has its day and time');
+  assert.deepEqual(F.rowsFor([W], [M, none, none], 'and Wednesday at 7').map((d) => d.row), [1]);
+  assert.deepEqual(F.rowsFor([W, { date: '2027-01-08' }], [M, { date: '2027-01-05', start: '' }], 'or Wednesday or Friday').map((d) => d.row), [2, 3]);
+  assert.deepEqual(F.rowsFor([{ ...M, start: '20:00' }], [M], 'or Monday at 8').map((d) => d.row), [0], 'a day already there is updated');
+  assert.deepEqual(F.rowsFor([W], [{ ...M, start: '' }], 'Wednesday at 7')[0].row, undefined, 'only the tapped day is there: the words\' day takes its place');
+  assert.deepEqual(F.rowsFor([W], [none], 'or Wednesday at 7')[0].row, undefined);
+});

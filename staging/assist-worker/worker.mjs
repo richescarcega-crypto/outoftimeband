@@ -384,7 +384,11 @@ export async function handle(request, env, deps) {
 
   // What the words themselves ask for, read by the app's own rules (js/oot-assist-parse.js). Something this role
   // can't do is refused here, before any quota or model is used.
-  const said0 = want ? '' : PARSE.named(text);
+  // An app from before the newer forms (oot-assist-schema.js `named`) can't open them. One is used only when the request
+  // asks for it by name, so the live app and this worker can be released in either order.
+  const known = (a) => a === want || !(SCHEMA.ACTIONS[a] || {}).named;
+  const said1 = want ? '' : PARSE.named(text);
+  const said0 = SCHEMA.sendable(said1) && !known(said1) ? '' : said1;
   // Personal words are filled on the phone alone. Should some reach here, nothing reads them (no quota, no model).
   if (said0 && !SCHEMA.sendable(said0)) return reply(200, { ok: true, action: 'none', fields: {}, unsure: [], cannot: 'phone-only', mode: env.ASSIST_MODE || 'ai' });
   const said = SCHEMA.ORDER.indexOf(said0) >= 0 ? said0 : '';
@@ -414,7 +418,7 @@ export async function handle(request, env, deps) {
 
   let action = chosen || String(ans.action || 'none');
   let instead = '';
-  if (action !== 'none' && SCHEMA.ORDER.indexOf(action) < 0) action = 'none';
+  if (action !== 'none' && (SCHEMA.ORDER.indexOf(action) < 0 || !known(action))) action = 'none';
   if (action !== 'none' && actions.indexOf(action) < 0) {
     const fb = SCHEMA.fallback(action, role);
     if (fb) { instead = action; action = fb; } else return reply(200, { ok: true, action: 'none', fields: {}, unsure: [], cannot: 'role', asked: action, mode: env.ASSIST_MODE || 'ai' });
