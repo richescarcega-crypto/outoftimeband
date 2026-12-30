@@ -237,7 +237,7 @@ test('TW2 the highlights on a 360×640 phone: nine one-line rows, the buttons al
   await btn(0).click();
   assert.equal(await btn(0).getAttribute('aria-expanded'), 'true');
   assert.ok(await nar(0).isVisible());
-  assert.match(await nar(0).innerText(), /^A time-saving way to cut down on manual entry\. In the Home ⋮ menu, describe what you need/);
+  assert.match(await nar(0).innerText(), /^Your AI assistant, and a time-saving way to cut down on manual entry\. In the Home ⋮ menu, describe what you need/);
   assert.match(await nar(0).innerText(), /blackout days/);
   assert.match(await nar(0).innerText(), /Look it over, then one tap sends it to the band\.$/);
   // WELCOME-COPY-V3 (Dec 26, the bandleader): "blackout days or personal days", never "busy days"; plain adult wording

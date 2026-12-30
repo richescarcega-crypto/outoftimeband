@@ -519,7 +519,7 @@ test('AI5 songs added by message, then "a 20-minute set" built by OUR code from 
   worker.env.STUB_FAIL = 'quota';
   await openAssistant(p);
   await tell(p, `Rusty Anchor on ${D.saySat} 8 to 11, $500`, 'Book a gig');
-  await waitForToast(p, (t) => /used up today’s free allowance, so I filled what I could from your words/.test(t.text), 15000);
+  await waitForToast(p, (t) => /Riffley has used up today’s free allowance, so the app filled in what it could from your words/.test(t.text), 15000);
   await waitNote(p);
   assert.equal((await marks(p)).date, D.sat);
   delete worker.env.STUB_FAIL;
