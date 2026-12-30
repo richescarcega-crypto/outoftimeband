@@ -31350,7 +31350,7 @@ function toggleBandRosterMenu(ev){
     if(_ootCan('contacts.read')) add(btn('Share contacts', 'Send phone numbers and emails', '⇧', function(){ if(typeof exportContactsVCF === 'function') exportContactsVCF(); }));   // GUEST-UI
     if(_ootCanInvite() && _ootR968Roster().length) add(btn('Musicians from the original app', 'Who still needs to join', '↺', function(){ _ootOpenR968Links(); }), 'rm-r968');
     group('You');
-    if(window.OOT_PAY_UI) add(btn('How to pay me', 'Venmo, Zelle… Only band leaders see it', '$', function(){ window.OOT_PAY_UI.handlesSheet(); }));
+    if(window.OOT_PAY_UI) add(btn('How to pay me', 'Venmo, Zelle… Only band leaders see it', '$', function(){ window.OOT_PAY_UI.handlesSheet(); }), 'rm-payme');
     if(_ootCan('portrait.own')) add(btn('My profile photo', 'Shows on Mates and in Chat', '☺', function(){ _ootOpenMediaEditor('portrait'); }), 'rm-photo');
     if(admin){
       group('Band settings');
@@ -31888,10 +31888,18 @@ function rBand() {
       // DUPE-H: a musician linked to the original app shows the phone, email, address and birthday their stand-in held
       // until they set their own (read-only; editing writes their own).
       var _cw = (!inEdit && _ootIsBandMode() && !m.sample) ? (_ootLinkedStandIns(m.id)[0] || {}) : {};
-      detail.appendChild(makeRow('Phone:','tel',m.ph || _cw.ph,'(555) 555-5555','ph'));
-      detail.appendChild(makeRow('Email:','email',m.em || _cw.em,'email@example.com','em'));
-      detail.appendChild(makeRow('Address:','text',m.addr || _cw.addr,'City, State','addr'));
-      detail.appendChild(makeRow('Birthday:','date',m.bday || _cw.bday,'','bday'));
+      // SUB-MATE-NOTSET: a sub can't read bandmates' details, so say that; "Not set" would mean nobody filled them in.
+      if(_ootIsBandMode() && !_ootCan('contacts.read') && String(m.id) !== String(ME)){
+        var noRead = document.createElement('div'); noRead.className = 'mbr-noread';
+        noRead.style.cssText = 'margin-top:8px;font-size:14px;line-height:1.4;color:' + _bandValColor + ';font-family:Exo 2,sans-serif;';
+        noRead.textContent = 'Phone and email are shared with band members, not with subs.';
+        detail.appendChild(noRead);
+      } else {
+        detail.appendChild(makeRow('Phone:','tel',m.ph || _cw.ph,'(555) 555-5555','ph'));
+        detail.appendChild(makeRow('Email:','email',m.em || _cw.em,'email@example.com','em'));
+        detail.appendChild(makeRow('Address:','text',m.addr || _cw.addr,'City, State','addr'));
+        detail.appendChild(makeRow('Birthday:','date',m.bday || _cw.bday,'','bday'));
+      }
 
       // ── Edit toggle + member options ───────────────────────
       var optsRow = document.createElement('div');

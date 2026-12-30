@@ -81,3 +81,45 @@ test('GD-PAYME Show me: Sam saves how to pay him (Venmo, preferred), step by ste
   assert.deepEqual(h.map((x) => [x.venmo, x.prefer]), [['sam-rivers-fictional', 'venmo']]);
   assert.deepEqual(reds, [], 'Save is not red');
 });
+
+test('GD-PAYME-SUB Show me: a sub who has no Pay tab yet gets there through Mates', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('GDPS-pat', [], null, CTX), p = pat.page;
+  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
+  const rosa = await J.phone('GDPS-rosa', [], null, CTX), rp = rosa.page;
+  const voice = listenVoice(rp);
+  await J.join(rosa, await J.inviteLink(p), 'Rosa Diaz', 'rosa@example.test', BAND);
+  // Pat makes Rosa a sub: Mates → Rosa's ⋮ → Change role → Guest.
+  await J.openTab(p, 'band', '#band-roster-menu-btn');
+  await p.locator('#ml [data-mid]', { hasText: 'Rosa Diaz' }).first().locator('.oot-pop-kebab').click();
+  await p.locator('.cal-ev-menu .mbr-role-item').click();
+  await p.locator('#oot-roles .roles-row', { hasText: 'Rosa Diaz' }).locator('.roles-set[data-role="guest"]').click();
+  await rp.waitForSelector('#tabs #tb-pay', { state: 'hidden', timeout: 20000 });
+
+  const S = guideSteps('pay-me').steps.map((x) => x.text);
+  assert.ok(await openShowMe(J, rp, 'start', 'pay-me'), 'a sub is offered the lesson');
+  await onStep(rp, 'pay-me', 1, 'Tap ⋮ for the Mates options.');
+  assert.ok(await rp.locator('#sc-band.on').count(), 'it went to Mates');
+  await rp.click('#band-roster-menu-btn');
+  await onStep(rp, 'pay-me', 2, S[1]);
+  await rp.click('#band-roster-action-sheet .rm-payme');
+  await onStep(rp, 'pay-me', 3, S[2]);
+  await rp.fill('#oot-pay-handles .hp-venmo', '@rosa-diaz-fictional');
+  await rp.click('#oot-guide .gd-go');
+  await onStep(rp, 'pay-me', 4, S[3]);
+  await rp.click('#oot-pay-handles .hp-prefer button[data-m="venmo"]');
+  await onStep(rp, 'pay-me', 5, S[4]);
+  await rp.click('#oot-pay-handles .hp-save');
+  await waitForToast(rp, (t) => t.text === 'Saved: how to pay you');
+  await onStep(rp, 'pay-me', 6, S[5]);
+  await rp.click('#band-roster-menu-btn');
+  await onStep(rp, 'pay-me', 7, S[6]);
+  await rp.click('#band-roster-action-sheet .rm-payme');
+  await onStep(rp, 'pay-me', 8, S[7]);
+  assert.equal(await rp.inputValue('#oot-pay-handles .hp-venmo'), 'rosa-diaz-fictional', 'it ends on the saved Venmo');
+  await rp.click('#oot-guide .gd-go');
+  await guideEnded(rp);
+  assert.ok(voice.includes('profile-photo/1') && !voice.includes('pay-me/1'), 'the voice says Mates, not Pay: ' + voice.join(' '));
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  assert.deepEqual(Object.values(await listDocs(testEnv, `bands/${B}/payHandles`)).map((x) => x.venmo), ['rosa-diaz-fictional']);
+});
