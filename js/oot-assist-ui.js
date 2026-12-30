@@ -208,7 +208,7 @@
   var NAME = (W.OOT_BRAND && W.OOT_BRAND.assistant) || 'Riffley';
   /** The bandleader's small mark (Riffley-small-dark.svg and -light.svg from the approved artwork), for Home ⋮: white on dark, navy on light, cyan wave. */
   var ICON = '<svg class="rif-ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 21 L6.5 3.3 H12.8 C17.4 3.3 20.2 5.7 20.2 9.3 C20.2 13 17.1 15 12.4 15 L20.5 21" stroke="currentColor" stroke-width="2.7"/><path d="M3.7 6.2 H5.8 M3.2 9.3 H5.4" stroke="currentColor" stroke-width="1.9"/><path d="M6.4 11.5 H9.4 L11.5 7.7 L13.8 14.9 L15.7 10.9 L17.5 11.5 H19.9" stroke="#00C7E6" stroke-width="1.8"/></g></svg>';
-  /** RIFFLEY: the hello, on a phone's first two openings only; after that the logo's own line says who this is. */
+  /** RIFFLEY: the hello, on a phone's first two openings only; the line under the logo always says who this is. */
   var HELLO_KEY = 'oot_riffley_hello';
   function hello() {
     var n = 0; try { n = Number(W.localStorage.getItem(HELLO_KEY)) || 0; W.localStorage.setItem(HELLO_KEY, String(Math.min(n + 1, 9))); } catch (e) {}
@@ -216,8 +216,12 @@
   }
   var css = [
     X + '#oot-assist .as-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}',
+    // The logo is the size of the X, so it stays the junior of the app's own logo (56 px); the X centres on it, the line sits below.
+    X + '#oot-assist .as-head{flex-wrap:wrap;row-gap:4px;}',
+    X + '#oot-assist .as-line{flex:0 0 100%;font:600 13px/1.3 "Exo 2",sans-serif;color:#dfe8f7;}',
+    X + 'body.light #oot-assist .as-line{color:#2b3c5e;}',
     X + '#oot-assist .as-logo{display:block;line-height:0;}',
-    X + '#oot-assist .as-logo img{display:block;width:197px;height:88px;object-fit:contain;object-position:left center;}',
+    X + '#oot-assist .as-logo img{display:block;width:95px;height:40px;object-fit:contain;object-position:left center;}',
     X + '#oot-assist .as-logo .as-logo-l{display:none;}',
     X + 'body.light #oot-assist .as-logo .as-logo-l{display:block;}',
     X + 'body.light #oot-assist .as-logo .as-logo-d{display:none;}',
@@ -500,7 +504,7 @@
     var ov = doc.createElement('div'); ov.id = 'oot-assist'; ov.className = 'oot-sheet-ov oot-action-backdrop'; ov.style.display = 'flex';
     var closeBtn = typeof W._ootCloseBtn === 'function' ? W._ootCloseBtn('as-close') : '<button type="button" class="oot-x as-close" aria-label="Close">×</button>';
     ov.innerHTML = '<div class="onb-card oot-sheet-card oot-action-sheet as-card" role="dialog" aria-modal="true" aria-label="' + NAME + ', your ' + esc(W.OOT_BRAND.name) + ' AI Assistant">' +
-      '<div class="as-head"><span class="as-logo" aria-hidden="true"><img class="as-logo-d" src="brand/Riffley-dark.svg" alt="" width="197" height="88"><img class="as-logo-l" src="brand/Riffley-light.svg" alt="" width="197" height="88"></span>' + closeBtn + '</div>' +
+      '<div class="as-head"><span class="as-logo" aria-hidden="true"><img class="as-logo-d" src="brand/Riffley-dark.svg" alt="" width="95" height="40"><img class="as-logo-l" src="brand/Riffley-light.svg" alt="" width="95" height="40"></span>' + closeBtn + '<span class="as-line">Your ' + esc(W.OOT_BRAND.name) + ' AI Assistant</span></div>' +
       hello() +
       '<div class="as-sub">For <b>' + esc(call('_ootBandName') || 'your band') + '</b></div>' +
       // Step 1 (ASSIST-SEARCH-BAR): one bar, a big mic, things to try; what it heard shows under the bar.
