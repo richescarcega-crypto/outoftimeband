@@ -2090,3 +2090,9 @@ it in other places too: sentence structure and word choice.
 - The bandleader asked whether someone in five bands sees every band's gigs on whichever calendar is open, without visiting each band. Yes: Agenda names the band under each gig, Month marks the date with its initials, and a tap reads it in place. Bandmates see only Busy and the times, and only if the person shares.
 - Proof: `allbands.browser.test.mjs` AB3, five bands with a gig each on five nights in a row (before, only two bands were tested).
 - Found on the way: NEXT-WEEK-WRONG (CHECKLIST).
+
+## 544 — Dec 30: the rest of the tablet screens approved
+
+- After seeing the 12 drawings again (Agenda, a mate's page, a song from a setlist, Help playing, Book a gig, a musician's Home, Create a band, a new band's Pay, Agenda in light): "yes. publish those...got with 'em".
+- Taken as: build them as drawn, then put them live once the full test passes. Phones stay the same. Anything that has to differ from a drawing is shown first.
+- The same day: "Publish the update" (Stage, Contacts and Agenda, from f8edfcff).
