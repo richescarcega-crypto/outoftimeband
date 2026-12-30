@@ -98,7 +98,7 @@ test('what leaves the phone: no phone number or email, however it was said; date
 test('personal words are known as personal; band words aren\'t; the worker can\'t be asked for Personal', () => {
   for (const w of ['dentist monday at 2', 'doctor\'s appointment on the 5th', 'haircut tomorrow', 'pick up my kids at 3']) assert.equal(P.isPersonal(w), true, w);
   for (const w of ['rehearsal monday at 7', 'gig at the Elks Lodge friday', 'band photo shoot june 5', 'I can\'t make Saturday', 'pay me back $20 for cables']) assert.equal(P.isPersonal(w), false, w);
-  assert.equal(S.sendable('personal'), false); assert.equal(S.sendable('gig'), true); assert.equal(S.sendable('nope'), false);
+  assert.equal(S.sendable('personal'), false); assert.equal(S.sendable('busy'), false); assert.equal(S.sendable('gig'), true); assert.equal(S.sendable('nope'), false);
 });
 test('who may use the new forms is who may today; a guest has none; the AI still chooses among the same forms as before', () => {
   assert.ok(S.allowedFor('member').includes('customDate') && !S.allowedFor('member').includes('rehearsalNew') && !S.allowedFor('member').includes('otherIncome'));
@@ -129,4 +129,120 @@ test('from the chooser: a leader\'s rehearsal is booked, unless the band is to v
 test('a venue never keeps "on Sat" from the words after it', () => {
   for (const [t, v] of [['Gig at the Rusty Anchor on Sat Jan 16, 8 to 11, $500', 'Rusty Anchor'], ['Booked at the Elks Lodge on Fri Jan 15', 'Elks Lodge'], ['Gig at the Rising Sun on Jan 16 at 8', 'Rising Sun']])
     assert.equal(P.combine(t, { today: '2026-12-30', venues: [], action: 'gig' }, null).fields.venue, v, t);
+});
+
+test('Waiting for a form to open: once, given up when told to stop, and a question on screen doesn\'t use up the time', async () => {
+  const run = (over) => new Promise((done) => { let n = 0; F.waitFor(over.test || (() => null), over.stop || (() => false), over.hold || (() => false), over.ms, (x) => { n++; setTimeout(() => done([x, n]), 150); }); });
+  let t = Date.now(); assert.deepEqual(await run({ ms: 1000, test: () => Date.now() - t > 100 && 'form' }), ['form', 1]);
+  t = Date.now(); assert.deepEqual(await run({ ms: 1000, stop: () => Date.now() - t > 100, test: () => Date.now() - t > 100 && 'form' }), [null, 1], 'stopped: the form that opens then gets nothing');
+  assert.deepEqual(await run({ ms: 200 }), [null, 1], 'time up');
+  t = Date.now(); assert.deepEqual(await run({ ms: 200, hold: () => Date.now() - t < 500, test: () => Date.now() - t > 550 && 'form' }), ['form', 1], 'a question still being read');
+});
+
+test('The person\'s own business is recognised, and the Personal form comes first for it, even with a show in the words', () => {
+  for (const w of ['colonoscopy Tuesday at 9', 'AA meeting Tuesday at 7', 'custody hearing', 'chemo', 'MRI', 'job interview', 'court date', 'couples counseling', 'doctor appointment Tuesday at 9 during the show', 'therapy on Monday', 'dentist Tuesday at 9', 'meeting my lawyer at 3']) {
+    assert.ok(P.isPrivate(w), w); assert.equal(P.rank(w, { today: TODAY })[0].action, 'personal', w);
+  }
+  for (const w of ['is my chemo on the same day as the gig?', 'can\'t make rehearsal Friday, I have court', 'I\'m out Feb 6, my wife\'s surgery', 'coffee with my sister']) assert.ok(P.isPrivate(w), w);
+  for (const w of ['gig at the Hearing Room Friday 8 to 11', 'Court Street Tavern booked us Jan 16', 'radio interview Friday at 3', 'birthday party for Dana at the Elks, 8 to 11, $900', 'private event Saturday 8 to 11 $900', 'rehearsal Monday at 7', 'looking forward to hearing back from Maple Hall']) assert.ok(!P.isPrivate(w), w);
+});
+
+test('A song\'s title is never cut: a lead-in comes off only when one was said', () => {
+  const T = [['New York, New York'], ['Do It Again'], ['Play That Funky Music'], ['Learn to Fly'], ['New Kid in Town'], ['Put a Ring on It'], ['The Weight', 'The Band'], ['Stand by Me'], ['Stand by Me', 'Ben E. King'], ['Add It Up', 'Violent Femmes'], ['Hey Jude', 'The Beatles'], ['So What', 'Miles Davis'], ['Maybe I\'m Amazed'], ['Another One Bites the Dust', 'Queen'], ['Let\'s Stay Together', 'Al Green'], ['The Song Is You'], ['Down by the River', 'Neil Young'], ['Girl from the North Country', 'Bob Dylan'], ['Cover Me', 'Bruce Springsteen']];
+  for (const [title, artist] of T) for (const lead of ['', 'add the song ', 'let\'s learn ', 'we should do ', 'how about ', 'um, add a new song called ']) for (const action of ['addSong', 'suggestSong', 'addSongs']) {
+    const words = lead + title + (artist ? ' by ' + artist : ''), f = P.combine(words, { ...ctx, action, form: true }, null).fields, got = action === 'addSongs' ? (f.songs || [])[0] || {} : f;
+    if (action === 'addSongs' && title === 'New York, New York') assert.equal(f.songs.length, 1, words);
+    assert.deepEqual([got.title, got.artist], [title, artist], action + ': ' + words + ' → ' + JSON.stringify(f));
+  }
+  assert.deepEqual(P.combine('learn Valerie by Amy Winehouse', { ...ctx, action: 'addSong' }, null).fields, { title: 'Valerie', artist: 'Amy Winehouse' });
+  assert.deepEqual(P.combine('Add Brown Eyed Girl, Mustang Sally and Proud Mary', { ...ctx, action: 'addSongs', form: true }, null).fields.songs.map((x) => x.title), ['Brown Eyed Girl', 'Mustang Sally', 'Proud Mary']);
+});
+
+test('Phone numbers and emails are taken out however they\'re written or said; dates, times, money and tempo stay', () => {
+  const cut = ['5550142', '555–0142', '555‑0142', '555−0142', '(555) 555–0142', '555/555-0142', '+44 20 7946 0958', '+44 7700 900123', '+44 (0)20 7946 0958', '07700 900123', '07700 900 123', '020 7946 0958', '(01632) 960 001', 'five five five oh one four two', 'five fifty five oh one forty two', 'oh seven seven double oh nine hundred one two three', 'five five five dash oh one four two',
+    'pat (at) maple.com', 'pat at maple dot studio', 'pat [at] maple [dot] com', 'pat at maple.studio', 'pat dot lee at maple dot co dot uk', 'pat.lee(at)maple.co.uk'];
+  for (const t of cut) assert.match(P.forSending('Dana, ' + t + ', Friday'), /^Dana, \[(phone|email)\], Friday$/, t);
+  for (const t of ['Feb 6 2027 8 to 11 $1,200 118 BPM', '2027-02-06 at 19:00', 'load-in 6, 8-11 pm, Jan 15-17', '$5550142', 'at 7 30 to 10 30 jan 16', 'ten thirty nine fifty', 'seven thirty, eight thirty and nine', '15.01.2027 at 20.00', '09-01-2027 10-00', '1250000 streams', 'doors 1900 show 2000', 'at five oh five to seven oh five']) assert.equal(P.forSending(t), t);
+  assert.equal(P.parse('Dana Cole, +44 7700 900123', { ...ctx, action: 'addContact' }).local.ph, '+447700900123'); assert.equal(F.phoneText('+447700900123'), '+447700900123'); assert.equal(F.phoneText('+15555550142'), '(555) 555-0142');
+});
+
+test('A blackout for part of a day is never the whole day', () => {
+  for (const form of [true, false]) for (const [w, from, to] of [['Friday after 6', '18:00'], ['I\'m out Friday after six thirty', '18:30'], ['can\'t do Friday before noon', undefined, '12:00'], ['busy Friday until 3', undefined, '15:00'], ['can\'t make Friday from 6 on', '18:00'], ['busy Friday 2 to 5', '14:00', '17:00'], ['I\'m away from Jan 3 until Jan 6'], ['out from Feb 12 to 15']]) {
+    const f = P.combine(w, { ...ctx, action: 'busy', form }, null).fields; assert.deepEqual([f.from, f.to], [from, to], w + ' ' + JSON.stringify(f));
+  }
+});
+
+test('A gig named only to say when isn\'t where the rehearsal is; a day isn\'t what the money was for', () => {
+  const venues = ['Elks Lodge', 'Maple Hall'];
+  for (const [w, loc] of [['Monday at 7 before the Elks gig'], ['Monday at 7 for Saturday\'s Elks gig'], ['Monday at 7 for the show at Maple Hall'], ['Monday at 7 at Elks Lodge', 'Elks Lodge'], ['Monday at 7 at the Elks Lodge before the Maple Hall gig', 'Elks Lodge'], ['Monday at 7, Sam\'s garage, for the Elks gig', 'Sam\'s garage']]) {
+    for (const action of ['rehearsalNew', 'rehearsal']) { const f = P.combine(w, { ...ctx, venues, action, form: true }, null).fields; assert.equal(f.location, loc, action + ' ' + w); assert.deepEqual(action === 'rehearsal' ? f.dates.map((d) => d.date) : [f.date], ['2027-01-04'], w); }
+  }
+  for (const [w, label] of [['strings $18 on Dec 28', 'strings'], ['$18 for strings on Dec 28', 'strings'], ['drum heads, $45, yesterday', 'drum heads'], ['paid $40 on Monday']]) assert.equal(P.combine(w, { ...ctx, action: 'reimbursement', form: true }, null).fields.label, label, w);
+});
+
+test('Propose rehearsal: another day goes in the next empty row, and never over one already picked', () => {
+  const W = { date: '2027-01-06', start: '19:00' }, M = { date: '2027-01-04', start: '19:00' }, none = { date: '', start: '' };
+  assert.deepEqual(F.rowsFor([W], [{ ...M, start: '' }], 'or Wednesday at 7').map((d) => d.row), [1]);
+  assert.deepEqual(F.rowsFor([W], [M], 'Wednesday at 7').map((d) => d.row), [1], 'the first has its day and time');
+  assert.deepEqual(F.rowsFor([W], [M, none, none], 'and Wednesday at 7').map((d) => d.row), [1]);
+  assert.deepEqual(F.rowsFor([W, { date: '2027-01-08' }], [M, { date: '2027-01-05', start: '' }], 'or Wednesday or Friday').map((d) => d.row), [2, 3]);
+  assert.deepEqual(F.rowsFor([{ ...M, start: '20:00' }], [M], 'or Monday at 8').map((d) => d.row), [0], 'a day already there is updated');
+  assert.deepEqual(F.rowsFor([W], [{ ...M, start: '' }], 'Wednesday at 7')[0].row, undefined, 'only the tapped day is there: the words\' day takes its place');
+  assert.deepEqual(F.rowsFor([W], [none], 'or Wednesday at 7')[0].row, undefined);
+});
+
+test('Change the gig: "load-in for the February 27 gig moved to 5:30" is the load-in, not the public show time', () => {
+  const f = (w) => P.combine(w, { ...ctx, action: 'gigChange', form: true }, null).fields;
+  assert.deepEqual(f('load-in for the February 27 gig moved to 5:30'), { gigDate: '2027-02-27', loadin: '17:30' });
+  assert.deepEqual(f('sound check at the Elks gig is now 6 pm'), { sc: '18:00' });
+  assert.equal(f('we start at 9 now, load-in stays the same').settime, '21:00');
+});
+
+test('"in a" inside a title is the title\'s, whatever its capitals; a key is a key only where the words stop or move on', () => {
+  const TITLES = ['Message in a Bottle', 'Once in a Lifetime', 'Man in a Box', 'In a Sentimental Mood', 'Man In A Box', 'Message In A Bottle', 'In A Silent Way', 'Life in a Northern Town', 'Party in the USA', 'Dust in the Wind', 'Back in Black', '4 Minutes', 'Two Minutes to Midnight', '7 Minutes in Heaven', 'One', 'Umbrella', 'In C', '1979'];
+  for (const title of TITLES) for (const action of ['addSong', 'suggestSong', 'addSongs']) for (const [tail, more] of [['', {}], [' in G', { key: 'G' }], [', in B flat minor, 120 bpm', { key: 'Bbm', bpm: 120 }]]) {
+    const f = P.combine(title + ' by Eric Fields' + tail, { ...ctx, action, form: true }, null).fields;
+    assert.deepEqual(action === 'addSongs' ? f.songs[0] : f, { title, artist: 'Eric Fields', ...(action === 'addSong' ? more : {}) }, action + ': ' + title + tail);
+  }
+  for (const title of TITLES.slice(0, 11)) assert.equal(P.combine(title, { ...ctx, action: 'addSong', form: true }, null).fields.title, title);
+  const key = (w) => P.combine(w, { ...ctx, action: 'addSong', form: true }, null).fields.key;
+  for (const [w, k] of [['Wagon Wheel in A', 'A'], ['Wagon Wheel in A 148 bpm', 'A'], ['Wagon Wheel in A Sam sings it', 'A'], ['Wagon Wheel in E flat not D', 'Eb'], ['Boogie in D shuffle', 'D'], ['Wagon Wheel in the key of a', 'A'], ['Love in a minor', 'Am'], ['in G', 'G'], ['Living in a Major City', undefined]]) assert.equal(key(w), k, w);
+  // The AI can't put back a title the phone cut, so the phone's has to be whole.
+  assert.equal(P.combine('Message in a Bottle by The Police', { ...ctx, action: 'addSong', form: true }, { action: 'addSong', fields: { title: 'Message in a Bottle', artist: 'The Police' }, unsure: [] }).fields.title, 'Message in a Bottle');
+});
+
+test('Fillers are taken out as whole words only: "Eric", "Ernie" and "Umbrella" keep their letters', () => {
+  assert.equal(P.prep('um, Layla by, er, Eric Clapton').spoken.replace(/[\s,]+/g, ' ').trim(), 'Layla by Eric Clapton');
+  assert.equal(P.prep('Ernie booked Umbrella Hall').spoken, 'Ernie booked Umbrella Hall');
+});
+
+test('Payment names never leave the phone, however they\'re given; the app\'s name and ordinary words stay', () => {
+  for (const [t, gone] of [['pay me on venmo, samlee99', /samlee/], ['pay me on venmo, samlee', /samlee/], ['Sam-L on venmo', /Sam-L/], ['send it to samlee on venmo', /samlee/], ['samlee via zelle', /samlee/], ['99samlee on venmo', /samlee/], ['on cash app, samlee, by Friday', /samlee/], ['I\'m samlee on venmo', /samlee/], ['find me on venmo as samlee', /samlee/], ['cash tag saml', /saml/], ['venmo account samlee99', /samlee/], ['venmo user samlee99', /samlee/], ['venmo handle is sam underscore l', /sam|\bl\b/], ['my handle is sam underscore l', /sam|\bl\b/], ['my cash app is dollar sign saml', /saml/], ['he uses venmo, name samlee99', /samlee/], ['venmo (samlee99)', /samlee/], ['zelle: sam.lee', /sam/]]) {
+    const out = P.forSending(t); assert.doesNotMatch(out, gone, t); assert.match(out, /\[(?:payment|handle)\]/, t);
+  }
+  for (const t of ['we\'ll pay by venmo, thanks', 'venmo, cash or check', 'pay me on venmo, Friday', '$500 on venmo', 'half-up-front on venmo', 'they pay by venmo by 8pm', 'the client will venmo us', 'paid on venmo Saturday', 'cash app, load-in at 6', 'cash app is best', 'the deposit on venmo', 'the rest on zelle, half via paypal', 'tips on cash app', 'paid on venmo', 'pay me on venmo', 'send it on venmo', 'my username is fine']) assert.equal(P.forSending(t), t);
+  assert.equal(P.redact('Elks Lodge on venmo').text, 'Elks Lodge on venmo', 'the phone\'s own rules still read the whole sentence');
+});
+
+test('Phone numbers and emails with commas, slashes, dots between, "period" and "g mail"', () => {
+  for (const t of ['555, 201, 3344', '555/201/3344', '555·201·3344', '555 / 201 / 3344', '(555), 201, 3344', '5, 5, 5, 2, 0, 1, 3, 3, 4, 4', 'dana at g mail dot com', 'dana at elks period org', 'dana at g mail period com']) assert.match(P.forSending('Dana, ' + t + ' please'), /^Dana, \[(phone|email)\] please$/, t);
+  for (const t of ['look at the point club', 'meet at High Point', 'fee 500, 250, 2000 dollars', '1, 2, 3, 4 songs', 'Jan 15, 16, 17']) assert.equal(P.forSending(t), t);
+  assert.equal(P.parse('Dana Cole, 555, 201, 3344, dana at g mail dot com', { ...ctx, action: 'addContact' }).local.ph, '5552013344'); assert.equal(P.parse('Dana Cole, dana at g mail dot com', { ...ctx, action: 'addContact' }).local.em, 'dana@gmail.com');
+});
+
+test('A mark left where something was taken out never lands in a box', () => {
+  for (const w of ['payment', 'phone', 'email', 'handle', 'birthday']) assert.deepEqual(F.unstrip({ note: 'Pay by venmo [' + w + ']' }), { note: 'Pay by venmo' });
+});
+
+test('Change the gig: "moved from 5 to 6" is 6; a set said as "8 to 11" is still from 8', () => {
+  const f = (w) => P.combine(w, { ...ctx, action: 'gigChange', form: true }, null).fields;
+  for (const [w, want] of [['the gig moved from 5 to 6', { settime: '18:00' }], ['load-in changed from 5 to 6', { loadin: '18:00' }], ['start time changed from 8 to 9', { settime: '21:00' }], ['moved from 9 to 8', { settime: '20:00' }], ['sound check moved from 5:30 to 6', { sc: '18:00' }], ['load-in was 5, now 6', { loadin: '18:00' }], ['the show was at 8 and is now at 9', { settime: '21:00' }], ['set moved to 9 from 8', { settime: '21:00' }], ['changed from 8 pm to 9 pm', { settime: '21:00' }],
+    ['sound check changed from 5 to 5:30 and load-in from 4 to 4:30', { sc: '17:30', loadin: '16:30' }], ['now we play from 8 to 11', { settime: '20:00' }], ['changed the set to 8 to 11', { settime: '20:00' }]]) assert.deepEqual(f(w), want, w);
+});
+
+test('An assistant (or an older worker) that puts a named load-in or sound check in another slot doesn\'t move it', () => {
+  const c = (w, fields) => P.combine(w, { ...ctx, action: 'gigChange', form: true }, { action: 'gigChange', fields, unsure: [] }).fields;
+  assert.deepEqual(c('load-in for the February 27 gig moved to 5:30', { gigDate: '2027-02-27', settime: '17:30' }), { gigDate: '2027-02-27', loadin: '17:30' });
+  assert.deepEqual(c('sound check is now 6 pm', { settime: '18:00' }), { sc: '18:00' });
+  assert.deepEqual(c('they moved our show up to 7:30', { settime: '19:30' }), { settime: '19:30' }, 'no slot named: the AI\'s stands');
 });

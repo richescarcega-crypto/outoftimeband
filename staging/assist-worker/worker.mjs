@@ -375,7 +375,7 @@ export async function handle(request, env, deps) {
   const actions = SCHEMA.allowedFor(role, band);
   if (!actions.length) return reply(403, { ok: false, error: 'role' });
   const want = body.action ? String(body.action) : '';
-  if (want && (SCHEMA.ORDER.indexOf(want) < 0 || !SCHEMA.sendable(want))) return reply(400, { ok: false, error: 'action' });
+  if (want && SCHEMA.ORDER.indexOf(want) < 0) return reply(400, { ok: false, error: 'action' });
   // A chosen action this role can't use: a musician's gig becomes "suggest it to the band"; anything else is refused.
   if (want && actions.indexOf(want) < 0) {
     const fb = SCHEMA.fallback(want, role);
@@ -384,7 +384,20 @@ export async function handle(request, env, deps) {
 
   // What the words themselves ask for, read by the app's own rules (js/oot-assist-parse.js). Something this role
   // can't do is refused here, before any quota or model is used.
-  const said0 = want ? '' : PARSE.named(text);
+  // An app from before the newer forms (oot-assist-schema.js `named`) can't open them. One is used only when the request
+  // asks for it by name, so the live app and this worker can be released in either order.
+  const known = (a) => a === want || !(SCHEMA.ACTIONS[a] || {}).named;
+  // PRIVATE-WORDS: words with no form chosen, for a blackout or for a personal event may be the person's own business. An
+  // older app may still send them. No model, no allowance and no log: the answer names at most the form the words name and
+  // carries no values, which older apps take as "fill it in from the phone's own rules", with no error on the screen.
+  // (ALLOW_NO_FORM is for the tests and evals that score the choice of form. No deploy sets it; the live worker ignores it.)
+  if (want ? !SCHEMA.sendable(want) : live || env.ALLOW_NO_FORM !== '1') {
+    const own = want || PARSE.named(text), a = own && (want || known(own)) ? own : 'none';
+    // "empty" is the word an older app takes as "no reading from the AI": its own rules then choose the form from the words.
+    return reply(200, { ok: true, action: a, fields: {}, unsure: [], cannot: a === 'none' ? 'empty' : '', phoneOnly: true, mode: env.ASSIST_MODE || 'ai' });
+  }
+  const said1 = want ? '' : PARSE.named(text);
+  const said0 = SCHEMA.sendable(said1) && !known(said1) ? '' : said1;
   // Personal words are filled on the phone alone. Should some reach here, nothing reads them (no quota, no model).
   if (said0 && !SCHEMA.sendable(said0)) return reply(200, { ok: true, action: 'none', fields: {}, unsure: [], cannot: 'phone-only', mode: env.ASSIST_MODE || 'ai' });
   const said = SCHEMA.ORDER.indexOf(said0) >= 0 ? said0 : '';
@@ -414,7 +427,7 @@ export async function handle(request, env, deps) {
 
   let action = chosen || String(ans.action || 'none');
   let instead = '';
-  if (action !== 'none' && SCHEMA.ORDER.indexOf(action) < 0) action = 'none';
+  if (action !== 'none' && (SCHEMA.ORDER.indexOf(action) < 0 || !known(action))) action = 'none';
   if (action !== 'none' && actions.indexOf(action) < 0) {
     const fb = SCHEMA.fallback(action, role);
     if (fb) { instead = action; action = fb; } else return reply(200, { ok: true, action: 'none', fields: {}, unsure: [], cannot: 'role', asked: action, mode: env.ASSIST_MODE || 'ai' });

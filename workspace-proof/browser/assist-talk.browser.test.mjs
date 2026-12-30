@@ -1,6 +1,6 @@
 // RIFFLEY-TALK browser story (request 546; local emulators, a fictional band): a bandleader, a musician and a sub ask
 // Riffley follow-up questions on their own phones ("When's our next gig?", "What's the setlist?", "who's busy that day?",
-// "and the one after that?"), tap through to the real screens, run out of the day's free AI allowance, and change bands.
+// "and the one after that?"), tap through to the real screens, ask something it can't read, and change bands.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - `?accounts=1` and the emulator test build; the band, joins, gigs, rehearsal, songs, setlist, busy day and the
@@ -112,7 +112,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('RT1 a bandleader, a musician and a sub each ask follow-up questions and get the band\'s own records with one button to the real screen; the AI is asked only for a line the phone can\'t read, and says so when its free allowance is used up; nothing is written, and the conversation goes with the band', async () => {
+test('RT1 a bandleader, a musician and a sub each ask follow-up questions and get the band\'s own records with one button to the real screen; no question is sent anywhere, and one it can\'t read whole gets others to tap; nothing is written, and the conversation goes with the band', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const D = dates();
   const dana = await phone('RT1-dana'), p = dana.page;
@@ -144,6 +144,9 @@ test('RT1 a bandleader, a musician and a sub each ask follow-up questions and ge
   await p.locator('#oot-roles .roles-row', { hasText: 'Theo Quill' }).locator('.roles-set[data-role="guest"]').click();
   await J.closeOverlays(p);
   await theo.page.waitForFunction(() => /Guest/.test((document.querySelector('#oot-band-bar .bb-role') || {}).textContent || ''), null, { timeout: 20000 });
+  // Dana gives Eli an instrument on Mates.
+  await J.openTab(p, 'band', '#band-roster-menu-btn'); await p.locator('#ml [data-mid]', { hasText: 'Eli Park' }).first().locator('.oot-pop-kebab').click();
+  await p.locator('.cal-ev-menu .mbr-edit').click(); await p.fill('#oot-mbr-edit .me-inst', 'Drums'); await p.click('#oot-mbr-edit .me-save'); await waitForToast(p, (t) => /Drums/.test(t.text));
   // Eli says he's busy that night, to Riffley: a form as before, not a chat line (the switch changes no form).
   const e = eli.page; await e.reload(); await J.homeShows(e, BAND);
   await openRiffley(e);
@@ -169,7 +172,7 @@ test('RT1 a bandleader, a musician and a sub each ask follow-up questions and ge
   await p.waitForSelector('#oot-assist .as-rif');
   assert.equal(flat(await p.locator('#oot-assist .as-rif').evaluate((x) => x.firstChild.textContent)), `Next gig: ${D.one.say} at Maple Hall, set at 9:00 PM.`);
   assert.equal(await button(p), 'Open the gig');
-  assert.match(await say(p, 'What’s the setlist?'), new RegExp(`^The ${D.one.say} setlist is “Maple Hall set”, 3 songs`));
+  assert.match(await say(p, 'What’s the setlist?'), new RegExp(`^The ${D.one.say} setlist is “Maple Hall set”, 3 songs.*: September, Valerie, Proud Mary`));
   assert.equal(await button(p), 'Open the setlist');
   await readable(p);
   assert.equal(await say(p, 'who’s busy that day?'), `Busy on ${D.one.say}: Eli.`);
@@ -198,23 +201,15 @@ test('RT1 a bandleader, a musician and a sub each ask follow-up questions and ge
   await p.waitForFunction(() => Array.from(document.querySelectorAll('.setlist-expanded-panel, #se')).some((x) => x.offsetParent && /September/.test(x.innerText)), null, { timeout: 10000 });
   await J.closeOverlays(p).catch(() => {}); await openRiffley(p);
 
-  // A line the phone can't read: that one line goes, with names and the venue taken out and no venue list.
-  await say(p, 'whereabouts has Eli got the band performing after Maple Hall');
-  assert.equal(worker.got.length, 1);
-  const sent = worker.got[0].body;
-  assert.doesNotMatch(worker.got[0].raw, /Eli|Maple|Dana|Theo|setlist is/, 'no names, venue or earlier lines: ' + worker.got[0].raw);
-  assert.deepEqual([sent.action, sent.venues], ['question', []]);
-  // Allowance used up: said plainly, not asked again, and the phone's rules carry on.
-  worker.env.STUB_FAIL = 'quota';
-  assert.match(await say(p, 'whereabouts is the band performing in summer'), /used up today’s free AI allowance/);
-  assert.equal(worker.got.length, 2);
-  await say(p, 'which venues are the band performing at near the coast');
-  assert.equal(worker.got.length, 2, 'not asked again today');
+  // A question it can't read whole: it says so and offers some it can answer. Nothing is sent, whatever was asked.
+  for (const w of ['whereabouts has Eli got the band performing after Maple Hall', 'what’s our cheapest gig?', 'which venues are the band performing at near the coast']) assert.match(await say(p, w), /^I’m not sure I read all of that right, so I won’t guess\. I can answer these:/, w);
+  await readable(p); await shoot(p, 'talk-unsure');
+  const offer = p.locator('#oot-assist .as-pick').first(), label = flat(await offer.innerText()); await offer.click();
+  await p.waitForFunction((t) => [...document.querySelectorAll('#oot-assist .as-you')].pop().textContent === t, label);
+  assert.match(flat(await p.locator('#oot-assist .as-rif').last().innerText()), /Maple Hall|gig/, 'a tapped one is answered');
   assert.match(await say(p, 'when’s rehearsal?'), new RegExp(`^Next rehearsal: ${D.reh.say} at 7:00 PM, Sam’s garage`));
-  await readable(p); await shoot(p, 'talk-used-up');
-  delete worker.env.STUB_FAIL;
   assert.match(await say(p, 'who won the game last night?'), /only answer about Harbor Lights Band/);
-  assert.equal(worker.got.length, 2, 'off-topic: no AI');
+  assert.equal(worker.got.length, 0, 'no question was sent');
   assert.equal(await everything(), before1, 'reading only: nothing in the band changed');
   // Start over.
   await p.click('#oot-assist .as-over');
@@ -226,13 +221,23 @@ test('RT1 a bandleader, a musician and a sub each ask follow-up questions and ge
   await openRiffley(e);
   assert.match(await say(e, 'next gig?'), /Maple Hall/);
   assert.match(await say(e, 'whats the set lift'), /“Maple Hall set”, 3 songs \(a draft, not sent yet, so it may change\)/, 'misheard, and a setlist that hasn’t been sent says so');
-  assert.equal(await say(e, 'am I busy then?'), `You’re marked busy on ${D.one.say}. There’s a gig that day at Maple Hall.`);
+  assert.equal(await say(e, 'am I busy then?'), `You’re marked busy on ${D.one.say}. There’s a gig at Maple Hall that day.`);
   assert.match(await say(e, 'how much does it pay?'), /^I don’t read out pay\./);
   assert.equal(await button(e), 'Open Pay');
 
   // ── A sub: things to ask, and no more than the app shows him ──
   const t = theo.page; await t.reload(); await J.homeShows(t, BAND);
+  // What Mates shows this sub: names, instruments, who is a guest. The answer has those people and parts and nothing else.
+  await J.openTab(t, 'band', '#ml [data-mid]');
+  const mates = await t.$$eval('#ml .mc', (cs) => cs.filter((c) => c.offsetParent).map((c) => ({ name: c.querySelector('.mbr-col span').textContent.trim(), part: ((c.querySelector('.mbr-inst:not(.mbr-inst-add)') || {}).textContent || '').trim(), sub: (c.querySelector('.mbr-role') || { getAttribute() {} }).getAttribute('data-role') === 'guest' })));
+  assert.deepEqual(mates.map((m) => m.name).sort(), ['Dana Reyes', 'Eli Park', 'Theo Quill']); assert.equal(mates.find((m) => m.name === 'Eli Park').part, 'Drums');
   await openRiffley(t);
+  const inBand = await say(t, 'who’s in this band again?'); console.log('[RT1 sub]', inBand);
+  const told = inBand.replace(/^In Harbor Lights Band: /, '').replace(/ Subs?: /, ' ').split(/[;.] ?/).map((x) => x.trim()).filter(Boolean).sort();
+  assert.deepEqual(told, mates.map((m) => m.name + (m.part ? ` (${m.part})` : '') + (m.name === 'Theo Quill' ? ', you' : '')).sort(), 'the people and parts Mates shows him, and nothing more');
+  assert.match(inBand, /Sub: Theo Quill, you\./); assert.doesNotMatch(inBand, /@|\d/); assert.equal(await button(t), 'Open Mates');
+  assert.equal(await say(t, 'who plays drums?'), 'Eli Park (Drums). That’s from Mates.');
+  await shoot(t, 'talk-sub-mates'); await t.click('#oot-assist .as-over');
   assert.deepEqual(await t.$$eval('#oot-assist .as-ex', (b) => b.map((x) => x.textContent)), ['When’s our next gig?', 'What’s the setlist?', 'Who’s busy this weekend?']);
   await t.locator('#oot-assist .as-ex').first().click();
   await t.waitForSelector('#oot-assist .as-rif');
@@ -287,9 +292,8 @@ test('RT2 with follow-up questions on: a personal event is never sent and shows 
     assert.deepEqual(wire, [], 'nothing sent for: ' + w); assert.equal(await e.locator('#oot-assist .as-wait').count(), 0);
   }
   assert.equal(worker.got.length, 0);
-  await e.fill('#oot-assist .as-find', 'whereabouts is the band performing in summer'); await e.press('#oot-assist .as-find', 'Enter');
-  for (let i = 0; i < 40 && !wire.length; i++) await e.waitForTimeout(250);
-  assert.equal(wire.length, 1, 'the watch works: an ordinary unclear question is sent');
+  await e.fill('#oot-assist .as-find', 'whereabouts is the band performing in summer'); await e.press('#oot-assist .as-find', 'Enter'); await e.waitForTimeout(1200);
+  assert.deepEqual(wire, [], 'nor an ordinary question the phone can’t read');
   // The allowance used up, then no signal: the form still fills from the words, and says why.
   const book = async (words, why) => {
     if (await p.locator('#oot-assist').count()) await p.click('#oot-assist .as-close');

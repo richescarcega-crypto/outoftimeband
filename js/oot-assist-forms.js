@@ -44,16 +44,41 @@
   }
   /** "5552013344" → "(555) 201-3344". */
   function phoneText(d) {
+    if (/^\+(?!1\d{10}$)/.test(str(d))) return str(d);   // from another country: as said, with its +
     d = str(d).replace(/\D/g, '');
     if (d.length === 11 && d[0] === '1') d = d.slice(1);
     return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : d.length === 7 ? d.slice(0, 3) + '-' + d.slice(3) : d;
   }
   /** A placeholder the strip left ("[phone]") never lands in a box. */
   function unstrip(f) {
-    if (typeof f === 'string') return f.replace(/\s*[,(]?\s*\[(?:phone|email|birthday|birth date|handle|removed)[^\]]*\]\)?/gi, '').trim();
+    if (typeof f === 'string') return f.replace(/\s*[,(]?\s*\[(?:phone|email|birthday|birth date|handle|payment|removed)[^\]]*\]\)?/gi, '').trim();
     if (Array.isArray(f)) return f.map(unstrip);
     if (f && typeof f === 'object') { var o = {}; Object.keys(f).forEach(function (k) { o[k] = unstrip(f[k]); }); return o; }
     return f;
+  }
+  /** Which row of Propose rehearsal each day goes in. has: the rows as they are ({ date, start }). */
+  function rowsFor(days, has, raw) {
+    var more = /^\W*(?:(?:um+|uh+|ok(?:ay)?|so|maybe)\W+)*(?:or|and|also|another|plus|add|as well)\b|\b(?:as well|too|another option|or else)\W*$/i.test(str(raw)) || (has[0] && has[0].date && has[0].start);
+    if (!more || !has.some(function (h) { return h.date; })) return days;
+    var taken = has.map(function (h) { return h.date; });
+    return days.map(function (d) {
+      var i = taken.indexOf(d.date);
+      if (i < 0) { i = 0; while (taken[i]) i++; taken[i] = d.date; }
+      return Object.assign({}, d, { row: i });
+    });
+  }
+  /** Asks test() until it's true, stop() is, or ms have passed (not counting while hold() is): then(what test gave) or then(null), once. */
+  function waitFor(test, stop, hold, ms, then) {
+    var left = ms, last = Date.now();
+    (function poll() {
+      var x = null, now = Date.now();
+      if (stop()) { then(null); return; }
+      try { x = test(); } catch (e) {}
+      if (x) { then(x); return; }
+      if (!hold()) left -= now - last;
+      last = now;
+      if (left > 0) setTimeout(poll, 60); else then(null);
+    })();
   }
   // The chooser's buttons and what the assistant calls them.
   var TYPES = { gig: 'gig', gigoffer: 'gigOffer', rehearsal: 'rehearsalNew', blackout: 'busy', custom: 'customDate', propose: 'rehearsal', personal: 'personal' };
@@ -88,7 +113,7 @@
   ].join('\n');
   var LINK_HTML = '<img class="rl-logo" src="' + LOGO.src + '" width="' + LOGO.w + '" height="' + LOGO.h + '" alt="">' +
       '<span class="rl-words">' + LINK + '</span><svg class="rl-arrow" viewBox="0 0 9 16" aria-hidden="true"><path d="M1.5 1.5l6 6.5-6 6.5"/></svg>';
-  var pure = { keepValue: keepValue, phoneText: phoneText, unstrip: unstrip, kind: kind, TYPES: TYPES, link: { words: LINK, html: LINK_HTML, css: css } };
+  var pure = { waitFor: waitFor, rowsFor: rowsFor, keepValue: keepValue, phoneText: phoneText, unstrip: unstrip, kind: kind, TYPES: TYPES, link: { words: LINK, html: LINK_HTML, css: css } };
   if (typeof module !== 'undefined' && module.exports) { module.exports = pure; return; }
   if (!root || !root.document) return;
 
@@ -231,6 +256,9 @@
       var ds = (v.dates || []).slice(0, 8), rows = doc.querySelectorAll('#reh-sheet .reh-date-row');
       // Only a time was said: it goes on the day already picked.
       if (!ds.length && more.local.start && rows[0]) ds = [{ date: (rows[0].querySelector('.reh-date') || {}).value, start: more.local.start, end: more.local.end || '' }];
+      // "Or Wednesday at 7" adds a day; so does a day said once the first row has its day and time. One already there is updated.
+      var has = Array.prototype.map.call(rows, function (r) { var x = function (c) { return str((r.querySelector(c) || {}).value); }; return { date: x('.reh-date'), start: x('.reh-startTime') }; });
+      ds = rowsFor(ds, has, more.raw);
       return A().fillRehearsal({ title: v.title, location: v.location, notes: v.notes, dates: ds });
     },
     busy: function (v) { return A().fillBusy({ date: v.date, until: v.until, from: v.from ? t24(v.from) : '', to: v.to ? t24(v.to) : '', note: v.note }); },
@@ -285,6 +313,11 @@
   }
   /** What the open form will be given, for the "Here's what I understood" card: not the gig's day, which the form has. */
   function given(action, v, raw) { return Object.assign({}, paid(action, v, raw), { gigDate: '' }); }
+  /** Change the gig is about one gig: the one that's open, when the words name another day. */
+  function otherGig(action, v) {
+    var g = action === 'gigChange' && v && v.gigDate && q('#oot-gc .gc-gig'), d = g && str(call('_ootNoticeDate', v.gigDate));
+    return d && text(g).indexOf(d) < 0 ? { said: d, open: text(g.querySelector('b')) + (text(g).split('\u00b7')[1] ? ' on ' + text(g).split('\u00b7')[1].trim() : '') } : null;
+  }
   function put(action, v, more, inPlace) {
     v = paid(action, v, more && more.raw);
     v = unstrip(v || {}); more = Object.assign({ local: {}, raw: '' }, more || {});
@@ -301,7 +334,24 @@
     place();
     return s;
   }
-  function when(test, ms, then) { var t0 = Date.now(); (function poll() { var x = null; try { x = test(); } catch (e) {} if (x) then(x); else if (Date.now() - t0 < ms) setTimeout(poll, 60); })(); }
+  /**
+   * The form is about to open; its words go in once it has. That ends for good if the person says no to the question
+   * it asks first ("Choose different date"), taps anything else, or changes band, person or role: words are never kept
+   * for a form opened later. Time spent on the question doesn't count.
+   */
+  function fillWhenOpen(action, v, more, ms, settle) {
+    var who = function () { return [UI().bandId(), str(W.ME), A().role()].join('|'); }, was = who(), off = false;
+    var asking = function () { var c = id('app-confirm'); return !!c && c.style.display === 'flex'; };
+    var tap = function (e) { var c = id('app-confirm'), t = e.target, no = id('app-confirm-cancel'); if (!e.isTrusted) return; if (!asking() || !c.contains(t) || t === c || (no && no.contains(t))) off = true; };
+    var key = function (e) { if (asking() && (e.key === 'Escape' || e.key === 'Enter')) off = true; };   // both mean no there
+    doc.addEventListener('click', tap, true); doc.addEventListener('keydown', key, true);
+    var ok = function () { return !off && who() === was && (!more.band || UI().bandId() === more.band); };
+    waitFor(function () { return find(action); }, function () { return !ok(); }, asking, ms, function (found) {
+      if (!found) { end(); return; }
+      setTimeout(function () { var go = ok() && find(action); end(); if (go) put(action, v, more, true); }, settle);
+    });
+    function end() { doc.removeEventListener('click', tap, true); doc.removeEventListener('keydown', key, true); }
+  }
   function find(action) { return open().filter(function (o) { return o.action === action && !o.chooser; })[0] || null; }
 
   /** The words come back: into the open form, or (from the chooser) into the kind of form they mean, on the tapped day. */
@@ -316,12 +366,12 @@
     }
     var type = Object.keys(TYPES).filter(function (k) { return TYPES[k] === action; })[0];
     var btn = type && q('#eex button[data-type="' + type + '"]');
-    if (btn) btn.click();
+    if (btn) btn.click();   // (not a person's tap, so it doesn't end the wait below)
     else if (action === 'rehearsal') { call('clM', 'evm'); call('_ootRehOpenForm', null, { date: from.date }); }
     else { call('clM', 'evm'); UI().openAction(action, v, more.band, more); return; }
     // Its own form opens (a day someone can't make asks first, as always), then the words fill it. The custom date
     // gets the tapped day a moment after it opens.
-    when(function () { return find(action); }, 60000, function () { setTimeout(function () { if (find(action)) put(action, v, more, true); }, action === 'customDate' ? 130 : 30); });
+    fillWhenOpen(action, v, more, 6000, action === 'customDate' ? 130 : 30);
   }
   /** From Home: the form opens, then fills. */
   function openNew(action, v, more) {
@@ -334,13 +384,13 @@
       otherIncome: function () { call('_gotoTab', 'pay'); W.OOT_PAY_UI.openIncome(); },
       reimburseMate: function () { call('_gotoTab', 'pay'); W.OOT_PAY_UI.adjustSheet(); }
     };
-    if (!OPEN[action] || allowedNow().indexOf(action) < 0) return;
+    if (!OPEN[action] || allowedNow().indexOf(action) < 0 || (more.band && UI().bandId() !== more.band)) return;
     OPEN[action]();
-    when(function () { return find(action); }, 6000, function () { put(action, v, more, true); });
+    fillWhenOpen(action, v, more, 6000, 0);
   }
 
   W.OOT_ASSIST_FORMS = {
-    offer: offer, place: place, land: land, given: given, openNew: openNew, kind: kind, nameOf: function (a) { var x = FORMS.filter(function (o) { return a && o.action === a; })[0]; return x ? x.name : ''; }, names: function () { return FORMS.map(function (x) { return x.name; }); },
+    offer: offer, place: place, land: land, otherGig: otherGig, given: given, openNew: openNew, kind: kind, nameOf: function (a) { var x = FORMS.filter(function (o) { return a && o.action === a; })[0]; return x ? x.name : ''; }, names: function () { return FORMS.map(function (x) { return x.name; }); },
     /** The chooser's "Try saying" lines. */
     TRY: [['gig', '\u201cElks Lodge, Sat Jan 16, 8 to 11, $900\u201d'], ['rehearsalNew', '\u201cRehearsal Monday at 7, Sam\u2019s garage\u201d'], ['rehearsal', '\u201cLet the band vote on Tuesday or Wednesday at 7\u201d'], ['busy', '\u201cI can\u2019t play the 22nd\u201d'], ['customDate', '\u201cBand anniversary, June 5\u201d'], ['personal', '\u201cDentist Monday, 2 to 3\u201d']],
     _: pure

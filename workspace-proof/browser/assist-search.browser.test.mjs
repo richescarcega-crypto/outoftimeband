@@ -105,7 +105,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('SB1-SB3 one bar and a big mic: a clear ask opens its form filled from the same words; vague words give equal choices that each open their form; nothing matching offers the full list', { timeout: 300000 }, async () => {
+test('SB1-SB3 one bar and a big mic: a clear ask opens its form filled from the same words; vague words give equal choices that each open their form; words that fit nothing offer the forms, Personal first, and the full list', { timeout: 300000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const F = friday();
   const rich = await J.phone('SB-rich', [], STAGING, PHONE);
@@ -167,8 +167,9 @@ test('SB1-SB3 one bar and a big mic: a clear ask opens its form filled from the 
   // ── SB3 nothing matches: one plain line, and the full list as the way on ──
   await openAssistant(p);
   await say(p, 'banana bread recipe');
-  await p.waitForSelector('#oot-assist .as-none');
-  assert.equal(await results(p), 'I can’t help with that one yet. I can set up gigs, rehearsals, songs, setlists, flyers, pay and announcements. Try saying it another way.');
+  await p.waitForSelector('#oot-assist .as-lost');
+  assert.match(await results(p), /^Which one\? I couldn’t tell which form that is, so your words weren’t sent to the AI\. Pick one and I’ll fill it in\. /i);
+  assert.deepEqual((await cards(p)).map((c) => c.a), ['personal', 'busy', 'gig', 'gigOffer', 'rehearsal', 'customDate', 'announcement']);
   await shoot(p, 'assist-4-no-match');
   await p.click('#oot-assist .as-all');
   await p.waitForSelector('#oot-assist .as-step-pick:not([hidden]) .as-task');

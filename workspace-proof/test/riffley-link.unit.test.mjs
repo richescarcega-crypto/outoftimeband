@@ -29,6 +29,6 @@ test('RLK3 gold words and arrow on electric blue, and light mode changes none of
   assert.equal(value(rules('.rl-arrow').join(';'), 'stroke'), 'var(--arrow)');
 });
 test('RLK4 the link is made in one place', () => {
-  const made = readdirSync(js).filter((f) => f.endsWith('.js') && /Auto-fill form|rl-words/.test(readFileSync(new URL(f, js), 'utf8')));
+  const made = readdirSync(js).filter((f) => f.endsWith('.js') && f !== 'oot-release-notes.js' /* What's new names it */ && /Auto-fill form|rl-words/.test(readFileSync(new URL(f, js), 'utf8')));
   assert.deepEqual(made, ['oot-assist-forms.js']);
 });

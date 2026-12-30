@@ -3,8 +3,8 @@
  * live app only once its build names the live assistant worker (ASSIST-P4, production/LIVE-ASSIST-SETUP.md).
  *
  *   Home ⋮ → Assistant: one bar, "What do you want to do?", and a big mic (ASSIST-SEARCH-BAR, Dec 26). The words are
- *   ranked (Best match with "Open <form>", "Or did you mean", equal choices when vague, or "I can't help with that one
- *   yet."); "Show everything I can do ›" is the full list, which leads to the task as a chip, what to say with an
+ *   ranked (Best match with "Open <form>", "Or did you mean", equal choices when vague, or the forms to
+ *   pick from when it can't tell); "Show everything I can do ›" is the full list, which leads to the task as a chip, what to say with an
  *   example, one big box, and "Prepare <form>" (Prepare gig offer, Prepare blackout, …). Either way the words open
  *   that feature's own form filled in
  *   (js/oot-assist.js marks each filled field and lights up the empty ones). Nothing reaches the band until the person taps that form's
@@ -13,7 +13,10 @@
  *   back into the same open form (js/oot-assist-forms.js, RIFFLEY-EVERYWHERE).
  *
  * How the words are read (js/oot-assist-parse.js):
- *   1. phone numbers, emails, birthdays and payment handles are stripped HERE, before anything is sent;
+ *   1. nothing is sent until the person has picked a form (or asked to have a question answered). Then the words go with
+ *      phone numbers, emails, birthdays and payment handles taken out HERE; names, venues, dates and money in them do go,
+ *      with the band's saved venue names. Words about the person's own business are never sent, nor is anything for the
+ *      Personal form (js/oot-assist-parse.js isPrivate; ask() below is the one place words leave from);
  *   2. the rules quick-fill reads dates, times, money, venues, "Title by Artist";
  *   3. the assistant worker (window.OOT_ASSIST_URL, staging/assist-worker) fills the rest, checking the person's
  *      sign-in, band and role itself; with no worker, used-up quota or no network, the rules alone fill the form
@@ -29,8 +32,9 @@
  * switch is dropped; an unfinished draft stays with its own band and never shows in another.
  *
  * RIFFLEY-TALK (request 546, Dec 30; window.OOT_RIFFLEY_TALK, staging builds only): questions are answered in a short
- * back-and-forth above the bar, follow-ups included, by js/oot-assist-talk.js on the phone. The AI is asked only when
- * those rules can't read a question, gets that one line without names, venues or amounts, and only names the lookup.
+ * back-and-forth above the bar, follow-ups included, by js/oot-assist-talk.js on the phone. It answers only a question it
+ * read whole; otherwise it says so and offers a few it can answer. No question is sent anywhere (whether the AI may help
+ * read them is the bandleader's decision, still open).
  * The conversation is one object in memory for one band, person and role (M): it goes when any of them changes.
  *
  * Pure part (top) is unit-tested in workspace-proof/test/assist-ui.unit.test.mjs; the rest uses index.html's globals.
@@ -373,6 +377,7 @@
     X + '#oot-assist .as-prim{display:flex;justify-content:center;margin:4px 0 0;}',
     X + '#oot-assist .as-open{display:inline-flex !important;align-items:center;justify-content:center;width:auto !important;height:44px !important;min-height:44px !important;margin:0 !important;padding:0 22px !important;border:0 !important;border-radius:12px !important;background:#f5c518 !important;color:#0b1a36 !important;-webkit-text-fill-color:currentColor !important;box-shadow:none !important;font:700 15px/1 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;cursor:pointer;}',
     X + '#oot-assist .as-none{text-align:center;padding:22px 10px 6px;}',
+    X + '#oot-assist .as-lost{text-align:left;padding:0 2px 12px;}', X + '#oot-assist .as-lost .as-none-sm{margin-top:0;}',
     X + '#oot-assist .as-none-big{font:700 18px/1.35 "Exo 2",sans-serif;color:var(--sh-value,#fff);}',
     X + '#oot-assist .as-none-sm{margin-top:8px;font:500 14px/1.45 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);}',
     X + 'body.light #oot-assist .as-none-big{color:#1c2f52;}',
@@ -396,20 +401,23 @@
   ].join('\n');
   function inject() { if (doc.getElementById('oot-as-style')) return; var st = doc.createElement('style'); st.id = 'oot-as-style'; st.textContent = css; (doc.head || doc.documentElement).appendChild(st); }
 
-  // Drafts are kept per band (never shown in another band): { bandId: { text, chip } }.
+  // Drafts are kept per band (never shown in another band): { 'bandId|form': { text, chip } }.
+  // One for Home and one for each form (its link's page), in each band: opening a form never touches Home's.
   var drafts = {};
+  function draftKey(b, from) { return b + '|' + (!from ? '' : from.chooser ? 'chooser' : from.action); }
   function FORMS() { return W.OOT_ASSIST_FORMS; }   // js/oot-assist-forms.js: each form's link, and its words back into it
   function isNewForm(a) { return (PARSE().NEW_ACTIONS || []).indexOf(a) >= 0; }
   function mates() { return (g('members') || []).filter(function (m) { return m && m.name; }).map(function (m) { return str(m.name); }); }
   // ── RIFFLEY-TALK: the conversation, in memory only ──
-  var M = null;         // { key, st, log: [{ me, reply }], tick }
-  var usedUp = '';      // the UTC day the free AI allowance ran out: not asked again until tomorrow
+  var M = null;         // { key, st, log: [{ me, reply }] }
   var KEEP = 12;        // exchanges kept on the screen
   function talkOn() { return W.OOT_RIFFLEY_TALK === true && !!W.OOT_ASSIST_TALK; }
   /** One band, one person, one role, one opening of the band (closing it moves the app's own counter on). */
   function talkKey() { return [bandId(), str(g('ME')), str(role()), str(g('_ootBandListenerGen'))].join('|'); }
-  function talk() { var k = talkKey(); if (!M || M.key !== k) M = { key: k, st: W.OOT_ASSIST_TALK.fresh(), log: [], tick: 0 }; return M; }
+  function talk() { var k = talkKey(); if (!M || M.key !== k) M = { key: k, st: W.OOT_ASSIST_TALK.fresh(), log: [] }; return M; }
   function dropTalk() { if (M && (!inBand() || M.key !== talkKey())) { M = null; if (S && S.redraw && bandId() === S.band) S.redraw(); } }
+  /** When a gig ends: the app keeps it as "Plays 8:00 PM\u201311:00 PM" in the gig's notes; only that time is handed on. */
+  function endIn(y) { var m = str(y.notes || y.note).match(/\bplays\s+\d{1,2}(?::\d{2})?\s*(?:[ap]m)?\s*(?:-|\u2013|to)\s*(\d{1,2}(?::\d{2})?\s*[ap]m)\b/i); return str(y.endtime) || (m ? m[1] : ''); }
   /** What this person's phone already shows them, in the shape js/oot-assist-talk.js reads. No fees, contacts, notes,
    *  lyrics or reasons are handed over at all. */
   function talkData() {
@@ -418,7 +426,7 @@
     var events = all.filter(function (e) { return e.type === 'gig' || e.type === 'rehearsal'; }).map(function (e) {
       var o = { id: str(e.id), type: e.type, date: str(e.date), title: str(e.title), canceled: !!(e.canceled || e.cancelled || (det[str(e.id)] || {}).canceled) };
       if (e.type === 'rehearsal') { var x = call('_r382RehearsalData', e) || {}; o.startTime = str(x.startTime); o.endTime = str(x.endTime); o.location = str(x.location); }
-      else { var y = det[str(e.id)] || {}; details[o.id] = { venue: str(y.venue || e.venue), street: str(y.street), city: str(y.city), loadin: str(y.loadin), sc: str(y.sc), settime: str(y.settime), booking: str(call('_ootBookingOf', e.id)) }; }
+      else { var y = det[str(e.id)] || {}; details[o.id] = { venue: str(y.venue || e.venue), street: str(y.street), city: str(y.city), loadin: str(y.loadin), sc: str(y.sc), settime: str(y.settime), endtime: endIn(y), booking: str(call('_ootBookingOf', e.id)) }; }
       return o;
     });
     var busy = all.filter(function (e) { return e.type === 'blackout'; }).map(function (e) {
@@ -440,7 +448,7 @@
     });
     var name = str(call('_ootBandName')), other = ((g('OOT_ONB') || {}).bands || []).filter(function (b) { return b && str(b.bandId) !== bandId(); }).map(function (b) { return str(b.name || b.bandName); });
     return { band: bandId(), bandName: name, otherBands: other, me: me, role: r, can: { proposals: may('proposal.read'), pay: !!r && call('_ootCanPay') === true, contacts: may('contacts.read') }, today: today(),
-      ready: g('_eventsHasInit') === true, members: (g('members') || []).map(function (m) { return { id: str(m.id), name: str(m.name) }; }), events: events, details: details, busy: busy, sets: sets, proposals: props };
+      ready: g('_eventsHasInit') === true, members: (g('members') || []).filter(function (m) { return m && !m.sample; }).map(function (m) { var was = !m.inst && call('_ootLinkedStandIns', m.id) || [], w1 = was.filter(function (x) { return x && x.inst; })[0]; return { id: str(m.id), name: str(m.name), part: str(m.inst || w1 && w1.inst).trim(), sub: m.role === 'guest' }; }), events: events, details: details, busy: busy, sets: sets, proposals: props };
   }
   var S = null;   // the open sheet: { band, role, seq, ov, chip, rounds, pending }
   var seq = 0;
@@ -524,7 +532,7 @@
     question: 'I answer from the band\u2019s own calendar and records.',
     rehearsalNew: 'Puts it on the Calendar and tells the band.',
     customDate: 'A birthday, anniversary or session on the band\u2019s Calendar.',
-    personal: 'Your own plans. I read these words on your phone only.',
+    personal: 'Your own plans. These words aren\u2019t sent to the AI.',
     addSong: 'One song with its key, BPM and who sings it.',
     addContact: 'Saves a booker, promoter or sound engineer for the band.',
     otherIncome: 'Tips, merch or other money that isn\u2019t gig pay.',
@@ -553,6 +561,8 @@
     ['gigOffer', '\u201cA venue offered us March 3rd. Ask the band\u201d'],
     ['rehearsal', '\u201cRehearse Tuesday or Wednesday next week, 7 to 10\u201d']
   ];
+  /** What's offered when the words could be anything, likeliest first. */
+  var UNPLACED = ['personal', 'busy', 'gig', 'gigOffer', 'rehearsal', 'customDate', 'announcement'];
   var TRY_ASK = ['When\u2019s our next gig?', 'What\u2019s the setlist?', 'Who\u2019s busy this weekend?'];
   /** A ranked list from the rules, kept to what this person may open (a musician's "gig" is a Gig offer). */
   function ranked(text) {
@@ -591,9 +601,10 @@
     // that form alone, and its words go back into it. From the calendar's chooser: only the kinds offered there.
     var from = opts.from || null;
     if (from && from.chooser) allowed = from.actions.slice();
-    var d = drafts[b] || { text: '', chip: '' };
+    var dk = draftKey(b, from || (opts.action && opts.action !== 'question' ? { action: opts.action } : null)), d = drafts[dk] || { text: '', chip: '' };
+    // PRIVATE-WORDS: a form's box opens only with words said for that form.
+    if (opts.action && opts.action !== 'question' && d.chip !== opts.action) d = { text: '', chip: '' };
     var chat = talkOn() && !from;   // RIFFLEY-TALK's questions and answers belong to Home's page, never to a form's
-    if (from && d.chip !== from.action || !from && d.chip === 'personal') d = { text: '', chip: '' };
     if (chat && d.chip === 'question') d = { text: d.text, chip: '' };
     var chip = from ? from.action : opts.action && allowed.indexOf(opts.action) >= 0 ? opts.action : (d.chip && allowed.indexOf(d.chip) >= 0 ? d.chip : '');
     var ov = doc.createElement('div'); ov.id = 'oot-assist'; ov.className = 'oot-sheet-ov oot-action-backdrop'; ov.style.display = 'flex';
@@ -636,12 +647,13 @@
         '<div class="ps-actions as-foot"><button type="button" class="as-go"></button></div>' +
       '</div></div>';
     doc.body.appendChild(ov);
-    S = { band: b, role: r, allowed: allowed, ov: ov, chip: chip, rounds: 0, seq: ++seq, from: from };
+    S = { band: b, role: r, allowed: allowed, ov: ov, chip: chip, rounds: 0, seq: ++seq, from: from, dk: dk };
     if (from) { ov.style.zIndex = '10030'; ov.classList.add('as-from'); }
     var ta = ov.querySelector('.as-text'), cnt = ov.querySelector('.as-count'), goBtn = ov.querySelector('.as-go');
-    ta.value = d.text || '';
+    // PRIVATE-WORDS: words typed with no form chosen stay in the bar; they never turn up in a form's box to go out with it.
+    ta.value = chip ? d.text || '' : '';
     var ready = function () { if (!S || goBtn.getAttribute('aria-busy') === 'true') return; goBtn.disabled = !S.chip && !ta.value.trim(); };
-    var count = function () { var n = ta.value.length; cnt.textContent = n > 3000 ? n + ' / 4000' : ''; drafts[b] = { text: ta.value, chip: S && S.chip || '' }; ready(); };
+    var count = function () { var n = ta.value.length; cnt.textContent = n > 3000 ? n + ' / 4000' : ''; drafts[dk] = { text: ta.value, chip: S && S.chip || '' }; ready(); };
     ta.addEventListener('input', count);
     /** Step 2 for this task ('' = just tell me). */
     var sayStep = function (focus) {
@@ -657,7 +669,7 @@
         ta.placeholder = 'Tap here, then type, paste, or tap the mic on your keyboard to talk';
       }
       ov.querySelector('.as-task-chip').disabled = !!(from && !from.chooser);
-      ov.querySelector('.as-safe').textContent = S.chip === 'personal' ? 'I read these words on your phone. They\u2019re never sent to me online.' : 'I fill in the app\u2019s own form. Nothing goes to the band until you post it.';
+      ov.querySelector('.as-safe').textContent = S.chip && S.chip !== 'question' && !SCHEMA().sendable(S.chip) ? 'I fill this one in on your phone. Your words aren\u2019t sent to the AI.' : 'I fill in the app\u2019s own form. Nothing goes to the band until you post it.';
       goBtn.textContent = goLabel(); count();
       if (focus) setTimeout(function () { try { ta.focus(); } catch (e) {} }, 60);
     };
@@ -671,18 +683,23 @@
       try { cur.focus({ preventScroll: true }); } catch (e) {}
     };
     S.pickStep = pickStep; S.sayStep = sayStep;
-    find(ov, b, ta, sayStep, pickStep);
+    find(ov, dk, ta, sayStep, pickStep);
     ov.querySelectorAll('.as-task').forEach(function (c) {
       c.onclick = function () {
         if (talkOn() && c.getAttribute('data-a') === 'question') { S.chip = ''; S.fromFind = false; S.findStep(''); return; }   // questions are asked in the bar
-        S.chip = c.getAttribute('data-a');
-        drafts[b] = { text: ta.value, chip: S.chip };
+        // PRIVATE-WORDS: said before any form was chosen, or for one that's filled on the phone only: not this form's words.
+        // After "None of these" the words are the ones said for a form just left, and "Pick it from the list and I'll
+        // fill it" promises them to the next one: they stay when that form's words could be sent.
+        S.asked = (S.asked || 0) + 1; busy(false);   // an answer still on its way was for the form before
+        if (!S.chip && !S.keepWords || S.chip && !SCHEMA().sendable(S.chip) && SCHEMA().sendable(c.getAttribute('data-a'))) ta.value = '';
+        S.chip = c.getAttribute('data-a'); S.keepWords = false;
+        drafts[dk] = { text: ta.value, chip: S.chip };
         // The tap shows at once (pressed), then the next step.
         c.setAttribute('aria-pressed', 'true'); c.classList.add('as-picked');
         setTimeout(function () { if (!S) return; c.classList.remove('as-picked'); sayStep(true); }, 120);
       };
     });
-    ov.querySelector('.as-free').onclick = function () { S.chip = ''; drafts[b] = { text: ta.value, chip: '' }; sayStep(true); };
+    ov.querySelector('.as-free').onclick = function () { S.chip = ''; S.keepWords = false; drafts[dk] = { text: ta.value, chip: '' }; sayStep(true); };
     ov.querySelector('.as-task-chip').onclick = function () { if (S.fromFind) S.findStep(ta.value); else pickStep(); };
     ov.querySelector('.as-close').onclick = function () { close(); };
     ov.onclick = function (e) { if (e.target === ov) close(); };
@@ -696,12 +713,12 @@
   }
   /**
    * ASSIST-SEARCH-BAR: the bar. Typing (or the mic, or a "Try saying" line) ranks what the words could mean with the
-   * phone's rules (no AI, nothing sent); Search or the end of speech settles it, asking the assistant worker only when
-   * the rules find nothing. A clear ask shows one best match with what it understood and "Open <form>", which fills
-   * that form from the same words (spoken once); vague words show equal choices; nothing shows a plain line and the
-   * full list. Nothing reaches the band until that form's own button.
+   * phone's rules (no AI, nothing sent); Search or the end of speech settles it. A clear
+   * ask shows one best match with what it understood and "Open <form>", which fills that form from the same words
+   * (spoken once); vague words show equal choices. Words the rules can't place could be the person's own business: the
+   * forms are offered, Personal first. Nothing is sent before a form is picked, and never for Personal. Nothing reaches the band until that form's own button.
    */
-  function find(ov, b, ta, sayStep, pickStep) {
+  function find(ov, dk, ta, sayStep, pickStep) {
     var step = ov.querySelector('.as-step-find'), bar = ov.querySelector('.as-find'), field = ov.querySelector('.as-field');
     var out = ov.querySelector('.as-results'), tryBox = ov.querySelector('.as-try'), mic = ov.querySelector('.as-mic'), hint = ov.querySelector('.as-mic-hint');
     var timer = null, s0 = S.seq, chat = talkOn() && !S.from;
@@ -741,7 +758,7 @@
       r.fields = r.fields || {}; SCHEMA().forRole(a, r.fields, S.role); r.fields = cased(r.fields);
       return r;
     };
-    var show = function (list, settled, ai) {
+    var show = function (list, settled, ai, lost) {
       var words = bar.value;
       if (!words.trim()) { out.innerHTML = ''; state(); return; }
       var best = list[0], clear = best && best.score >= 0.9 && (!list[1] || list[1].score <= best.score - 0.3);
@@ -753,7 +770,7 @@
         var near = list.slice(1).filter(function (x) { return x.score >= 0.3; }).slice(0, 2);
         if (near.length) h += '<div class="as-lbl">Or did you mean</div>' + near.map(function (x) { return card(x.action, false); }).join('');
       } else if (list.length) {
-        h = '<div class="as-lbl">Which one?</div>' + list.slice(0, S.from ? 7 : 3).map(function (x) { return card(x.action, false); }).join('');
+        h = '<div class="as-lbl">Which one?</div>' + (lost ? '<div class="as-none as-lost"><div class="as-none-sm">I couldn\u2019t tell which form that is, so your words weren\u2019t sent to the AI. Pick one and I\u2019ll fill it in.</div></div>' : '') + list.slice(0, lost || S.from ? 7 : 3).map(function (x) { return card(x.action, false); }).join('');
       } else if (settled) {
         h = '<div class="as-none"><div class="as-none-big">I can\u2019t help with that one yet.</div><div class="as-none-sm">I can set up gigs, rehearsals, songs, setlists, flyers, pay and announcements. Try saying it another way.</div></div>';
       }
@@ -766,7 +783,7 @@
       if (!S || S.seq !== s0) return;
       if (btn) { btn.classList.add('as-picked'); }
       S.chip = a; S.fromFind = true;
-      ta.value = bar.value; drafts[b] = { text: bar.value, chip: a };
+      ta.value = bar.value; drafts[dk] = { text: bar.value, chip: a };
       sayStep(false);
       var r = S.findRead;
       S.cachedAi = r && r.ai && r.words === bar.value ? r.ai : null;
@@ -781,10 +798,9 @@
       log.innerHTML = L.map(function (x, i) {
         var a = x.reply, last = i === end;
         return '<div class="as-turn"><div class="as-you">' + esc(x.me) + '</div>' +
-          (a ? '<div class="as-rif">' + esc(a.text) +
+          '<div class="as-rif">' + esc(a.text) +
             (last && a.options ? '<div class="as-picks" role="group" aria-label="Pick one">' + a.options.map(function (o, k) { return '<button type="button" class="as-chip as-pick" data-k="' + k + '">' + esc(o.label) + '</button>'; }).join('') + '</div>' : '') +
-            (last && a.open ? '<div class="as-show"><button type="button" class="as-open as-goto">' + esc(a.open.label) + '</button></div>' : '') + '</div>'
-            : '<div class="as-rif as-wait" role="status"><span class="as-spin" aria-hidden="true"></span>Thinking\u2026</div>') + '</div>';
+            (last && a.open ? '<div class="as-show"><button type="button" class="as-open as-goto">' + esc(a.open.label) + '</button></div>' : '') + '</div></div>';
       }).join('');
       var a = end >= 0 && L[end].reply, go1 = log.querySelector('.as-goto');
       if (go1) go1.onclick = function () { if (!alive(s0)) return; close(); goPlace(a.open.to); };
@@ -798,9 +814,6 @@
         sh.scrollTo({ top: Math.max(0, Math.min(to, Math.max(need, 0))), behavior: W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       }, 30);
     };
-    var USED = 'I\u2019ve used up today\u2019s free AI allowance, and I need it for that one. I can still answer things like \u201CWhen\u2019s our next gig?\u201D or \u201CWho\u2019s busy Friday?\u201D, and fill in the app\u2019s forms.';
-    var CANT = 'I couldn\u2019t work that one out without a connection. I can still answer things like \u201CWhen\u2019s our next gig?\u201D or \u201CWho\u2019s busy Friday?\u201D';
-    var utc = function () { return new Date().toISOString().slice(0, 10); };
     /** What the phone's rules make of the words: a question for the conversation, or not (then today's forms). */
     var heard = function (words) {
       if (!chat || !words.trim()) return null;
@@ -811,35 +824,26 @@
       out = T.turn(st, 'tell me ' + words, d);
       return out.reply.form ? null : out;
     };
-    /** One exchange: the person's words, then the answer. kind: the AI already named the lookup. */
-    var say1 = function (words, pick, kind) {
+    /** One exchange: the person's words, then the answer. */
+    var say1 = function (words, pick) {
       if (!S || S.seq !== s0) return false;
       words = words.trim(); if (!words) return false;
-      var T = W.OOT_ASSIST_TALK, m = talk(), out = kind ? T.fromAi(m.st, words, kind, talkData()) : pick ? T.turn(m.st, words, talkData(), pick) : heard(words);
+      var T = W.OOT_ASSIST_TALK, m = talk(), out = pick ? T.turn(m.st, words, talkData(), pick) : heard(words);
       if (!out || out.reply.form) return false;
-      var x = { me: words, reply: out.reply.ai ? null : out.reply }, tick = ++m.tick;
-      m.log = m.log.filter(function (y) { return y.reply; }).concat([x]).slice(-KEEP);   // a question passed over while waiting goes
-      if (x.reply) m.st = out.st;
-      bar.value = ''; delete drafts[b]; ta.value = ''; S.chip = ''; out1(); grow(); setHint(HINT);
+      m.log = m.log.concat([{ me: words, reply: out.reply }]).slice(-KEEP);
+      m.st = out.st;
+      bar.value = ''; delete drafts[dk]; ta.value = ''; S.chip = ''; out1(); grow(); setHint(HINT);
       try { bar.blur(); } catch (e) {}
       draw(true);
-      if (x.reply) return true;
-      var done = function (r, st) { if (M !== m || m.tick !== tick) return; x.reply = r; if (st) m.st = st; if (S && S.redraw) S.redraw(true); };   // closed and opened again while it was thinking: shown there
-      if (usedUp === utc()) { done({ text: USED, off: true }); return true; }
-      (ownBusiness(words) ? Promise.resolve({ ok: false, why: 'private' }) : ask(T.aiText(words, talkData()), 'question', true)).then(function (ai) {
-        if (M !== m || m.key !== talkKey()) return;   // another band, person or role since: nothing is shown
-        if (ai.ok) { var o = T.fromAi(m.st, words, ai.fields && ai.fields.kind, talkData()); done(o.reply, o.st); return; }
-        done({ text: ai.why === 'quota' ? USED : ai.why === 'not-in-band' ? 'You\u2019re not an active member of this band.' : ai.why === 'offline' || ai.why === 'sign-in' ? CANT : T.fromAi(m.st, words, '', talkData()).reply.text, off: true });
-      });
       return true;
     };
     var out1 = function () { out.innerHTML = ''; };
     if (chat) S.redraw = draw;
-    S.talkAsk = function (words, kind) { if (!chat) return false; if (!kind && !heard(words)) return false; S.findStep(''); setTimeout(function () { try { bar.blur(); } catch (e) {} }, 90); return say1(words, null, kind); };
+    S.talkAsk = function (words) { if (!chat || !heard(words)) return false; S.findStep(''); setTimeout(function () { try { bar.blur(); } catch (e) {} }, 90); return say1(words); };
     if (chat) over.onclick = function () { M = null; draw(); setHint(HINT); try { bar.focus({ preventScroll: true }); } catch (e) {} };
     var search = function (settled) {
       if (!S || S.seq !== s0) return;
-      var words = bar.value; drafts[b] = { text: words, chip: '' };
+      var words = bar.value; drafts[dk] = { text: words, chip: '' };
       if (chat && words.trim() && (settled ? say1(words) : heard(words))) {
         if (settled) return;
         // A question: one button, no form cards.
@@ -849,22 +853,14 @@
       }
       var list = words.trim() ? ranked(words) : [];
       if (chat) list = list.filter(function (x) { return x.action !== 'question'; });
-      // From the chooser, words the rules can't place could be the person's own business: nothing is sent, they pick.
-      if (!list.length && settled && words.trim() && (S.from && S.from.chooser || PARSE().isPersonal(words))) list = S.allowed.map(function (a) { return { action: a, score: 0.5 }; });
-      if (list.length || !settled || !words.trim() || !str(W.OOT_ASSIST_URL)) { show(list, settled); return; }
-      // Nothing the rules know: the assistant reads it once (the same request Prepare would make; kept for it).
-      out.innerHTML = '<div class="as-working" role="status"><span class="as-spin" aria-hidden="true"></span>Thinking\u2026</div>';
-      var red = PARSE().redact(words.slice(0, 4000)).text;
-      (talkOn() && usedUp === utc() ? Promise.resolve({ ok: false, why: 'quota' }) : chat && ownBusiness(words) ? Promise.resolve({ ok: false, why: 'private' }) : ask(red, '')).then(function (ai) {
-        if (!S || S.seq !== s0 || bar.value !== words) return;
-        if (chat && ai && ai.ok && ai.action === 'question') { say1(words, null, (ai.fields && ai.fields.kind) || 'none'); return; }
-        if (talkOn() && ai && ai.why === 'quota') { out.innerHTML = '<div class="as-none"><div class="as-none-sm">' + esc('I\u2019ve used up today\u2019s free AI allowance, and I couldn\u2019t tell which form that is without it. Try saying it another way, or pick from everything I can do.') + '</div></div>'; state(); return; }
-        var a = ai && ai.ok && ai.action && ai.action !== 'none' ? ai.action : '';
-        if (a && S.allowed.indexOf(a) < 0) a = a === 'gig' && S.allowed.indexOf('gigOffer') >= 0 ? 'gigOffer' : '';
-        show(a && FORM[a] ? [{ action: a, score: 1 }] : [], true, ai && ai.ok ? ai : null);
-      });
+      // Words the rules can't place could be the person's own business, and no list of private words would ever be long
+      // enough: nothing is sent, they pick the form (Personal is one). A band form's words may then go, for that form.
+      var placed = list.length > 0;
+      if (!placed && settled && words.trim()) list = UNPLACED.filter(function (a) { return S.allowed.indexOf(a) >= 0; }).map(function (a) { return { action: a, score: 0.5 }; });
+      if (!list.length && settled && words.trim() && !chat && S.allowed.indexOf('question') >= 0) list = [{ action: 'question', score: 0.5 }];   // a sub, who has only questions
+      show(list, settled, null, !placed);
     };
-    bar.addEventListener('input', function () { drafts[b] = { text: bar.value, chip: '' }; grow(); state(); clearTimeout(timer); timer = setTimeout(function () { search(false); }, 220); });
+    bar.addEventListener('input', function () { drafts[dk] = { text: bar.value, chip: '' }; grow(); state(); clearTimeout(timer); timer = setTimeout(function () { search(false); }, 220); });
     bar.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); clearTimeout(timer); search(true); } });
     ov.querySelectorAll('.as-ex').forEach(function (x) { x.onclick = function () { bar.value = x.textContent; grow(); clearTimeout(timer); search(true); }; });
     ov.querySelector('.as-all').onclick = function () { S.fromFind = false; pickStep(); };
@@ -896,7 +892,9 @@
       } catch (e) { rec = null; stop(); keyboardMic(); }
     };
     S.stopMic = function () { if (rec) try { rec.abort(); } catch (e) {} rec = null; };
+    S.settle = function (words) { S.findStep(words); clearTimeout(timer); search(true); };
     S.findStep = function (words) {
+      S.chip = ''; S.keepWords = false;   // back in the bar, no form is chosen
       ov.querySelector('.as-step-say').hidden = true;
       ov.querySelector('.as-step-pick').hidden = true;
       step.hidden = false;
@@ -974,15 +972,16 @@
   function alive(s) { return !!S && S.seq === s && bandId() === S.band; }
 
   /** POST to the assistant worker with the person's sign-in. → { ok, …answer } or { ok:false, why: 'quota'|'offline'|'role'|'off'|… } */
-  function ask(text, action, alone) {
-    // RIFFLEY-EVERYWHERE: a personal event's words never leave the phone, and nothing goes out with a phone number or an
+  function ask(text, action) {
+    // RIFFLEY-EVERYWHERE: the person's own business is never sent to the AI, whichever form it's for, and nothing goes out with a phone number or an
     // email in it, however it was said ("five five five…", "dana at elks dot org"). The one place words are sent from.
-    if (action && action !== 'question' ? !SCHEMA().sendable(action) : PARSE().isPersonal(text)) return Promise.resolve({ ok: false, why: 'private' });
+    // No form chosen, a blackout (where people say why) or Personal: nothing is sent.
+    if (!action || !SCHEMA().sendable(action) || PARSE().isPrivate(text)) return Promise.resolve({ ok: false, why: 'private' });
     text = PARSE().forSending(text);
     var url = str(W.OOT_ASSIST_URL).replace(/\/+$/, '');
     if (!url) return Promise.resolve({ ok: false, why: 'off' });
     var user = null; try { user = W.firebase.auth().currentUser; } catch (e) {}
-    var body = { bandId: bandId(), text: text, today: today(), venues: alone ? [] : venues() };   // alone (RIFFLEY-TALK): the words and nothing else
+    var body = { bandId: bandId(), text: text, today: today(), venues: venues() };
     if (action) body.action = action;
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
@@ -992,7 +991,6 @@
       clearTimeout(timer);
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (r.ok && j.ok) return j;
-        if (r.status === 429) usedUp = new Date().toISOString().slice(0, 10);
         return { ok: false, why: r.status === 429 ? 'quota' : r.status === 403 ? (j.error || 'role') : r.status === 413 ? 'long' : r.status === 401 ? 'sign-in' : 'offline', status: r.status };
       });
     }, function () { clearTimeout(timer); return { ok: false, why: 'offline' }; });
@@ -1017,14 +1015,25 @@
       say('Say or type what\u2019s happening first.'); return;
     }
     if (!S.from && talkOn() && !S.chip && S.talkAsk(raw)) return;
+    // "Just tell me what's happening": back to the bar, which offers the form (or forms) it could be. Nothing is sent before
+    // one is picked. A musician asking to book a gig is offered the idea to suggest, worked out on the phone.
+    if (!S.chip) {
+      if (PARSE().named(raw) === 'gig' && S.allowed.indexOf('gig') < 0 && S.allowed.indexOf('suggestSong') >= 0) {
+        S.res = PARSE().combine(PARSE().redact(raw.slice(0, 4000)).text, { today: today(), venues: venues(), members: mates(), action: 'gig' }, null);
+        say(''); suggestGigOffer(); return;
+      }
+      S.settle(raw); return;
+    }
     var red = PARSE().redact(raw.slice(0, 4000));
     var ctx = { today: today(), venues: venues(), action: S.chip || '', members: mates() };
     if (S.from) ctx.form = true;
     busy(true); say('');
-    var cached = S.cachedAi; S.cachedAi = null;
+    var no = S.asked = (S.asked || 0) + 1, cached = S.cachedAi; S.cachedAi = null;
     (cached ? Promise.resolve(cached) : ask(red.text, S.chip)).then(function (ai) {
       if (!alive(s)) return;   // closed, or the band changed: nothing is filled in any band
+      if (S.asked !== no) return;   // another form was picked while this was on its way
       busy(false);
+      if (S.chip !== ctx.action) return;
       var note = '';
       if (!ai.ok) {
         if (ai.why === 'role' || ai.why === 'not-in-band') { say(ai.why === 'role' ? 'That isn\u2019t open to your role in this band.' : 'You\u2019re not an active member of this band.'); return; }
@@ -1105,7 +1114,7 @@
   function finish() {
     var res = S.res, b = S.band, note = S.note;
     if (res.action === 'question') {
-      if (!S.from && talkOn() && S.talkAsk(S.raw, res.fields.kind || 'none')) return;
+      if (!S.from && talkOn() && S.talkAsk(S.raw)) return;
       var a = answer(Object.assign({ kind: res.fields.kind, date: res.fields.date }, data()));
       say(esc(a.text) + (a.open ? ' <button type="button" class="as-chip as-open">Show me</button>' : ''), true);
       var ob = S.ov.querySelector('.as-open');
@@ -1117,10 +1126,12 @@
     }
     var sf = res.fields || {};   // from New setlist, just a name (and a gig) fills its two boxes; a described set is the draft
     if (res.action === 'setlistFromDescription' && !(S.from && !sf.minutes && !sf.sets && !sf.opener && !sf.closer && (!sf.energy || sf.energy === 'mixed') && !(sf.include || []).length && !(sf.exclude || []).length)) return setlistPreview(res.fields);
+    var other = S.from && !S.sameGig && FORMS().otherGig(res.action, res.fields);
+    if (other) return choose('You said ' + other.said + ', but this is ' + other.open + '.', [{ label: 'Change this gig anyway', value: 'this' }, { label: 'Go back', value: '' }], function (v) { if (v) { S.sameGig = true; clarify(); } }, 'Nothing has changed yet. Which is it?');
     // ASSIST-P4: show what was understood before any form is filled.
     if (!S.confirmed && W.OOT_ASSIST_CONFIRM === true && S.red != null) return confirmCard();   // a build switch until chosen
     // Done reading: these words are used, so the draft goes.
-    delete drafts[b];
+    delete drafts[S.dk];
     if (S.from) {
       var from = S.from, raw = S.raw;
       close();
@@ -1172,7 +1183,10 @@
       if (own) { box.hidden = true; back(); var sh = box.closest('.oot-action-sheet'); if (sh) { sh.style.removeProperty('padding-bottom'); sh.scrollTo({ top: 0 }); } ta.focus({ preventScroll: true }); return; }
       var opts = P.likely(S.red, S.ctx, S.ai, res.action, S.allowed).map(function (a) { return { label: labelOf(a), value: a }; });
       choose('Which form is it?', opts.concat([{ label: 'None of these', value: '' }]), function (v) {
-        if (!v) { back(); cannot(S.raw, '', ''); return; }
+        if (!v) { back(); S.keepWords = SCHEMA().sendable(S.chip); S.chip = ''; S.sayStep(false); cannot(S.raw, '', ''); return; }   // none of them: no form is chosen any more
+        // PRIVATE-WORDS: the form picked here is the form now: words changed after this are that form's (for Personal or a
+        // blackout they aren't sent), and the button and the draft name it.
+        S.chip = v; drafts[S.dk] = { text: ta.value, chip: v }; S.sayStep(false);
         // The rules read the words again for the form picked (no second AI request). ASSIST-VENUE-MISSED (Dec 26): the
         // AI's answer goes with them, so a gig's venue, times and pay it read carry over to a Gig offer (PARSE.combine).
         var r = P.combine(S.red, Object.assign({}, S.ctx, { action: v }), S.ai);
@@ -1186,16 +1200,6 @@
     var voters = []; try { voters = call('_ootRehVoterIds') || []; } catch (e) {}
     return { today: today(), events: g('events') || [], details: g('gigDetails') || {}, proposals: st && st.list ? st.list() : [], members: g('members') || [], me: g('ME'),
       owed: function (p) { try { return R.owedIds(p, voters); } catch (e) { return []; } }, sets: g('sets') || [] };
-  }
-  /** RIFFLEY-TALK: words about the person's own business (a personal event said in so many words, or one of theirs by its
-   *  title or note) are never sent, whatever the question. The words are compared on the phone. */
-  function ownBusiness(words) {
-    if (PARSE().isPersonal(words)) return true;
-    var bare = function (t) { return ' ' + str(t).toLowerCase().replace(/[\u2018\u2019']/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' '; }, w = bare(words);
-    var common = /^(with|from|that|this|then|when|what|where|have|time|date|days?|week|weekend|today|tonight|tomorrow|morning|afternoon|evening|night|band|bandmates?|gigs?|shows?|songs?|sets?|setlists?|music|play(ing)?|practice|rehearsals?|venues?|busy|free|next|last|after|before|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|june|july|august|september|october|november|december)$/;
-    return (g('_ootPersonal') || []).some(function (x) { return [x.title, x.note].some(function (t) {
-      return bare(t).trim().split(' ').some(function (k) { return k.length >= 4 && !common.test(k) && w.indexOf(' ' + k) >= 0; });
-    }); });
   }
   function goPlace(w) { show(w); }   // find() has a show() of its own
   function show(where) {
@@ -1251,7 +1255,7 @@
       });
       var n = { id: Date.now(), name: name, gd: '', songs: songs, created: Date.now() };
       if (linked) n.linkedGigId = linked;
-      delete drafts[b];
+      if (S) delete drafts[S.dk];
       close();
       if (nf) call('closeR636SetlistCreateModal');
       Promise.resolve(call('saveSet', n)).then(function (ok) {

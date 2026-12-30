@@ -40,7 +40,7 @@
       dates: { t: 'arr', max: 8, of: { t: 'obj', props: { date: DAY, start: TIME, end: TIME } } } } },
     suggestSong: { roles: MEMBERS, label: 'Suggest a song', fields: { title: { t: 'str', max: 120 }, artist: { t: 'str', max: 120 }, note: { t: 'str', max: 300 } } },
     addSongs: { roles: MEMBERS, label: 'Add songs', fields: { songs: { t: 'arr', max: 60, of: { t: 'obj', props: { title: { t: 'str', max: 120 }, artist: { t: 'str', max: 120 } } } } } },
-    busy: { roles: MEMBERS, label: 'I\u2019m busy', fields: { date: DAY, until: DAY, from: TIME, to: TIME, note: { t: 'str', max: 140 } } },
+    busy: { phoneOnly: true, roles: MEMBERS, label: 'I\u2019m busy', fields: { date: DAY, until: DAY, from: TIME, to: TIME, note: { t: 'str', max: 140 } } },
     setlistFromDescription: { roles: LEADERS, label: 'Setlist from a description', fields: { name: { t: 'str', max: 80 }, gigDate: DAY, minutes: { t: 'int', min: 5, max: 600 }, sets: { t: 'int', min: 1, max: 6 },
       opener: { t: 'str', max: 120 }, closer: { t: 'str', max: 120 }, energy: { t: 'str', max: 5, enum: ['low', 'mixed', 'high'] },
       include: { t: 'arr', max: 20, of: { t: 'str', max: 120 } }, exclude: { t: 'arr', max: 20, of: { t: 'str', max: 120 } } } },
@@ -51,7 +51,7 @@
     flyerWording: { roles: LEADERS, label: 'Flyer words', fields: { gigDate: DAY, catchOptions: { t: 'arr', max: 3, of: { t: 'str', max: 60 } }, doors: { t: 'str', max: 20 }, cover: { t: 'str', max: 40 }, tickets: { t: 'str', max: 120 } } },
     // RIFFLEY-EVERYWHERE (Dec 30): the forms that add something and had no action. `named`: the worker fills these only
     // when the phone names the form (never a guess from free words, so its choices there are the same as before).
-    // `phoneOnly`: its words never leave the phone. `formOnly`: only from its own open form. No phone or email here.
+    // `phoneOnly`: its words are never sent to the AI. `formOnly`: only from its own open form. No phone or email here.
     rehearsalNew: { roles: LEADERS, named: true, label: 'New rehearsal', fields: { date: DAY, title: { t: 'str', max: 80 }, location: { t: 'str', max: 120 }, start: TIME, end: TIME, focus: { t: 'str', max: 160 }, notes: { t: 'str', max: 500 } } },
     customDate: { roles: MEMBERS, named: true, label: 'New custom date', fields: { title: { t: 'str', max: 120 }, date: DAY, start: TIME, end: TIME, allDay: { t: 'bool' }, yearly: { t: 'bool' }, note: { t: 'str', max: 300 } } },
     personal: { roles: MEMBERS, named: true, phoneOnly: true, label: 'Personal', fields: { title: { t: 'str', max: 120 }, date: DAY, start: TIME, end: TIME, note: { t: 'str', max: 300 } } },

@@ -620,13 +620,16 @@
     if (!draft || draft.id) return null;
     var rows = function () { return doc.querySelectorAll('#reh-sheet .reh-date-row'); };
     var start = rows().length, added = 0;
+    // d.row: which row a day goes in (the first empty one, for "or Wednesday at 7"); otherwise in order.
+    var at = function (d, i) { return d.row == null ? i : d.row; }, need = (p.dates || []).reduce(function (n, d, i) { return Math.max(n, at(d, i) + 1); }, 0);
     // More dates than the sheet shows: its own "+ Add another date" makes each row.
-    while (rows().length < (p.dates || []).length) { var add = $('#reh-sheet .reh-add-date'); if (!add) break; add.click(); added++; }
+    while (rows().length < need) { var add = $('#reh-sheet .reh-add-date'); if (!add) break; add.click(); added++; }
     var cell = function (i, cls) { return function () { var r = rows()[i]; return r ? r.querySelector('.' + cls) : null; }; };
     var fields = [];
     if (p.title) fields.push({ key: 'title', value: p.title, find: inside('#reh-sheet', '.reh-field-title') });
     if (p.location) fields.push({ key: 'location', value: p.location, find: inside('#reh-sheet', '.reh-field-location') });
-    (p.dates || []).forEach(function (d, i) {
+    (p.dates || []).forEach(function (d, i0) {
+      var i = at(d, i0);
       fields.push({ key: 'date' + i, value: d.date, find: cell(i, 'reh-date') });
       if (d.start) fields.push({ key: 'start' + i, value: d.start, find: cell(i, 'reh-startTime') });
       if (d.end) fields.push({ key: 'end' + i, value: d.end, find: cell(i, 'reh-endTime') });
