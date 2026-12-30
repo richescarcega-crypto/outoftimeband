@@ -117,7 +117,8 @@ async function tell(page, words, chip) {
   await page.click('#oot-assist .as-go');
   if (chip) return;
   // With no form picked, the bar offers the one it could be; its Open button is the person's say-so.
-  await page.waitForSelector('#oot-assist .as-results .as-open, #oot-assist .as-suggest-gig', { state: 'visible', timeout: 15000 });
+  // (Riffley opens on the form left chosen last time: then the answer is that form's card or question, with nothing to pick.)
+  await page.waitForSelector('#oot-assist .as-results .as-open:visible, #oot-assist .as-suggest-gig:visible, #oot-assist .as-ask:not([hidden]):visible', { timeout: 15000 });
   if (await page.isVisible('#oot-assist .as-results .as-open')) await page.click('#oot-assist .as-results .as-open');
 }
 const asked = (page) => page.waitForSelector('#oot-assist .as-ask:not([hidden]) .as-q', { timeout: 15000 }).then(() => page.innerText('#oot-assist .as-q'));
