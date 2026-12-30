@@ -3,6 +3,7 @@
 //   over    two controls, or two pieces of text, in the same place
 //   edge    a control or text that runs past the side of its card, or of the window
 //   thin    words squeezed into a narrow strip
+//   grab    a tap here is taken by a button that isn't here: its unseen tap area is spread too wide
 // A box to type in counts as the space its words can take, so a button drawn in its margin is fine and one over the words isn't.
 // Not faults: words only a screen reader gets, a heading or a button that stays put while the page scrolls under it, a count on an icon, a name that ends in "…".
 export const lies = (only) => {
@@ -35,6 +36,10 @@ export const lies = (only) => {
     const dots = [e, e.parentElement].some((x) => getComputedStyle(x).textOverflow === 'ellipsis' || getComputedStyle(x).webkitLineClamp !== 'none');
     for (const r0 of lines) { const r = cut(e, r0, c.display !== 'inline'); if (r.r - r.l < 3 || r.b - r.t < 3) continue; items.push({ e, who, r: { l: r.l + 1, t: r.t + (r.b - r.t) * 0.18, r: r.r - 1, b: r.b - (r.b - r.t) * 0.18 }, on: layer(e) }); if (r.past && !dots) out.add('edge: ' + who + ' runs past ' + r.past); }
     const w = e.getBoundingClientRect().width; if (lines.length > 4 && w < 90 && c.display !== 'inline' && !dots) out.add('thin: ' + who + ' has ' + px(w) + ' px for ' + lines.length + ' lines');
+  }
+  for (const it of items) {
+    const x = (it.r.l + it.r.r) / 2, y = (it.r.t + it.r.b) / 2, top = document.elementFromPoint(x, y), c = top && top.closest('button, a[href], [role="button"], [role="switch"]'); if (!c || c.contains(it.e) || it.e.contains(c)) continue;
+    const r = c.getBoundingClientRect(); if (x < r.left - 12 || x > r.right + 12 || y < r.top - 12 || y > r.bottom + 12) out.add('grab: a tap on ' + it.who + ' goes to ' + (c.id || String(c.className).split(' ').slice(0, 2).join('.')) + ' "' + (c.getAttribute('aria-label') || c.textContent || '').trim().slice(0, 24) + '"');
   }
   for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
     const a = items[i], b = items[j]; if (a.on !== b.on || a.e === b.e || a.e.contains(b.e) || b.e.contains(a.e)) continue;
