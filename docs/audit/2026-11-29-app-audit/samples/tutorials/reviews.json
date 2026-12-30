@@ -1,5 +1,5 @@
 {
- "about": "A film passes only for the exact rev named (first 8 of the mp4's sha1). Entries come only from the independent reviewers' verdicts, never from whoever filmed. 'earlier' lists films that were live before this gate and haven't passed it; a new rev can't be added there.",
+ "about": "A film passes only for the exact rev named (first 8 of the mp4's sha1). Entries come only from the independent reviewers' verdicts, never from whoever filmed. 'earlier' lists films that were live before this gate and haven't passed it; a new rev can't be added there. 'bandleader' lists a film put in on the bandleader's own word before its two film reviews, at that exact rev only; it moves to 'passed' when both have passed it.",
  "passed": {
   "band-look": {
    "rev": "f5878a37",
@@ -33,11 +33,6 @@
   },
   "bandmate-busy": {
    "rev": "bb4f3a67",
-   "timing": "2026-12-29",
-   "truth": "2026-12-29"
-  },
-  "assistant": {
-   "rev": "0ba7b7ca",
    "timing": "2026-12-29",
    "truth": "2026-12-29"
   },
@@ -117,5 +112,12 @@
   "pay": "1a81c022",
   "settle-up": "ad89a367",
   "second-band": "fad5d126"
+ },
+ "bandleader": {
+  "assistant": {
+   "rev": "824dc46d",
+   "day": "2026-12-30",
+   "why": "put in on the bandleader's word before its two film reviews"
+  }
  }
 }
