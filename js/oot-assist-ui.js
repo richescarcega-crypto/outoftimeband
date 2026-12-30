@@ -448,7 +448,7 @@
     });
     var name = str(call('_ootBandName')), other = ((g('OOT_ONB') || {}).bands || []).filter(function (b) { return b && str(b.bandId) !== bandId(); }).map(function (b) { return str(b.name || b.bandName); });
     return { band: bandId(), bandName: name, otherBands: other, me: me, role: r, can: { proposals: may('proposal.read'), pay: !!r && call('_ootCanPay') === true, contacts: may('contacts.read') }, today: today(),
-      ready: g('_eventsHasInit') === true, members: (g('members') || []).map(function (m) { return { id: str(m.id), name: str(m.name) }; }), events: events, details: details, busy: busy, sets: sets, proposals: props };
+      ready: g('_eventsHasInit') === true, members: (g('members') || []).filter(function (m) { return m && !m.sample; }).map(function (m) { var was = !m.inst && call('_ootLinkedStandIns', m.id) || [], w1 = was.filter(function (x) { return x && x.inst; })[0]; return { id: str(m.id), name: str(m.name), part: str(m.inst || w1 && w1.inst).trim(), sub: m.role === 'guest' }; }), events: events, details: details, busy: busy, sets: sets, proposals: props };
   }
   var S = null;   // the open sheet: { band, role, seq, ov, chip, rounds, pending }
   var seq = 0;

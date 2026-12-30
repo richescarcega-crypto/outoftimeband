@@ -169,7 +169,7 @@ test('Every word has to be accounted for: one word more, wherever it stands, and
     const ws = w.split(' ');
     for (let i = 0; i <= ws.length; i++) for (const extra of ['cheapest', 'zorble', 'except']) {
       const said = ws.slice(0, i).concat(extra, ws.slice(i)).join(' '), a = walk([said], view('owner')); checked++;
-      assert.ok(a.form || a.off || a.unsure || a.options || /^I don’t (?:know anyone|see a gig at) |I left out “/.test(a.text), said + ' → ' + a.text);
+      assert.ok(a.form || a.off || a.unsure || a.options || /^I don’t (?:know anyone|see a gig at) |I left out “/.test(a.text) || i === ws.length && extra === 'zorble' && a.text === plain.text + ' I skipped “zorble”, which I didn’t follow.', said + ' → ' + a.text);
     }
   }
   assert.ok(checked > 250);
@@ -192,5 +192,48 @@ test('Not the answer to a nearby question: every Friday, the gig after one, a da
   assert.match(ask('what gigs do we have on fridays').text, /^1 gig on a Friday: Fri Jan 15/);
   assert.match(ask('whats the next show after blue moon').text, /^After the Sat Jan 30 gig at Blue Moon Saloon: Sat Feb 13/);
   assert.match(ask('whats the shortest song in the fair set').text, /Fair set.*My Girl/);
-  for (const w of ['whats on after the garden party', 'what\'s happening after this weekend', 'does the band have a gig the same day as eli is busy', 'when is nobody busy in january', 'when are we back at the elks', 'what are the last songs at Maple Hall', 'who\'s busy not on January 15', 'what time is load-in in February at Maple Hall']) assert.ok(ask(w).unsure, w + ' → ' + ask(w).text);
+  for (const w of ['what\'s happening after this weekend', 'does the band have a gig the same day as eli is busy', 'when is nobody busy in january', 'when are we back at the elks', 'what are the last songs at Maple Hall', 'who\'s busy not on January 15', 'what time is load-in in February at Maple Hall']) assert.ok(ask(w).unsure, w + ' → ' + ask(w).text);
+});
+
+test('A plain question with something beside it is answered; what can change the answer still stops it', () => {
+  const o = (w, who = 'owner') => walk([w], view(who));
+  // Why they ask, a word to the listener, a remark set off by a comma: the question is the same.
+  assert.match(o('where\'s the gig on the 15th, need the address for my satnav', 'guest').text, /Maple Hall: 14 Elm Row, Port Fiction\.$/);
+  assert.match(o('when\'s load in at maple hall so i can tell my wife').text, /load-in 6:00 PM\.$/);
+  assert.match(o('hi mate whens the next practice cheers').text, /^Next rehearsal: Sun Jan 10/);
+  assert.match(o('i\'m in the car, what time is soundcheck on the 15th').text, /sound check 7:00 PM\.$/);
+  // One unknown word on the end is said, never dropped quietly.
+  assert.match(o('whos free saturday lunchtime').text, /Sat Jan 9 as busy\. I skipped “lunchtime”/);
+  for (const w of ['which gig is cheapest', 'whos busy friday week', 'is eli free on the 15th if it rains', 'who\'s playing saxophone on the 15th', 'any gigs on the 15th not at maple hall', 'who\'s in the band on the 15th']) assert.ok(o(w).unsure, w + ' → ' + o(w).text);
+  // Statements and orders are still for the forms.
+  for (const w of ['gig friday at the Blue Note 8pm, load in 6', 'book Elks Lodge friday, can you do that', 'can we do a show at Elks Lodge on Feb 20 at 8', 'can we rehearse tuesday']) assert.ok(o(w).form, w);
+});
+
+test('Part of a gig\'s name is enough when one gig fits; a place that isn\'t ours is said, with what is on that day', () => {
+  const o = (w) => walk([w], view('owner'));
+  assert.match(o('what songs are we doing at the fair').text, /Dancing in the Street, My Girl/);
+  assert.match(o('when is the harbor gig').text, /Harbor Pavilion/); assert.match(o('what time do we start at the party').text, /Fern House: set time 2:00 PM/);
+  assert.ok(!/Maple|Tide/.test(o('what time is load-in at the hall').text), 'two halls: neither is picked');
+  assert.match(o('what are we playing at the Blue Note').text, /don’t see a gig at Blue Note/);
+  assert.match(o('what\'s the setlist for the wedding').text, /don’t see a gig called “Wedding”/);
+  assert.match(o('where\'s the gig at Zebra Club on the 15th').text, /^I don’t see a gig at Zebra Club; on Fri Jan 15 it’s Maple Hall\./);
+  assert.match(o('is there a gig friday 15th').text, /Jan 15/); assert.match(o('what\'s happening with the rusty anchor').text, /canceled/);
+});
+
+test('Who is in the band, what the setlist is, and whether a date can be taken', () => {
+  assert.match(walk(['anyone away for the valentines dance?'], view('admin')).text, /Sat Feb 13: Eli/);
+  assert.match(walk(['is Eli back by feb 15'], view('admin')).text, /Eli hasn’t marked anything on Mon Feb 15/);
+  assert.match(walk(['which gigs aren\'t confirmed yet'], view('owner')).text, /^1 gig on hold: Sat Feb 13|Elks Lodge/); assert.ok(!/Maple/.test(walk(['which gigs aren\'t confirmed yet'], view('owner')).text), 'never the ones that are');
+  assert.match(walk(['is sunday\'s practice still on'], view('member')).text, /Sun Jan 10 rehearsal is on the calendar/);
+  assert.match(walk(['eli free on the 15th?'], view('owner')).text, /Eli is marked busy/);
+  assert.match(walk(['do we have anything on valentine\'s day'], view('owner')).text, /^No gig or rehearsal on Sun Feb 14/);
+  assert.match(walk(['what time should i get to the fair'], view('member')).text, /load-in 6:30 PM/);
+  assert.ok(walk(['whens the band next all together'], view('owner')).unsure); assert.ok(walk(['are we playing anywhere on easter'], view('owner')).unsure);
+  const d = view('guest'); d.members[2].part = 'Bass'; d.members[4].sub = true;
+  assert.equal(walk(['who\'s in this band again?'], d).text, 'In Harbor Lights Band: Dana Reyes; Sam Okafor; Eli Park (Bass); Maya Lind. Sub: Theo Quill, you.');
+  assert.match(walk(['send me the setlist for maple hall'], d).text, /4 songs: September, Mustang Sally; Set 2: Valerie, Proud Mary\.$/);
+  const long = view('owner'); long.sets[0].songs = Array.from({ length: 30 }, (_, i) => ({ t: 'Tune ' + (i + 1) }));
+  assert.match(walk(['what\'s the setlist for maple hall'], long).text, /Tune 12, and 18 more\.$/);
+  assert.match(walk(['can we take a booking on saturday feb 20?'], view('owner')).text, /blacked out for the whole band/);
+  assert.match(walk(['can we take a gig on jan 15'], view('owner')).text, /Gig Fri Jan 15 at Maple Hall/);
 });
