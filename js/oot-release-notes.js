@@ -19,6 +19,12 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'On Calendar, every form now ends in the same gold button, with words that say what it does. A custom date gets Add custom date in place of the check mark, and says so if it couldn\u2019t be saved.',
+      'Rehearsal proposals opens over a dimmed Calendar: Month and Agenda no longer show through. Tap outside the window, or ×, to go back.',
+      'Band chat shows the right time for you on every message, even when a bandmate is in another time zone.',
+      'When you create or join a band on a weak signal, the app says it is still working instead of sitting silent.',
+      'In chat, View member now keeps the highlight on the right person in Mates.'] },
+    { date: '2026-12-30-2', notes: [
       'In Help, two lessons are made again to match the app as it is now: Read reminders and choose your alerts, and Post an announcement, which shows how to close one and bring it back with the megaphone.'] },
     { date: '2026-12-30', notes: [
       'My notifications is simpler: for Band chat you now choose Alert me or Mute. If you had picked Quietly, it shows as Mute and works the same.',
