@@ -190,7 +190,7 @@
   /** Misspelled month and day names, fixed in the working copy only (5+ letters, a close spelling). */
   function spell(lower) {
     return lower.replace(/\b[a-z]{5,12}\b/g, function (w) {
-      if (KNOWN.indexOf(w) >= 0) return w;
+      if (KNOWN.indexOf(w) >= 0 || w === 'merch') return w;   // merch isn't March
       for (var i = 0; i < KNOWN.length; i++) if (w.charAt(0) === KNOWN[i].charAt(0) && near(w, KNOWN[i])) return KNOWN[i];
       return w;
     });
@@ -546,7 +546,7 @@
       // Trailing month/day names ("Elks Lodge Saturday") and joining words ("… Club on"): cut them.
       // A full stop ends the name ("at The Canyon Club. Date is…"), except after St., Mt., Ft. or Dr.
       var v = m[1].replace(/(^|\s)(?!(?:St|Mt|Ft|Dr)\.)([\w'’&-]+)\.\s.*$/, '$1$2')
-        .replace(new RegExp('\\s+(?:' + DAYS.join('|') + '|' + MONTHS.join('|') + '|' + MON3.join('|') + ')\\b.*$', 'i'), '').replace(/[.,]+$/, '').trim();
+        .replace(new RegExp('\\s+(?:' + DAYS.join('|') + '|' + MONTHS.join('|') + '|' + MON3.join('|') + ')\\b.*$', 'i'), '').replace(/\s+on\s+(?:sun|mon|tues?|wed|thu(?:rs?)?|fri|sat)\b.*$/i, '').replace(/[.,]+$/, '').trim();
       while (/\s+(?:of|the|and|&|on|de|del|la|at)$/i.test(v)) v = v.replace(/\s+(?:of|the|and|&|on|de|del|la|at)$/i, '').trim();
       if (!v || NOT_VENUE.test(v) || /^\d/.test(v) || v.length < 3) continue;
       if (!best) best = v;
@@ -904,7 +904,7 @@
     } else if (action === 'setlistFromDescription') {
       var len = findLength(lower); if (len) { f.minutes = len.minutes; if (len.sets) f.sets = len.sets; }
       var op = spoken.match(/\b(?:open(?:ing)?|start|kick (?:it )?off)\s+(?:with|on)\s+["“]?([^,.;"”]+?)["”]?(?=[,.;]|\s+and\s+|\s+then\s+|$)/i);
-      var cl = spoken.match(/\b(?:close|end|finish|wrap(?: it)? up)(?:\s+the\s+(?:night|show|set))?\s+(?:with|on)\s+["“]?([^,.;"”]+?)["”]?(?=[,.;]|\s+and\s+|$)/i);
+      var cl = spoken.match(/\b(?:closes?|ends?|finish(?:es)?|wraps?(?: it)? up)(?:\s+the\s+(?:night|show|set))?\s+(?:with|on)\s+["“]?([^,.;"”]+?)["”]?(?=[,.;]|\s+and\s+|$)/i);
       if (op) f.opener = op[1].trim();
       if (cl) f.closer = cl[1].trim();
       if (/\b(?:upbeat|high energy|high-energy|dance|danceable|party|rock(?:ing|in)|fast|lively|get people dancing)\b/.test(lower)) f.energy = 'high';
@@ -954,15 +954,17 @@
       var q = questionOf(lower); if (q) f.kind = q;
       if (dates[0]) f.date = dates[0].date;
     }
+    var local = {};   // RIFFLEY-EVERYWHERE: what a form gets from the words but nothing may send (a phone number, an email)
+    parseForms(action, raw, spoken, lower, today, ctx, { venue: venue, setDate: setDate, ask: ask, unsure: unsure }, f, local);
     Object.keys(f).forEach(function (k) { found.push(k); });
-    return { action: action, fields: f, unsure: unsure, found: found, injected: injected(raw) };
+    return { action: action, fields: f, unsure: unsure, found: found, injected: injected(raw), local: local };
   }
 
   /**
    * Rules first; the AI fills only what the rules left empty. Where both name a different date, a different time or a
    * different amount, the rules' reading is kept and the person is asked (one question per field, at most two).
    */
-  var CHECKED = ['date', 'gigDate', 'loadin', 'sc', 'settime', 'endtime', 'until', 'from', 'to'];
+  var CHECKED = ['date', 'gigDate', 'loadin', 'sc', 'settime', 'endtime', 'until', 'from', 'to', 'start', 'end'];
   function merge(rules, ai) {
     rules = rules || { fields: {}, unsure: [] }; ai = ai || { fields: {}, unsure: [] };
     var f = JSON.parse(JSON.stringify(rules.fields || {})), unsure = (rules.unsure || []).slice();
@@ -1030,6 +1032,7 @@
     }
     var m = merge(rules, use || { fields: {}, unsure: [] });
     m.action = act;
+    if (rules.local) m.local = rules.local;
     return m;
   }
   /** Put a chosen answer back: 'terms.cents' and 'dates.1.date' style keys. */
@@ -1046,7 +1049,8 @@
   // leaves() lists them so a test can prove nothing is left off the card.
   var CARD_TITLE = { gig: 'New gig', gigOffer: 'Gig offer', gigChange: 'Change a gig', payTerms: 'Payment terms', rehearsal: 'Rehearsal', busy: 'I\u2019m busy',
     suggestSong: 'Suggest a song', addSongs: 'Add songs', setlistFromDescription: 'Setlist from a description', paySplit: 'Split gig pay', reimbursement: 'Pay me back',
-    announcement: 'Announcement', flyerWording: 'Flyer words', question: 'Question', suggestGig: 'Gig idea for the band' };
+    announcement: 'Announcement', flyerWording: 'Flyer words', question: 'Question', suggestGig: 'Gig idea for the band',
+    rehearsalNew: 'New rehearsal', customDate: 'New custom date', personal: 'Personal', addSong: 'Add new song', addContact: 'Add contact', otherIncome: 'Other income', reimburseMate: 'Record reimbursement', venueDetails: 'Venue details' };
   function leaves(o, pre, out) {
     out = out || [];
     if (o == null || o === '') return out;
@@ -1102,6 +1106,14 @@
     if (has('sets') || has('minutes')) add(['sets', 'minutes'], [has('sets') ? f.sets + (f.sets == 1 ? ' set' : ' sets') : '', has('minutes') ? f.minutes + ' minutes' : ''].filter(Boolean).join(', '));
     if (has('energy')) add(['energy'], ({ low: 'Mellow', mixed: 'Mixed energy', high: 'High energy' })[f.energy] || f.energy);
     ['notes', 'note'].forEach(function (k) { if (has(k)) add([k], 'Note: ' + f[k]); });
+    // RIFFLEY-EVERYWHERE: the newer forms' own fields, in the forms' words.
+    if (has('start')) add(has('end') ? ['start', 'end'] : ['start'], T(f.start) + (has('end') ? '\u2013' + T(f.end) : ''));
+    if (has('end') && !has('start')) add(['end'], 'Ends ' + T(f.end));
+    if (f.allDay != null) add(['allDay'], f.allDay ? 'All day' : '');
+    if (f.yearly != null) add(['yearly'], f.yearly ? 'Repeats every year' : '');
+    if (f.costs != null && f.costs !== '') add(['costs'], money(f.costs) + ' costs');
+    if (f.kind === 'pay' || f.kind === 'reimb') add(['kind'], f.kind === 'pay' ? 'Extra pay' : 'Paid back');
+    [['focus', 'Focus'], ['who', 'Who'], ['what', 'What'], ['name', 'Name'], ['role', 'Role'], ['org', 'Venue or company'], ['pref', 'Prefers'], ['web', 'Website'], ['website', 'Website'], ['key', 'Key'], ['bpm', 'BPM'], ['vocal', 'Lead vocal'], ['dur', 'Length'], ['yt', 'YouTube'], ['doors', 'Doors'], ['cover', 'Cover'], ['tickets', 'Tickets']].forEach(function (x) { if (has(x[0]) && !shown[x[0]] && action !== 'question') add([x[0]], x[1] + ': ' + f[x[0]]); });
     // Anything else, said plainly: nothing filled is ever left off the card.
     leaves(f, '').forEach(function (k) {
       if (shown[k]) return;
@@ -1123,9 +1135,371 @@
     return out.slice(0, 4);
   }
 
+  // ── RIFFLEY-EVERYWHERE (Dec 30): the forms that add something and had no action yet ────────────────────────────────
+  // New rehearsal (a leader's own), custom date, personal, one song, contact, other income, paid back for a bandmate, a
+  // venue's details. Each rule reads the words the person typed or said, on the phone. For these forms parse() is given
+  // the ORIGINAL words (js/oot-assist-forms.js), never the stripped copy, because they stay on the phone; `local` holds
+  // what may never be sent (a phone number, an email) and is in no schema.
+  var NEW_ACTIONS = ['rehearsalNew', 'customDate', 'personal', 'addSong', 'addContact', 'otherIncome', 'reimburseMate', 'venueDetails'];
+  ACTIONS = ACTIONS.concat(NEW_ACTIONS);
+  var PERSONAL = /\b(?:dentist|orthodontist|doctor'?s?|dr\.? (?:appointment|visit)|optometrist|eye exam|physical therapy|therap(?:y|ist)|chiropractor|vet(?:erinarian)?|haircut|hair appointment|barber|appointments?|appt|check-?up|dmv|jury duty|oil change|personal(?: event| day| thing| appointment)?|just for me|only me|just me|private (?:event for me|appointment|thing)|pick up (?:my|the) (?:kid|kids|son|daughter|car)|date night|my anniversary|parent[- ]teacher)\b/;
+  var CUSTOM = /\b(?:anniversar(?:y|ies)|birthdays?|recording session|studio session|photo ?shoot|video shoot|band (?:meeting|photo|dinner|party)|milestone|(?:album|single|record|ep) release|release day|custom date|deadline)\b/;
+  INTENTS.unshift(['addContact', /\b(?:(?:new|add(?: a| another)?|save(?: a)?) contact\b|add .{1,60} to (?:our |my |the )?contacts\b)/]);
+  INTENTS.push(['customDate', CUSTOM], ['personal', PERSONAL]);
+  // "Doctor's appointment", "just for me": the person's own business. Never sent anywhere (oot-assist-ui.js ask()).
+  function isPersonal(text) { return intent(prep(text).lower) === 'personal'; }
+
+  function reEsc(s) { return str(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  /** The capitals the person gave each word, put back on words taken from the lower-case working copy. */
+  function recase(s, spoken) {
+    var own = {}, first = true;
+    str(spoken).split(/\s+/).forEach(function (w) { var k = w.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, ''); if (/[A-Z]/.test(k) && !(first && /^[A-Z][a-z']*$/.test(k))) own[k.toLowerCase().replace(/[’‘]/g, '\'')] = k; first = /[.!?]$/.test(w); });
+    return str(s).replace(/[a-z0-9][a-z0-9'&-]*/gi, function (w) { return own[w] || w; });
+  }
+  function noonless(lower) { return lower.replace(/\bnoon\b/g, '12:00 pm').replace(/\bmidnight\b/g, '12:00 am'); }
+  /** The words with dates, times and (cut.money) amounts taken out, and the little words that led to them. */
+  function leftover(lower, today, cut) {
+    var spans = findDates(lower, today).concat(findTimes(lower));
+    if (cut && cut.money) spans = spans.concat(findMoney(lower, true).filter(function (m) { return !m.bare || cut.bare; }));
+    var s = lower;
+    spans.sort(function (a, b) { return b.at - a.at; }).forEach(function (x) {
+      var pre = s.slice(0, x.at).replace(/(?:\b(?:on|at|from|until|till|til|to|by|for|starting|starts|around|about|this|next|the|every|each|between|and|through|of|is|it's|its)\s+)+$/, ''), post = s.slice(x.at + x.len);
+      if (/^\S/.test(post) && !/^[,.;:!?)\s]/.test(post)) post = post.replace(/^[a-z]*/, '');
+      s = pre + ' \u0001 ' + post;
+    });
+    s = s.replace(/\u0001(?:\s*(?:to|until|till|through|and|or|-|–|,)?\s*\u0001)+/g, '\u0001').replace(/\s*\u0001\s*(?:o'?clock|a\.?m\.?|p\.?m\.?)?/g, ' \u0001 ')
+      .replace(/\b(?:in the )?(?:morning|afternoon|evening|night)\b(?=\s*(?:\u0001|[,.;]|$))/g, ' ');
+    return s.replace(/\s+([,.;:!?])/g, '$1').replace(/\s+/g, ' ').trim();
+  }
+  /** What's left as separate thoughts: [first, others…] with joining words trimmed off both ends. */
+  function thoughts(s) {
+    return s.split(/[\n;]|\.(?=\s|$)|,(?!\d)|!|\?|\u0001/).map(function (x) {
+      var p;
+      do { p = x; x = x.replace(/^[\s,.:–-]+|[\s,.:–-]+$/g, '').replace(/^(?:and|then|so|also|oh|okay|ok|hey|please|for|on|at|in|of|with|is|it's|its|from|to|by)\s+/, '').replace(/\s+(?:and|then|on|at|in|of|for|from|to|with|is|the|a|by|until|till|every|or)$/, '').replace(/^(?:and|on|at|in|of|for|from|to|with|is|the|a|an|by|or|until|till)$/, ''); } while (x !== p);
+      return x;
+    }).filter(function (x) { return /[a-z0-9]/.test(x); });
+  }
+  function sayNote(spoken) { var m = str(spoken).match(/\bnotes?\s*(?::|-|is|that|saying)\s*(.+?)\s*$/i); return m ? m[1].replace(/[.\s]+$/, '') : ''; }
+  // A bare hour for a day's business is the daytime ("dentist at 9" is 9 AM, "2 to 3" is the afternoon), unless the
+  // words are about an evening. (A band's own forms read a bare 9 as 9 PM.)
+  var EVENING = /\b(?:evening|night|tonight|dinner|party|movie|concert|drinks|date|show|bar)\b/;
+  function dayTimes(lower, t, late) {
+    if (!t) return {};
+    var said = lower.slice(t.at, t.at + t.len), h = +t.t.slice(0, 2), o = { start: t.t };
+    if (t.end) o.end = t.end;
+    if (/\d\s*[ap]\b|[ap]\.?m\b/.test(said) || EVENING.test(lower) || /\b(?:1[3-9]|2[0-3]):/.test(said)) return o;
+    if (h >= (late || 19) && h <= 23) {
+      o.start = pad(h - 12) + t.t.slice(2);
+      if (o.end) { var e = +o.end.slice(0, 2) % 12, mm = o.end.slice(3); if (pad(e) + ':' + mm <= o.start) e += 12; o.end = pad(e) + ':' + mm; }
+    }
+    return o;
+  }
+  /** Where a rehearsal is: "Sam's garage", "at the usual spot", a saved venue, "at Studio 6". */
+  function placeOf(spoken, lower, venue) {
+    var kinds = 'place|house|garage|studio|basement|living room|room|apartment|shop|barn|warehouse|spot';
+    var m = spoken.match(new RegExp('\\b((?!(?:let|that|it|he|she|what|there|here)[\'’]s)[A-Za-z][\\w]*(?:\'s|’s)\\s+(?:' + kinds + '))\\b', 'i')) || spoken.match(new RegExp('\\b(?:at|in|over at)\\s+([a-z]{2,}s\\s+(?:' + kinds + '))\\b', 'i'));
+    if (m) { var w = m[1]; if (!/['’]/.test(w)) w = w.replace(/^(\S+?)s(\s)/, '$1\'s$2'); return /^[A-Za-z]/.test(w) ? w.charAt(0).toUpperCase() + w.slice(1) : w; }
+    m = lower.match(/\b(?:at|in)\s+(my place|my house|my garage|my studio|the studio|the rehearsal space|the practice space|the warehouse|the usual (?:spot|place|room))\b/) || lower.match(/(?:^|[,.;]\s*)(my (?:place|house|garage|studio)|the usual (?:spot|place))\b/);
+    if (m) return m[1].charAt(0).toUpperCase() + m[1].slice(1);
+    if (venue) return venue;
+    m = spoken.match(/\b(?:at|in)\s+((?:[A-Z][\w'’&.-]*)(?:\s+(?:[A-Z0-9][\w'’&.-]*|of|the|and|&)){0,4})/);
+    return m && !NOT_VENUE.test(m[1]) ? m[1].replace(/[.,]+$/, '') : '';
+  }
+  /** "Sam", "Mo Marigold": the bandmate the words name (first names count when only one bandmate has it). */
+  function memberIn(lower, members) {
+    var best = '', hits = [];
+    (members || []).forEach(function (n) {
+      n = str(n).trim(); if (!n) return;
+      var f = n.split(/\s+/)[0];
+      if (new RegExp('\\b' + reEsc(n.toLowerCase()) + '\\b').test(lower) && n.length > best.length) best = n;
+      if (f.length > 1 && new RegExp('\\b' + reEsc(f.toLowerCase()) + '(?:\'s)?\\b').test(lower)) hits.push(n);
+    });
+    return best || (hits.length === 1 ? hits[0] : '');
+  }
+  /** An expense's day is never ahead: "on Friday" is the Friday just gone. */
+  function spentOn(d, lower, today) {
+    if (!d) return '';
+    if (d.date <= today) return d.date;
+    var said = lower.slice(d.at, d.at + d.len);
+    if (/^(?:on\s+|this\s+)?[a-z]+(?:\s+(?:night|evening|morning|afternoon))?$/.test(said) && dayOf(said.replace(/^(?:on|this)\s+/, '')) >= 0) return addDays(d.date, -7);
+    return d.date > addDays(today, 60) ? (Number(d.date.slice(0, 4)) - 1) + d.date.slice(4) : d.date;
+  }
+  /** The first amount, counting a small bare number when no "$" was said ("40 from streaming"). */
+  function amounts(lower) {
+    var m = findMoney(lower, true).filter(function (x) { return x.cents; });
+    var spans = findDates(lower, '2000-01-01').concat(findTimes(lower)), re = /(^|[^\d$:.\/-])(\d{1,5})(?:\.(\d{2}))?(?![\d:\/%-]|(?:st|nd|rd|th)\b|\s*(?:am|pm|a\.m|p\.m)\b)/g, x;
+    if (m.some(function (o) { return !o.bare; })) return m.filter(function (o) { return !o.bare; });
+    m = [];
+    while ((x = re.exec(lower))) {
+      var at = x.index + x[1].length;
+      if (spans.some(function (s) { return at < s.at + s.len && s.at < at + x[2].length; })) continue;
+      if (/^\s*(?:shirts?|t-?shirts?|cds?|vinyls?|records?|stickers?|posters?|songs?|people|hats?|of (?:them|us)|x\b|sets?|packs?|cables?|picks?)\b/.test(lower.slice(at + x[2].length + (x[3] ? 3 : 0)))) continue;
+      m.push({ at: at, len: x[2].length + (x[3] ? 3 : 0), cents: +x[2] * 100 + (x[3] ? +x[3] : 0) });
+    }
+    return m;
+  }
+  var DIGITW = '(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)';
+  function wordDigits(s) {
+    var out = '', twice = 1;
+    str(s).toLowerCase().split(/[\s,.-]+/).forEach(function (w) {
+      if (w === 'double') { twice = 2; return; } if (w === 'triple') { twice = 3; return; }
+      var d = /^\d+$/.test(w) ? w : w in SMALL && SMALL[w] <= 9 && w !== 'a' ? String(SMALL[w]) : '';
+      while (d && twice-- > 0) out += d; twice = 1;
+    });
+    return out;
+  }
+  var SPOKEN_PHONE = new RegExp('\\b(?:(?:double |triple )?(?:' + DIGITW + '|\\d{1,4})[\\s,.-]+){3,12}(?:double |triple )?(?:' + DIGITW + '|\\d{1,4})\\b', 'gi');
+  var TLD = '(?:com|org|net|edu|gov|co|io|us|uk|ca|band|music|biz|info|me|test|example)';
+  var SPOKEN_EMAIL = new RegExp('\\b[\\w+-]+(?:(?:\\s+(?:dot|underscore|dash)\\s+|\\.)[\\w+-]+)*\\s*(?:@|\\s(?:at|at sign)\\s)\\s*[\\w-]+(?:(?:\\s+dot\\s+|\\.)[\\w-]+)*?(?:\\s+dot\\s+|\\.)' + TLD + '\\b(?!\\s*\\/)', 'gi');
+  /** Every phone number in the words, however it was said ("555 0142", "five five five oh one four two"), as [{ at, len, digits }]. */
+  function findPhones(text) {
+    var out = [], m, s = str(text), add = function (at, raw, d) { if (!out.some(function (o) { return at < o.at + o.len && o.at < at + raw.length; })) out.push({ at: at, len: raw.length, digits: d }); };
+    var a = new RegExp(RX.phone.source, 'g');
+    while ((m = a.exec(s))) add(m.index, m[0], m[0].replace(/\D/g, ''));
+    a = /\b\d{3}[\s.]\d{4}\b(?!\s*(?:am|pm|people|dollars))/g;
+    while ((m = a.exec(s))) if (!/(?:\$\s?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s)$/i.test(s.slice(Math.max(0, m.index - 11), m.index)) && !/\s20\d\d$/.test(m[0])) add(m.index, m[0], m[0].replace(/\D/g, ''));
+    a = /(?:^|[^\d$.:\/-])(\d(?:[\s-]\d){6,10})(?![\d:\/])/g;
+    while ((m = a.exec(s))) add(m.index + m[0].indexOf(m[1]), m[1], m[1].replace(/\D/g, ''));
+    a = new RegExp(SPOKEN_PHONE.source, 'gi');
+    while ((m = a.exec(s))) { var d = wordDigits(m[0]), words = m[0].match(new RegExp('\\b(?:' + DIGITW + '|double|triple)\\b', 'gi')) || []; if ((d.length === 7 || d.length === 10 || d.length === 11) && words.length >= 3) add(m.index, m[0], d); }
+    return out.sort(function (x, y) { return x.at - y.at; });
+  }
+  /** Emails, typed or spoken ("dana at elks dot org"), written as an address. */
+  function findEmails(text) {
+    var out = [], m, s = str(text), a = new RegExp(SPOKEN_EMAIL.source, 'gi');
+    while ((m = a.exec(s))) out.push({ at: m.index, len: m[0].length, email: m[0].replace(/\s+(?:at sign|at)\s+/i, '@').replace(/\s*dot\s*/gi, '.').replace(/\s*underscore\s*/gi, '_').replace(/\s*dash\s*/gi, '-').replace(/\s+/g, '').toLowerCase() });
+    a = new RegExp(RX.email.source, 'g');
+    while ((m = a.exec(s))) if (!out.some(function (o) { return m.index < o.at + o.len && o.at < m.index + m[0].length; })) out.push({ at: m.index, len: m[0].length, email: m[0] });
+    return out.sort(function (x, y) { return x.at - y.at; });
+  }
+  function cutSpans(s, spans, w) { spans.slice().sort(function (a, b) { return b.at - a.at; }).forEach(function (x) { s = s.slice(0, x.at) + w + s.slice(x.at + x.len); }); return s; }
+  /** The words as they may leave the phone: redact(), and phone numbers and emails the way people say them out loud. */
+  function forSending(text) {
+    var s = redact(text).text;
+    s = cutSpans(s, findEmails(s), '[email]');
+    return cutSpans(s, findPhones(s), '[phone]');
+  }
+  function upFirst(s) { s = str(s).trim(); return s.charAt(0).toUpperCase() + s.slice(1); }
+  var ROLE_WORDS = [[/\bpromot(?:er|es|ing|ions?)\b/, 'Promoter'], [/\bsound\b|\bfoh\b|\baudio\b/, 'Sound engineer'], [/\blighting\b|\blights? (?:guy|tech|person|designer|op)\b|\b(?:runs|does) (?:the )?lights\b/, 'Lighting'], [/\bstage manag|\bproduction manag/, 'Stage manager'],
+    [/\bphotograph|\bphotos?\b|\bvideo/, 'Photo / video'], [/\btalent buyer|\bowner\b|\bowns\b|\bmanager\b|\bmanages\b|\bruns the\b/, 'Venue / talent buyer'], [/\bbook(?:s|er|ing)?\b|\bagent\b/, 'Booker / agent']];
+
+  /** Each new form's rules: (cx) fills cx.f (and cx.local, which never leaves the phone). */
+  var FORM_RULES = {
+    rehearsalNew: function (cx) {
+      var f = cx.f, lower = cx.lower;
+      var ds = cx.dates.filter(function (d) { return !/\b(?:before|after|ahead of|for)\s+(?:the\s+)?$/.test(lower.slice(Math.max(0, d.at - 14), d.at)) && !/^\s*(?:gig|show)\b/.test(lower.slice(d.at + d.len, d.at + d.len + 8)); });
+      if (ds[0]) cx.setDate('date', ds[0]);
+      if (ds[1] && !ds[0].alt && ds[1].date !== ds[0].date) cx.ask('date', [ds[0].date, ds[1].date]);
+      var t = cx.times[0]; if (t) { var o = dayTimes(lower, t, 22); f.start = o.start; if (o.end) f.end = o.end; }
+      var pl = placeOf(cx.spoken, lower, cx.venue); if (pl) f.location = pl;
+      var nm = cx.spoken.match(/\b(?:called|titled|named)\s+["“]?(.+?)["”]?(?=[,.;]|\s+(?:on|at|from)\b|$)/i), kd = lower.match(/\b((?:dress|full band|vocal|acoustic|horn|tech|final|emergency|harmony|rhythm section)\s+(?:rehearsal|practice))\b/);
+      if (nm) f.title = nm[1]; else if (kd) f.title = kd[1];
+      var fo = lower.match(/\b(?:work(?:ing)? on|go(?:ing)? over|run(?:ning)? (?:through|thru)|focus(?:ing)? on|focus is|polish(?:ing)?|brush(?:ing)? up on|learn(?:ing)?|tighten(?:ing)? up)\s+(?:the\s+)?(.+?)(?=[.;,!\u0001]|\s+(?:at|in)\s+(?:my|the|[a-z]+'?s)\s|\s+and\s+bring\b|$)/);
+      var fw = fo ? (findDates(fo[1], cx.today).length ? thoughts(leftover(fo[1], cx.today))[0] || '' : fo[1].trim()) : '';
+      if (fw) f.focus = upFirst(recase(fw, cx.spoken));
+      var br = cx.spoken.match(/\b((?:bring|don['’]t forget|remember)\s+[^.;!]+)/i), sn = sayNote(cx.spoken);
+      if (sn || br) f.notes = upFirst(sn || br[1]);
+    },
+    customDate: function (cx) {
+      var f = cx.f, lower = cx.lower;
+      if (cx.dates[0]) cx.setDate('date', cx.dates[0]);
+      var o = dayTimes(lower, cx.times[0], 20); if (o.start) { f.start = o.start; if (o.end) f.end = o.end; }
+      if (/\ball[\s-]day\b/.test(lower)) f.allDay = true;
+      if (/\b(?:every|each) year\b|\byearly\b|\bannual(?:ly)?\b|\brepeats?\b/.test(lower)) f.yearly = true;
+      titleNote(cx, lower.replace(/\b(?:it'?s\s+)?all[\s-]day\b|\b(?:repeat(?:s|ing)?\s+)?(?:every|each) year\b|\byearly\b|\bannually\b|\b(?:it\s+)?repeats?\b/g, ' '),
+        /^(?:(?:can you|please|let's|lets|we have|we've got|we got|there's|there is|it's|its|this is|remember|remind (?:us|everyone)(?: about)?|put(?: down| in)?|add|mark(?: down)?|save|create|make|set up|schedule|new|a|an|the|our)\s+)*(?:custom date|event|date)?\s*(?:(?:for|called|named)\s+)?(?:(?:the|our|a|an)\s+)?/);
+    },
+    personal: function (cx) {
+      var f = cx.f, lower = cx.lower;
+      if (cx.dates[0]) cx.setDate('date', cx.dates[0]);
+      var o = dayTimes(lower, cx.times[0]); if (o.start) { f.start = o.start; if (o.end) f.end = o.end; }
+      titleNote(cx, lower.replace(/\b(?:just for me|only for me|just me|only me|keep it private|private)\b/g, ' '),
+        /^(?:(?:can you|please|i have|i've got|i've|i got|i gotta|i need to|i have to|have to|have|got|need to|i'm|i am|going to|go to|remind me(?: about| to)?|remember|put(?: down| in)?|add|mark(?: down)?|save|block(?: off| out)?|there's|it's|its|a|an|the|my|personal(?: event| thing| appointment)?)\s*[:,]?\s+)*(?:(?:for|called)\s+)?(?:(?:the|my|a|an)\s+)?/);
+    },
+    addSong: function (cx) {
+      var f = cx.f, s = cx.spoken, m;
+      var take = function (re) { var x = s.match(re); if (x) s = s.slice(0, x.index) + ' , ' + s.slice(x.index + x[0].length); return x; };
+      if ((m = take(/https?:\/\/\S*(?:youtu\.be|youtube\.com)\S*/i))) f.yt = m[0].replace(/[),.]+$/, '');
+      var nt = sayNote(s); if (nt) { f.note = upFirst(nt); s = s.replace(/\bnotes?\s*(?::|-|is|that|saying)\s*.+$/i, ''); }
+      m = take(/(?:,\s*)?\b(?:it'?s\s+|we (?:play|do) it\s+)?(?:in(?: the)? key of|key(?: of| is|:)?|in)\s+([A-Ga-g])(?:\s*(sharp|flat|#|b(?![a-z])))?(?:[\s-]*(minor|major|min|maj|m(?![a-z])))?(?![a-z'’])/i);
+      if (m && /^a$/.test(m[1]) && !m[2] && !m[3] && !/key/i.test(m[0])) m = null;
+      if (m) f.key = m[1].toUpperCase() + (/^(?:sharp|#)$/i.test(m[2] || '') ? '#' : m[2] ? 'b' : '') + (/^m(?:in(?:or)?)?$/i.test(m[3] || '') ? 'm' : '');
+      s = digits(s.toLowerCase()) === s.toLowerCase() ? s : numbersIn(s);
+      if ((m = take(/(?:,\s*)?\b(?:at |about |around |tempo (?:of |is |around )?)?(\d{2,3})\s*(?:bpm|beats(?: per minute| a minute)?)\b/i) || take(/(?:,\s*)?\b(?:tempo|bpm)\s*(?:is|of|at|around|about|:)?\s*(\d{2,3})\b/i)) && +m[1] >= 30 && +m[1] <= 300) f.bpm = +m[1];
+      if ((m = take(/(?:,\s*)?\b(?:it'?s |runs |about |length (?:is |of )?)*(\d{1,2}):(\d{2})\b(?:\s*(?:long|minutes?|mins?))?/i))) f.dur = m[1] + ':' + m[2];
+      else if ((m = take(/(?:,\s*)?\b(?:it'?s |runs |about |length (?:is |of )?)*(\d{1,2})\s*(?:min(?:ute)?s?)\b(?:\s*(?:and\s+)?(\d{1,2})\s*(?:sec(?:ond)?s?)\b|(\s+and a half))?(?:\s+long)?/i))) f.dur = m[1] + ':' + (m[3] ? '30' : pad(m[2] || 0));
+      var names = (cx.ctx.members || []).map(function (n) { return str(n).split(/\s+/)[0]; }).filter(Boolean).map(reEsc);
+      m = take(/(?:,\s*|\band\s+)?\b(?:everyone|everybody|we all|all of us)\s+sings?(?:\s+(?:it|lead|this one))?\b/i); if (m) f.vocal = 'All';
+      else if (names.length && ((m = take(new RegExp('(?:,\\s*|\\band\\s+)?\\b(' + names.join('|') + ')(?:\\s+will|\'s|’s)?\\s+(?:sings?|singing|on lead|takes? lead|on vocals|lead(?:s)?)\\b(?:\\s+(?:lead(?: vocals?)?|it|this one))?', 'i'))) || (m = take(new RegExp('(?:,\\s*)?\\b(?:lead vocals?|vocals?|sung|singer)\\s*(?:by|is|are|:)?\\s*(' + names.join('|') + ')\\b', 'i'))))) f.vocal = memberIn(m[1].toLowerCase(), cx.ctx.members) || m[1];
+      if ((m = take(/(?:,\s*)?\b(?:with (?:a )?)?capo(?: on)?(?: the)?\s*(\d{1,2})(?:st|nd|rd|th)?(?: fret)?\b/i))) f.note = [f.note, 'Capo ' + m[1]].filter(Boolean).join('. ');
+      s = s.replace(/^\s*(?:(?:um+|uh+|so|ok(?:ay)?|hey|please|can you|could you|let['’]s|lets|we should|i want to|we need to)[\s,]+)*(?:(?:add|put in|put|learn|play|do|cover|new)\s+)?(?:(?:a|the|this|another|one)\s+)?(?:new\s+)?(?:song\s*(?:called|named|is|:|,)?\s+)?(?:(?:it['’]s\s+)?(?:called|named)\s+)?/i, '').replace(/\s+(?:to|in|into)\s+(?:our|the)\s+(?:songs|song ?list|list|library)\b/i, ' ').replace(/(?:\s*,\s*)+/g, ', ').replace(/^[\s,]+|[\s,.!]+$/g, '');
+      var q = s.match(/^["“]([^"”]+)["”]/), by = s.search(/\s+by\s+(?!.*\sby\s)/i), title = '', artist = '';
+      if (q) title = q[1];
+      if (by > 0) { if (!title) title = s.slice(0, by); artist = s.slice(by).replace(/^\s+by\s+/i, '').split(/[,;]|\.\s|\s+(?:and (?:it|we|then)|it['’]s|we (?:play|do)|for (?:the|our))\b/i)[0]; }
+      else if (!title) { var dash = s.split(/\s+[-–—]\s+/); title = dash[0].split(/[,;]|\.\s/)[0]; if (dash[1]) artist = dash[1].split(/[,;]/)[0]; }
+      title = title.replace(/["“”]/g, '').replace(/^[\s,]+|[\s,.]+$/g, ''); artist = artist.replace(/["“”]/g, '').replace(/^[\s,]+|[\s,.]+$/g, '');
+      if (title && title.length <= 90 && title.split(/\s+/).length <= 12 && !/^(?:it|that|this|one|song|a song)$/i.test(title)) f.title = title;
+      if (artist && artist.length <= 80) f.artist = artist;
+    },
+    addContact: function (cx) {
+      var f = cx.f, s = cx.spoken, m;
+      var em = findEmails(s); if (em[0]) cx.local.em = em[0].email;
+      s = cutSpans(s, em, ' , ');
+      var ph = findPhones(s); if (ph[0]) cx.local.ph = ph[0].digits;
+      s = cutSpans(s, ph, ' , ');
+      if ((m = s.match(/\b(?:https?:\/\/)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|band|co|us|io|music|club|bar|example|test)(?:\/\S*)?(?=[\s,.;]|$)/i))) { f.web = m[0].replace(/[.,;]+$/, ''); s = s.replace(m[0], ' , '); }
+      var nt = sayNote(s); if (nt) { f.note = upFirst(nt); s = s.replace(/\bnotes?\s*(?::|-|is|that|saying)\s*.+$/i, ''); }
+      var low = s.toLowerCase().replace(/[’‘]/g, '\'');
+      if ((m = low.match(/\b(?:prefers?|likes?|rather(?: have)?|best (?:to|by|way is)|better (?:to|by))\s+(?:a |to |by |being )?(text|call|phone|email)/) || low.match(/\b(text|call|phone|email)(?:s|ing|ed)?\s+(?:is|are|works?)\s+(?:the\s+)?best\b/) || low.match(/\b(text|email) (?:him|her|them|only)\b(?!\s+(?:at|on))/))) f.pref = m[1] === 'phone' ? 'call' : m[1];
+      ROLE_WORDS.some(function (r) { if (r[0].test(low)) { f.role = r[1]; return true; } return false; });
+      if (!f.role && (m = low.match(/\b(?:is|he's|she's|they're)\s+(?:a|an|the|our|their)\s+([a-z][a-z ]{2,28}?)(?=[,.;]|\s+(?:at|from|for|of|and|with)\b|\s*$)/))) f.role = upFirst(m[1]);
+      var stop = '(?=\\s*(?:[,.;:(\\n]|$)|\\s+(?:at|from|is|who|he|she|they|his|her|the|books?|booking|booker|runs|owns|manages|does|with|phone|number|cell|email|call|text|for|our|and|works|prefers|likes|from|as|to|on|promoter|promotes|sound|stage|lighting|photographer|agent|owner|manager|talent)\\b)';
+      m = s.match(new RegExp('\\b(?:name is|name\'s|named|called|this is|it[\'’]s|meet)\\s+([A-Za-z][\\w\'’.-]*(?:\\s+[A-Za-z][\\w\'’.-]*){0,3}?)' + stop, 'i'));
+      if (!m) { var lead = s.replace(/^\s*(?:(?:um+|uh+|so|ok(?:ay)?|hey|please|can you|add|save|put|store|a|the|our|new|another)[\s,:]+)*(?:contacts?\s*(?:for|called|named|is|:|,)?\s*)?(?:(?:for|called)\s+)?/i, '');
+        m = lead.match(new RegExp('^([A-Za-z][\\w\'’.-]*(?:\\s+[A-Za-z][\\w\'’.-]*){0,3}?)' + stop, 'i'));
+        if (m && /\b(?:sound|guy|engineer|booker|promoter|owner|manager|agent|lights?|venue|contact|lady|person)\b/i.test(m[1])) { var after = lead.match(new RegExp('\\bis\\s+([A-Za-z][\\w\'’.-]*(?:\\s+[A-Za-z][\\w\'’.-]*){0,2}?)' + stop, 'i')); m = after || null; } }
+      if (m && !/^(?:he|she|they|it|a|an|the|our|and|text|call|email|books?|somebody|someone)\b/i.test(m[1])) f.name = m[1].replace(/[.,]+$/, '');
+      var org = cx.savedVenueIn(low) || '';
+      if (!org && (m = s.match(/\b(?:at|from|with|for|books|booking|runs|owns|manages|owner of|manager of)\s+(?:sound (?:at|for)\s+)?(?:the\s+)?([A-Z][\w'’&.-]*(?:\s+(?:[A-Z][\w'’&.-]*|of|the|and|&)){0,4})/)) && !NOT_VENUE.test(m[1])) org = m[1].replace(/[.,]+$/, '').replace(/\s+(?:of|the|and|&)$/i, '');
+      if (!org) org = venueByKind(s.replace(new RegExp('^.*?\\b(?:at|from|with|for|books|runs|owns|manages)\\b', 'i'), 'at '));
+      if (org && org.toLowerCase() !== str(f.name).toLowerCase()) f.org = org;
+    },
+    otherIncome: function (cx) {
+      var f = cx.f, lower = cx.lower, am = amounts(lower), COST = /\b(?:fees?|costs?|cost us|minus|less|after|expenses?|postage|printing|off the top|for (?:the )?(?:stock|supplies)|spent)\b/;
+      var tot = null, costs = 0, label = lower;
+      am.forEach(function (o) {
+        var pre = lower.slice(Math.max(0, o.at - 18), o.at).replace(/^.*[,.;]/, ''), post = lower.slice(o.at + o.len, o.at + o.len + 22).replace(/[,.;].*$/, '');
+        if (tot && (COST.test(pre) || COST.test(post)) || !tot && /\b(?:minus|less|after|spent|cost us)\s*\$?$/.test(pre)) { costs += o.cents; return; }
+        if (!tot) tot = o;
+      });
+      var less = !costs && lower.match(/\b(?:minus|less|after|costs? us|spent)\s+\$?(\d{1,5})(?:\.(\d{2}))?\b(?!:)/); if (less && tot) { var lc = +less[1] * 100 + +(less[2] || 0); if (lc !== tot.cents) costs = lc; }
+      if (tot) f.cents = tot.cents; if (costs) f.costs = costs;
+      label = leftover(cutSpans(lower, am, ' \u0001 '), cx.today);
+      var bits = thoughts(label.replace(/\u0001/g, ' ').replace(/[,.;]?\s*\b(?:minus|less|after|and spent|spent|with|it cost us|cost us|costs?)\b.*$/, ''));
+      var w = (bits[0] || '').replace(/^(?:(?:we|i|the band|just|so|got|made|sold|earned|took in|brought in|received|collected|had|add|log|record|put down|another|about|around|worth|total|in|of|from|for|on|the|some|a)\s+)+/, '').replace(/\s+(?:total|worth|dollars|bucks)$/, '');
+      if (/^(?:tips?|merch\w*)\s+(?:was|were|came to)$/.test(w)) w = w.replace(/\s+\S+(?: to)?$/, '');
+      if (w && !/^(?:we|i|got|made|sold|it|that|was|were|of)$/.test(w)) f.what = recase(w, cx.spoken);
+    },
+    reimburseMate: function (cx) {
+      var f = cx.f, lower = cx.lower, am = amounts(lower);
+      if (am[0]) f.cents = am[0].cents;
+      var who = memberIn(lower, cx.ctx.members); if (who) f.who = who;
+      if (/\b(?:extra pay|bonus|a little extra|little more|extra)\b/.test(lower) && !/\b(?:bought|reimburs|paid for|spent|pay(?:ing)? .{0,16}back)\b/.test(lower)) f.kind = 'pay';
+      else if (/\b(?:reimburs\w*|bought|spent|covered|paid (?:for|back)|pays? .{0,16}back|owes?|picked up|grabbed)\b/.test(lower)) f.kind = 'reimb';
+      var first = who ? reEsc(who.split(/\s+/)[0].toLowerCase()) : '(?!)', full = who ? reEsc(who.toLowerCase()) : '(?!)';
+      var rest = leftover(cutSpans(lower, am, ' '), cx.today).replace(/\u0001/g, ' , ').replace(new RegExp('\\b(?:to|for)\\s+(?:' + full + '|' + first + ')\\b(?!\\s+(?:driving|for))', 'g'), ' ').replace(new RegExp('\\b(?:' + full + '|' + first + ')(?:\'s)?\\b', 'g'), ' ');
+      var lb = rest.match(/\b(?:for|on|bought|picked up|grabbed|got|covered)\s+(?:(?:the|a|an|some|new|his|her|their|buying|getting)\s+)*([a-z][\w\s'&-]{1,56}?)(?=\s*[,.;!]|\s+(?:for|on|at|and|from|last|yesterday|out of)\b|\s*$)/);
+      if (lb && !/^(?:back|him|her|them|it|that|me|us)$/.test(lb[1].trim())) f.label = recase(lb[1].trim(), cx.spoken);
+      if (cx.dates[0]) f.date = spentOn(cx.dates[0], lower, cx.today); else if (/\byesterday\b/.test(lower)) f.date = addDays(cx.today, -1); else if (/\btoday\b/.test(lower)) f.date = cx.today;
+    },
+    venueDetails: function (cx) {
+      var f = cx.f, s = cx.spoken, m;
+      s = cutSpans(s, findEmails(s), ' , ');
+      var ph = findPhones(s); if (ph[0]) cx.local.phone = ph[0].digits;
+      s = cutSpans(s, ph, ' , ');
+      if ((m = s.match(/\b(?:https?:\/\/)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|band|co|us|io|music|club|bar|example|test)(?:\/\S*)?(?=[\s,.;]|$)/i)) || (m = s.match(/\b(?:www\s+dot\s+)?[a-z0-9]+\s+dot\s+(?:com|org|net)\b/i))) { f.website = m[0].replace(/\s+dot\s+/gi, '.').replace(/[.,;]+$/, ''); s = s.replace(m[0], ' , '); }
+      s = s.replace(/\b(?:phone(?: number)?|number|website|web ?site|site|call them)\s*(?:is|at|:)?\s*(?=,|\.|$)/gi, ' ').replace(/^\s*(?:(?:um+|uh+|so|ok(?:ay)?|it['’]s|its|the venue is|venue is|venue|we(?:'re| are) (?:at|playing)|at|add|save|name is|the place is)[\s,:]+)*/i, '');
+      // A keyboard mic writes an address in lower case: read it with every word capitalised.
+      var T = s.replace(/(^|[\s(-])([a-z])/g, function (x, a, b) { return a + b.toUpperCase(); });
+      T = T.replace(/\b(\w+) Hundred\b/g, function (x, a) { var n = SMALL[a.toLowerCase()] || (/^\d+$/.test(a) ? +a : 0); return n ? String(n * 100) : x; });
+      var ad = findStreet(T);
+      if (ad) { f.street = ad.street; var tail = T.slice(T.indexOf(ad.street) + ad.street.length).replace(/^[\s.,]+/, '').replace(/^In\s+/, ''); var ct = tail.match(/^([A-Z][A-Za-z.'’-]*(?:\s+(?!Phone|Number|Website|And|The|Call)[A-Z][A-Za-z.'’-]*){0,2})/); if (ad.city) f.city = ad.city; else if (ct && !/^(?:Phone|Number|Website|And|The|Call|They)\b/.test(ct[1])) f.city = ct[1].replace(/[.,]+$/, ''); }
+      else if ((m = s.match(/\bin\s+([A-Z][A-Za-z.'’-]*(?:\s+[A-Z][A-Za-z.'’-]*){0,2})/))) f.city = m[1].replace(/[.,]+$/, '');
+      var head = (ad ? T.slice(0, T.indexOf(ad.street)) : T).split(/[,;\n]|\.\s/)[0].replace(/\s+(?:At|On|In|Is|Its?|It['’]s|Located|The Address Is|Address)(?:\s+(?:At|On|In|Is))*\s*$/i, '').replace(/\s+In\s+[A-Z].*$/, '').trim();
+      head = head.replace(/\s+(?:Is At|Is On|Address Is|Over On|Located At).*$/i, '').trim();
+      if (head && head.length >= 2 && !/^\d+$/.test(head) && head.split(/\s+/).length <= 7) f.name = cx.savedVenueIn(head.toLowerCase()) || head;
+    }
+  };
+  /** Spoken numbers inside words whose capitals matter ("one oh eight BPM", "three forty five"). */
+  function numbersIn(s) {
+    var w = '(?:' + Object.keys(SMALL).filter(function (k) { return k !== 'a'; }).concat(Object.keys(TENS), ['hundred']).join('|') + ')';
+    return s.replace(new RegExp('\\b' + w + '(?:[\\s-]+' + w + ')*(?=\\s*(?:bpm|beats|min|sec|and a half min|long|capo))', 'gi'), function (x) { return spokenNumber(x); })
+      .replace(new RegExp('\\b(tempo|bpm|runs|length|capo)(\\s+(?:is |of |at |on |around |about )*)(' + w + '(?:[\\s-]+' + w + ')*)', 'gi'), function (x, a, b, n) { return a + b + spokenNumber(n); });
+  }
+  function spokenNumber(x) {
+    var m = x.toLowerCase().match(/^one[\s-]+(oh|zero|ten|eleven|twelve|thir\w+|four\w+|fif\w+|six\w+|seven\w+|eigh\w+|nine\w+|twenty|forty)[\s-]*(\w*)$/);   // "one oh eight", "one twenty": a tempo
+    if (m) { var a = m[1] in TENS ? TENS[m[1]] : SMALL[m[1]] || 0, b = SMALL[m[2]] || 0; if (a + b >= 1 && (a >= 10 || /^(?:oh|zero)$/.test(m[1]))) return String(100 + a + b); }
+    return digits(x.toLowerCase());
+  }
+  /** The first thought is the title, the rest is the note ("dentist Monday 2 to 3, bring the x-rays"). */
+  function titleNote(cx, words, leadRe) {
+    var said = sayNote(cx.spoken), lo = leftover(words, cx.today);
+    if (said) lo = lo.replace(/\bnotes?\s*(?::|-|is|that|saying)\s*.*$/, '');
+    lo = lo.replace(/^(?:hey|ok|okay|so|um|uh|oh)[\s,]+/, '');
+    var bits = thoughts(lo.replace(leadRe, '')).map(function (x) { return x.replace(leadRe, '').trim(); }).filter(function (x) { return x && !/^(?:i have|i've got|it|that|this|we have|event|custom date|personal|on the calendar|all day)$/.test(x); });
+    if (bits[0]) cx.f.title = upFirst(recase(bits[0].replace(/\s+(?:on|to|in) (?:the|our|my) calendar$/, ''), cx.spoken)).slice(0, 80);
+    var more = bits.slice(1).filter(function (x) { return /\s/.test(x); }).join(', ');
+    if (said || more) cx.f.note = upFirst(said || recase(more, cx.spoken)).slice(0, 300);
+  }
+  /**
+   * In an open form (ctx.form) a few of the older actions read more than they do from Home, where the form isn't known
+   * yet: an announcement is the words themselves, a setlist's name can be all that's said, a blackout's reason leads.
+   */
+  function formExtras(action, cx) {
+    var f = cx.f, lower = cx.lower, m;
+    if (action === 'busy') {
+      if (!f.note && (m = lower.match(/\b(vacation|holiday|work trip|business trip|family trip|family reunion|family thing|out of town|working|surgery|wedding|funeral|another gig|school|jury duty|travel(?:l?ing)?)\b/))) f.note = m[1] === 'working' ? 'Work' : recase(m[1], cx.spoken);
+      if (cx.times[0]) { var bt = dayTimes(lower, cx.times[0], 22); if (cx.times[0].end) { f.from = bt.start; f.to = bt.end; } else if (/\b(?:after|from)\s+$/.test(lower.slice(Math.max(0, cx.times[0].at - 7), cx.times[0].at)) || /^(?:after|from)\b/.test(lower.slice(cx.times[0].at))) f.from = bt.start; else if (/\b(?:until|till|before)\s+$/.test(lower.slice(Math.max(0, cx.times[0].at - 8), cx.times[0].at))) f.to = bt.start; }
+    } else if (action === 'rehearsal') {
+      if (!f.location) { var pl = placeOf(cx.spoken, lower, cx.venue); if (pl) f.location = pl; }
+      if (!cx.dates.length && cx.times[0]) { cx.local.start = cx.times[0].t; if (cx.times[0].end) cx.local.end = cx.times[0].end; }
+    } else if (action === 'setlistFromDescription') {
+      if ((m = cx.spoken.match(/\b(?:called|named|titled|call it|name it)\s+["“]?(.+?)["”]?(?=[,.;]|\s+(?:for|on|at)\s|$)/i))) f.name = m[1];
+      var described = f.minutes || f.sets || f.opener || f.closer || f.energy || f.include || f.exclude;
+      if (!f.name && !described) {
+        var n = thoughts(leftover(lower.replace(/\bfor\s+(?:the|our|this|next)?\s*(?:[a-z0-9' ]+\s+)?(?:gig|show)\b/g, ' ').replace(/\b(?:saturday|sunday|monday|tuesday|wednesday|thursday|friday)'s\s+(?:gig|show)\b/g, ' '), cx.today))[0] || '';
+        n = n.replace(/^(?:(?:make|create|start|new|a|the|build|add|set ?list)\s+)+/, '').replace(/\s+for$/, '');
+        if (n && n.split(/\s+/).length <= 7 && !/^(?:set ?list|gig|show|it)$/.test(n)) f.name = recase(n, cx.spoken);
+      }
+    } else if (action === 'reimbursement') {
+      if (f.cents == null) { var am = amounts(lower); if (am[0]) f.cents = am[0].cents; }
+      if (cx.dates[0]) f.date = spentOn(cx.dates[0], lower, cx.today);
+    } else if (action === 'paySplit') {
+      if (f.totalCents == null) { var a2 = amounts(lower); if (a2[0]) f.totalCents = a2[0].cents; }
+      if (cx.dates[0]) f.gigDate = spentOn(cx.dates[0], lower, cx.today);
+    } else if (action === 'suggestSong') {
+      if (!f.title) { var sub = { f: {}, local: {}, spoken: cx.spoken, lower: lower, ctx: cx.ctx }; FORM_RULES.addSong(sub); if (sub.f.title) f.title = sub.f.title; if (sub.f.artist) f.artist = sub.f.artist; }
+      if (!f.note && (m = cx.spoken.match(/[,.]\s*((?:it['’]s |it would be |would be |great |good |perfect |a |the )[^.]{4,120})[.!]?\s*$/i)) && f.title) { f.note = upFirst(m[1]); if (f.artist) f.artist = f.artist.split(/[,;]/)[0].trim(); }
+    } else if (action === 'flyerWording') {
+      if (!f.tickets && (m = cx.spoken.match(/\btickets?\b.{0,24}?\b((?:https?:\/\/)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/\S*)?)/i))) f.tickets = m[1].replace(/[.,;]+$/, '');
+    } else if (action === 'gigChange') {
+      if (!f.note && (m = cx.spoken.match(/\b((?:use|park|enter|come in|go) (?:the|by|through|around|in|at)\b[^.;!]{3,120})/i))) f.note = upFirst(m[1]);
+    }
+  }
+  /** Songs said by name alone ("Add Brown Eyed Girl, Mustang Sally and Proud Mary"). */
+  function songNames(spoken) {
+    var b = str(spoken).replace(/^\s*(?:(?:um+|uh+|so|ok(?:ay)?|hey|please|can you|could you|let['\u2019]s|lets|we should)[\s,]+)*(?:(?:add|put in|put|import|learn)\s+)?(?:(?:these|the|some|new|following)\s+)*(?:songs?\s*[:,]?\s+)?/i, '')
+      .replace(/\s+(?:in|into|to|onto|on)\s+(?:our|the)\s+(?:songs|song ?list|list|library|repertoire|catalog)\s*[.!]?\s*$/i, '');
+    var parts = b.split(/[,;\n]+/), last = parts.length - 1;
+    if (last >= 0 && (parts.length > 1 || /\s+and\s+[A-Z]/.test(b))) parts = parts.slice(0, last).concat(parts[last].split(/\s+and\s+(?=\S)/));
+    var out = parts.map(function (x) { return x.replace(/^\s*(?:and|also|plus|then)\s+/i, '').replace(/["\u201c\u201d]/g, '').replace(/^[\s.]+|[\s.!]+$/g, ''); }).filter(function (x) { return x && /[a-z]/i.test(x) && x.length <= 60 && x.split(/\s+/).length <= 8; });
+    // Only a list, or names with their capitals: a sentence isn't a song.
+    return out.length > 1 || out.length === 1 && /^[A-Z]/.test(out[0]) && out[0] !== spoken.trim() ? out.map(function (x) { return { title: x }; }) : [];
+  }
+  /** "Tue or Wed next week": both are next week, so there's nothing to ask. */
+  function nextWeek(cx, unsure) {
+    var ds = cx.f.dates; if (!ds || ds.length < 2 || !/\bnext week\b/.test(cx.lower) || /\bthis (?:week|mon|tue|wed|thu|fri|sat|sun)/.test(cx.lower)) return;
+    var n = new Date(cx.today + 'T12:00:00Z').getUTCDay(), monday = addDays(cx.today, n === 0 ? 1 : 8 - n);
+    ds.forEach(function (d, i) { if (d.date && d.date < monday) { d.date = addDays(d.date, 7); for (var j = unsure.length - 1; j >= 0; j--) if (str(unsure[j].key).indexOf('dates.' + i) === 0) unsure.splice(j, 1); } });
+  }
+  /** parse()'s last step: the new forms' own rules, and what an open form adds. */
+  function parseForms(action, raw, spoken, lower, today, ctx, helpers, f, local) {
+    var low = noonless(lower);
+    var cx = { f: f, local: local, raw: raw, spoken: spoken, lower: low, today: today, ctx: ctx, dates: findDates(low, today), times: findTimes(low), venue: helpers.venue, setDate: helpers.setDate, ask: helpers.ask,
+      savedVenueIn: function (l) { return savedVenue(l, ctx.venues); } };
+    if (FORM_RULES[action]) FORM_RULES[action](cx);
+    else {
+      if (action === 'addSongs' && !f.songs) { var names = songNames(spoken); if (names.length) f.songs = names; }
+      if (action === 'rehearsal') nextWeek(cx, helpers.unsure);
+      if (ctx.form) formExtras(action, cx);
+    }
+    Object.keys(f).forEach(function (k) { if (f[k] == null || f[k] === '') delete f[k]; });
+  }
+
   var api = { redact: redact, clean: clean, parse: parse, evidence: evidence, prep: prep, named: named, intent: intent, merge: merge, combine: combine, setPath: setPath, injected: injected,
     rank: rank, digits: digits, findDates: findDates, findTimes: findTimes, findMoney: findMoney, findTerms: findTerms, findSongs: findSongs, findLength: findLength,
     questionOf: questionOf, savedVenue: savedVenue, venueFromWords: venueFromWords, venueByKind: venueByKind, dayLabel: dayLabel, timeLabel: timeLabel, money: money, addDays: addDays, weekday: weekday,
+    isPersonal: isPersonal, forSending: forSending, findPhones: findPhones, findEmails: findEmails, NEW_ACTIONS: NEW_ACTIONS,
     ACTIONS: ACTIONS, QUESTIONS: QUESTIONS, describe: describe, leaves: leaves, likely: likely, CARD_TITLE: CARD_TITLE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.OOT_ASSIST_PARSE = api;
