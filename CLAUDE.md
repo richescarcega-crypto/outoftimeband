@@ -58,8 +58,8 @@ bandleader shouldn't have to supply the better process or the better idea after 
 
 "Lock it in so it never changes." The logo is version 5D: the guitar R in its navy box, with "Riffley" and "AI Assistant" centered
 beside it. Never redraw, recolor, respace, crop or stretch it, and never put a second big R next to it. Use the files in
-`brand/` (`Riffley-dark.svg`, `Riffley-light.svg`; `Riffley-name-*.svg` only where the words beside it already say AI
-Assistant). `riffley-logo.unit.test.mjs` fails if a file changes. Only the bandleader, in their own words, can unlock it.
+`brand/` (`Riffley-dark.svg`, `Riffley-light.svg`), always whole: never leave off "AI Assistant", even where the words beside it
+say it too. `riffley-logo.unit.test.mjs` fails if a file changes. Only the bandleader, in their own words, can unlock it.
 
 ## Say when you're not the right tool
 
