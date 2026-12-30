@@ -159,6 +159,11 @@ test('CRD1 a date pressed while the Calendar redraws still opens, by mouse and b
   const pat = await J.phone('CRD1-pat', [], null, CTX), p = pat.page;
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
   const c = plus(12);
+  // CUSTOM-DATE-TODAY (Dec 30): the form opened on today and moved to the tapped day 50 ms later; a quick save landed on today.
+  // Shortcut: Custom is tapped and the day read in one page.evaluate, so nothing can slip in between.
+  await J.closeOverlays(p); await month(p, c); await cell(p, c.getDate()).click(); await p.waitForSelector('#evm.on');
+  assert.equal(await p.evaluate(() => { document.querySelector('#evm button[data-type="custom"]').click(); return document.getElementById('idate-date').value; }), [c.getFullYear(), String(c.getMonth() + 1).padStart(2, '0'), String(c.getDate()).padStart(2, '0')].join('-'), 'the form opens on the tapped day');
+  await closeForm(p, '#idate-save-btn');
   await openForm(p, 'custom', c); await p.fill('#idate-name', 'Band anniversary'); await p.click('#idate-save-btn'); await toastSays(p, /Custom date added/);
   const cdp = await pat.ctx.newCDPSession(p);
   // CRD1-SERVER-ONCE (Dec 30): the full test missed one plain click that never misses here; a miss says what it saw.

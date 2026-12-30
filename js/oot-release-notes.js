@@ -26,6 +26,7 @@
       'Subs: a bandmate\u2019s card now says that phone and email are shared with band members, not with subs. Show me for Tell the band how to pay you now takes you through Mates.',
       'On a gig\u2019s Tonight page, Stage settings has a gold border and names lyric scroll, and Directions sits on its own line under the venue.',
       'Song lookup names only the services it really asked, on each song and when you check many songs at once.',
+      'A custom date always starts on the day you tapped. A very quick save could put it on today.',
       'On a computer, clicking a date on Calendar opens it every time, even while the month is updating.',
       'In Help, two lessons are made again: Change or cancel a gig, and Call, text or email from band contacts.'] },
     { date: '2026-12-30-5', notes: [
