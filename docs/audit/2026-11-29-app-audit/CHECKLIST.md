@@ -7569,6 +7569,7 @@ pictures caught the opening logo, so those two screens still need looking at.
 
 Checked with one login on a phone and four tablet screen sizes, fictional band, local emulators, desktop Chromium (no real tablet).
 At normal size it works as a big lyrics screen. Found:
+- [ ] **NEXT-WEEK-WRONG** (fixed Dec 30, not live) Agenda calls anything 7 to 13 days away "Next week", so on a Wednesday a gig in the week after next can say it. Someone reading quickly plans for the wrong week. Fix: "Next week" only for the calendar week after this one, otherwise "In 11 days". Proof: a unit test over every weekday and distance.
 - [ ] **STAGE-TABLET-1** Start and the count-in vanish at larger text (from 130% upright with long lines). A singer who enlarges the words and has no pedal can't start the song; on a phone too at 150%. Proof: Start and the count whole on screen at every size, both ways up, long and short lines.
 - [ ] **STAGE-TABLET-2** Lyrics corrected on the phone don't reach a tablet whose app is already open; only restarting the app shows them. Proof: change the words on one device, reopen Stage on the other, see the new words.
 - [ ] **STAGE-TABLET-3** "Saved for tonight · no signal needed" can be untrue: after a change from another device, the tablet offline had old words, and none for a new song. Proof: the line shows only when every song's current words are on the device.

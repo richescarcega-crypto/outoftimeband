@@ -2084,3 +2084,9 @@ it in other places too: sentence structure and word choice.
 - "Calendar tab, menu, rehearsal proposals: the calendar month and agenda headings are on the page, bug." Confirmed in both views. The page now opens over the whole Calendar, dimmed; its title and × stay put; a tap outside closes it.
 - Also fixed on Custom: a save that fails says so (it said nothing), the title sat on the window's edge, tiny labels in two colors, an off switch that looked on.
 - Proof: `calforms.browser.test.mjs` CSV1 (dark and light) and CPB1. Not live; waits for the bandleader's yes.
+
+## 543 — Dec 30: five bands, one calendar
+
+- The bandleader asked whether someone in five bands sees every band's gigs on whichever calendar is open, without visiting each band. Yes: Agenda names the band under each gig, Month marks the date with its initials, and a tap reads it in place. Bandmates see only Busy and the times, and only if the person shares.
+- Proof: `allbands.browser.test.mjs` AB3, five bands with a gig each on five nights in a row (before, only two bands were tested).
+- Found on the way: NEXT-WEEK-WRONG (CHECKLIST).

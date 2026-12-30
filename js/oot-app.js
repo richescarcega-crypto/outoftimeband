@@ -22973,7 +22973,8 @@ function _ootAgendaRel(iso){
   var n = Math.round((d - t) / 86400000);
   if(n === 0) return 'Today'; if(n === 1) return 'Tomorrow'; if(n === -1) return 'Yesterday';
   if(n > 1 && n < 7) return 'In ' + n + ' days';
-  if(n >= 7 && n < 14) return 'Next week';
+  // NEXT-WEEK-WRONG: "Next week" is the calendar week after this one (weeks start on Sunday, as in Month).
+  if(n >= 7 && n < 14) return n < 14 - t.getDay() ? 'Next week' : 'In ' + n + ' days';
   if(n < 0 && n > -7) return -n + ' days ago';
   return d.getFullYear() !== t.getFullYear() ? String(d.getFullYear()) : '';
 }

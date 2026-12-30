@@ -374,7 +374,7 @@ test('AB3 five bands, a gig in each on five nights: whichever band Sam has open,
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const dana = await J.phone('AB3-dana', [], null, CTX), rich = await J.phone('AB3-rich', [], null, CTX), sam = await J.phone('AB3-sam', [], null, CTX), p = sam.page;
   const BANDS = ['Alder Street', 'Ashen Sky', 'Copper Lane', 'Driftwood Five', 'Fictional Fridays'];   // two share the letters AS
-  const GIGS = ['Monday club', 'Tuesday jam', 'Wednesday supper', 'Thursday porch', 'Friday late show'];
+  const GIGS = ['Riverside club', 'Courtyard jam', 'Harvest supper', 'Porch party', 'Late show'];
   for (const [i, b] of BANDS.entries()) {
     const leader = i < 3 ? dana : rich, d = leader.page;
     if (!i) await J.startBand(dana, 'Dana Reyes', 'dana.ab3@example.test', b);
@@ -410,7 +410,7 @@ test('AB3 five bands, a gig in each on five nights: whichever band Sam has open,
   // The last band stays open while Sam reads the first band's gig: when and where, with a way to its own band.
   await p.locator('#cal-agenda .ag-day[data-date="' + ymd(day(10)) + '"] .ag-row').first().click();
   await p.waitForSelector('#oab-date');
-  assert.match(flat(await p.innerText('#oab-date')), /Alder Street.*Monday club.*Load-in 6:00 PM.*Show 8:00 PM.*Where Room 1.*Open in Alder Street/i);
+  assert.match(flat(await p.innerText('#oab-date')), /Alder Street.*Riverside club.*Load-in 6:00 PM.*Show 8:00 PM.*Where Room 1.*Open in Alder Street/i);
   await p.click('#oab-date .oab-close');
   assert.equal(await p.evaluate(() => document.querySelector('#oot-band-bar .bb-name').textContent), 'Fictional Fridays', 'still in the same band');
   for (const b of BANDS) assert.deepEqual(await busyIn(await bandId(b)), [], b + ' is told nothing');
