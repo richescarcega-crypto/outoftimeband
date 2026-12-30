@@ -19,6 +19,12 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'Meet Riffley, your GigLine AI Assistant: the Assistant has a name and a logo. Home \u22ee \u2192 Ask Riffley. Say or type what you need, and Riffley fills in the form; nothing goes to the band until you send it.',
+      'Subs: a bandmate\u2019s card now says that phone and email are shared with band members, not with subs. Show me for Tell the band how to pay you now takes you through Mates.',
+      'Song lookup names only the services it really asked, on each song and when you check many songs at once.',
+      'On a computer, clicking a date on Calendar opens it every time, even while the month is updating.',
+      'In Help, two lessons are made again: Change or cancel a gig, and Call, text or email from band contacts.'] },
+    { date: '2026-12-30-4', notes: [
       'In Stage mode, Start and the count-in stay on the screen at every text size. With large words, long lyrics could cover them.',
       'Lyrics corrected on one device reach Stage mode on your others by themselves, never while a song is playing.',
       'Saved for tonight now shows only when every song\u2019s current words are on that device. If not, it says how many songs still need a signal.',
