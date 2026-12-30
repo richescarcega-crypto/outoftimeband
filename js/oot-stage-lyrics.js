@@ -233,7 +233,7 @@
     if (bx && ctx.boxSlots) bx.split(ctx.boxSlots[0], ctx.boxSlots[1]);
     else if (bx && ctx.boxSlot) { ctx.boxSlot.textContent = ''; ctx.boxSlot.appendChild(bx.el); }
     var view = el('div', 'sl-view');
-    var col = el('div', 'sl-col');
+    var col = el('div', 'sl-col drag');   // drawn in its place: the words never slide in
     // The column: part names (an instrumental part's line already names it), performer notes from a ChordPro import
     // where they come, and the lines (bold, italic or highlighted as imported; chords never shown here yet).
     var rows = ls.map(function (l, i) {
@@ -338,6 +338,24 @@
     });
     view.addEventListener('pointercancel', function (e) { if (tp && e.pointerId === tp.id) cancelTouch(); });
 
+    /** STAGE-TABLET-1: the panel (Start, the count-in, Song done) is whole at every text size; the waiting words give way
+     *  below it. At 100% it takes the space it always took, unless what's in it wouldn't fit. */
+    var roomKey = '', room = 0;
+    function panelRoom(h, H) {
+      var k = (S.phase === 'done') + '|' + H + '|' + view.clientWidth, box = over.firstChild;
+      if (k !== roomKey) { roomKey = k; room = 0; }
+      if (over.hidden || !box) return h;
+      var bigger = (parseFloat(getComputedStyle(ov || wrap).getPropertyValue('--sm-scale')) || 1) > 1;
+      h = Math.max(h, room, bigger ? Math.round(H * 0.3) : 0);
+      // What's in the panel grows a little with it, so ask again until it fits.
+      for (var j = 0; j < 8; j++) {
+        if (over.style.height !== h + 'px') over.style.height = h + 'px';
+        var want = Math.min(H, box.offsetHeight);
+        if (want <= h) break;
+        h = room = want;
+      }
+      return h;
+    }
     /** Where the current line sits: about a third down, with the last 2 sung lines above it (3 on a tall screen), and
      *  the line and at least the next 2 always on screen. Before the song the panel above ends just over it. */
     function place() {
@@ -356,11 +374,15 @@
         var needR = lastR.offsetTop + lastR.offsetHeight - (r.headEl ? r.headEl.offsetTop : r.offsetTop);
         top = Math.max(0, Math.min(H * (S.phase === 'ready' ? 0.4 : 0.42), H - needR - 4));
       }
+      var lift = r.headEl && !run ? r.offsetTop - r.headEl.offsetTop : 0;
+      var oh = Math.max(0, Math.round(top - lift - 4));
+      if (!run) {
+        var fit = panelRoom(oh, H);
+        if (fit > oh) { oh = fit; top = fit + lift + 4; }   // the part's name just under the panel, then its first line
+      }
       shown = Math.round(top - r.offsetTop);
       if (!look) col.style.transform = 'translateY(' + shown + 'px)';
-      var lift = r.headEl && !run ? r.offsetTop - r.headEl.offsetTop : 0;
-      var oh = Math.max(0, Math.round(top - lift - 4)) + 'px';
-      if (over.style.height !== oh) over.style.height = oh;
+      if (over.style.height !== oh + 'px') over.style.height = oh + 'px';
     }
     /** The routine as words under the big word: cue words, then the count-in. */
     function beatRow() {
@@ -640,13 +662,14 @@
     root.addEventListener('resize', onResize);
     if (PRE[S.phase] || S.phase === 'run') ensureTimer();
     paint();
-    setTimeout(function () { if (!dead) place(); }, 60);
+    setTimeout(function () { if (dead) return; place(); if (!look) { void col.offsetWidth; col.classList.remove('drag'); } }, 60);
 
     return {
       key: key,
       swipe: swipe,
       running: function () { return !!PRE[S.phase] || S.phase === 'run'; },
       phase: function () { return S.phase; },
+      busy: function () { return !!hold || !!tp || !!look; },   // a finger or a pedal is on it
       stopSong: function () { finish(); },
       toReady: function () { if (PRE[S.phase] || S.phase === 'run') stop('ready'); },
       cancelTouch: function () { cancelTouch(); },

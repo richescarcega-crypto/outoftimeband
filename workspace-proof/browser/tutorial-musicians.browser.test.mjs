@@ -194,7 +194,7 @@ test('TUT-MUSICIANS What musicians do: Sam answers an offer, gets the setlist, p
 
   // ── Saturday night: Tonight. ──
   await setClock(J, s, EVE.gig, R, sam);
-  await gig.click(); await up('#oot-show .sv-saved')();   // opened once with a signal: the copy is kept
+  await gig.click(); await up('#oot-show .sv-saved[data-saved="true"]')();   // opened once with a signal: the copy is kept
   assert.equal(await s.locator('#oot-show .sv-saved').innerText(), 'Saved for tonight · no signal needed');
   await s.click('#oot-show .sv-close');
   // Off camera, Sam leaves Pier Street Set closed, so the line can open it, and closes Stage mode's lesson notice.

@@ -357,12 +357,12 @@ test('LST5 a 30-song setlist: lyrics are read from the phone first', { timeout: 
   await k.click('#sll .sl-stage-need'); await said(k, '19 songs not set to scroll yet');
   assert.equal(await reads(), 20, 'the 20 listed, once');
   await k.click('#oot-scrollset .ss-close');
-  // Stage mode itself asks for what it plays, once while the app is open.
+  // Stage mode checks what it plays once on this device (kept across reloads: stagetablet TS5); it opens on the phone's own copy.
   await k.click('#sll .sl-stage-go'); await k.waitForSelector(SM + ' .sl'); const stage = await reads();
   await k.click(SM + ' .sm-x'); await k.waitForSelector(SM, { state: 'detached' });
   await k.click('#sll .sl-stage-go'); await k.waitForSelector(SM + ' .sl'); const stage2 = await reads();
   console.log('LYRICS READS, Stage mode: ' + stage + ', opened again ' + stage2);
-  assert.equal(stage, 10, 'the 10 not asked yet'); assert.equal(stage2, 0);
+  assert.equal(stage, 30, 'STAGE-TABLET-2: each song checked once on this device, then only what changes'); assert.equal(stage2, 0);
   await k.click(SM + ' .sm-x');
 });
 

@@ -217,7 +217,7 @@ test('TUT-OVERVIEW Watch the overview: one gig on Pat\'s and Sam\'s phones, from
   // ── Saturday, Dec 19: gig night. ──
   await setClock(J, p, EVE.gig, R, pat); await setClock(J, s, EVE.gig, R, sam);
   await s.waitForFunction(() => { const o = window.OOT_OFFLINE; return !!o; });
-  await gig.click(); await up(s, '#oot-show .sv-saved')();   // opened once with a signal: the copy is kept
+  await gig.click(); await up(s, '#oot-show .sv-saved[data-saved="true"]')();   // opened once with a signal: the copy is kept
   assert.equal(await s.locator('#oot-show .sv-saved').innerText(), 'Saved for tonight · no signal needed');
   await s.click('#oot-show .sv-close'); await quiet(s);
   await scene(sam, 'sam'); await look(s, 'tonight');
