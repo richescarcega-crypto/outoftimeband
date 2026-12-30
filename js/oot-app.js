@@ -12221,6 +12221,16 @@ function _ootOnbHelp(summary, text){
   return '<details class="onb-help"><summary>' + _ootOnbEsc(summary) + '</summary><div>' + text + '</div></details>';
 }
 function _ootOnbErr(card, msg){ var e = card.querySelector('.onb-error'); if(e){ e.textContent = msg || ''; e.style.display = msg ? 'block' : 'none'; } }
+/** CREATE-BAND-SILENT (Dec 30): the button is off while the band is made or joined; on a weak signal, say it's still going. */
+function _ootOnbSlow(btn){
+  setTimeout(function(){
+    if(!btn.isConnected || !btn.disabled) return;
+    var p = document.createElement('p'); p.className = 'onb-muted onb-slow'; p.setAttribute('role', 'status');
+    p.textContent = 'Still working on it. Your signal may be weak, so keep this screen open.';
+    btn.insertAdjacentElement('afterend', p);
+    var t = setInterval(function(){ if(btn.isConnected && btn.disabled) return; clearInterval(t); p.remove(); }, 300);
+  }, 6000);
+}
 function _ootOnbAuthErrText(err){
   var c = err && err.code || '';
   if(c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-login-credentials') return 'That email and password don\'t match. Try again, or reset your password.';
@@ -12612,14 +12622,14 @@ function _ootOnbCreate(){
   if(card.querySelector('.onb-signout')) card.querySelector('.onb-signout').onclick = _ootAccountSignOut;
   var btn = card.querySelector('.onb-create-band');
   btn.onclick = function(){
-    btn.disabled = true; _ootOnbErr(card, '');
+    btn.disabled = true; _ootOnbErr(card, ''); _ootOnbSlow(btn);
     OOT_ONB.draftBandName = card.querySelector('.onb-band-name').value;
     var payOpen = window.OOT_PAY_OPEN ? OOT_PAY_OPEN.setupValue(card) : false;
     window.OOT_BAND_SETUP.createBand(db, { uid: u.uid, bandName: card.querySelector('.onb-band-name').value, displayName: card.querySelector('.onb-my-name').value || u.displayName || '', payOpen: payOpen })
       .then(function(res){
         OOT_ONB.draftBandName = '';
         try { if(window.OOT_PAY_OPEN) OOT_PAY_OPEN.toldFor(res.bandId); } catch(e){}   // they chose just now: no Home card about it
-        return window.OOT_BAND_SETUP.getMembership(db, res.bandId, u.uid).then(function(m){ _ootOnbEnterBand(res.bandId, m, res.name, { created: true }); });
+        _ootOnbEnterBand(res.bandId, res.membership, res.name, { created: true });
       }, function(err){
         btn.disabled = false;
         // Each account starts up to 3 bands (rules: mayStartBand); say so plainly. Anything else: the usual error.
@@ -12705,14 +12715,14 @@ function _ootOnbJoinConfirm(){
   card.querySelector('.onb-signout').onclick = _ootAccountSignOut;
   var btn = card.querySelector('.onb-join');
   btn.onclick = function(){
-    btn.disabled = true; _ootOnbErr(card, '');
+    btn.disabled = true; _ootOnbErr(card, ''); _ootOnbSlow(btn);
     // GUEST-PAY-FLASH (sub-gig film, Dec 23): Pay was drawn for a frame between this tap and band entry (joinBand and
     // getMembership run first), before _ootOnbEnterBand hid it. It's hidden from the tap; band entry sets the real list.
     var hadCant = document.body.getAttribute('data-cant');
     window._ootEnteringBand = true; document.body.setAttribute('data-cant', 'pay.read contacts.read');
     window.OOT_BAND_SETUP.joinBand(db, { bandId: j.bandId, token: j.token, uid: u.uid, displayName: card.querySelector('.onb-my-name').value || u.displayName || '' })
       .then(function(res){
-        return window.OOT_BAND_SETUP.getMembership(db, j.bandId, u.uid).then(function(m){ _ootOnbAskR968(j.bandId, m, inv, inv.bandName, { joined: !res.already, rejoined: !!res.rejoined, raised: !!res.raised }); });
+        _ootOnbAskR968(j.bandId, res.membership, inv, inv.bandName, { joined: !res.already, rejoined: !!res.rejoined, raised: !!res.raised });
       }, function(err){
         btn.disabled = false;
         window._ootEnteringBand = false;
@@ -15382,7 +15392,14 @@ function _ootViewMember(id){
     var h = document.querySelector('#ml [data-mid="' + String(m.id).replace(/"/g, '') + '"]');
     var card = h ? (h.closest('.mc, .member-card, .band-member-card') || h) : null;
     if(card){ card.scrollIntoView({ block: 'center' }); card.classList.remove('mbr-hit'); void card.offsetWidth; card.classList.add('mbr-hit'); }
+    window._ootMbrHit = { id: String(m.id), at: Date.now() };
   }, 150);
+}
+/** MATES-HIT-LOST: Mates redraws when band news arrives; the card being pointed out keeps its highlight, carried on from where it was. */
+function _ootMbrHitKeep(card, id){
+  var h = window._ootMbrHit, ms = h && h.id === String(id) ? Date.now() - h.at : -1;
+  if(ms < 0 || ms > 2400) return;
+  card.classList.add('mbr-hit'); card.style.animationDelay = '-' + ms + 'ms';
 }
 /** Chat ⋮ in a conversation: Search chats, Shared items, and (a direct thread) View member. */
 /* Dec 10 (Rich: "consistency please"): a conversation's ⋮ is the same bottom sheet as the Chat tab's, plus View member. */
@@ -31675,6 +31692,7 @@ function rBand() {
         if(mem) showMemberLightbox(mem);
       }; })(m.id);
     }
+    _ootMbrHitKeep(card, m.id);
     card.appendChild(header);
     if(_ootIsBandMode()) _ootMatesLinkStrip(card, m);
 
