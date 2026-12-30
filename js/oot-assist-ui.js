@@ -925,7 +925,9 @@
   function clearOfHead(sh, to, el) {
     var head = sh.firstElementChild, was = sh.scrollTop, down = false, extra = 0, put = function (y) { sh.scrollTo({ top: y, behavior: 'instant' }); };
     if (!head) return to;
-    var pad = parseFloat(W.getComputedStyle(sh).paddingBottom) || 0;
+    var pad = parseFloat(W.getComputedStyle(sh).paddingBottom) || 0, foot = sh.querySelector('.as-foot');
+    // The lowest a thing can stand and be read: the sheet's edge, or the solid part of the button bar over it.
+    var floor = function () { var y = sh.getBoundingClientRect().bottom; return foot && foot.offsetParent ? Math.min(y, foot.getBoundingClientRect().top + 14) : y; };
     var bits = Array.prototype.filter.call(sh.querySelectorAll('*'), function (x) {
       return !head.contains(x) && !x.closest('.as-foot') && x.getClientRects().length && (/^(BUTTON|TEXTAREA|INPUT|IMG|svg)$/.test(x.nodeName) || Array.prototype.some.call(x.childNodes, function (n) { return n.nodeType === 3 && n.nodeValue.trim(); }));
     });
@@ -935,7 +937,7 @@
       bits.forEach(function (x) { var r = x.getBoundingClientRect(); if (r.height && r.top < line - 0.5 && r.bottom > line) { top = Math.min(top, r.top); bottom = Math.max(bottom, r.bottom); } });
       if (top === Infinity) break;
       var up = Math.ceil(line - top) + 6;
-      if (!down && to - up >= 0 && el.getBoundingClientRect().bottom + up <= sh.getBoundingClientRect().bottom - 8) { to -= up; continue; }
+      if (!down && to - up >= 0 && el.getBoundingClientRect().bottom + up <= floor() - 8) { to -= up; continue; }
       down = true; to += Math.ceil(bottom - line) + 2;
       var most = sh.scrollHeight - sh.clientHeight;
       if (to > most) { extra += to - most; sh.style.setProperty('padding-bottom', pad + extra + 'px', 'important'); }

@@ -176,7 +176,7 @@ async function walk(p, B, before, forms, tag, shots) {
       assert.equal(await l.getAttribute('aria-label'), 'Riffley, AI Assistant: Auto-fill form');
       const box = await l.boundingBox(); assert.ok(box.height >= 52 && box.height <= 72, 'height ' + box.height);
       console.log('[' + tag + '] fit', f.a, JSON.stringify(await fits(p, l)));
-      const title = flat(await p.locator(TITLE[f.a] + ':visible').first().innerText());
+      const title = flat((await p.locator(TITLE[f.a] + ':visible').first().innerText()).trim().split('\n')[0]);
       const name = tag === 'RE4' && f.a === 'reimbursement' ? 'Ask to be paid back' : f.name;
       assert.equal(title.replace(/^[^A-Za-z]+/, ''), name, 'the form’s own title');
       const offer = await p.evaluate(() => { const o = OOT_ASSIST_UI.formOffers(); return o && [o.action, o.name, !!o.host]; });
@@ -342,6 +342,8 @@ test('RE3 a musician gets the link on the forms they may use; a sub made a Guest
 });
 
 // The forms a musician may use, each opened by his own taps.
+// A musician's gig offer has no fee box (pay is the leaders'), so none is filled or shown.
+const noFee = (f) => f.a === 'gigOffer' ? { ...f, fills: { ...f.fills, '.gof-f-fee': null } } : f;
 const MUSICIAN = ['gigOffer', 'rehearsal', 'busy', 'customDate', 'personal', 'addSongs', 'addSong', 'suggestSong', 'reimbursement', 'addContact'];
 test('RE4 a musician: every form he can open and Riffley may fill has the link, opens its page and fills from its example; the leaders’ forms are never offered', { timeout: 1200000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
@@ -357,7 +359,7 @@ test('RE4 a musician: every form he can open and Riffley may fill has the link, 
   console.log('[RE4] his event kinds', kinds.join(', '));
   assert.ok(!kinds.includes('gig') && !kinds.includes('rehearsal'), 'no leaders’ kinds: ' + kinds);
   await s.reload(); await J.homeShows(s, BAND);
-  assert.deepEqual(await walk(s, B, before, FORMS.filter((f) => MUSICIAN.includes(f.a)), 'RE4', false), []);
+  assert.deepEqual(await walk(s, B, before, FORMS.filter((f) => MUSICIAN.includes(f.a)).map(noFee), 'RE4', false), []);
   assert.deepEqual(pageErrors, []);
 });
 
