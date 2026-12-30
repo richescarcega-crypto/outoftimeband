@@ -237,3 +237,16 @@ test('Who is in the band, what the setlist is, and whether a date can be taken',
   assert.match(walk(['can we take a booking on saturday feb 20?'], view('owner')).text, /blacked out for the whole band/);
   assert.match(walk(['can we take a gig on jan 15'], view('owner')).text, /Gig Fri Jan 15 at Maple Hall/);
 });
+
+test('A second made-up band, with awkward names: a drummer called Will, a singer called April, a venue played three times', () => {
+  const d = { band: 'b2', bandName: 'Copper Fox', otherBands: [], me: 'a', role: 'owner', can: { proposals: true, pay: true, contacts: true }, today: '2027-06-09', ready: true, proposals: [], sets: [],
+    members: [{ id: 'a', name: 'Nina Cole', part: 'Vocals' }, { id: 'b', name: 'Will Hart', part: 'Drums' }, { id: 'c', name: 'April Dean', part: 'Bass' }],
+    events: [['0', '2027-05-21', 'Red Door'], ['1', '2027-06-12', 'Anna’s wedding'], ['2', '2027-06-18', 'Red Door'], ['4', '2027-07-16', 'Red Door']].map(([id, date, title]) => ({ id, type: 'gig', date, title })).concat({ id: 'r', type: 'rehearsal', date: '2027-06-17', startTime: '7:30 PM', location: 'Unit 4' }),
+    details: { 0: { venue: 'The Red Door' }, 1: { venue: 'Oak Barn', settime: '7:00 PM' }, 2: { venue: 'The Red Door', settime: '9:00 PM' }, 4: { venue: 'The Red Door', settime: '9:00 PM' } }, busy: [{ id: 'x', date: '2027-06-18', memberId: 'b' }, { id: 'y', date: '2027-07-10', memberId: 'c' }] };
+  const o = (w) => walk([w], d).text;
+  assert.match(o('is will free on the 18th'), /^Will is marked busy on Fri Jun 18/); assert.match(o('is april free on july 10'), /^April is marked busy/);
+  assert.match(o('is zed free on the 18th'), /don’t know anyone called Zed/);
+  assert.match(o('how many red door gigs have we got'), /^2 gigs at The Red Door/); assert.match(o('what time\'s anna\'s wedding'), /7:00 PM/);
+  assert.match(o('what\'s after the wedding'), /Thu Jun 17 at 7:30 PM, Unit 4/); assert.match(o('what gig is after the wedding'), /Red Door/);
+  assert.equal(o('who plays drums'), 'Will Hart (Drums). That’s from Mates.'); assert.equal(o('who sings'), 'You (Vocals). That’s from Mates.');
+});
