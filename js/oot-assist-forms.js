@@ -80,7 +80,7 @@
     X + '.rl .rl-arrow{flex:none;width:9px !important;height:16px !important;fill:none;stroke:var(--arrow);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round;}',
     X + 'button.rl:active{background:var(--bg-down) !important;border-color:var(--edge-down) !important;transform:scale(.985) !important;}',
     X + 'button.rl:focus-visible{outline:3px solid var(--ring) !important;outline-offset:2px !important;}',
-    X + '.flp-body>button.rl,' + X + '.flp-body>.oot-af-note{margin-top:12px !important;}', X + '.ann-composer>button.rl{margin-top:10px !important;}',
+    X + '.flp-body>button.rl,' + X + '.flp-body>.oot-af-note{margin-top:12px !important;}', X + '.ann-composer>button.rl,' + X + '.ann-composer>.oot-af-note{margin-top:10px !important;}',
     '@media (max-width:374px){' + X + 'button.rl{padding:0 11px 0 9px !important;}' + X + '.rl .rl-words{margin:0 6px 0 14px !important;}}',
     '@media (max-width:374px){' + X + '.ann-composer>button.rl .rl-words{margin:0 5px 0 9px !important;}}',   // the announcement's own frame is narrower
     '@media (max-width:350px){' + X + 'button.rl{padding:0 9px 0 8px !important;}' + X + '.rl .rl-logo{width:86px !important;height:36px !important;}' + X + '.rl .rl-words{margin:0 4px 0 10px !important;font-size:19px !important;line-height:22px !important;}}',

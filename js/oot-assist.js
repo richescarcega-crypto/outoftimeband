@@ -286,7 +286,7 @@
         // Every other empty field of the form (the forms list only what was filled): what the Assistant couldn't fill.
         var at = s.spec.note ? s.spec.note() : null, box = at && (at.nodeType === 1 ? at : at.parent);
         if (box && box.querySelectorAll) Array.prototype.forEach.call(box.querySelectorAll('input, textarea'), function (el) {
-          if (done.indexOf(el) >= 0 || el.readOnly || (el.closest && el.closest('#si-find')) || /^(button|submit|reset|file|range|color|radio|checkbox|hidden|search)$/.test(el.type)) return;
+          if (done.indexOf(el) >= 0 || el.readOnly || (el.closest && el.closest('#si-find')) || /^search\b/.test(fieldName(el)) || /^(button|submit|reset|file|range|color|radio|checkbox|hidden|search)$/.test(el.type)) return;
           done.push(el); lit(el);
         });
         Array.prototype.forEach.call(doc.querySelectorAll('.oot-af-gap'), function (el) { if (done.indexOf(el) < 0) unlit(el); });
