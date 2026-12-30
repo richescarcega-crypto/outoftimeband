@@ -826,7 +826,7 @@
       if (x.reply) return true;
       var done = function (r, st) { if (M !== m || m.tick !== tick) return; x.reply = r; if (st) m.st = st; if (S && S.redraw) S.redraw(true); };   // closed and opened again while it was thinking: shown there
       if (usedUp === utc()) { done({ text: USED, off: true }); return true; }
-      ask(T.aiText(words, talkData()), 'question', true).then(function (ai) {
+      (ownBusiness(words) ? Promise.resolve({ ok: false, why: 'private' }) : ask(T.aiText(words, talkData()), 'question', true)).then(function (ai) {
         if (M !== m || m.key !== talkKey()) return;   // another band, person or role since: nothing is shown
         if (ai.ok) { var o = T.fromAi(m.st, words, ai.fields && ai.fields.kind, talkData()); done(o.reply, o.st); return; }
         done({ text: ai.why === 'quota' ? USED : ai.why === 'not-in-band' ? 'You\u2019re not an active member of this band.' : ai.why === 'offline' || ai.why === 'sign-in' ? CANT : T.fromAi(m.st, words, '', talkData()).reply.text, off: true });
@@ -855,7 +855,7 @@
       // Nothing the rules know: the assistant reads it once (the same request Prepare would make; kept for it).
       out.innerHTML = '<div class="as-working" role="status"><span class="as-spin" aria-hidden="true"></span>Thinking\u2026</div>';
       var red = PARSE().redact(words.slice(0, 4000)).text;
-      (talkOn() && usedUp === utc() ? Promise.resolve({ ok: false, why: 'quota' }) : ask(red, '')).then(function (ai) {
+      (talkOn() && usedUp === utc() ? Promise.resolve({ ok: false, why: 'quota' }) : chat && ownBusiness(words) ? Promise.resolve({ ok: false, why: 'private' }) : ask(red, '')).then(function (ai) {
         if (!S || S.seq !== s0 || bar.value !== words) return;
         if (chat && ai && ai.ok && ai.action === 'question') { say1(words, null, (ai.fields && ai.fields.kind) || 'none'); return; }
         if (talkOn() && ai && ai.why === 'quota') { out.innerHTML = '<div class="as-none"><div class="as-none-sm">' + esc('I\u2019ve used up today\u2019s free AI allowance, and I couldn\u2019t tell which form that is without it. Try saying it another way, or pick from everything I can do.') + '</div></div>'; state(); return; }
@@ -1139,8 +1139,9 @@
   /** ASSIST-P4 "Here's what I understood": the form and every value it would get, in plain words. A wrong form or a
    *  wrong value is seen here, before anything is filled; nothing is saved until the form's own button, as before. */
   function confirmCard() {
-    var res = S.res, P = PARSE(), d = P.describe(res.action, res.fields, { today: today() });
-    var box = S.ov.querySelector('.as-ask'), own = !!(S.from && !S.from.chooser);   // own: the form is already open under this page
+    var own = !!(S.from && !S.from.chooser);   // the form is already open under this page
+    var res = S.res, P = PARSE(), d = P.describe(res.action, own ? FORMS().given(res.action, res.fields, S.raw) : res.fields, { today: today() });
+    var box = S.ov.querySelector('.as-ask');
     var title = own ? S.from.name : S.from ? formName(res.action) : d.title, L = res.local || {};
     // A phone number or email was read here and never sent: shown with the rest of what the form gets.
     [['ph', 'Phone '], ['phone', 'Phone '], ['em', 'Email ']].forEach(function (k) { var v = str(L[k[0]]); if (v) d.items.push({ keys: [k[0]], text: k[1] + (k[0] !== 'em' && FORMS() ? FORMS()._.phoneText(v) : v) }); });
@@ -1185,6 +1186,16 @@
     var voters = []; try { voters = call('_ootRehVoterIds') || []; } catch (e) {}
     return { today: today(), events: g('events') || [], details: g('gigDetails') || {}, proposals: st && st.list ? st.list() : [], members: g('members') || [], me: g('ME'),
       owed: function (p) { try { return R.owedIds(p, voters); } catch (e) { return []; } }, sets: g('sets') || [] };
+  }
+  /** RIFFLEY-TALK: words about the person's own business (a personal event said in so many words, or one of theirs by its
+   *  title or note) are never sent, whatever the question. The words are compared on the phone. */
+  function ownBusiness(words) {
+    if (PARSE().isPersonal(words)) return true;
+    var bare = function (t) { return ' ' + str(t).toLowerCase().replace(/[\u2018\u2019']/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' '; }, w = bare(words);
+    var common = /^(with|from|that|this|then|when|what|where|have|time|date|days?|week|weekend|today|tonight|tomorrow|morning|afternoon|evening|night|band|bandmates?|gigs?|shows?|songs?|sets?|setlists?|music|play(ing)?|practice|rehearsals?|venues?|busy|free|next|last|after|before|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|june|july|august|september|october|november|december)$/;
+    return (g('_ootPersonal') || []).some(function (x) { return [x.title, x.note].some(function (t) {
+      return bare(t).trim().split(' ').some(function (k) { return k.length >= 4 && !common.test(k) && w.indexOf(' ' + k) >= 0; });
+    }); });
   }
   function goPlace(w) { show(w); }   // find() has a show() of its own
   function show(where) {

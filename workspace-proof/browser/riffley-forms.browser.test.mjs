@@ -206,6 +206,8 @@ async function walk(p, B, before, forms, tag, shots) {
         const c = p.locator('#oot-assist .as-confirm'); await c.waitFor();
         assert.equal(flat(await c.locator('.as-card-title').innerText()), name, 'the card says the form’s own title');
         assert.equal(flat(await c.locator('.as-open-form').innerText()), 'Fill in the form');
+        const lines = await c.locator('.as-card-items li').allInnerTexts();   // only what the form gets
+        assert.ok(lines.length && !lines.some((x) => /^For the gig on/.test(x) || (f.keeps && /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) /.test(x))), 'the card promises only what it fills: ' + lines);
         await clearOfHeader(p, () => p.click('#oot-assist .as-notquite'), f.a, shots);
         await c.locator('.as-open-form').click();
       }

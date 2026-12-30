@@ -279,9 +279,14 @@
       return fill('New setlist', [f('name', v.name, by('r636-setlist-name')), f('gig', has ? String(g.id) : '', by('r636-setlist-gig'))], []);
     }
   };
+  /** "Cables for Saturday's gig" says which gig, not the day it was paid. */
+  function paid(action, v, raw) {
+    return /^reimburse/.test(action) && v && v.date && /day(?:['’]s)?\s+(?:gig|show|set|rehearsal)\b/i.test(raw) && !/\b(?:paid|bought|got|spent|picked up|grabbed)\b[^.]*\b(?:\w+day|yesterday|today|\d)/i.test(raw) ? Object.assign({}, v, { date: '' }) : v;
+  }
+  /** What the open form will be given, for the "Here's what I understood" card: not the gig's day, which the form has. */
+  function given(action, v, raw) { return Object.assign({}, paid(action, v, raw), { gigDate: '' }); }
   function put(action, v, more, inPlace) {
-    // "Cables for Saturday's gig" says which gig, not the day it was paid.
-    if (/^reimburse/.test(action) && v && v.date && /day(?:['’]s)?\s+(?:gig|show|set|rehearsal)\b/i.test(more && more.raw) && !/\b(?:paid|bought|got|spent|picked up|grabbed)\b[^.]*\b(?:\w+day|yesterday|today|\d)/i.test(more.raw)) v = Object.assign({}, v, { date: '' });
+    v = paid(action, v, more && more.raw);
     v = unstrip(v || {}); more = Object.assign({ local: {}, raw: '' }, more || {});
     var O = A();
     if (O.fromAssistant) O.fromAssistant();
@@ -335,7 +340,7 @@
   }
 
   W.OOT_ASSIST_FORMS = {
-    offer: offer, place: place, land: land, openNew: openNew, kind: kind, nameOf: function (a) { var x = FORMS.filter(function (o) { return a && o.action === a; })[0]; return x ? x.name : ''; }, names: function () { return FORMS.map(function (x) { return x.name; }); },
+    offer: offer, place: place, land: land, given: given, openNew: openNew, kind: kind, nameOf: function (a) { var x = FORMS.filter(function (o) { return a && o.action === a; })[0]; return x ? x.name : ''; }, names: function () { return FORMS.map(function (x) { return x.name; }); },
     /** The chooser's "Try saying" lines. */
     TRY: [['gig', '\u201cElks Lodge, Sat Jan 16, 8 to 11, $900\u201d'], ['rehearsalNew', '\u201cRehearsal Monday at 7, Sam\u2019s garage\u201d'], ['rehearsal', '\u201cLet the band vote on Tuesday or Wednesday at 7\u201d'], ['busy', '\u201cI can\u2019t play the 22nd\u201d'], ['customDate', '\u201cBand anniversary, June 5\u201d'], ['personal', '\u201cDentist Monday, 2 to 3\u201d']],
     _: pure

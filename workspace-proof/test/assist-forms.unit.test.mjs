@@ -125,3 +125,8 @@ test('from the chooser: a leader\'s rehearsal is booked, unless the band is to v
   assert.equal(F.kind('rehearsal', 'let the band vote on tuesday', al), 'rehearsal');
   assert.equal(F.kind('rehearsal', 'rehearsal monday', ['rehearsal', 'busy']), 'rehearsal');
 });
+
+test('a venue never keeps "on Sat" from the words after it', () => {
+  for (const [t, v] of [['Gig at the Rusty Anchor on Sat Jan 16, 8 to 11, $500', 'Rusty Anchor'], ['Booked at the Elks Lodge on Fri Jan 15', 'Elks Lodge'], ['Gig at the Rising Sun on Jan 16 at 8', 'Rising Sun']])
+    assert.equal(P.combine(t, { today: '2026-12-30', venues: [], action: 'gig' }, null).fields.venue, v, t);
+});

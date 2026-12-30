@@ -546,7 +546,7 @@
       // Trailing month/day names ("Elks Lodge Saturday") and joining words ("… Club on"): cut them.
       // A full stop ends the name ("at The Canyon Club. Date is…"), except after St., Mt., Ft. or Dr.
       var v = m[1].replace(/(^|\s)(?!(?:St|Mt|Ft|Dr)\.)([\w'’&-]+)\.\s.*$/, '$1$2')
-        .replace(new RegExp('\\s+(?:' + DAYS.join('|') + '|' + MONTHS.join('|') + '|' + MON3.join('|') + ')\\b.*$', 'i'), '').replace(/[.,]+$/, '').trim();
+        .replace(new RegExp('\\s+(?:' + DAYS.join('|') + '|' + MONTHS.join('|') + '|' + MON3.join('|') + ')\\b.*$', 'i'), '').replace(/\s+on\s+(?:sun|mon|tues?|wed|thu(?:rs?)?|fri|sat)\b.*$/i, '').replace(/[.,]+$/, '').trim();
       while (/\s+(?:of|the|and|&|on|de|del|la|at)$/i.test(v)) v = v.replace(/\s+(?:of|the|and|&|on|de|del|la|at)$/i, '').trim();
       if (!v || NOT_VENUE.test(v) || /^\d/.test(v) || v.length < 3) continue;
       if (!best) best = v;
@@ -1113,7 +1113,7 @@
     if (f.yearly != null) add(['yearly'], f.yearly ? 'Repeats every year' : '');
     if (f.costs != null && f.costs !== '') add(['costs'], money(f.costs) + ' costs');
     if (f.kind === 'pay' || f.kind === 'reimb') add(['kind'], f.kind === 'pay' ? 'Extra pay' : 'Paid back');
-    [['focus', 'Focus'], ['who', 'Who'], ['what', 'What'], ['name', 'Name'], ['role', 'Role'], ['org', 'Venue or company'], ['pref', 'Prefers'], ['web', 'Website'], ['website', 'Website'], ['key', 'Key'], ['bpm', 'BPM'], ['vocal', 'Lead vocal'], ['dur', 'Length'], ['yt', 'YouTube']].forEach(function (x) { if (has(x[0]) && !shown[x[0]] && action !== 'question') add([x[0]], x[1] + ': ' + f[x[0]]); });
+    [['focus', 'Focus'], ['who', 'Who'], ['what', 'What'], ['name', 'Name'], ['role', 'Role'], ['org', 'Venue or company'], ['pref', 'Prefers'], ['web', 'Website'], ['website', 'Website'], ['key', 'Key'], ['bpm', 'BPM'], ['vocal', 'Lead vocal'], ['dur', 'Length'], ['yt', 'YouTube'], ['doors', 'Doors'], ['cover', 'Cover'], ['tickets', 'Tickets']].forEach(function (x) { if (has(x[0]) && !shown[x[0]] && action !== 'question') add([x[0]], x[1] + ': ' + f[x[0]]); });
     // Anything else, said plainly: nothing filled is ever left off the card.
     leaves(f, '').forEach(function (k) {
       if (shown[k]) return;

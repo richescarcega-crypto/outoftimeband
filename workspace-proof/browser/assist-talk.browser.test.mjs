@@ -10,6 +10,7 @@
 //   - the worker runs locally in stub mode (browser/assist-sender.mjs): its fixtures stand in for the AI's pick, and
 //     "allowance used up" is its own STUB_FAIL switch;
 //   - Firestore is read with rules off to check that nothing was written; never written;
+//   - "no signal" is a Playwright route;
 //   - pictures only (OOT_ASSIST_SHOTS=dir): the light theme is switched with body.classList, the width with setViewportSize.
 //
 // Run with: firebase emulators:exec --only firestore,auth --project demo-oot-workspace "node --test browser/assist-talk.browser.test.mjs"
@@ -17,6 +18,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { startAssistSender } from './assist-sender.mjs';
@@ -34,6 +36,9 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 const flat = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 const flags = () => `window.OOT_STAGING = true; window.OOT_RIFFLEY_TALK = true; window.OOT_ASSIST_URL = ${JSON.stringify(worker.url)};`;
 const BAND = 'Harbor Lights Band';
+// This machine may not reach the font server; OOT_FONTS_CSS names a file with the same fonts inside it (never in the repo).
+const FONTS = process.env.OOT_FONTS_CSS ? readFileSync(process.env.OOT_FONTS_CSS, 'utf8') : '';
+const phone = async (label) => { const ph = await J.phone(label, [], flags(), PHONE); if (FONTS) { await ph.page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ contentType: 'text/css', body: FONTS })); await ph.page.reload(); } return ph; };
 
 /** Next month's 9th, 16th and 23rd: the first gig, the second gig, a day with nothing on it. */
 function dates() {
@@ -62,7 +67,7 @@ async function shoot(page, name) {
     await page.setViewportSize({ width: w, height: w === 360 ? 740 : 844 });
     for (const theme of ['dark', 'light']) {
       await page.evaluate((t) => { document.body.classList.toggle('light', t === 'light'); const x = document.getElementById('app-toast'); if (x) x.style.display = 'none'; }, theme);
-      await page.waitForTimeout(450);
+      await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(450);
       const b = await page.locator('#oot-assist .oot-action-sheet').boundingBox();   // the smaller window: swipe to the end, as after an answer
       await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.wheel(0, 4000); await page.waitForTimeout(250);
       await page.screenshot({ path: path.join(SHOTS, `${name}-${w}-${theme}.png`) });
@@ -110,10 +115,10 @@ after(async () => {
 test('RT1 a bandleader, a musician and a sub each ask follow-up questions and get the band\'s own records with one button to the real screen; the AI is asked only for a line the phone can\'t read, and says so when its free allowance is used up; nothing is written, and the conversation goes with the band', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const D = dates();
-  const dana = await J.phone('RT1-dana', [], flags(), PHONE), p = dana.page;
+  const dana = await phone('RT1-dana'), p = dana.page;
   await J.startBand(dana, 'Dana Reyes', 'dana@hl.example.test', BAND);
-  const eli = await J.phone('RT1-eli', [], flags(), PHONE); await J.join(eli, await J.inviteLink(p), 'Eli Park', 'eli@hl.example.test', BAND);
-  const theo = await J.phone('RT1-theo', [], flags(), PHONE); await J.join(theo, await J.inviteLink(p), 'Theo Quill', 'theo@hl.example.test', BAND);
+  const eli = await phone('RT1-eli'); await J.join(eli, await J.inviteLink(p), 'Eli Park', 'eli@hl.example.test', BAND);
+  const theo = await phone('RT1-theo'); await J.join(theo, await J.inviteLink(p), 'Theo Quill', 'theo@hl.example.test', BAND);
 
   // The band's records, made on its own screens.
   await J.openTab(p, 'songs', '#library-list');
@@ -254,5 +259,50 @@ test('RT1 a bandleader, a musician and a sub each ask follow-up questions and ge
   await t.click('#oot-assist .as-close');
   await J.switchBand(t, BAND); await openRiffley(t);
   assert.equal(await t.locator('#oot-assist .as-turn').count(), 0, 'nor does it come back');
+  assert.deepEqual(pageErrors, []);
+});
+
+test('RT2 with follow-up questions on: a personal event is never sent and shows a bandmate only "busy"; a used-up allowance and no signal still fill the form from the words', { timeout: 600000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0; delete worker.env.STUB_FAIL;
+  const D = dates();
+  const dana = await phone('RT2-dana'), p = dana.page; await J.startBand(dana, 'Dana Reyes', 'dana@hl.example.test', BAND);
+  const eli = await phone('RT2-eli'), e = eli.page; await J.join(eli, await J.inviteLink(p), 'Eli Park', 'eli@hl.example.test', BAND);
+  const wire = []; for (const x of [p, e]) x.on('request', (r) => { const b = r.postData(); if (b && r.url().startsWith(worker.url)) wire.push(b); });
+  // Eli's own event, made on its form, shared as busy with the band (the form's own tick, on already).
+  await J.closeOverlays(e); await J.openTab(e, 'cal', '#sc-cal .dc'); await J.toMonth(e, 1);
+  await e.locator('#sc-cal .dc', { has: e.locator('.dn', { hasText: new RegExp('^' + D.sam.day + '$') }) }).first().click();
+  await e.waitForSelector('#evm.on, #cal-drawer .cal-drawer-add-btn'); if (!(await e.locator('#evm.on').count())) await e.locator('#cal-drawer .cal-drawer-add-btn').first().click();
+  await e.click('#evm.on button[data-type="personal"]'); await e.waitForSelector('#oot-personal .ps-save');
+  await e.fill('#oot-personal .ps-title', 'Zebra viewing'); await e.fill('#oot-personal .ps-start', '2:00 PM'); await e.fill('#oot-personal .ps-end', '5:00 PM'); await e.fill('#oot-personal .ps-note', 'Ask for Marigold');
+  assert.equal(await e.isChecked('#oot-personal .ps-band'), true); await e.click('#oot-personal .ps-save'); await e.waitForSelector('#oot-personal', { state: 'detached' });
+  await p.waitForFunction(() => (_ootBusyNamed() || []).length > 0, null, { timeout: 20000 });   // inspection only: it has reached Dana's phone
+  // Dana asks: the name and "busy", never what it is.
+  await J.closeOverlays(p); await openRiffley(p);
+  const a = await say(p, `who’s busy on ${D.sam.words}?`); console.log('[RT2 busy]', a);
+  assert.match(a, new RegExp(`^Busy on ${D.sam.say}: Eli`)); assert.doesNotMatch(flat(await p.innerText('#oot-assist')), /zebra|viewing|marigold/i);
+  // Eli's own questions about it, and any personal event said out loud: answered or not, nothing leaves the phone.
+  await openRiffley(e);
+  for (const w of ['whereabouts is the zebra viewing happening', 'what did Marigold tell me to bring', 'whereabouts is my dentist appointment', 'dentist appointment on Friday, bring the referral']) {
+    await e.fill('#oot-assist .as-find', w); await e.press('#oot-assist .as-find', 'Enter'); await e.waitForTimeout(1200);
+    assert.deepEqual(wire, [], 'nothing sent for: ' + w); assert.equal(await e.locator('#oot-assist .as-wait').count(), 0);
+  }
+  assert.equal(worker.got.length, 0);
+  await e.fill('#oot-assist .as-find', 'whereabouts is the band performing in summer'); await e.press('#oot-assist .as-find', 'Enter');
+  for (let i = 0; i < 40 && !wire.length; i++) await e.waitForTimeout(250);
+  assert.equal(wire.length, 1, 'the watch works: an ordinary unclear question is sent');
+  // The allowance used up, then no signal: the form still fills from the words, and says why.
+  const book = async (words, why) => {
+    if (await p.locator('#oot-assist').count()) await p.click('#oot-assist .as-close');
+    await openRiffley(p); await p.click('#oot-assist .as-all'); await p.locator('#oot-assist .as-task', { hasText: 'Book a gig' }).click();
+    await p.fill('#oot-assist .as-text', words); await p.click('#oot-assist .as-go');
+    await waitForToast(p, (t) => why.test(t.text), 25000); await p.waitForSelector('.oot-af-note', { state: 'visible' });
+    assert.equal(await p.inputValue('#gd-venue'), 'Rusty Anchor'); assert.match(await p.inputValue('#gd-date'), new RegExp('-' + String(D.two.day).padStart(2, '0') + '$'));
+    await p.reload(); await J.homeShows(p, BAND);
+  };
+  worker.env.STUB_FAIL = 'quota';
+  await book(`Gig at the Rusty Anchor on ${D.two.say}, 8 to 11, $500`, /Riffley has used up today’s free allowance, so the app filled in what it could from your words/);
+  delete worker.env.STUB_FAIL;
+  await dana.ctx.route(worker.url + '/**', (r) => r.abort('internetdisconnected'));
+  await book(`Gig at the Rusty Anchor on ${D.two.say}, 8 to 11, $500`, /The app couldn’t reach Riffley, so it filled in what it could from your words/);
   assert.deepEqual(pageErrors, []);
 });
