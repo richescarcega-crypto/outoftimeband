@@ -391,4 +391,17 @@ test('BUSY-READ: "I\'m busy" is read on the phone alone, so a working day, two s
   for (const [t, days] of [['away Monday and Wednesday', ['2027-01-04', '2027-01-06']], ['busy the 15th or the 22nd', ['2027-01-15', '2027-01-22']], ['I can do Friday but not Saturday', ['2027-01-01', '2027-01-02']],
     ['busy Monday and Wednesday 9 to 5', ['2027-01-04', '2027-01-06']]]) { assert.deepEqual(asks(t), days, t); assert.equal(f(t).until, undefined, t); }
   assert.deepEqual(f('I\u2019m out Friday the 8th'), { date: '2027-01-08' });
+  // Hours that could be day or night are asked; work words mean the day, night words the night.
+  const hrs = (t) => (p(t).unsure.find((u) => u.key === 'hours') || { options: [] }).options.map((o) => o.value.from + '-' + o.value.to);
+  for (const [t, want] of [['busy Friday 10 to 2', ['10:00-14:00', '22:00-02:00']], ['wedding Saturday 10 to 4', ['10:00-16:00', '22:00-04:00']], ['kids soccer Saturday 9 to 11', ['09:00-11:00', '21:00-23:00']],
+    ['busy Friday 11 to 7', ['11:00-19:00', '23:00-07:00']]]) assert.deepEqual(hrs(t), want, t);
+  for (const [t, from, to] of [['another gig Friday 6 to 1', '18:00', '01:00'], ['bartending Friday 6 to 2', '18:00', '02:00'], ['nightshift Friday 10 to 6', '22:00', '06:00'], ['work Monday 8 to 12', '08:00', '12:00'],
+    ['work Friday 9:00 to 17:00', '09:00', '17:00'], ['work Monday 9 to noon', '09:00', '12:00']]) { assert.deepEqual([f(t).from, f(t).to], [from, to], t); assert.deepEqual(hrs(t), [], t); }
+  assert.deepEqual(P.setPath({ date: T }, 'hours', { from: '10:00', to: '14:00' }), { date: T, from: '10:00', to: '14:00' });
+  // Every day named is kept, a span said with "to" stays a span, and a number in the reason is not a day.
+  for (const [t, date, until] of [['busy January 8 and 9', '2027-01-08', '2027-01-09'], ['busy Jan 8, 9 and 10', '2027-01-08', '2027-01-10'], ['away Monday, January 4 to Friday, January 8', '2027-01-04', '2027-01-08'],
+    ['away Friday the 15th through Sunday', '2027-01-15', '2027-01-17']]) assert.deepEqual(f(t), { date, until }, t);
+  for (const [t, date] of [['busy Friday, 2nd shift', '2027-01-01'], ['busy January 9, 21st birthday party', '2027-01-09'], ['I am free until Friday', '2027-01-01']]) { assert.equal(f(t).date, date, t); assert.equal(f(t).until, undefined, t); assert.deepEqual(asks(t), [], t); }
+  assert.deepEqual(asks('can\'t do the 15th, taxes due the 16th'), ['2027-01-15', '2027-01-16']);
+  assert.deepEqual(asks('Monday 9 - 5 and Thursday 9 - 5'), ['2027-01-04', '2027-01-07']);
 });
