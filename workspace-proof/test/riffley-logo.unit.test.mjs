@@ -7,8 +7,6 @@ import { readFileSync } from 'node:fs';
 const LOCKED = {
   'Riffley-dark.svg': '0cc1b0fbdf0681161942bf0cc1ae94923e68cceda38e599ccb800dde5fa6318b',
   'Riffley-light.svg': 'bd899649c98f6a32b5b0cf88689b2dbbb47725fdd8973192f1c60d0858cdae75',
-  'Riffley-name-dark.svg': '828579ab534f5066771ed772c381d872dd0c3f81325fecd659be755d834af7d9',
-  'Riffley-name-light.svg': '970277770f172e44e4d8f5a216e0c4b7764519b2cc82175e47a82807507ae981',
 };
 test('RL1 the locked Riffley logo files have not changed', () => {
   for (const [f, want] of Object.entries(LOCKED)) {

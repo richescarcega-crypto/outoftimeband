@@ -19,8 +19,7 @@
   // (one place) if someone else runs a beta.
   var BETA_HOST = 'Rich';
   // RIFFLEY (request 545, Dec 30): the assistant's name, in this one place. Buttons say "Ask Riffley"; its own screen shows
-  // the bandleader's locked logo (brand/Riffley-dark.svg and -light.svg; the -name- files are the same without the small line, for
-  // links that already say AI Assistant). Never redraw or edit them: riffley-logo.unit.test.mjs holds their fingerprints.
+  // the bandleader's locked logo (brand/Riffley-dark.svg and -light.svg). Never redraw or edit them: riffley-logo.unit.test.mjs holds their fingerprints.
   var ASSISTANT = 'Riffley';
   return Object.freeze({ name: NAME, upper: NAME.toUpperCase(), betaHost: BETA_HOST, assistant: ASSISTANT });
 });
