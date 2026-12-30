@@ -22,6 +22,7 @@
       'Meet Riffley, your ' + BRAND.name + ' AI Assistant: the Assistant has a name and a logo. Home \u22ee \u2192 Ask Riffley. Say or type what you need, and Riffley fills in the form; nothing goes to the band until you send it.',
       'Riffley fills the form you have open: tap the blue Riffley link, Auto-fill form, then say or paste the details. Nothing is saved until you tap the form\u2019s own button.',
       'Riffley now also fills New rehearsal, Custom date, Personal, Add song, Add contact, Other income, Paid back for a bandmate, and a venue\u2019s details. What you say for Personal is never sent to the AI.',
+      'Say when a gig\u2019s time moves (\u201cfrom 8 to 9\u201d) or that you\u2019re busy for part of a day (\u201cFriday after 6\u201d), and Riffley fills in the new time or the part of the day. If it could mean two things, it asks you.',
       'Names and titles with \u201cer\u201d or \u201cum\u201d in them come through whole when you say or type them: Eric no longer turns into \u201cic\u201d, and Umbrella keeps its first letters.',
       'Subs: a bandmate\u2019s card now says that phone and email are shared with band members, not with subs. Show me for Tell the band how to pay you now takes you through Mates.',
       'On a gig\u2019s Tonight page, Stage settings has a gold border and names lyric scroll, and Directions sits on its own line under the venue.',

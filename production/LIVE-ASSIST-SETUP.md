@@ -51,7 +51,8 @@ scorer, asked to reason at low effort; the `LIVE_ASSIST_MODEL` live-app variable
 use on gpt-oss, the Neuron cap usually comes first, at about 60–90 uses a day.
 
 Then it checks, using no AI: a request from the live page must be asked to sign in (401), and one from the staging
-page must be refused (403). It prints **Ready** and the address, normally
+page must be refused (403), and both answers must come from the commit it just put up (each answer names its commit in an
+`X-Build` header the app never reads). It tries for a minute and the job fails if that isn't so. It prints **Ready** and the address, normally
 `https://oot-assist-live.rich-escarcega.workers.dev`.
 
 - **If GitHub says** "The live-app environment can't see CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID": do step 1,

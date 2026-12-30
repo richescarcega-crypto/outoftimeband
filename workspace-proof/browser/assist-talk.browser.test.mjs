@@ -197,7 +197,7 @@ test('RT1 a bandleader, a musician and a sub each ask follow-up questions and ge
   await p.waitForFunction((t) => { const d = document.getElementById('cal-drawer'); return document.querySelector('#sc-cal.on, #sc-cal.active') || (d && d.innerText.includes(t)); }, 'Maple Hall Night', { timeout: 10000 });
   await p.waitForFunction(() => /Eli/.test((document.getElementById('cal-drawer') || {}).innerText || ''), null, { timeout: 10000 });
   await J.closeOverlays(p); await openRiffley(p);
-  await say(p, 'what did we open with at Maple Hall?'); await p.click('#oot-assist .as-goto');
+  await say(p, 'what do we open with at Maple Hall?'); await p.click('#oot-assist .as-goto');
   await p.waitForFunction(() => Array.from(document.querySelectorAll('.setlist-expanded-panel, #se')).some((x) => x.offsetParent && /September/.test(x.innerText)), null, { timeout: 10000 });
   await J.closeOverlays(p).catch(() => {}); await openRiffley(p);
 

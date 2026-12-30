@@ -338,6 +338,9 @@ export async function handle(request, env, deps) {
   deps = deps || { fetch: (...a) => fetch(...a), now: () => Date.now() };
   const origin = env.ALLOWED_ORIGIN || '';
   const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '600', 'Vary': 'Origin' };
+  // Which commit is answering, on every answer (a refusal too), so a deploy can prove itself with no sign-in and no words.
+  // A header the app can't see and never reads; short hash only, set by the deploy (--var BUILD).
+  if (/^[0-9a-f]{7,40}$/.test(String(env.BUILD || ''))) cors['X-Build'] = String(env.BUILD).slice(0, 12);
   const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, cors) });
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   const url = new URL(request.url);
@@ -391,7 +394,8 @@ export async function handle(request, env, deps) {
   // older app may still send them. No model, no allowance and no log: the answer names at most the form the words name and
   // carries no values, which older apps take as "fill it in from the phone's own rules", with no error on the screen.
   // (ALLOW_NO_FORM is for the tests and evals that score the choice of form. No deploy sets it; the live worker ignores it.)
-  if (want ? !SCHEMA.sendable(want) : live || env.ALLOW_NO_FORM !== '1') {
+  // A birthday in the words goes the same way: the Privacy page promises it's never read by the AI, and only the phone knows how it was put.
+  if ((want ? !SCHEMA.sendable(want) : live || env.ALLOW_NO_FORM !== '1') || PARSE.aboutBirthday(text0)) {
     const own = want || PARSE.named(text), a = own && (want || known(own)) ? own : 'none';
     // "empty" is the word an older app takes as "no reading from the AI": its own rules then choose the form from the words.
     return reply(200, { ok: true, action: a, fields: {}, unsure: [], cannot: a === 'none' ? 'empty' : '', phoneOnly: true, mode: env.ASSIST_MODE || 'ai' });
