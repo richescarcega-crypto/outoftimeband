@@ -53,6 +53,7 @@ async function bandId(name) {
 const WATCHED = ['events', 'gigdetails', 'proposals', 'announcements', 'offers', 'gigOffers', 'messages', 'availability'];
 async function bandData(b) { const out = {}; for (const c of WATCHED) out[c] = await listDocs(testEnv, 'bands/' + b + '/' + c); return JSON.stringify(out); }
 
+const DPR = SHOTS ? { deviceScaleFactor: 2 } : {};
 async function shoot(page, name) {
   if (!SHOTS) return;
   await page.evaluate(() => { const s = document.querySelector('#oot-assist .oot-action-sheet'); if (s) s.scrollTop = 0; });
@@ -209,7 +210,7 @@ test('SB4 the mic never silently does nothing: with no speech API, and in an iPh
 // RIFFLEY (request 545, Dec 30): the assistant has a name and the bandleader's logo.
 test('RIF1 Home ⋮ says Ask Riffley with its mark; its screen shows the logo that fits the theme, says hello the first two times only, and fits a small phone; nothing still says Assistant on its own', { timeout: 200000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const ph = await J.phone('RIF-rich', [], STAGING, PHONE);
+  const ph = await J.phone('RIF-rich', [], STAGING, { ...PHONE, ...DPR });
   await J.startBand(ph, 'Rich Rivers', 'rich@riffley.example.test', 'Harbor Riff Band');
   const p = ph.page, HELLO = 'Hi, I’m Riffley, your GigLine AI Assistant. Tell me what you need, and I’ll fill in the form.';
   await p.waitForFunction(() => !document.getElementById('oot-splash'), null, { timeout: 15000 });
@@ -237,8 +238,10 @@ test('RIF1 Home ⋮ says Ask Riffley with its mark; its screen shows the logo th
     await p.evaluate(() => document.body.classList.remove('light'));
     const m = await p.evaluate(() => { const r = (q) => document.querySelector('#oot-assist ' + q).getBoundingClientRect(); return { bar: r('.as-bar').bottom, x: r('.as-close').width, xr: r('.as-close').right, w: innerWidth, h: innerHeight }; });
     assert.ok(m.bar < m.h && m.x >= 40 && m.xr <= m.w, 'the bar and the X are on the screen: ' + JSON.stringify(m));
-    assert.equal(await p.locator('#oot-assist .as-line').count(), 1, 'the line under the logo');
-    assert.equal(flat(await p.innerText('#oot-assist .as-line')), 'Your GigLine AI Assistant');
+    assert.equal(await p.locator('#oot-assist .as-line').count(), 1, 'the words under the name');
+    assert.equal(flat(await p.textContent('#oot-assist .as-line')), 'AI Assistant');
+    const nest = await p.evaluate(() => { const L = document.querySelector('#oot-assist .as-line text').getBoundingClientRect(), G = [...document.querySelectorAll('#oot-assist .as-logo img')].find((e) => e.offsetWidth).getBoundingClientRect(), x = document.querySelector('#oot-assist .as-close').getBoundingClientRect(); return { left: L.left - G.left, top: L.top - G.top, under: L.bottom - G.bottom, gap: x.left - L.right, end: L.right - G.right }; });
+    assert.ok(nest.left > 37 && nest.top >= 26 && nest.under <= 2 && nest.gap > 40 && Math.abs(nest.end) <= 1.5, 'right of the R, under iffley, inside the logo\'s height, clear of the X: ' + JSON.stringify(nest));
     const g = await p.evaluate(() => { const r = (q) => { const x = [...document.querySelectorAll('#oot-assist ' + q)].find((e) => e.offsetWidth).getBoundingClientRect(); return { l: x.left, h: x.height, m: x.top + x.height / 2 }; }; return { logo: r('.as-logo img'), x: r('.as-close'), sub: r('.as-sub') }; });
     assert.ok(g.logo.h <= 44 && g.logo.h >= 36, 'smaller than the 56 px app logo, still easy to read: ' + g.logo.h);
     assert.ok(Math.abs(g.logo.m - g.x.m) <= 1.5 && Math.abs(g.logo.l - g.sub.l) <= 1, 'the X centres on the logo, and the logo lines up with the text: ' + JSON.stringify(g));
@@ -246,6 +249,6 @@ test('RIF1 Home ⋮ says Ask Riffley with its mark; its screen shows the logo th
     await p.click('#oot-assist .as-close');
   }
   await openAssistant(p);
-  assert.doesNotMatch(flat(await p.innerText('#oot-assist')).replace('Your GigLine AI Assistant', ''), /\b[Aa]ssistant\b/, 'only the logo and the hello say AI Assistant');
+  assert.doesNotMatch(flat(await p.innerText('#oot-assist')).replace('AI Assistant', ''), /\b[Aa]ssistant\b/, 'only the logo and the hello say AI Assistant');
   assert.deepEqual(pageErrors, []);
 });
