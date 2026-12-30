@@ -378,6 +378,6 @@ test('ASSIST-SEARCH-BAR rank(): every action the words could mean, best first; i
 
 
 test('"Book the Elks Lodge Saturday, 8 to 11" names a gig; a flight, a table or a haircut doesn\'t', () => {
-  for (const w of ['Book the Elks Lodge on January 16, 8 to 11', 'please book Maple Hall Friday 9 to midnight']) assert.equal(P.named(w), 'gig', w);
+  for (const w of ['Book the Elks Lodge on January 16, 8 to 11', 'please book Maple Hall Friday 9 to midnight', 'The Canyon Club January 2, load in 6 pm, start time 8 pm, the pay is $500', 'January 2 at The Canyon Club, load in at 6, we start at 8, $500']) assert.equal(P.named(w), 'gig', w);
   for (const w of ['book a flight Friday at 8', 'book my haircut Friday at 3', 'book a table at 7', 'zebra thing before the show at 9']) assert.notEqual(P.named(w), 'gig', w);
 });

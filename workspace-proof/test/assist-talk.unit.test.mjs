@@ -102,3 +102,44 @@ test('A question goes to the AI only when every word left in it is the band\'s o
   for (const w of ['whereabouts has a bandmate got the band performing after the venue', 'whereabouts is the band performing in summer']) assert.ok(T.bandOnly(w), w);
   for (const w of ['is my chemo on the same day as the gig?', 'does my zebra thing clash with rehearsal', 'when am I meeting Dr Bell', 'is the hernia thing before the show']) assert.ok(!T.bandOnly(w), w);
 });
+
+/** The test band with a matinee added on the day of the evening gig, past gigs, a gig next year, and past busy days. */
+function fuller() {
+  const d = view('owner');
+  d.events.unshift({ id: 'm9', type: 'gig', date: '2028-01-08', title: 'Far' }, { id: 'm1', type: 'gig', date: '2027-01-04', title: 'New Year Bash' }, { id: 'm2', type: 'gig', date: '2026-12-12', title: 'Toy Drive' }, { id: 'm3', type: 'gig', date: '2027-03-06', title: 'Fling' });
+  d.events.push({ id: 'm5', type: 'gig', date: '2027-01-15', title: 'Maple matinee' });
+  Object.assign(d.details, { m5: { venue: 'Maple Hall', settime: '2:00 PM', endtime: '4:00 PM' }, m1: { venue: 'Dockside', settime: '9:00 PM' }, m2: { venue: 'Elm Church', settime: '6:00 PM' }, m3: { venue: 'Copper Barn', settime: '8:00 PM' }, m9: { venue: 'Farview', settime: '8:00 PM' } });
+  d.busy.push({ date: '2026-12-28', memberId: 'u3' }, { date: '2027-01-05', memberId: 'u2' });
+  d.sets.push({ id: 's9', name: 'Toy set', linkedGigId: 'm2', state: 'sent', songs: [{ t: 'Jingle', d: '2:00', k: 'C' }] });
+  return d;
+}
+function chat(...lines) { const d = fuller(); let st = T.fresh(), r; for (const w of lines) { r = T.turn(st, w, d); st = r.st; } return r.reply; }
+
+test('Two gigs on one day: the earlier one is next, and "the one after that" goes gig by gig', () => {
+  assert.equal(chat('When\'s our next gig?').open.to, 'gig:m5');
+  assert.equal(chat('When\'s our next gig?', 'and the one after that?').open.to, 'gig:g1');
+  assert.equal(chat('When\'s our next gig?', 'and the one after that?', 'and the one after that?').open.to, 'gig:g2');
+  assert.equal(chat('When\'s our next gig?', 'and the one after that?', 'and the one after that?', 'and the one before that?').open.to, 'gig:g1');
+  assert.equal(chat('what time is the second gig on the 15th?').open.to, 'gig:g1');
+  assert.deepEqual(chat('what\'s the setlist on Jan 15?').options.map((o) => o.label), ['Fri Jan 15, 2:00 PM · Maple Hall', 'Fri Jan 15, 9:00 PM · Maple Hall']);
+});
+
+test('Years, "after", "before", yesterday and the past are answered for the days that were meant', () => {
+  for (const [w, has, not] of [
+    ['any gigs this year?', /5 gigs in the rest of 2027/, /2028/], ['any gigs next year?', /1 gig in 2028: Sat Jan 8, 2028/, /Maple/], ['any gigs after January 5?', /gigs after Tue Jan 5: Fri Jan 15/], ['any gigs after January 15?', /Sat Jan 30/, /Maple Hall/],
+    ['any gigs before the 15th?', /^No gigs before Fri Jan 15/], ['what gigs do we have before February?', /3 gigs before Feb 2027/, /Elks/], ['who was busy yesterday?', /Tue Jan 5: Sam/], ['did we have a gig yesterday?', /no gig on Tue Jan 5/],
+    ['what was the setlist on the 12th?', /Sat Dec 12 setlist is “Toy set”/], ['who was busy on the 28th?', /Mon Dec 28: Eli/], ['where did we play last Monday?', /Mon Jan 4: Dockside/], ['how many gigs did we play last month?', /2 gigs last month/], ['when did we last play Maple Hall?', /don’t see a past gig at Maple Hall/],
+    ['what was the load in on Jan 30 again?', /No load-in is set for the Sat Jan 30/], ['any gigs between January 10 and February 1?', /3 gigs from Sun Jan 10 to Mon Feb 1/], ['what gigs are on a Saturday?', /4 gigs on a Saturday/, /Fri Jan/], ['first gig in February?', /First gig in Feb: Sat Feb 13/], ['last gig in January?', /Last gig in Jan: Sat Jan 30/]
+  ]) { const t = chat(w).text; assert.match(t, has, w); if (not) assert.doesNotMatch(t, not, w); }
+});
+
+test('"The next gig everyone is free for" never names a day someone is busy, and says what it passed over', () => {
+  for (const [w, id] of [['next gig everyone is free for', 'm3'], ['when\'s the next gig that Eli is free for?', 'g2'], ['next gig nobody is busy', 'm3'], ['next gig I\'m free for', 'm5'], ['next gig Eli and Sam are both free for', 'm3']]) assert.equal(chat(w).open.to, 'gig:' + id, w);
+  assert.match(chat('next gig everyone is free for').text, /Not counted: Fri Jan 15 \(Eli busy\).*Sam 1:00 PM–4:00 PM busy/);
+  assert.match(chat('which gigs is Eli busy for?').text, /^3 gigs with Eli marked busy/);
+  assert.match(chat('is everyone free for the next gig?').text, /Busy on Fri Jan 15: Eli/);
+});
+
+test('A question with something in it that can\'t be worked out gets "I can\'t", never the answer to another question', () => {
+  for (const w of ['which gigs have no setlist?', 'any gigs except Maple Hall?', 'what\'s our biggest gig?', 'any gigs starting before 8?', 'how many times have we played Maple Hall?', 'any gigs over Easter?', 'next gig everyone except Eli is free for', 'next free Saturday', 'do we rehearse the day before the gig?', 'which gigs is nobody free for?']) assert.match(chat(w).text || '', /can’t work that one out/, w);
+});

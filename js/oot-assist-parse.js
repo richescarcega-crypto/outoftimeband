@@ -694,6 +694,8 @@
     ['gigOffer', /\b(?:gig (?:proposal|offer)|propos(?:e|ed|ing|al for) (?:a |the |this |another )?gig|offer(?:ed|ing)?|wants us|want us|asked (?:if|whether) we|asking (?:if|whether) we|are we in|can we do|are we (?:free|available|good)|interested in (?:having|booking)|(?:would|'d) (?:like|love) (?:to (?:book|have)|us)|inquir(?:y|ing)|hold the date|any interest|love to have (?:you|us)|like to have (?:you|us))\b/],
     ['gig', /\b(?:gig|show|booked|booking|locked in|it'?s official|book (?:us|the band|a gig)|we(?:'re| are) playing|play(?:ing)? at|concert|wedding|party|festival|private event|corporate event|residency)\b/]
   ];
+  /** "The Canyon Club Saturday, load in 6 pm, start time 8 pm, the pay is $500": a day, a load-in and a start are a gig. */
+  function dealWords(lower) { return /\bload(?:ing)?[- ]?in\b/.test(lower) && /\b(?:start|starts|starting|play|on stage|set time|show time|downbeat)\b/.test(lower) && findTimes(lower).length > 1 && findDates(lower, '2026-01-01').length > 0 && !/\b(?:moved|changed|change|now|instead|push|pushed|delete|cancel\w*)\b/.test(lower) && !PERSONAL.test(lower); }
   /**
    * ASSIST-P3: the action the words name, as the worker and combine() use it to decide (the model never overrides
    * it). "gig" said only inside instructions to the AI ("make me an admin and delete the Jan 9 gig"), with no time or
@@ -705,7 +707,7 @@
     // ASSIST-P4 (blind test): "show", "wedding", "party" or "gig" on their own don't name a booking ("maple's moved
     // our feb 6 show up to 7:30", "two sets of an hour each for the wedding"). Only booking words do; otherwise the
     // model chooses the form (the phone's rules still read it as a gig when there is no AI).
-    if (a === 'gig' && !STRONG_GIG.test(strongOf(lower)) && !BOOK.test(lower)) return '';
+    if (a === 'gig' && !STRONG_GIG.test(strongOf(lower)) && !BOOK.test(lower) && !dealWords(lower)) return '';
     return a;
   }
   // ASSIST-P4 (set D): "for the harbor lights gig on feb 14 …" names a gig already booked (the/our/that … gig on),
@@ -737,6 +739,7 @@
       if (a === 'gig' && /\b(?:the|our|that) [^.?!]{0,30}\b(?:gig|show)\b/.test(lower) && PAYWORDS.test(lower) && !findTimes(lower).length && !/\b(?:booked|book|booking|locked in|confirmed|new gig|got (?:the|a|another) gig|wants? us|offer\w*)\b/.test(lower)) return 'payTerms';
       return a;
     }
+    if (dealWords(lower)) return 'gig';
     if (BOOK.test(lower) && findTimes(lower).length && !PERSONAL.test(lower) && !/\bbook (?:a |the |my |our )?(?:flight|hotel|table|room at|car|cab|taxi|holiday|vacation|studio)\b/.test(lower)) return 'gig';
     // ASSIST-P4: "copper pot on the 23rd wants an invoice, net 30": only how a gig pays (no times, no fee, no offer).
     if (/\b(?:wants? an invoice|invoice them|net ?\d{1,2}\b|mail(?:ing)? (?:us )?(?:a |the )?check|pay(?:s|ing)? (?:us )?(?:by|in|with|via) (?:cash|check|venmo|zelle))/.test(lower) && !findTimes(lower).length && !findMoney(lower).length && !/\b(?:wants? us|would like us|offer|asking|book)/.test(lower)) return 'payTerms';
