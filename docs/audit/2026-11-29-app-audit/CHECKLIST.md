@@ -5593,7 +5593,7 @@ about it: resend, cancel, etc."
 - [ ] **INVITE-EXTEND** A link that expires tomorrow can only be sent again as it is; to give more time the leader
   cancels it and taps Invite again (two taps and a new link). An "extend" would need the rules to allow a leader to
   move `expiresAt`. *Proof:* Send again on a link with less than 2 days left offers "Send a fresh link instead".
-- [ ] **INVITE-SENT-AGAIN** (Dec 29, the bandleader, request 528) After Send again and a text, the row still said "Sent Dec 25", and older expired links
+- [x] **INVITE-SENT-AGAIN** (live in version 1026, Dec 30 UTC) (Dec 29, the bandleader, request 528) After Send again and a text, the row still said "Sent Dec 25", and older expired links
   for the same two people made it look as if the new one had expired. *Built:* copying, texting or sharing the link again
   shows "sent again Dec 29" and restarts Home's reminder; an expired link that a newer one replaced isn't listed. The same
   in Musicians from the original app (Copy their link, Share…), which also says when a link works until and when it expired. *Limit:*
@@ -5622,7 +5622,7 @@ about it: resend, cancel, etc."
   the Calendar. Add it at the next retake.
 - [ ] **STAGE-OPEN-SLIDE** (Dec 29, seen on film frames) As Stage mode opens, the lyrics can slide into place for under 0.2 s with the first line cut off
   at the top. *Who notices:* anyone opening Stage on a song with lyrics. *Proof of a fix:* frames from the tap on, first line whole in each.
-- [ ] **TAP-SAFETY** (Dec 29; built on a side branch; the bandleader's yes to go live, Dec 29) PAY-DOUBLE-TAP, CANCEL-SKIPS-NEW,
+- [x] **TAP-SAFETY** (live in version 1026, Dec 30 UTC) (Dec 29; built on a side branch; the bandleader's yes to go live, Dec 29) PAY-DOUBLE-TAP, CANCEL-SKIPS-NEW,
   EDIT-GIG-OFFLINE-LOCK, GOT-IT-STUCK, FOLLOWUP-FALSE-ACK, NOTE-BEHIND-SHEET (Pay and feedback) REMINDED-BY, SAVING-SAID (the shared
   save), ADD-SAYS-ADDED, COPY-SAYS-COPIED (Zelle, schedule), VOTE-BY-PASSED and DECLINE-WORDS. *Proof:* RH-BY2, TAP5 and
   `tapsafety.browser.test.mjs` TAP1 to TAP4. A gig already played no longer counts under the bell.
@@ -5648,7 +5648,7 @@ about it: resend, cancel, etc."
   - Smaller: a declined suggestion doesn't say who or when; an announcement tied to a gig keeps its old end day when the gig moves;
     contact edits close before saving and lose the typing if refused; an unchanged setlist can't be sent to someone who joined later.
   - Not traced: every ⋮ item, chat message menu, flyer editor switches, drag reordering on a slow phone.
-- [ ] **WINDOWS-CENTRED** (Dec 29, the bandleader, requests 531 and 532; was BELL-SHEET-LOW) Windows opened at the bottom, on the tab bar; the ⋮ menus were
+- [x] **WINDOWS-CENTRED** (live in version 1026, Dec 30 UTC) (Dec 29, the bandleader, requests 531 and 532; was BELL-SHEET-LOW) Windows opened at the bottom, on the tab bar; the ⋮ menus were
   already mid-screen. *Built:* every window now opens mid-screen (the shared sheet, invitations, band photo and logo, flyers, venue, rehearsal
   sheets, Contacts, the Calendar filter, feedback, Stage settings). WIN1 fails on any new window placed at the bottom. *Still to
   check in the running app:* each window in dark and light, short, long and with the keyboard up. Live lessons still show windows lower down;
@@ -7538,7 +7538,7 @@ pictures caught the opening logo, so those two screens still need looking at.
   record stops it. A closed phone is right: the alert service holds it. *Who gets stuck:* a musician who picks Quietly for band chat or messages and is interrupted anyway. *Fix:* one condition in
   `_ootNotifAllows`, built and kept on the side (local branch notif-quietly). *Dec 29: approved by the bandleader and in the branch; it goes live with the first group of lessons. Tick it then.* *Proof:* NP1 sets both rows to Quietly, sends a band message from a second phone: no pop-up, the message is in
   Chat. It fails on the old code and passes on the fix. The direct-message row is proven only through Test my alerts, not with a real direct message. Goes out only with the bandleader's yes (feature freeze).
-- [ ] **CHAT-QUIETLY-MUTE** (Dec 29, truth review of the alerts lesson) With NOTIF-QUIETLY fixed, Quietly and Mute do the same thing for Band chat, in the app and on a closed phone: two buttons, one result. *Who gets
+- [x] **CHAT-QUIETLY-MUTE** (live in version 1026, Dec 30 UTC) (Dec 29, truth review of the alerts lesson) With NOTIF-QUIETLY fixed, Quietly and Mute do the same thing for Band chat, in the app and on a closed phone: two buttons, one result. *Who gets
   stuck:* a musician wondering which to pick. *Proposed:* Band chat offers Alert me and Mute; a saved Quietly shows as Mute. Messages and requests to me keeps Alert me and Quietly. Ship with the Quietly fix or before the
   alerts lesson is filmed. *Proof:* a member who had picked Quietly for chat opens the sheet, sees Mute chosen, and still gets no chat pop-up. The bandleader's yes: Dec 29 (request 527). Built; tick when live.
 - [ ] **GOTIT-TOAST-QUIET** (Dec 29, same review) "… is waiting for your Got it" pops up while the app is open whatever the musician chose: quiet hours, On stage and Just keep a record are all skipped (js/oot-app.js, the notice
@@ -7577,7 +7577,7 @@ At normal size it works as a big lyrics screen. Found:
 - [ ] **STAGE-TABLET-7** "This device keeps the screen on" is said even when the device refused. Proof: a refused request shows a warning at Ready.
 - [ ] **STAGE-TABLET-8** Tonight's gig page has no Stage button; the setlist's Stage button is 67x24 px; "only on my phone" is said on a tablet; the band note is cut to one line.
 - [ ] **TABLET-DESIGN** (Dec 29) The combined design is drawn and checked. Still to draw: split screen, Agenda, an opened member, Help, forms, sign-in, a musician's other tabs, a new band's Calendar, Chat and Pay. Home sideways must keep Next gig on screen in a window under 834 px high (found in the tap-through sample and fixed there).
-- [ ] **GUIDE-ROOM** (Dec 29, found by the full test after WINDOWS-CENTRED) In the "Show me" walkthrough for a profile photo, the walkthrough's card covered the foot of the photo being moved. While a walkthrough runs and its card has no room, the open window now sits at the foot of the screen and the card goes above it. Proof: guide-profile-photo.browser.test.mjs (GD-PHOTO). Not live.
+- [x] **GUIDE-ROOM** (live in version 1026, Dec 30 UTC) (Dec 29, found by the full test after WINDOWS-CENTRED) In the "Show me" walkthrough for a profile photo, the walkthrough's card covered the foot of the photo being moved. While a walkthrough runs and its card has no room, the open window now sits at the foot of the screen and the card goes above it. Proof: guide-profile-photo.browser.test.mjs (GD-PHOTO). Not live.
 
 ## DESKTOP: GigLine on a computer (Dec 29, request 541; after phone and tablet)
 

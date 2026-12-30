@@ -19,6 +19,8 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'In Help, the Read reminders and choose your alerts lesson is made again to match the new My notifications.'] },
+    { date: '2026-12-30', notes: [
       'My notifications is simpler: for Band chat you now choose Alert me or Mute. If you had picked Quietly, it shows as Mute and works the same.',
       'Invitations now show when you send a link again: “Sent Dec 25 · sent again Dec 29”. Musicians from the original app shows it too, with the day the link works until. Old expired links that a newer one replaced no longer clutter the list.',
       'Stop reminding me now answers right where you tapped: “✓ Reminders off”, with Turn back on beside it. Copy link says “✓ Copied”.',
@@ -26,8 +28,7 @@
       'With a weak signal, the app says when something isn\u2019t sent yet, so you don\u2019t tap twice. Mark paid records one payment however many times it is tapped, and Edit gig can be closed while it waits.',
       'Every gig alert can be answered: an earlier change you haven\u2019t said Got it to shows on the gig with its own button. Cancel gig starts with everyone ticked.',
       'Leaders see who was already reminded, and when, on gig changes, gig offers and song suggestions. Rehearsal reminders stop after the vote-by day.',
-      'In Help, the Put band dates in your phone\u2019s calendar lesson is made again, with where to find the file if it doesn\u2019t open by itself.',
-      'In Help, the Read reminders and choose your alerts lesson is made again to match the new My notifications.'] },
+      'In Help, the Put band dates in your phone\u2019s calendar lesson is made again, with where to find the file if it doesn\u2019t open by itself.'] },
     { date: '2026-12-29-7', notes: [
       'In Help, the Print or share a setlist lesson is made again: clearer steps, and a sharper look at the printed page.'] },
     { date: '2026-12-29-6', notes: [
