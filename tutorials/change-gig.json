@@ -1,10 +1,10 @@
 {
- "seconds": 144.1,
+ "seconds": 141.9,
  "voices": [
   "af_bella"
  ],
- "len": "2:24",
- "rev": "4b2bd571",
+ "len": "2:21",
+ "rev": "cd4af5bd",
  "logo": "786adb65",
  "photo": "ae908326",
  "cues": 30,
@@ -13,62 +13,57 @@
   {
    "who": "pat",
    "off": 0,
-   "len": 9.9,
+   "len": 10.1,
    "zooms": 0
   },
   {
    "who": "pat",
-   "off": 9.9,
-   "len": 48.4,
+   "off": 10.1,
+   "len": 5.1,
    "zooms": 0
   },
   {
    "who": "pat",
-   "off": 58.4,
-   "len": 12.4,
+   "off": 15.2,
+   "len": 6.9,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 22.2,
+   "len": 35.7,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 57.8,
+   "len": 5.8,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 63.6,
+   "len": 6.1,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 70.8,
-   "len": 23,
+   "off": 69.7,
+   "len": 22.7,
    "zooms": 0
   },
   {
    "who": "pat",
-   "off": 93.8,
-   "len": 45.3,
+   "off": 92.4,
+   "len": 44.6,
    "zooms": 0
   },
   {
    "who": "pat",
-   "off": 139.1,
+   "off": 137,
    "len": 4.9,
    "zooms": 0
   }
  ],
- "labels": [
-  "+ Add event",
-  "+ Add payment terms",
-  "Agenda",
-  "Bands",
-  "City · public",
-  "Day-of contact · the band only",
-  "Got it",
-  "Load-in · musicians only, never printed",
-  "Make flyer",
-  "Mates",
-  "Month",
-  "Musician",
-  "Note (optional)",
-  "Open in Maps",
-  "Owner",
-  "Sam Okafor",
-  "Select all",
-  "Select none",
-  "Show time · public, on flyers",
-  "Street · public",
-  "Venue · public",
-  "👥 Pick from Contacts"
- ]
+ "labels": []
 }
