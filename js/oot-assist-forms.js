@@ -63,7 +63,31 @@
     if ((a === 'rehearsal' || a === 'rehearsalNew') && allowed.indexOf('rehearsalNew') >= 0) return votes ? 'rehearsal' : 'rehearsalNew';
     return a;
   }
-  var pure = { keepValue: keepValue, phoneText: phoneText, unstrip: unstrip, kind: kind, TYPES: TYPES };
+  // ── The link. LOCKED (the bandleader, Dec 30): its words, whole logo, size and colours are the same on every form, in dark and
+  //    light, and this is the one place that says them. riffley-link.unit.test.mjs fails if they change. ──
+  var LINK = 'Auto-fill form';
+  var LOGO = { src: 'brand/Riffley-dark.svg', w: 99, h: 40 };
+  var LOOK = {
+    dark: '--bg:#1f6bff;--edge:#84aeff;--head:#ffdd55;--arrow:#ffdd55;--bg-down:#1756d6;--edge-down:#fff;--ring:#fff;',
+    light: '--edge:#1756d6;--edge-down:#0f3f9f;--ring:#0b2f63;'
+  };
+  var X = ':root' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map(function (n) { return ':not(#_' + n + ')'; }).join('') + ' ';
+  var css = [
+    X + 'button.rl{' + LOOK.dark + 'box-sizing:border-box !important;display:flex !important;align-items:center !important;justify-content:flex-start !important;width:100% !important;max-width:none !important;height:auto !important;min-height:64px !important;margin:2px 0 16px !important;padding:0 13px 0 11px !important;border:1.5px solid var(--edge) !important;border-radius:12px !important;background:var(--bg) !important;box-shadow:none !important;color:var(--head) !important;-webkit-text-fill-color:currentColor !important;text-align:left !important;text-transform:none !important;letter-spacing:0 !important;font:500 15px/19px "Exo 2",Arial,sans-serif !important;font-variant-ligatures:none !important;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none;cursor:pointer;grid-column:1/-1;flex:none !important;transition:transform .12s ease-out,background-color .12s,border-color .12s !important;}',
+    X + 'body.light button.rl{' + LOOK.light + '}',
+    X + '.rl .rl-logo{display:block !important;flex:none;width:' + LOGO.w + 'px !important;height:' + LOGO.h + 'px !important;max-width:none !important;margin:0 !important;padding:0 !important;border-radius:0 !important;filter:none !important;}',
+    X + '.rl .rl-words{display:block;flex:1;min-width:0;margin:0 8px 0 18px !important;font:700 20px/24px "Exo 2",Arial,sans-serif !important;letter-spacing:0 !important;text-transform:none !important;white-space:nowrap;color:var(--head) !important;}',
+    X + '.rl .rl-arrow{flex:none;width:9px !important;height:16px !important;fill:none;stroke:var(--arrow);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round;}',
+    X + 'button.rl:active{background:var(--bg-down) !important;border-color:var(--edge-down) !important;transform:scale(.985) !important;}',
+    X + 'button.rl:focus-visible{outline:3px solid var(--ring) !important;outline-offset:2px !important;}',
+    X + '.flp-body>button.rl{margin-top:12px !important;}',
+    '@media (max-width:374px){' + X + 'button.rl{padding:0 11px 0 9px !important;}' + X + '.rl .rl-words{margin:0 6px 0 14px !important;}}',
+    '@media (max-width:350px){' + X + 'button.rl{padding:0 9px 0 8px !important;}' + X + '.rl .rl-logo{width:86px !important;height:36px !important;}' + X + '.rl .rl-words{margin:0 4px 0 10px !important;font-size:19px !important;line-height:22px !important;}}',
+    '@media (prefers-reduced-motion:reduce){' + X + 'button.rl{transition:none !important;}' + X + 'button.rl:active{transform:none !important;}}'
+  ].join('\n');
+  var LINK_HTML = '<img class="rl-logo" src="' + LOGO.src + '" width="' + LOGO.w + '" height="' + LOGO.h + '" alt="">' +
+      '<span class="rl-words">' + LINK + '</span><svg class="rl-arrow" viewBox="0 0 9 16" aria-hidden="true"><path d="M1.5 1.5l6 6.5-6 6.5"/></svg>';
+  var pure = { keepValue: keepValue, phoneText: phoneText, unstrip: unstrip, kind: kind, TYPES: TYPES, link: { words: LINK, html: LINK_HTML, css: css } };
   if (typeof module !== 'undefined' && module.exports) { module.exports = pure; return; }
   if (!root || !root.document) return;
 
@@ -79,15 +103,8 @@
   function text(el) { return el ? str(el.textContent).trim() : ''; }
   function shown(el) { return !!el && el.isConnected && (el.offsetParent !== null || getComputedStyle(el).position === 'fixed') && getComputedStyle(el).display !== 'none'; }
 
-  // The words on the link: all here.
+
   var WHO = (W.OOT_BRAND && W.OOT_BRAND.assistant) || 'Riffley';
-  // The link's look, all of it here: the locked logo, whole, and each mode's colours (light: only what differs).
-  var LOGO = { src: 'brand/Riffley-dark.svg', w: 99, h: 40 };
-  var LOOK = {
-    dark: '--bg:#1f6bff;--edge:#84aeff;--head:#fff;--arrow:#fff;--bg-down:#1756d6;--edge-down:#fff;--ring:#fff;',
-    light: '--edge:#1756d6;--edge-down:#0f3f9f;--ring:#0b2f63;'
-  };
-  var LINK = 'Auto-fill form';   // the link's words, the same everywhere
 
   /** The form's own box, just under its title. */
   function after(el) { return el ? { host: el.parentNode, before: el.nextSibling } : null; }
@@ -145,27 +162,11 @@
   function open() { var al = allowedNow(); return al.length ? FORMS.map(function (f) { return describe(f, al); }).filter(Boolean) : []; }
   function offer() { var o = open(); return o[o.length - 1] || null; }
 
-  // ── The link (its look is the design team's, final) ──
-  var X = ':root' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map(function (n) { return ':not(#_' + n + ')'; }).join('') + ' ';
-  var css = [
-    X + 'button.rl{' + LOOK.dark + 'box-sizing:border-box !important;display:flex !important;align-items:center !important;justify-content:flex-start !important;width:100% !important;max-width:none !important;height:auto !important;min-height:64px !important;margin:2px 0 16px !important;padding:0 13px 0 11px !important;border:1.5px solid var(--edge) !important;border-radius:12px !important;background:var(--bg) !important;box-shadow:none !important;color:var(--head) !important;-webkit-text-fill-color:currentColor !important;text-align:left !important;text-transform:none !important;letter-spacing:0 !important;font:500 15px/19px "Exo 2",Arial,sans-serif !important;font-variant-ligatures:none !important;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none;cursor:pointer;grid-column:1/-1;flex:none !important;transition:transform .12s ease-out,background-color .12s,border-color .12s !important;}',
-    X + 'body.light button.rl{' + LOOK.light + '}',
-    X + '.rl .rl-logo{display:block !important;flex:none;width:' + LOGO.w + 'px !important;height:' + LOGO.h + 'px !important;max-width:none !important;margin:0 !important;padding:0 !important;border-radius:0 !important;filter:none !important;}',
-    X + '.rl .rl-words{display:block;flex:1;min-width:0;margin:0 8px 0 18px !important;font:700 20px/24px "Exo 2",Arial,sans-serif !important;letter-spacing:0 !important;text-transform:none !important;white-space:nowrap;color:var(--head) !important;}',
-    X + '.rl .rl-arrow{flex:none;width:9px !important;height:16px !important;fill:none;stroke:var(--arrow);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round;}',
-    X + 'button.rl:active{background:var(--bg-down) !important;border-color:var(--edge-down) !important;transform:scale(.985) !important;}',
-    X + 'button.rl:focus-visible{outline:3px solid var(--ring) !important;outline-offset:2px !important;}',
-    X + '.flp-body>button.rl{margin-top:12px !important;}',
-    '@media (max-width:374px){' + X + 'button.rl{padding:0 11px 0 9px !important;}' + X + '.rl .rl-words{margin:0 6px 0 14px !important;}}',
-    '@media (max-width:350px){' + X + 'button.rl{padding:0 9px 0 8px !important;}' + X + '.rl .rl-logo{width:86px !important;height:36px !important;}' + X + '.rl .rl-words{margin:0 4px 0 10px !important;font-size:18px !important;line-height:22px !important;}}',
-    '@media (prefers-reduced-motion:reduce){' + X + 'button.rl{transition:none !important;}' + X + 'button.rl:active{transform:none !important;}}'
-  ].join('\n');
   function link(o) {
     if (!id('oot-rl-style')) { var st = doc.createElement('style'); st.id = 'oot-rl-style'; st.textContent = css; doc.head.appendChild(st); }
     var b = doc.createElement('button'); b.type = 'button'; b.className = 'rl'; b.setAttribute('data-a', o.chooser ? 'chooser' : o.action);
     b.setAttribute('aria-label', WHO + ', AI Assistant: ' + LINK);
-    b.innerHTML = '<img class="rl-logo" src="' + LOGO.src + '" width="' + LOGO.w + '" height="' + LOGO.h + '" alt="">' +
-      '<span class="rl-words">' + LINK + '</span><svg class="rl-arrow" viewBox="0 0 9 16" aria-hidden="true"><path d="M1.5 1.5l6 6.5-6 6.5"/></svg>';
+    b.innerHTML = LINK_HTML;
     b.onclick = function (e) {
       e.preventDefault(); e.stopPropagation();
       var now = open().filter(function (x) { return x.form === o.form; })[0]; if (!now) return;
