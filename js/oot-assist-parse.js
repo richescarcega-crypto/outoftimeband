@@ -480,6 +480,7 @@
       var said = lower.slice(t.at, t.at + t.len);
       if (/\band\b/.test(said)) return t;
       var bits = said.split(/\s*(?:-|\u2013|\u2014|\bto\b|\btill?\b|\buntil\b|\bthrough\b|\bthru\b)\s*/), one = findTimes('at ' + bits[bits.length - 1])[0], b = one ? one.t : t.end;
+      if (b === '12:00' && !/pm|noon/.test(said) && t.t >= '17:00') b = '00:00';   // "moved from 9 to 12", at night
       var gap = Math.abs(minutes(b) - minutes(t.t)); gap = Math.min(gap, 1440 - gap);
       var from = /^from\b/.test(said) || /\bfrom\s+$/.test(before(t));
       if (from && gap <= 60) return { at: t.at, len: t.len, t: b };
@@ -496,7 +497,7 @@
     var blank = function (m) { return m.replace(/\S/g, ' '); };
     ['loadin', 'sc'].forEach(function (k) {
       var X = SLOTS[k];
-      lower = lower.replace(new RegExp('\\b(?:the same|same|no|skip(?:ping)?(?: the)?|without(?: a)?|not (?:the|our)|(?:keep|leave|leaving|keeping)(?: the| our)?)\\s+(?:' + X.slice(2) + ')(?:\\s+times?\\b)?(?:\\s+(?:changes?|the same|alone|as is|needed))?', 'g'), blank)
+      lower = lower.replace(new RegExp('\\b(?:the same|same|no|(?:cancel\\w*|cut\\w*|drop\\w*|lost|losing|scrap\\w*|forget)(?: the| our)?|skip(?:ping)?(?: the)?|without(?: a)?|not (?:the|our)|(?:keep|leave|leaving|keeping)(?: the| our)?)\\s+(?:' + X.slice(2) + ')(?!\\s+(?:back\\s+)?(?:to|at)\\s+\\d)(?:\\s+times?\\b)?(?:\\s+(?:changes?|the same|alone|as is|needed))?', 'g'), blank)
         .replace(new RegExp(X + '(?:\'s)?(?:\\s+times?\\b)?\\s*(?:(?:is|was|are|stays?|remains?|staying|will be|will stay|has|hasn\'t|didn\'t|doesn\'t|isn\'t|not|still|also|both|gets?|goes|moves?|moved|pushed|just)\\s+)*(?:stays?\\b(?!\\s+(?:at\\s+)?\\d)|(?:the )?same|unchanged|change[ds]?\\s*(?=$|[,.;!?])|as is|as (?:it was|planned|before|usual)|(?:the )?usual|off\\b|cancel\\w*|skipped|scrapped|not happening|(?:about |around )?(?:an?|half an|one|two|\\d+)\\s*(?:hours?|hrs?|minutes?|mins?|min)\\s+(?:later|earlier|before|after|back|up))', 'g'), blank);
     });
     return lower;
@@ -507,7 +508,7 @@
     while ((m = X.exec(lower))) {
       if (m.index > at) break;
       var mid = lower.slice(m.index + m[0].length, at).replace(/\b(?:for|of|on|at)\s+[^,.;!?]*?\b(?:gig|show|set|wedding|party)\b/g, ' ').replace(/,\s*(?=(?:but\s+)?(?:it'?s\s+)?now\b|it'?s\s+(?:now\s+)?(?:at\s+)?$)/g, ' ').replace(/\bbut\s+(?=(?:it'?s\s+)?now\b)/g, ' ');
-      if (/^(?:'s)?(?:\s+times?)?/.test(mid) && !/[,.;!?]|\b(?:gig|show|set|start\w*|but|so|and|while|because|since|then|if|same|still)\b/.test(mid)) hit = true;
+      if (!/[,.;!?]|\b(?:gig|show|set|start\w*|but|so|and|while|because|since|then|if|same|still)\b/.test(mid)) hit = true;
     }
     return hit;
   }
@@ -697,8 +698,9 @@
     var x = b.replace(/^(?:let['’]?s|we (?:should|could|can|need to|gotta|have to)|i(?: would|['’]d)? (?:want|wanna|like)(?: us)?(?: to)?|(?:how|what) about we|can we|could we|(?:i )?(?:suggest|propose)(?:ing)? we)\s+(?:(?:add|learn|play|do|cover|try)(?:ing)?)\s+(?!(?:it|that|this)\s*$)/i, '')
       .replace(/^(?:(?:how|what) about|(?:i )?suggest(?:ing)?|propose)\s+(?:(?:add|learn|play|cover|do|try)ing\s+)?/i, '').replace(/^add\s+(?!it up\b)|^(?:put|throw|stick|toss|pop) in\s+|^(?:add|import|learn)\s*:\s*/i, '')
       .replace(/^(?:(?:these|those|the|this|following|new|next|\d+|two|three|four|five|six|songs?|tunes?|ones?|to|in|into|our|my|list|library|import)\b\s*){1,8}:\s*/i, '').replace(/^(?:these|those)\s+(?:(?:new|two|three|four|five|six|\d)\s+)*(?=["“A-Z])/, '')
-      .replace(/^(?:learn|play|do|cover)\s+(?=["“A-Z0-9])/, '').replace(/^Learn\s+(?=["“A-Z0-9])(?!To\b)/, '').replace(/^Cover\s+(?=["“A-Z0-9])(?!(?:Me|You|Up|Girl|Your|My|Version)\b)/, '').replace(/^(?:[Ll]earn|[Pp]lay|[Dd]o|[Cc]over|[Pp]ut)\s+(?=(?:(?:the|a|this|our|new)\s+)+songs?\b)/, '');
+      .replace(/^(?:learn|play|do|cover)\s+(?=["“A-Z0-9])/, '').replace(/^Learn\s+(?=["“A-Z0-9])(?!To (?:Fly|Live|Love|Fall|Crawl|Dance)\s+by\b)/, '').replace(/^Cover\s+(?=["“A-Z0-9])(?!(?:(?:Me|Up|Girl|Version|You|(?:Your|My) (?:Eyes|Tracks))\s+by|Me Up|Me In|Girl from|You in)\b)/, '').replace(/^(?:[Ll]earn|[Pp]lay|[Dd]o|[Cc]over|[Pp]ut)\s+(?=(?:(?:the|a|this|our|new)\s+)+songs?\b)/, '');
     var y = x.replace(/^(?:(?:[Aa]|[Tt]he|[Tt]hese|[Tt]his|[Tt]hat|[Aa]nother|[Oo]ne|[Ss]ome|[Oo]ur|following)\s+)*(?:[Nn]ew\s+)?(?:songs?|tunes?)\b\s*(?:(?:called|named|titled|is|are)\b|[:,])?\s+/, '').replace(/^(?:(?:A|The|New)\s+)*Songs?\s*(?:called\b|named\b|:)\s*/i, '');
+    y = y.replace(/^(?:(?:an?|the|our)\s+)?cover(?:\s+version)?\s+of\s+(?!(?:the\s+)?["“]?rolling stone\b)/i, '');
     if (y === x) y = x.replace(/^(?:it['’]s\s+)?(?:called|named)\s+/i, '');
     return y === b ? was : y;
   }
@@ -708,7 +710,7 @@
     while ((m = re.exec(s))) {
       var pre = s.slice(0, m.index), post = s.slice(m.index + m[0].length), last = (pre.match(/([\w'’]+)\W*$/) || [])[1] || '', next = (post.match(/^([\w'’]+)/) || [])[1] || '';
       re.lastIndex = m.index + 3;
-      if (!pre.trim() || !post.trim() || /^(?:me|you|your|my|her|him|it|us|them|myself|yourself)$/i.test(next) || last.toLowerCase() === next.toLowerCase()) continue;
+      if (!pre.trim() || !post.trim() || !/^me first\b/i.test(post) && /^(?:me|you|your|my|her|him|it|us|them|myself|yourself)$/i.test(next) || last.toLowerCase() === next.toLowerCase()) continue;
       if (/^(?:down|blinded|touched|saved|killed|passing|sitting)$/i.test(last) && /^(?:the|an?)\b/.test(post)) continue;
       at = m;
     }
@@ -749,7 +751,7 @@
       else { var q = p.match(/["“]([^"”]{2,80})["”]/); if (q) title = q[1]; else return; }
       title = title.replace(/^(?:the song|song|maybe|um|uh|also|and|plus)\s+/i, '').replace(/["“”]/g, '').trim();
       artist = artist.replace(/\s+(?:for|at|on|next|this|maybe|please|to)\b.*$/i, '').replace(/["“”]/g, '').trim();
-      artist = artistOnly(artist);
+      artist = artistOnly(artist).replace(/[\s,(]+$/, '');   // "Toto (in A)"
       if (!title || title.length > 90 || artist.length > 80) return;
       var k = title.toLowerCase() + '|' + artist.toLowerCase();
       if (seen[k]) return; seen[k] = 1;
@@ -1005,7 +1007,8 @@
     } else if (action === 'gigChange') {
       if (dates[0]) setDate('gigDate', dates[0]);
       var said = unchangedOut(lower).replace(/\bnow\s+(?=\d{1,2}(?::\d\d)?(?:\s*(?:$|[,.;!])|\s{4}|\s+(?:for|on|and)\b))/g, 'now at ');   // "load-in was 5, now 6"
-      var ct = newTimes(said, findTimes(said));
+      // "End time is now 12", "we finish at 11": the form has no end, and it isn't the start.
+      var ct = newTimes(said, findTimes(said)).filter(function (t) { return t.end || !/\b(?:end(?:s|ing)?(?:\s+time)?|finish\w*|wrap\w* up|(?:done|off)(?= (?:at|by)))\b(?:\s+(?:is|was|it|now|at|by|to|moved|changed|will be|around|about))*\s*$/.test(said.slice(0, t.at)); });
       ct.forEach(function (t) {
         var L = labelOf(said, t.at), k = L === 'loadin' && !f.loadin ? L : L === 'sc' && !f.sc ? L : !f.settime && (L === 'settime' || !L) ? 'settime' : '';
         // "Load-in for the February 27 gig moved to 5:30": the name stands far from its time, and nothing else is named.
@@ -1076,7 +1079,7 @@
       }
       if (dates[0] && (dates[0].weekend || (!f.until && /\bweekend of\b/.test(lower) && new Date(dates[0].date + 'T12:00:00Z').getUTCDay() === 6))) f.until = addDays(dates[0].date, 1);
       // "I can only do Friday 2 to 5": the hours they're free, not the busy ones.
-      if (times[0] && times[0].end && FREE_HOURS.test(busySaid(lower).slice(0, times[0].at))) { /* the whole day */ }
+      if (times[0] && times[0].end && freeHours(lower, times[0].at)) { /* the whole day */ }
       else if (times[0] && times[0].end) {
         f.from = times[0].t; f.to = times[0].end;
         // "9:00 to 17:00", "9 to noon": the end is plainly daytime, so a start with no am/pm is the morning.
@@ -1142,6 +1145,7 @@
       if (mo) f.cents = mo.cents;
       else { var dec = lower.match(/(?:^|[^\d$:.\/])(\d{1,4})\.(\d{2})(?![\d.:\/])(?!\s*(?:am|pm|a\.m|p\.m)\b)/); if (dec) f.cents = +dec[1] * 100 + +dec[2]; }
       var lb = spoken.match(/\b(?:for|on|bought|got|picked up|grabbed)\s+(?:a |an |some |the |new )?([a-z][\w\s'’-]{2,40}?)(?=\s+(?:for|at|from|on|last|yesterday|today|\$)|[,.;!]|$)/i);
+      if (lb) lb[1] = lb[1].replace(/\s+(?:(?:on|last|this|back)\s+)*(?:the\s+\d|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d|(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|today\b|yesterday\b).*$/i, '');
       // "On Dec 28" is the day, not what it was for; "strings $18" says it first.
       if (lb && (/^\d/.test(lb[1]) || findDates(lb[1].toLowerCase(), today).length)) lb = null;
       if (!lb && mo) { var lf = lower.slice(0, mo.at).match(/^\s*(?:(?:i|we|just|so|need|got|paid|spent|bought|covered|fronted|pay me back|reimburse me)\s+)*(?:for\s+)?(?:a |an |some |the |new )?([a-z][a-z\s'&-]{2,40}?)\s*(?:,|:|-|was|were|cost|came to)?\s*$/); if (lf && !findDates(lf[1], today).length && !/^(?:me|back|pay|paid|spent|it|that|reimburse\w*|please|hey|hi|for|the band)\b/.test(lf[1])) lb = [0, recase(lf[1], spoken)]; }
@@ -1393,12 +1397,20 @@
       .replace(new RegExp('\\b' + no + '\\s+(?:(?:really|be|get|going to be|gonna be|think (?:i\'m|i am|i\'ll be|i will be)|very|all that|any)\\s+)*(?:free|available|avail|good|open|home|back|make it|possible)\\b', 'g'), blank)
       .replace(new RegExp('\\bonly\\s+' + out + '\\b|\\b' + out + '\\b[^,.;!?]{0,20}\\bonly\\b', 'g'), blank);
   }
+  /** Are the hours at `at` the free ones? "I can only do 2 to 5", "busy except 6 to 9"; not "free except 6 to 9", "good but not 6 to 9". */
+  function freeHours(lower, at) {
+    var said = busySaid(lower).slice(0, at), m = FREE_HOURS.exec(said);
+    if (!m || /\b(?:not|never)\s+(?:from\s+|between\s+)?$/.test(lower.slice(0, at))) return false;
+    var x = said.search(/\b(?:except|unless|besides|other than|apart from)\b[^,.;!?]*$/);
+    return x < 0 || !new RegExp('\\b(?:free|available|avail|good|fine|ok|okay|works|open|' + CAN + ')\\b').test(said.slice(0, x));
+  }
   /** Part of a day, for a blackout: "Friday after 6" → from 18:00; "until 3", "before noon" → to. Never the whole day. */
   function partDay(lower) {
-    var re = /\b((?:until|till|til|before) after|after|past|from|starting(?: at)?|before|until|till|til|up to)\s+(?:about |around )?(\d{1,2}(?::\d{2})?\s*(?:[ap]\.?m\b\.?)?)(?!\s*(?:\d|st\b|nd\b|rd\b|th\b|[\/:%-]|hr\b|hrs\b|min\b|(?!(?:this|as|is|was|saturdays|sundays|mondays|tuesdays|wednesdays|thursdays|fridays)\b)[a-z]+s\b))/g, low = noonless(lower), m = re.exec(low), out = {};
+    var re = /\b((?:until|till|til|before) after|after|past|from|starting(?: at)?|before|until|till|til|up to)\s+(?:about |around )?(\d{1,2}(?::\d{2})?\s*(?:[ap]\.?m\b\.?)?)(?!\s*(?:\d|st\b|nd\b|rd\b|th\b|[\/:%-]|hr\b|hrs\b|min\b|people\b|more\b|other\b|of\b|(?!(?:this|as|is|was|saturdays|sundays|mondays|tuesdays|wednesdays|thursdays|fridays)\b)[a-z]+s\b))/g, low = noonless(lower), m = re.exec(low), out = {};
     // "until 6 and after 9": two parts, and the form has one. The whole day, as before.
     if (!m || re.exec(low) || FREE.test(busySaid(lower))) return out;
-    var t = findTimes('at ' + m[2].trim() + (/\bmorning\b/.test(lower) ? ' morning' : ''))[0]; if (!t || t.t === '00:00') return out;   // "until midnight" is the rest of the day
+    var t = findTimes('at ' + m[2].trim() + (/\bmorning\b/.test(lower) ? ' morning' : ''))[0]; if (!t || t.t < '05:00' && /^(?:until|till|til|up to)/.test(m[1])) return out;   // "until midnight", "until 1 am": the rest of the day
+    if (/^before/.test(m[1]) && /\b(?:leave|leaving|go|going|gone|head\w*|out|bail|split)\s+$/.test(low.slice(0, m.index)) && /\b(?:need|have|got|gotta|must|should|leav\w*|head\w*)\b/.test(low.slice(0, m.index))) return out;   // "I need to leave before 10": busy after it
     out[/^(?:before|until|till|til|up to)/.test(m[1]) ? 'to' : 'from'] = t.t;
     return out;
   }
