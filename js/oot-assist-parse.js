@@ -889,9 +889,45 @@
     } else if (action === 'busy') {
       if (dates[0]) setDate('date', dates[0]);
       var thru = lower.match(/\b(?:through|thru|until|till|til|to|-|–)\s*(?:the\s+)?/);
-      if (dates[1] && thru && dates[1].at > dates[0].at) f.until = dates[1].date;
-      if (dates[0] && dates[0].weekend) f.until = addDays(dates[0].date, 1);
-      if (times[0] && times[0].end) { f.from = times[0].t; f.to = times[0].end; }
+      // BUSY-READ (Dec 30): these words are read on the phone alone, so nothing else catches a wrong day or time.
+      var more = [], last = dates[0];
+      dates.forEach(function (d) {
+        if (!last || d.at <= last.at) return;
+        // "Monday and Wednesday" said on a Wednesday: the Wednesday after that Monday, not today.
+        var day = d.date;
+        if (day < last.date && /^(?:mon|tue|wed|thu|fri|sat|sun)/.test(lower.slice(d.at).trim()) && addDays(day, 7) > last.date) day = addDays(day, 7);
+        if (day !== dates[0].date) { more.push({ at: d.at, date: day }); last = { at: d.at, date: day }; }
+      });
+      if (dates.length === 1) {
+        // "The 8th and 9th", "January 8 and 9th": the second day said with its number alone.
+        var nx = lower.slice(dates[0].at).match(/(?:\band\b|\bor\b|&|,|-|–|\bto\b|\bthrough\b|\bthru\b|\buntil\b)\s*(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\b/);
+        var nd = nx && dates[0].date.slice(0, 8) + pad(+nx[1]);
+        if (nd && nd > dates[0].date && isDay(nd)) more.push({ at: dates[0].at + nx.index + nx[0].length - 1, date: nd });
+      }
+      var d2 = more[0];
+      if (d2) {
+        // "Monday and Wednesday", "the 15th or the 22nd", "free Friday but not Saturday": separate days, not a span. Ask.
+        var mid = lower.slice(dates[0].at, more[more.length - 1].at), spanned = /\b(?:through|thru|until|till|til)\b|\s[-–]\s*(?=\D|\d{1,2}(?:st|nd|rd|th))/.test(mid) || /\bbetween\s+(?:the\s+)?$/.test(lower.slice(0, dates[0].at));
+        var days = [dates[0].date].concat(more.map(function (d) { return d.date; }));
+        var inRow = days.every(function (d, k) { return !k || d === addDays(days[k - 1], 1); });
+        if (!spanned && /\b(?:and|or|but|not)\b|,|&/.test(mid)) {
+          if (inRow && !times.length && !/\b(?:or|but|not)\b/.test(mid)) f.until = days[days.length - 1];   // "Friday and Saturday": both
+          else { unsure = unsure.filter(function (u) { return u.key !== 'date'; }); ask('date', days.slice(0, 4)); }
+        } else if (d2.date > dates[0].date && (spanned || thru)) f.until = d2.date;
+      } else if (dates[0] && dates[0].date > today && /\b(?:until|till|til|through|thru)\s+(?:about\s+|around\s+)?(?:the\s+)?$/.test(lower.slice(0, dates[0].at))) {
+        // "Out until January 5": from today, not that one day.
+        f.date = today; f.until = dates[0].date;
+      }
+      if (dates[0] && (dates[0].weekend || (!f.until && /\bweekend of\b/.test(lower) && new Date(dates[0].date + 'T12:00:00Z').getUTCDay() === 6))) f.until = addDays(dates[0].date, 1);
+      if (times[0] && times[0].end) {
+        f.from = times[0].t; f.to = times[0].end;
+        // "I work Friday 9 to 5": with no am/pm, seven hours or more past midnight is a working day, not a night.
+        var said = lower.slice(times[0].at, times[0].at + times[0].len), H = function (t) { return Number(t.slice(0, 2)) * 60 + Number(t.slice(3)); };
+        var long = (H(f.to) - H(f.from) + 1440) % 1440;
+        if (!/\d\s*[ap]\b|[ap]\.?m|noon|midnight|\b(?:1[3-9]|2\d|0\d)\b(?!\s*(?:st|nd|rd|th))/.test(said.replace(/:\d\d/g, '')) && H(f.from) >= 1080 && H(f.to) < H(f.from) && long >= 420 && !/\b(?:night|nights|tonight|overnight|evening|graveyard|late)\b/.test(lower)) {
+          f.from = pad(Number(f.from.slice(0, 2)) - 12) + f.from.slice(2); f.to = pad(Number(f.to.slice(0, 2)) + 12) + f.to.slice(2);
+        }
+      }
       var nt = spoken.match(/\b(?:for|got|have|it's|its)\s+(?:a |an |my |the )?((?:family|work|day job|wedding|funeral|vacation|trip|doctor|surgery|graduation|kid'?s|school|church|another gig|other gig|out of town)[\w\s'’-]{0,30})/i);
       // "I can't make it Saturday, family thing": the reason at the end, after a comma or "because".
       if (!nt) nt = spoken.match(/(?:,|;|\bbecause(?: of)?\b|\bcause\b)\s*(?:a |an |my |the |i'?m )?((?:family|work|day job|wedding|funeral|vacation|trip|doctor|surgery|graduation|kid'?s|school|church|another gig|other gig|out of town)[\w\s'’-]{0,30})[.!]*\s*$/i);
