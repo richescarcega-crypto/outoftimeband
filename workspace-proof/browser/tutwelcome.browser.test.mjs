@@ -64,7 +64,7 @@ after(async () => {
 
 const card = (page) => page.locator('#oot-tutwelcome .tw-card');
 /** The highlights, in the bandleader's order (js/oot-welcome-tutorials.js HIGHLIGHTS). */
-const TITLES = ['The Assistant types for you', 'Propose gigs and rehearsals', 'Band and personal calendar', 'Song details fill themselves in',
+const TITLES = ['Riffley types for you', 'Propose gigs and rehearsals', 'Band and personal calendar', 'Song details fill themselves in',
   'One setlist on every phone', 'Stage mode for the gig', 'A gig flyer in a few taps', 'Gig pay, split and tracked', 'All your bands in one app'];
 const LEAD = 'WELCOME TO GIGLINE Welcome to Harbor Street Band’s app Gigs, rehearsals, songs and pay for the whole band, on everyone’s phone. Tap any item to read more.';
 const rowTitles = (page) => page.locator('#oot-tutwelcome .tw-hl .tw-ht').allInnerTexts();

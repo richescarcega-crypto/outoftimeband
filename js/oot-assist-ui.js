@@ -205,7 +205,24 @@
 
   // The same raised specificity js/oot-assist.js uses (the sheets' own button styles go to 11 :not()s).
   var X = ':root' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map(function (n) { return ':not(#_' + n + ')'; }).join('') + ' ';
+  var NAME = (W.OOT_BRAND && W.OOT_BRAND.assistant) || 'Riffley';
+  /** The bandleader's small mark (Riffley-small-dark.svg and -light.svg from the approved artwork), for Home ⋮: white on dark, navy on light, cyan wave. */
+  var ICON = '<svg class="rif-ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 21 L6.5 3.3 H12.8 C17.4 3.3 20.2 5.7 20.2 9.3 C20.2 13 17.1 15 12.4 15 L20.5 21" stroke="currentColor" stroke-width="2.7"/><path d="M3.7 6.2 H5.8 M3.2 9.3 H5.4" stroke="currentColor" stroke-width="1.9"/><path d="M6.4 11.5 H9.4 L11.5 7.7 L13.8 14.9 L15.7 10.9 L17.5 11.5 H19.9" stroke="#00C7E6" stroke-width="1.8"/></g></svg>';
+  /** RIFFLEY: the hello, on a phone's first two openings only; after that the logo's own line says who this is. */
+  var HELLO_KEY = 'oot_riffley_hello';
+  function hello() {
+    var n = 0; try { n = Number(W.localStorage.getItem(HELLO_KEY)) || 0; W.localStorage.setItem(HELLO_KEY, String(Math.min(n + 1, 9))); } catch (e) {}
+    return n >= 2 ? '' : '<div class="as-hello">Hi, I\u2019m ' + NAME + ', your ' + esc(W.OOT_BRAND.name) + ' AI Assistant. Tell me what you need, and I\u2019ll fill in the form.</div>';
+  }
   var css = [
+    X + '#oot-assist .as-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}',
+    X + '#oot-assist .as-logo{display:block;line-height:0;}',
+    X + '#oot-assist .as-logo img{display:block;width:197px;height:88px;object-fit:contain;object-position:left center;}',
+    X + '#oot-assist .as-logo .as-logo-l{display:none;}',
+    X + 'body.light #oot-assist .as-logo .as-logo-l{display:block;}',
+    X + 'body.light #oot-assist .as-logo .as-logo-d{display:none;}',
+    X + '#oot-assist .as-hello{margin:6px 0 4px;font:600 15px/1.4 "Exo 2",sans-serif;color:var(--sh-value,#fff);}',
+    X + 'body.light #oot-assist .as-hello{color:#1c2f52;}',
     X + '#oot-assist .as-sub{margin:2px 0 10px;font:500 13px/1.4 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);}',
     X + '#oot-assist .as-text{width:100%;min-height:132px;resize:vertical;font:500 16px/1.45 "Exo 2",sans-serif;box-sizing:border-box;}',
     X + '#oot-assist .as-count{text-align:right;font:500 11px/1.2 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);margin:4px 2px 0;min-height:13px;}',
@@ -482,8 +499,9 @@
     var chip = opts.action && allowed.indexOf(opts.action) >= 0 ? opts.action : (d.chip && allowed.indexOf(d.chip) >= 0 ? d.chip : '');
     var ov = doc.createElement('div'); ov.id = 'oot-assist'; ov.className = 'oot-sheet-ov oot-action-backdrop'; ov.style.display = 'flex';
     var closeBtn = typeof W._ootCloseBtn === 'function' ? W._ootCloseBtn('as-close') : '<button type="button" class="oot-x as-close" aria-label="Close">×</button>';
-    ov.innerHTML = '<div class="onb-card oot-sheet-card oot-action-sheet as-card" role="dialog" aria-modal="true" aria-label="Assistant">' +
-      '<div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">Assistant</div>' + closeBtn + '</div>' +
+    ov.innerHTML = '<div class="onb-card oot-sheet-card oot-action-sheet as-card" role="dialog" aria-modal="true" aria-label="' + NAME + ', your ' + esc(W.OOT_BRAND.name) + ' AI Assistant">' +
+      '<div class="as-head"><span class="as-logo" aria-hidden="true"><img class="as-logo-d" src="brand/Riffley-dark.svg" alt="" width="197" height="88"><img class="as-logo-l" src="brand/Riffley-light.svg" alt="" width="197" height="88"></span>' + closeBtn + '</div>' +
+      hello() +
       '<div class="as-sub">For <b>' + esc(call('_ootBandName') || 'your band') + '</b></div>' +
       // Step 1 (ASSIST-SEARCH-BAR): one bar, a big mic, things to try; what it heard shows under the bar.
       '<div class="as-step-find">' +
@@ -760,9 +778,9 @@
   }
 
   var FALLBACK = {
-    quota: 'The assistant has used up today\u2019s free allowance, so I filled what I could from your words. Check the form before you send it.',
-    offline: 'I couldn\u2019t reach the assistant, so I filled what I could from your words. Check the form before you send it.',
-    off: 'Filled from your words (the full assistant isn\u2019t set up on this build yet). Check the form before you send it.',
+    quota: NAME + ' has used up today\u2019s free allowance, so the app filled in what it could from your words. Check the form before you send it.',
+    offline: 'The app couldn\u2019t reach ' + NAME + ', so it filled in what it could from your words. Check the form before you send it.',
+    off: 'Filled from your words (' + NAME + ' isn\u2019t fully set up on this build yet). Check the form before you send it.',
     'sign-in': 'Your sign-in needs refreshing, so I filled what I could from your words.',
     long: 'That\u2019s more than 4,000 characters. I used what I could.'
   };
@@ -940,7 +958,7 @@
     if (!r.songs.length) { say('None of your songs fit that. ' + r.notes.join(' ')); return; }
     var gig = c.gigDate ? (g('events') || []).filter(function (e) { return e && e.type === 'gig' && e.date === c.gigDate && !e.canceled; })[0] : null;
     var det = gig ? ((g('gigDetails') || {})[String(gig.id)] || {}) : {};
-    var name = c.name || (gig ? (det.venue || gig.title || 'Gig') + ' \u00B7 ' + day(gig.date) : 'From the assistant \u00B7 ' + day(today()));
+    var name = c.name || (gig ? (det.venue || gig.title || 'Gig') + ' \u00B7 ' + day(gig.date) : 'From ' + NAME + ' \u00B7 ' + day(today()));
     say(esc('Draft: \u201C' + name + '\u201D, ' + r.songs.length + ' songs, ' + clock(r.total) + (r.guessed ? ' (about)' : '') + '. I picked these from your songs; nothing is published.'), true);
     var box = S.ov.querySelector('.as-ask');
     box.innerHTML = '<ol class="as-preview">' + r.songs.map(function (s) { return '<li><span>' + esc(s.title) + (s.artist ? ' \u2014 ' + esc(s.artist) : '') + '</span><span>' + (secsOf(s) ? clock(secsOf(s)) : '\u2013') + '</span></li>'; }).join('') + '</ol>' +
@@ -1103,7 +1121,8 @@
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
 
   W.OOT_ASSIST_UI = {
-    /** Home ⋮ shows "Assistant" when this is true: the staging build, in a band. */
+    ICON: ICON,
+    /** Home ⋮ shows "Ask Riffley" when this is true: the staging build, in a band. */
     offered: function () { return on() && inBand(); },
     open: open, close: close, openAction: openAction, decorate: decorate,
     buildSetlist: buildSetlist, answer: answer,

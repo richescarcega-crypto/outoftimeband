@@ -69,7 +69,7 @@ async function openAssistant(page) {
   await J.closeOverlays(page);
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
-  await (await homeMenuItem(page, 'Assistant')).click();
+  await (await homeMenuItem(page, 'Ask Riffley')).click();
   await page.waitForSelector('#oot-assist .as-step-find:not([hidden]) .as-find');
 }
 /** Close whatever form the Assistant opened, as a person would (its ×; "Discard" if it asks). */
@@ -203,5 +203,44 @@ test('SB4 the mic never silently does nothing: with no speech API, and in an iPh
     await p.waitForSelector('#oot-assist .as-best[data-a="busy"]');
     assert.equal(flat(await p.textContent('#oot-assist .as-open')), 'Open Blackout days', what);
   }
+  assert.deepEqual(pageErrors, []);
+});
+
+// RIFFLEY (request 545, Dec 30): the assistant has a name and the bandleader's logo.
+test('RIF1 Home ⋮ says Ask Riffley with its mark; its screen shows the logo that fits the theme, says hello the first two times only, and fits a small phone; nothing still says Assistant on its own', { timeout: 200000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const ph = await J.phone('RIF-rich', [], STAGING, PHONE);
+  await J.startBand(ph, 'Rich Rivers', 'rich@riffley.example.test', 'Harbor Riff Band');
+  const p = ph.page, HELLO = 'Hi, I’m Riffley, your GigLine AI Assistant. Tell me what you need, and I’ll fill in the form.';
+  await p.waitForFunction(() => !document.getElementById('oot-splash'), null, { timeout: 15000 });
+  await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn');
+  const row = await homeMenuItem(p, 'Ask Riffley');
+  assert.equal(await row.locator('.songs-sheet-btn-label').innerText(), 'Ask Riffley');
+  assert.equal(await row.locator('svg').count(), 1, 'its own mark');
+  for (const [light, want] of [[false, 'rgb(255, 255, 255)'], [true, 'rgb(0, 32, 66)']]) {
+    await p.evaluate((l) => document.body.classList.toggle('light', l), light);
+    assert.equal(await row.locator('svg').evaluate((e) => getComputedStyle(e.querySelector('path')).stroke), want, 'the mark can be seen on ' + (light ? 'light' : 'dark'));
+  }
+  await p.evaluate(() => document.body.classList.remove('light'));
+  if (SHOTS) { await row.scrollIntoViewIfNeeded(); await shoot(p, 'riffley-0-menu'); }
+  await p.keyboard.press('Escape'); await p.evaluate(() => { const m = document.getElementById('home-menu-popup'); if (m) m.remove(); });
+  for (const [n, size] of [[1, PHONE.viewport], [2, { width: 360, height: 640 }], [3, PHONE.viewport]]) {
+    await p.setViewportSize(size);
+    await openAssistant(p);
+    assert.equal(await p.locator('#oot-assist .as-hello').count(), n < 3 ? 1 : 0, 'hello on opening ' + n);
+    if (n < 3) assert.equal(flat(await p.innerText('#oot-assist .as-hello')), HELLO);
+    for (const light of [false, true]) {
+      await p.evaluate((l) => document.body.classList.toggle('light', l), light);
+      const vis = await p.$$eval('#oot-assist .as-logo img', (is) => is.filter((i) => i.offsetWidth).map((i) => [i.getAttribute('src').split('?')[0], i.naturalWidth > 0]));
+      assert.deepEqual(vis, [['brand/Riffley-' + (light ? 'light' : 'dark') + '.svg', true]], 'one logo, loaded, for the theme');
+    }
+    await p.evaluate(() => document.body.classList.remove('light'));
+    const m = await p.evaluate(() => { const r = (q) => document.querySelector('#oot-assist ' + q).getBoundingClientRect(); return { bar: r('.as-bar').bottom, x: r('.as-close').width, xr: r('.as-close').right, w: innerWidth, h: innerHeight }; });
+    assert.ok(m.bar < m.h && m.x >= 40 && m.xr <= m.w, 'the bar and the X are on the screen: ' + JSON.stringify(m));
+    if (SHOTS) await shoot(p, 'riffley-' + n + '-opened');
+    await p.click('#oot-assist .as-close');
+  }
+  await openAssistant(p);
+  assert.doesNotMatch(flat(await p.innerText('#oot-assist')), /\b[Aa]ssistant\b/, 'only the logo and the hello say AI Assistant');
   assert.deepEqual(pageErrors, []);
 });

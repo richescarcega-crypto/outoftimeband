@@ -344,7 +344,7 @@ async function walk(s, who, leader) {
   // The Assistant (staging builds), from Home ⋮
   await J.openTab(p, 'home', '#home-menu-btn');
   await openHomeMenu(p);
-  const as = p.locator('#home-menu-popup button', { hasText: /Assistant/ });
+  const as = p.locator('#home-menu-popup button', { hasText: /Ask Riffley/ });
   if (await as.count()) { await as.first().click(); await p.waitForTimeout(800); await look(p, who, 'assistant', '.oot-sheet-ov, [role="dialog"]'); await p.keyboard.press('Escape').catch(() => {}); await closeTop(p); }
   else await settle(p);
   // A ⋮ menu left in the page, unseen, after the screen it opened has closed (read, not asserted: CLOSE-BACK's area).
