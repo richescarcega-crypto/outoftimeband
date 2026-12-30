@@ -169,6 +169,20 @@ test('HT1 the night before → midnight with Home open → Tonight in place: onc
   await dana.page.click('#oot-twin .oot-pill-gig');
   await dana.page.waitForSelector('#oot-show .sv-title');
   assert.match(await dana.page.innerText('#oot-show .sv-title'), /November Party/);
+  // TONIGHT-STAGESET-PLAIN: Stage settings wears the page's own button look, the same as Directions, in dark and light.
+  for (const light of [false, true]) {
+    await dana.page.evaluate((l) => document.body.classList.toggle('light', l), light); await dana.page.waitForTimeout(400);
+    const look = await dana.page.evaluate(() => ['.sv-stageset', '.sv-maps'].map((q) => { const e = document.querySelector('#oot-show ' + q); if (!e) return null; const c = getComputedStyle(e); return [c.backgroundColor, c.color, c.borderTopColor, c.borderTopWidth, c.borderRadius, c.fontFamily, c.fontSize].join(' | '); }));
+    console.log('[STAGESET]', light ? 'light' : 'dark', JSON.stringify(look));
+    if (process.env.HT_SHOTS) {
+      await dana.page.screenshot({ path: process.env.HT_SHOTS + '/after-' + (light ? 'light' : 'dark') + '.png' });
+      await dana.page.evaluate(() => { const e = document.querySelector('#oot-show .sv-stageset'); e.dataset.s = e.style.cssText; e.className = 'sv-stageset'; e.style.cssText = 'display:block;margin:6px 0 0;min-height:44px;padding:0 14px;border-radius:12px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;'; });
+      await dana.page.screenshot({ path: process.env.HT_SHOTS + '/before-' + (light ? 'light' : 'dark') + '.png' });
+      await dana.page.evaluate(() => { const e = document.querySelector('#oot-show .sv-stageset'); e.className = 'gc-btn sv-stageset'; e.style.cssText = e.dataset.s; });
+    }
+    if (look[0]) assert.ok(look[1] ? look[0] === look[1] : !/rgb\(239, 239, 239\)/.test(look[0]), 'the page\'s own button look: ' + look.join('  vs  '));
+  }
+  await dana.page.evaluate(() => document.body.classList.remove('light'));
   // Dec 10 (Rich): on show night the setlist comes right after the times, before Where; no calendar-file button.
   const secs = await dana.page.locator('#oot-show .sv-sec > span').allTextContents();   // as written (COLOUR-E draws them in capitals)
   assert.ok(secs.indexOf('Setlist') >= 0 && secs.indexOf('Setlist') < secs.indexOf('Where'), 'Setlist before Where: ' + secs.join(' | '));
