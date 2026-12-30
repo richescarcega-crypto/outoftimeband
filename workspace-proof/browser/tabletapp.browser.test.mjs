@@ -129,6 +129,7 @@ const faults = (p, scope, skip = '') => p.evaluate(([q, sk]) => {
     let top = document.elementFromPoint(x, y), s = e.parentElement, cut = false;   // scrolled out of its own list: not on screen
     for (; s && s !== document.body; s = s.parentElement) { const b = s.getBoundingClientRect(); if (getComputedStyle(s).overflowY !== 'visible' && (y < b.top || y > b.bottom)) cut = true; }
     if (cut) continue;
+    if (c.position === 'static') for (const z of ['::before', '::after']) { const a = getComputedStyle(e, z); if (a.content !== 'none' && a.position === 'absolute' && a.pointerEvents !== 'none' && (parseFloat(a.width) > r.width + 12 || parseFloat(a.height) > r.height + 12)) bad.push(name + ' takes taps meant for what is beside it: ' + a.width + ' x ' + a.height); }
     if (Math.min(r.width, r.height) < 43.5) { const a = getComputedStyle(e, '::after'), b = getComputedStyle(e, '::before'); if (![a, b].some((z) => z.content !== 'none' && z.position === 'absolute' && parseFloat(z.height) >= 43.5 && parseFloat(z.width) >= 43.5)) bad.push(name + ' is ' + Math.round(r.width) + ' x ' + Math.round(r.height)); }
     const under = (q) => q && q !== e && !e.contains(q) && !q.contains(e);
     if (under(top) && top.closest('.oot-save-changes, .oot-editor-actions')) {   // behind the Save bar at the foot while the form scrolls: a fault only if scrolling doesn't bring it clear
@@ -930,7 +931,10 @@ test('TA20 windows on a tablet: a song from a setlist, a new song, a new gig, Ed
   // Booked with the keyboard up, from the button in the heading; it is the gig that is open beside the month.
   await windowOn(p, 1194, 480, 1194, 834); await p.fill('#gd-name', 'Breakwater Night'); await p.fill('#gd-venue', 'The Breakwater'); await p.click('#gd-body button.sb'); await p.waitForFunction(() => !document.querySelector('#gig-detail-modal.on')); await size(p, 1194, 834); await pause(p, 500); assert.match(await text(p, '#cal-drawer'), /Breakwater Night/);
   await jo.waitForFunction(() => events.some((e) => e.title === 'Breakwater Night'), null, { timeout: 10000 });
-  await p.click('#cal-drawer .r366-gig-hero .oot-detail-kebab'); await p.click('#detail-action-sheet >> text=Edit gig'); await p.waitForSelector('#gig-detail-modal.on #gd-name'); await pause(p, 500); await all('gig-edit', '#gig-detail-modal .mo', '#r366-gig-save', '#gd-name'); await p.goBack(); await pause(p, 600);
+  await p.click('#cal-drawer .r366-gig-hero .oot-detail-kebab'); await p.click('#detail-action-sheet >> text=Edit gig'); await p.waitForSelector('#gig-detail-modal.on #gd-name'); await pause(p, 500); await all('gig-edit', '#gig-detail-modal .mo', '#r366-gig-save', '#gd-name');
+  // The heading: its words are not a button, and ⋮ and × are each their own.
+  assert.deepEqual(await p.evaluate(() => { const hit = (q) => { const r = document.querySelector(q).getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('button'); return x ? (x.classList.contains('oot-detail-kebab') ? 'menu' : x.classList.contains('oot-close') ? 'close' : x.className) : ''; }, m = '#gig-detail-modal .moh '; return [hit(m + '.mot'), hit(m + '.oot-detail-kebab'), hit(m + '.oot-close')]; }), ['', 'menu', 'close']);
+  await p.goBack(); await pause(p, 600); await J.closeOverlays(p); assert.equal(await p.locator('#gig-detail-modal.on').count(), 0);   // the menu Edit gig came from is back, as on a phone
   await tab(p, 'band'); await p.click('#contacts-pill'); await p.click('#contacts-add-btn button'); await p.waitForSelector('#contact-modal.on #ct-name'); await pause(p, 400); await all('contact', '#contact-modal .ct-card', '#contact-save-btn', '#ct-name'); await p.goBack(); await pause(p, 400);
   assert.deepEqual(pageErrors.splice(0), [], 'no page errors');
 });
