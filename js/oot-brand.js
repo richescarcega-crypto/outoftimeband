@@ -19,7 +19,7 @@
   // (one place) if someone else runs a beta.
   var BETA_HOST = 'Rich';
   // RIFFLEY (request 545, Dec 30): the assistant's name, in this one place. Buttons say "Ask Riffley"; its own screen shows
-  // the bandleader's logo (brand/Riffley-dark.svg and -light.svg, which carry its one-line description).
+  // the bandleader's logo (brand/Riffley-dark.svg and -light.svg, its small line set as readable text beside it).
   var ASSISTANT = 'Riffley';
   return Object.freeze({ name: NAME, upper: NAME.toUpperCase(), betaHost: BETA_HOST, assistant: ASSISTANT });
 });

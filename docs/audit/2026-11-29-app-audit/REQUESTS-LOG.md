@@ -2103,3 +2103,5 @@ it in other places too: sentence structure and word choice.
 - Built: Home ⋮ → Ask Riffley with the approved small mark (navy in light mode), the approved horizontal logo on its screen (dark and light), the hello on a phone's first two openings, Find anything, the welcome card, Privacy. The name lives in js/oot-brand.js. Nothing about what it does changed.
 - Its Help lesson says "Assistant" aloud, so it's filmed again and goes live with the change.
 - Proof: `assist-search.browser.test.mjs` RIF1.
+- On the first pictures (logo 88 px): "it's too big. it's bigger than the gigline logo. shrink it considerably… noticeably smaller, but not too small… consult your team or experts." Five sizes drawn on the real screen; three designers judged each on their own (two picked D's 44 px art, one 48 px). The bandleader picked **D**: the art without its tiny built-in line (unreadable that small), and "Your GigLine AI Assistant" under it as readable text. Built with the designers' fixes: the logo lines up with the text, and the X centres on it.
+- What was missed: check a new logo beside the app's own logo before showing it.

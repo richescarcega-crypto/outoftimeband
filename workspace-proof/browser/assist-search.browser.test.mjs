@@ -237,10 +237,15 @@ test('RIF1 Home ⋮ says Ask Riffley with its mark; its screen shows the logo th
     await p.evaluate(() => document.body.classList.remove('light'));
     const m = await p.evaluate(() => { const r = (q) => document.querySelector('#oot-assist ' + q).getBoundingClientRect(); return { bar: r('.as-bar').bottom, x: r('.as-close').width, xr: r('.as-close').right, w: innerWidth, h: innerHeight }; });
     assert.ok(m.bar < m.h && m.x >= 40 && m.xr <= m.w, 'the bar and the X are on the screen: ' + JSON.stringify(m));
+    assert.equal(await p.locator('#oot-assist .as-line').count(), 1, 'the line under the logo');
+    assert.equal(flat(await p.innerText('#oot-assist .as-line')), 'Your GigLine AI Assistant');
+    const g = await p.evaluate(() => { const r = (q) => { const x = [...document.querySelectorAll('#oot-assist ' + q)].find((e) => e.offsetWidth).getBoundingClientRect(); return { l: x.left, h: x.height, m: x.top + x.height / 2 }; }; return { logo: r('.as-logo img'), x: r('.as-close'), sub: r('.as-sub') }; });
+    assert.ok(g.logo.h <= 44 && g.logo.h >= 36, 'smaller than the 56 px app logo, still easy to read: ' + g.logo.h);
+    assert.ok(Math.abs(g.logo.m - g.x.m) <= 1.5 && Math.abs(g.logo.l - g.sub.l) <= 1, 'the X centres on the logo, and the logo lines up with the text: ' + JSON.stringify(g));
     if (SHOTS) await shoot(p, 'riffley-' + n + '-opened');
     await p.click('#oot-assist .as-close');
   }
   await openAssistant(p);
-  assert.doesNotMatch(flat(await p.innerText('#oot-assist')), /\b[Aa]ssistant\b/, 'only the logo and the hello say AI Assistant');
+  assert.doesNotMatch(flat(await p.innerText('#oot-assist')).replace('Your GigLine AI Assistant', ''), /\b[Aa]ssistant\b/, 'only the logo and the hello say AI Assistant');
   assert.deepEqual(pageErrors, []);
 });
