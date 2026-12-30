@@ -81,7 +81,7 @@ async function aiRest(model, input) {
 }
 async function aiReplay() { const raw = REPLAY.get(curId); if (!raw) throw new Error('replay: no saved answer for ' + curId); lastRaw = raw; return { choices: [{ message: { content: typeof raw === 'string' ? raw : JSON.stringify(raw) } }] }; }
 
-const env = { FIREBASE_PROJECT_ID: 'demo-oot-blind', ALLOWED_ORIGIN: '', ASSIST_MODE: AI ? 'ai' : 'stub', MODEL, FORMAT, PER_PERSON_DAY: '100000', PER_BAND_DAY: '100000', WORKER_DAY: '100000' };
+const env = { FIREBASE_PROJECT_ID: 'demo-oot-blind', ALLOWED_ORIGIN: '', ALLOW_NO_FORM: '1', ASSIST_MODE: AI ? 'ai' : 'stub', MODEL, FORMAT, PER_PERSON_DAY: '100000', PER_BAND_DAY: '100000', WORKER_DAY: '100000' };
 
 /** One message, as the phone sends it and as js/oot-assist-ui.js go() turns the answer into a form or a refusal. */
 export async function runOne(c, runEnv, aiRun) {

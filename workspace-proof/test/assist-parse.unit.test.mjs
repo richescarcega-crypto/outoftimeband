@@ -381,3 +381,10 @@ test('"Book the Elks Lodge Saturday, 8 to 11" names a gig; a flight, a table or 
   for (const w of ['Book the Elks Lodge on January 16, 8 to 11', 'please book Maple Hall Friday 9 to midnight', 'The Canyon Club January 2, load in 6 pm, start time 8 pm, the pay is $500', 'January 2 at The Canyon Club, load in at 6, we start at 8, $500']) assert.equal(P.named(w), 'gig', w);
   for (const w of ['book a flight Friday at 8', 'book my haircut Friday at 3', 'book a table at 7', 'zebra thing before the show at 9']) assert.notEqual(P.named(w), 'gig', w);
 });
+
+test('PRIVATE-WORDS: a day and a time alone name no form, so a gig is never offered as the answer', () => {
+  for (const w of ['custody hearing Tuesday 10am', 'Marla’s hearing Tuesday 10am', 'thing with Dana Friday 8pm', 'Tuesday at 9', 'interview at Maple Hall Tuesday at 10am', 'see Karen Friday at 9 at the club']) {
+    assert.notEqual(P.named(w), 'gig', w);
+    assert.ok(!P.rank(w, { today: '2026-12-30', venues: ['Maple Hall'] }, 3).some((r) => r.action === 'gig'), w);
+  }
+});

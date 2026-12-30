@@ -437,7 +437,7 @@ test('RE6 "Choose different date" ends the fill: the next New gig opened by hand
   assert.deepEqual(pageErrors, []);
 });
 
-const OWN = ['colonoscopy Tuesday at 9', 'AA meeting Tuesday at 7', 'custody hearing', 'chemo', 'MRI', 'job interview', 'court date', 'couples counseling', 'doctor appointment Tuesday at 9 during the show', 'is my chemo on the same day as the gig?', 'does the hernia thing clash with the gig?', 'zebra thing on Tuesday at 9'];
+const OWN = ['colonoscopy Tuesday at 9', 'AA meeting Tuesday at 7', 'custody hearing', 'chemo', 'MRI', 'job interview', 'court date', 'couples counseling', 'doctor appointment Tuesday at 9 during the show', 'is my chemo on the same day as the gig?', 'does the hernia thing clash with the gig?', 'zebra thing on Tuesday at 9', 'custody hearing Tuesday 10am', 'Marla’s hearing Tuesday 10am', 'thing with Dana Friday 8pm'];
 for (const talk of [false, true]) test(`RE7 from Home${talk ? ', with follow-up questions on' : ''}: words the phone can’t place, or that are the person’s own business, are never sent; the forms are offered first, Personal among them; a band form chosen sends them`, { timeout: 600000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
   const avery = await phone('RE7-avery', false, talk), p = avery.page, wire = [];
@@ -450,6 +450,7 @@ for (const talk of [false, true]) test(`RE7 from Home${talk ? ', with follow-up 
     await p.fill('#oot-assist .as-find', w); await p.press('#oot-assist .as-find', 'Enter'); await p.waitForTimeout(900);
     if (wire.length) { leaked.push(w); wire.length = 0; }
     if (!/\?$/.test(w)) assert.ok(await p.locator('#oot-assist .as-results [data-a="personal"]').count(), 'Personal is offered for: ' + w);
+    assert.equal(await p.locator('#oot-assist .as-best[data-a="gig"]:visible, #oot-assist .as-suggest-gig:visible').count(), 0, 'a day and a time alone are not a gig: ' + w);
     if (w === 'zebra thing on Tuesday at 9') await shoot(p, 'home-unplaced' + (talk ? '-talk' : ''));
     if (w === 'does the hernia thing clash with the gig?') await shoot(p, 'home-unclear' + (talk ? '-talk' : ''));
   }
@@ -460,9 +461,14 @@ for (const talk of [false, true]) test(`RE7 from Home${talk ? ', with follow-up 
     assert.ok(await p.locator('#oot-assist .as-results [data-a="personal"]:visible').count(), 'Personal is offered for: ' + w);
   }
   assert.deepEqual(leaked, [], 'words that left the phone');
-  // Picking a band form is the person's say-so: then its words go, once, for that form.
+  // A blackout is filled on the phone: people say why they can't play. Nothing is sent for it.
   await p.locator('#oot-assist .as-rcard[data-a="busy"]').click(); await p.waitForSelector('#gd-body .av-start');
-  assert.deepEqual(wire.map((b) => JSON.parse(b).action), ['busy']); assert.match(await val(p, '.av-start'), /^\d{4}-/);
+  assert.match(await val(p, '.av-start'), /^\d{4}-/); assert.deepEqual(wire, [], 'nothing sent for a blackout');
+  await p.reload(); await J.homeShows(p, BAND);
+  // Picking another band form is the person's say-so: then its words go, once, for that form.
+  await home(); await p.fill('#oot-assist .as-find', 'zebra thing on Tuesday at 9'); await p.press('#oot-assist .as-find', 'Enter');
+  await p.locator('#oot-assist .as-rcard[data-a="gig"]').click(); await p.waitForSelector('#gd-date');
+  assert.deepEqual(wire.map((b) => JSON.parse(b).action), ['gig']);
   assert.deepEqual(pageErrors, []);
 });
 
@@ -504,4 +510,34 @@ test('RE8 a form’s page never touches Home’s unfinished words; "or Wednesday
   await home(); for (const w of ['When’s our next gig?', 'When does it end?']) { await p.fill('#oot-assist .as-find', w); await p.press('#oot-assist .as-find', 'Enter'); await p.waitForTimeout(700); }
   assert.match(flat(await p.locator('#oot-assist .as-rif').last().innerText()), /ends? .*11:00 PM|end time.*11:00 PM/i);
   assert.deepEqual(pageErrors, []);
+});
+
+test('RE9 the form picked on "Not quite: change type" is the form from then on; words said before a form was chosen never turn up in a form’s box', { timeout: 600000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
+  const avery = await phone('RE9-avery', true, false), p = avery.page, wire = [];
+  p.on('request', (r) => { const b = r.postData(); if (b && r.url().startsWith(worker.url)) wire.push(JSON.parse(b)); });
+  await J.startBand(avery, 'Avery Lane', 'avery@ckc.example.test', BAND);
+  const home = async () => { await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'Ask Riffley')).click(); await p.locator('#oot-assist .as-find').waitFor(); };
+  const x = async () => { await p.click('#oot-assist .as-close'); await p.waitForSelector('#oot-assist', { state: 'detached' }); };
+  const say = '#oot-assist .as-text', book = async () => { await p.click('#oot-assist .as-all'); await p.locator('#oot-assist .as-task[data-a="gig"]').click(); await p.locator(say).waitFor(); };
+  // Private words left in Home's bar.
+  await home(); await p.fill('#oot-assist .as-find', 'zebra hearing with Marla'); await p.waitForTimeout(400); await book();
+  assert.equal(await p.inputValue(say), '', 'Show everything, Book a gig: an empty box'); await x();
+  await home(); await p.fill('#oot-assist .as-find', 'zebra hearing with Marla'); await p.waitForTimeout(400); await x();
+  await kindOf('gig')(p); await linkOf(p, 'gig').click(); await p.locator(say).waitFor();
+  assert.equal(await p.inputValue(say), '', 'the New gig link: an empty box'); await x();
+  // Words said for Personal, then another form picked instead.
+  await home(); await p.fill('#oot-assist .as-find', ''); await p.click('#oot-assist .as-all'); await p.locator('#oot-assist .as-task[data-a="personal"]').click(); await p.locator(say).waitFor();
+  assert.equal(flat(await p.innerText('#oot-assist .as-safe')), 'I fill this one in on your phone. Your words aren’t sent to the AI.');
+  await p.fill(say, 'zebra hearing with Marla'); await p.click('#oot-assist .as-task-chip'); await p.locator('#oot-assist .as-task[data-a="gig"]').click(); await p.waitForTimeout(400);
+  assert.equal(await p.inputValue(say), '', 'Personal’s words stay Personal’s');
+  // The card: a gig, then "I'm busy" instead. Words changed after that are the blackout's.
+  await p.fill(say, 'Elks Lodge Saturday at 8 pm'); await p.click('#oot-assist .as-go'); await p.locator('#oot-assist .as-notquite').click();
+  assert.deepEqual(wire.map((b) => b.action), ['gig'], 'the gig’s words went, for the gig'); wire.length = 0;
+  await p.locator('#oot-assist .as-opt', { hasText: /busy/i }).click(); await p.waitForSelector('#oot-assist .as-confirm'); await shoot(p, 'changed-type');
+  assert.match(await p.innerText('#oot-assist .as-task-name'), /busy/i); assert.match(await p.innerText('#oot-assist .as-safe'), /aren’t sent to the AI/);
+  await p.fill(say, 'zebra hearing with Marla Saturday at 8 pm'); await p.click('#oot-assist .as-go'); await p.waitForSelector('#oot-assist .as-confirm:visible');
+  assert.deepEqual(wire, [], 'nothing sent after changing to a blackout');
+  await p.click('#oot-assist .as-open-form'); await p.waitForSelector('#gd-body .av-start'); assert.match(await val(p, '.av-start'), /^\d{4}-/);
+  assert.deepEqual(wire, []); assert.deepEqual(pageErrors, []);
 });

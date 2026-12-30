@@ -168,7 +168,7 @@ test('SB1-SB3 one bar and a big mic: a clear ask opens its form filled from the 
   await openAssistant(p);
   await say(p, 'banana bread recipe');
   await p.waitForSelector('#oot-assist .as-lost');
-  assert.match(await results(p), /^Which one\? I couldn’t tell which form that is, so I kept your words on this phone\. Pick one and I’ll fill it in\. /i);
+  assert.match(await results(p), /^Which one\? I couldn’t tell which form that is, so your words weren’t sent to the AI\. Pick one and I’ll fill it in\. /i);
   assert.deepEqual((await cards(p)).map((c) => c.a), ['personal', 'busy', 'gig', 'gigOffer', 'rehearsal', 'customDate', 'announcement']);
   await shoot(p, 'assist-4-no-match');
   await p.click('#oot-assist .as-all');

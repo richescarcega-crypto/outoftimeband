@@ -37,7 +37,7 @@ function deps(opts = {}) {
     ai: opts.ai ? { run: async (model, input) => { seen.ai.push({ model, input }); return opts.ai(input); } } : undefined
   };
 }
-const env = (extra = {}) => Object.assign({ FIREBASE_PROJECT_ID: P, ALLOWED_ORIGIN: ORIGIN, ASSIST_MODE: 'stub' }, extra);
+const env = (extra = {}) => Object.assign({ FIREBASE_PROJECT_ID: P, ALLOWED_ORIGIN: ORIGIN, ASSIST_MODE: 'stub', ALLOW_NO_FORM: '1' }, extra);
 function req(who, body, extra = {}) {
   return new Request('https://w.example/assist', { method: 'POST', headers: Object.assign({ Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: 'Bearer tok-' + who }, extra.headers || {}),
     body: typeof body === 'string' ? body : JSON.stringify(Object.assign({ bandId: 'lantern', today: TODAY }, body)) });
@@ -94,7 +94,7 @@ test('roles: a musician asking to book a gig is offered "suggest it to the band"
   assert.equal((await call('mo', { action: 'paySplit', text: 'split $900' })).status, 403);
   // A guest: only questions. Anything else they ask for comes back as "can't".
   assert.equal((await call('gus', { action: 'busy', text: 'I\'m out Jan 3' })).status, 403);
-  const g = await call('gus', { text: 'I\'m out Jan 3' });
+  const g = await call('gus', { text: 'Suggest the song Valerie' });
   assert.equal(g.body.action, 'none');
   assert.equal(g.body.cannot, 'role');
   assert.equal((await call('gus', { text: 'when is our next gig?' })).body.fields.kind, 'nextGig');
@@ -118,7 +118,7 @@ test('quotas: per person, per band, the whole worker; and the AI allowance runni
   assert.equal((await call('lee', { text: 'gig Jan 16' }, e)).status, 200);
   const third = await call('lee', { text: 'gig Jan 16' }, e);
   assert.equal(third.status, 429); assert.equal(third.body.which, 'person');
-  assert.equal((await call('mo', { text: 'I\'m out Jan 3' }, e)).status, 200);
+  assert.equal((await call('mo', { text: 'Suggest the song Valerie' }, e)).status, 200);
   assert.equal((await call('gus', { text: 'next gig?' }, e)).body.which, 'band');
   _test.reset();
   const q = await call('lee', { text: 'gig Jan 16' }, env({ STUB_FAIL: 'quota' }));
@@ -190,11 +190,11 @@ test('ASSIST-P3: an action the words name is the app\'s to decide; one the role 
   assert.deepEqual([r.body.action, r.body.cannot, r.body.asked, asked], ['none', 'role', 'paySplit', 0]);
   // Named and allowed: the model is offered that one form only (a much shorter prompt) and can't swap it.
   const d2 = deps({ ai: () => ({ response: { action: 'announcement', fields: { date: '2027-01-03' } } }) });
-  const r2 = await call('mo', { text: 'I\'m out Jan 3' }, env({ ASSIST_MODE: 'ai', AI: {} }), d2);
-  assert.deepEqual([r2.body.action, r2.body.fields], ['busy', { date: '2027-01-03' }]);
+  const r2 = await call('mo', { text: 'Suggest the song Valerie' }, env({ ASSIST_MODE: 'ai', AI: {} }), d2);
+  assert.deepEqual([r2.body.action, r2.body.fields], ['suggestSong', {}]);
   const sys = d2.seen.ai[0].input.messages[0].content;
-  assert.match(sys, /^busy: \{/m); assert.doesNotMatch(sys, /^new_booking: \{|^announcement: \{/m);
-  assert.deepEqual(d2.seen.ai[0].input.response_format.json_schema.properties.action.enum, ['busy', 'none']);
+  assert.match(sys, /^suggest_song: \{/m); assert.doesNotMatch(sys, /^new_booking: \{|^announcement: \{/m);
+  assert.deepEqual(d2.seen.ai[0].input.response_format.json_schema.properties.action.enum, ['suggest_song', 'none']);
 });
 
 test('ASSIST-P3: an unnamed form with nothing to fill is no answer; a broken date never passes as a cut one', async () => {
@@ -249,7 +249,7 @@ test('CORS preflight', async () => {
 
 test('ASSIST-P4 the live worker (oot-assist-live): only with ALLOW_LIVE and the live page as its origin; never without an Origin', async () => {
   const LIVE = 'outoftimeband-27c19', LIVE_PAGE = 'https://richescarcega-crypto.github.io';
-  const liveReq = (origin) => new Request('https://w.example/assist', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', Authorization: 'Bearer tok-lee' }, origin ? { Origin: origin } : {}), body: JSON.stringify({ bandId: 'lantern', today: TODAY, text: 'I\'m out Jan 3' }) });
+  const liveReq = (origin) => new Request('https://w.example/assist', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', Authorization: 'Bearer tok-lee' }, origin ? { Origin: origin } : {}), body: JSON.stringify({ bandId: 'lantern', action: 'gig', today: TODAY, text: 'I\'m out Jan 3' }) });
   const status = async (e, origin) => { _test.reset(); const r = await handle(liveReq(origin), e, deps()); return [r.status, (await r.json()).error || 'ok']; };
   // A staging deploy pointed at the live project is still refused, and so is a live deploy missing either lock.
   assert.deepEqual(await status(env({ FIREBASE_PROJECT_ID: LIVE }), ORIGIN), [500, 'not-configured']);
@@ -267,29 +267,29 @@ test('ASSIST-P4 the live worker (oot-assist-live): only with ALLOW_LIVE and the 
 });
 
 test('ASSIST-P4: another free model: the Responses answer shape is read, and a model without JSON-schema mode is asked again in plain JSON', async () => {
-  const d = deps({ ai: () => ({ output: [{ type: 'reasoning', content: [{ text: 'thinking' }] }, { type: 'message', content: [{ type: 'output_text', text: '{"action":"busy","fields":{"date":"2027-01-03"}}' }] }] }) });
-  const r = await call('mo', { text: 'I\'m out Jan 3' }, env({ ASSIST_MODE: 'ai', AI: {} }), d);
-  assert.deepEqual([r.body.action, r.body.fields], ['busy', { date: '2027-01-03' }]);
+  const d = deps({ ai: () => ({ output: [{ type: 'reasoning', content: [{ text: 'thinking' }] }, { type: 'message', content: [{ type: 'output_text', text: '{"action":"suggest_song","fields":{"title":"Valerie"}}' }] }] }) });
+  const r = await call('mo', { text: 'Suggest the song Valerie' }, env({ ASSIST_MODE: 'ai', AI: {} }), d);
+  assert.deepEqual([r.body.action, r.body.fields], ['suggestSong', { title: 'Valerie' }]);
   let n = 0; const inputs = [];
-  const d2 = deps({ ai: (input) => { inputs.push(input); if (n++ === 0) throw new Error('workers-ai 400 response_format not supported for this model'); return { response: '{"action":"busy","fields":{"date":"2027-01-03"}}' }; } });
-  const r2 = await call('mo', { text: 'I\'m out Jan 3' }, env({ ASSIST_MODE: 'ai', AI: {} }), d2);
-  assert.equal(r2.body.action, 'busy'); assert.equal(inputs.length, 2); assert.equal(inputs[1].response_format, undefined);
+  const d2 = deps({ ai: (input) => { inputs.push(input); if (n++ === 0) throw new Error('workers-ai 400 response_format not supported for this model'); return { response: '{"action":"suggest_song","fields":{"title":"Valerie"}}' }; } });
+  const r2 = await call('mo', { text: 'Suggest the song Valerie' }, env({ ASSIST_MODE: 'ai', AI: {} }), d2);
+  assert.equal(r2.body.action, 'suggestSong'); assert.equal(inputs.length, 2); assert.equal(inputs[1].response_format, undefined);
 });
 
 test('ASSIST-P4: a daily Neuron cap, counted from each answer\'s tokens at the model\'s price, refuses before the model; gpt-oss is asked to think little', async () => {
-  const d = deps({ ai: (input) => ({ response: { action: 'busy', fields: { date: '2027-01-03' } }, usage: { prompt_tokens: 1000, completion_tokens: 100 } }) });
+  const d = deps({ ai: (input) => ({ response: { action: 'suggest_song', fields: { title: 'Valerie' } }, usage: { prompt_tokens: 1000, completion_tokens: 100 } }) });
   const e = env({ ASSIST_MODE: 'ai', AI: {}, NEURONS_DAY: '150' });
   // Llama 3.3: 1000 in, 100 out ≈ 47 Neurons; 70 is held back before each request.
-  assert.equal((await call('mo', { text: 'I\'m out Jan 3' }, e, d)).status, 200);
-  assert.equal((await call('mo', { text: 'I\'m out Jan 3' }, e, d)).status, 200);
-  const r = await call('mo', { text: 'I\'m out Jan 3' }, e, d);
+  assert.equal((await call('mo', { text: 'Suggest the song Valerie' }, e, d)).status, 200);
+  assert.equal((await call('mo', { text: 'Suggest the song Valerie' }, e, d)).status, 200);
+  const r = await call('mo', { text: 'Suggest the song Valerie' }, e, d);
   assert.deepEqual([r.status, r.body.error, r.body.which], [429, 'quota', 'worker']);
   assert.equal(d.seen.ai.length, 2, 'the third request never reached the model');
   assert.equal(Math.round(neuronsOf('@cf/openai/gpt-oss-120b', { prompt_tokens: 1000, completion_tokens: 500 })), 66);
   assert.equal(neuronsOf('@cf/openai/gpt-oss-120b', null), PRICES['@cf/openai/gpt-oss-120b'][2]);
   _test.reset();
-  const d2 = deps({ ai: () => ({ response: { action: 'busy', fields: { date: '2027-01-03' } } }) });
-  await call('mo', { text: 'I\'m out Jan 3' }, env({ ASSIST_MODE: 'ai', AI: {}, MODEL: '@cf/openai/gpt-oss-120b' }), d2);
+  const d2 = deps({ ai: () => ({ response: { action: 'suggest_song', fields: { title: 'Valerie' } } }) });
+  await call('mo', { text: 'Suggest the song Valerie' }, env({ ASSIST_MODE: 'ai', AI: {}, MODEL: '@cf/openai/gpt-oss-120b' }), d2);
   assert.deepEqual(d2.seen.ai[0].input.reasoning, { effort: 'low' });
   assert.ok(d2.seen.ai[0].input.max_tokens >= 1000);
 });
@@ -308,7 +308,7 @@ test('RIFFLEY-EVERYWHERE: a new form is filled when the phone names it, never gu
   r = await call('mo', { text: 'Monday 7 to 9', action: 'rehearsalNew' });
   assert.equal(r.status, 403, 'a leader\'s form stays a leader\'s');
   r = await call('lee', { text: 'something at two', action: 'personal' }, env({ ASSIST_MODE: 'ai' }), d);
-  assert.equal(r.status, 400); assert.equal(d.seen.ai.length, 0);
+  assert.deepEqual([r.status, r.body.fields, r.body.phoneOnly], [200, {}, true]); assert.equal(d.seen.ai.length, 0);
   r = await call('lee', { text: 'dentist monday at two' }, env({ ASSIST_MODE: 'ai' }), d);
   assert.deepEqual([r.status, r.body.action, r.body.cannot], [200, 'none', 'phone-only']); assert.equal(d.seen.ai.length, 0);
 });
@@ -330,4 +330,19 @@ test('an app that doesn\'t ask for one of the newer forms by name is never given
   // The model naming one itself (it is never offered them) is no answer either.
   const d = deps({ ai: () => ({ response: JSON.stringify({ action: 'customDate', fields: { title: 'Zebra' } }) }) });
   assert.equal((await call('lee', { text: 'zebra Saturday' }, env({ ASSIST_MODE: 'ai' }), d)).body.action, 'none');
+});
+
+test('PRIVATE-WORDS: words with no form chosen, for a blackout or a personal event never reach the model or the allowance, whatever app sends them', async () => {
+  const d = deps({ ai: () => ({ response: { action: 'gig', fields: { date: '2027-01-05' } } }) }), LIVE = 'outoftimeband-27c19';
+  const e = env({ ASSIST_MODE: 'ai', AI: {}, ALLOW_NO_FORM: undefined, PER_PERSON_DAY: '1' });
+  for (const body of [{ text: 'court date Tuesday at 9' }, { text: 'colonoscopy Tuesday at 9' }, { text: 'Elks Lodge Fri Jan 16 8pm $900' }, { text: 'I\'m out Jan 3, custody hearing', action: 'busy' }, { text: 'chemo Tuesday', action: 'personal' }]) {
+    const r = await call('mo', body, e, d);
+    assert.deepEqual([r.status, r.body.ok, r.body.fields, r.body.phoneOnly], [200, true, {}, true], body.text);
+    assert.equal(r.body.action, body.action || 'none');
+    assert.doesNotMatch(JSON.stringify(r.body), /court|colon|custody|chemo/);
+  }
+  assert.equal((await call('mo', { text: 'we booked the Elks Lodge Saturday Jan 16 at 8' }, e, d)).body.action, 'gig', 'a form the words name is named, empty');
+  assert.equal(d.seen.ai.length, 0);
+  assert.equal((await call('mo', { text: 'Suggest the song Valerie', action: 'suggestSong' }, e, d)).status, 200, 'none of those used the one request a day');
+  assert.equal(d.seen.ai.length, 1);
 });

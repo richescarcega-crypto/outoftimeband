@@ -98,7 +98,7 @@ test('what leaves the phone: no phone number or email, however it was said; date
 test('personal words are known as personal; band words aren\'t; the worker can\'t be asked for Personal', () => {
   for (const w of ['dentist monday at 2', 'doctor\'s appointment on the 5th', 'haircut tomorrow', 'pick up my kids at 3']) assert.equal(P.isPersonal(w), true, w);
   for (const w of ['rehearsal monday at 7', 'gig at the Elks Lodge friday', 'band photo shoot june 5', 'I can\'t make Saturday', 'pay me back $20 for cables']) assert.equal(P.isPersonal(w), false, w);
-  assert.equal(S.sendable('personal'), false); assert.equal(S.sendable('gig'), true); assert.equal(S.sendable('nope'), false);
+  assert.equal(S.sendable('personal'), false); assert.equal(S.sendable('busy'), false); assert.equal(S.sendable('gig'), true); assert.equal(S.sendable('nope'), false);
 });
 test('who may use the new forms is who may today; a guest has none; the AI still chooses among the same forms as before', () => {
   assert.ok(S.allowedFor('member').includes('customDate') && !S.allowedFor('member').includes('rehearsalNew') && !S.allowedFor('member').includes('otherIncome'));
@@ -189,4 +189,11 @@ test('Propose rehearsal: another day goes in the next empty row, and never over 
   assert.deepEqual(F.rowsFor([{ ...M, start: '20:00' }], [M], 'or Monday at 8').map((d) => d.row), [0], 'a day already there is updated');
   assert.deepEqual(F.rowsFor([W], [{ ...M, start: '' }], 'Wednesday at 7')[0].row, undefined, 'only the tapped day is there: the words\' day takes its place');
   assert.deepEqual(F.rowsFor([W], [none], 'or Wednesday at 7')[0].row, undefined);
+});
+
+test('Change the gig: "load-in for the February 27 gig moved to 5:30" is the load-in, not the public show time', () => {
+  const f = (w) => P.combine(w, { ...ctx, action: 'gigChange', form: true }, null).fields;
+  assert.deepEqual(f('load-in for the February 27 gig moved to 5:30'), { gigDate: '2027-02-27', loadin: '17:30' });
+  assert.deepEqual(f('sound check at the Elks gig is now 6 pm'), { sc: '18:00' });
+  assert.equal(f('we start at 9 now, load-in stays the same').settime, '21:00');
 });

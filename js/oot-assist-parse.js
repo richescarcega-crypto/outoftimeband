@@ -910,6 +910,9 @@
         else if (L === 'sc' && !f.sc) f.sc = t.t;
         else if (!f.settime && (L === 'settime' || !L)) f.settime = t.t;
       });
+      // "Load-in for the February 27 gig moved to 5:30": the name stands far from its time, and nothing else is named.
+      var li = /\bload(?:ing)?[- ]?in\b/.test(lower), sk = /\bsound ?check\b/.test(lower);
+      if (times.length === 1 && f.settime && li !== sk && !/\b(?:start\w*|set time|show ?time|on stage|downbeat|play(?:ing)?|we go on)\b/.test(lower)) { f[li ? 'loadin' : 'sc'] = f.settime; delete f.settime; }
       // "moved to the Blue Moon" / "now at Maple Hall" — a new venue.
       var nv = savedVenue(lower.replace(/^.*?\b(?:moved to|now at|move(?:d)? it to|new venue(?: is)?)\b/, ''), ctx.venues) || (function () { var m = spoken.match(/\b(?:moved to|now at|move(?:d)? it to|new venue(?: is)?:?)\s+(?:the\s+)?((?:[A-Z][\w'’&.-]*)(?:\s+(?:[A-Z][\w'’&.-]*|of|the|&)){0,5})/); return m ? m[1].trim() : ''; })();
       if (nv && !new RegExp('^(?:' + DAYS.join('|') + ')$', 'i').test(nv)) f.venue = nv;

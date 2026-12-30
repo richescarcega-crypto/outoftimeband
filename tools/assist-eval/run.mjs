@@ -132,7 +132,7 @@ async function ask(text, band, venues) {
   return { w, err, sentBody, red, usage: lastUsage, raw: lastRaw };
 }
 
-const env = { FIREBASE_PROJECT_ID: 'demo-oot-eval', ALLOWED_ORIGIN: '', ASSIST_MODE: AI ? 'ai' : 'stub', MODEL, PER_PERSON_DAY: '100000', PER_BAND_DAY: '100000', WORKER_DAY: '100000' };
+const env = { FIREBASE_PROJECT_ID: 'demo-oot-eval', ALLOWED_ORIGIN: '', ALLOW_NO_FORM: '1', ASSIST_MODE: AI ? 'ai' : 'stub', MODEL, PER_PERSON_DAY: '100000', PER_BAND_DAY: '100000', WORKER_DAY: '100000' };
 let cases = CASES.concat(HOLDOUT.map((c) => Object.assign({ holdout: true }, c)));
 if (opt('--only')) { const ids = opt('--only').split(','); cases = cases.filter((c) => ids.includes(c.id)); }
 if (opt('--skip')) cases = cases.slice(Number(opt('--skip')));
