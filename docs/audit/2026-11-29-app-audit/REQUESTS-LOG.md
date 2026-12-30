@@ -2143,3 +2143,4 @@ it in other places too: sentence structure and word choice.
 - "make the auot fill form text color a different color so it doesn';t look like part od Riffley". Now: the words and arrow are gold (#ffdd55), the logo stays white.
 - "yes, lock that in": the link design is final. The rule is in CLAUDE.md; a unit test for it ships with the working link.
 - The working link (local/riffley 2aed63ba): on all 20 forms and the event list. Real-screen pictures sent to the bandleader Dec 30. Not live: needs their yes, the full test and the assistant service redeployed.
+- Riffley step 2, follow-up questions (546): built, local/riffley-talk 43575dd0. Off in live builds. Still needs: the merge with the form link, pictures with the locked logo, a small real-AI try on the free allowance, and the bandleader's yes. Their call too: the privacy page line about what words go to the AI should add "or which question you asked".
