@@ -107,7 +107,7 @@
       '#oot-stagemode .sm-keep button{min-height:44px!important;min-width:0!important;padding:0 14px;border-radius:999px!important;font-size:inherit!important;font-weight:700}',
       '#oot-stagemode .sm-keep .sm-keep-all{border-color:#4a9eff!important;background:#13254a!important}',
       '#oot-stagemode .sm-fwd small,#oot-stagemode .sm-back small{display:block;font-size:.62em;font-weight:500;color:#9fb3d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      '#oot-stagemode.sm-lyrsong .sm-nav .sm-back{flex:0 0 auto;min-width:min(30%,150px)}',
+      '#oot-stagemode.sm-lyrsong .sm-nav .sm-back{flex:0 0 auto;min-width:min(30%,150px);padding:0 14px}',   // the word never touches the button's edges
       // STAGE-TIP: in the page's flow, so it never covers the words; gone while a song plays. A lesson plays on top.
       '#oot-stagemode .sm-tip{margin:8px max(3vw,10px) 0;padding:10px 12px;background:#13254a;border:1px solid #ffd84a;border-radius:14px;font-size:16px;line-height:1.35;color:#e8f0ff}',
       '#oot-stagemode .sm-tip b{color:#ffd84a}',
@@ -119,12 +119,14 @@
       '#oot-stagemode.sm-running .sm-tip{display:none}',
       'body:has(#oot-stagemode) #oot-help#oot-help{z-index:100010}',
       // STAGE-FULL: the button, then only the words.
-      '#oot-stagemode .sm-top .sm-fs{display:flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;padding:0 10px}',
+      '#oot-stagemode .sm-top .sm-fs{display:flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;padding:0 10px;font-family:"Exo 2",system-ui,sans-serif}',
       '#oot-stagemode .sm-fs svg{width:24px;height:24px;flex:0 0 auto}',
       '#oot-stagemode .sm-fs span{display:none;font-size:17px;font-weight:700;white-space:nowrap}',
       '#oot-stagemode.sm-full .sm-draft,#oot-stagemode.sm-full .sm-tip,#oot-stagemode.sm-full .sm-saved,#oot-stagemode.sm-full .sl-even,#oot-stagemode.sm-full .sl-evenrun,#oot-stagemode.sm-full .sl-hint,#oot-stagemode.sm-full .st-notempo{display:none!important}',
       '#oot-stagemode.sm-full .sm-top{border-bottom-color:transparent}',
       '#oot-stagemode.sm-full .sm-x,#oot-stagemode.sm-full .sm-menu,#oot-stagemode.sm-full.sm-running .sm-where{visibility:hidden}',
+      '#oot-stagemode.sm-full:not(.sm-running) .sm-top .sm-cue-l{display:none}',   // the click's boxes, idle before the song
+      '#oot-stagemode.sm-full:not(.sm-running) .sm-top .sm-cue-r{visibility:hidden}',
       '#oot-stagemode.sm-full.sm-running .sm-top{padding-top:4px;padding-bottom:0}',
       '#oot-stagemode.sm-full.sm-running .sm-fs{opacity:.6}',
       '#oot-stagemode.sm-full{--sl-base:max(13px,calc(clamp(24px,min(5.9vw,6.4vh),72px)*var(--sm-scale,1)))}',   // sideways: as wide as upright
@@ -138,7 +140,7 @@
       '#oot-stagemode .sm-nav button{position:relative;overflow:hidden;touch-action:manipulation;-webkit-touch-callout:none}',
       '#oot-stagemode .sm-nav button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:#ffd84a;transform:scaleX(0);transform-origin:0 50%}',
       '#oot-stagemode .sm-nav button.sm-holding::after{transform:scaleX(1);transition:transform ' + HOLD_MS + 'ms linear}',
-      '#oot-stagemode .sm-toast.sm-long{white-space:normal;width:max-content;max-width:min(86vw,560px);text-align:center;border-radius:18px;line-height:1.35;box-sizing:border-box}',
+      '#oot-stagemode .sm-toast.sm-long{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + clamp(96px,17vmin,150px));white-space:normal;width:max-content;max-width:min(86vw,560px);text-align:center;border-radius:18px;line-height:1.35;box-sizing:border-box}',
       '#oot-stagemode .sm-body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:12px max(5vw,18px);overflow-y:auto}',
       '#oot-stagemode .sm-num{font-family:"Russo One",sans-serif;font-size:calc(20px*var(--sm-scale,1));color:#8fb4ff;letter-spacing:1px}',
       '#oot-stagemode .sm-title{font-family:"Russo One",sans-serif;font-size:calc(46px*var(--sm-scale,1));line-height:1.08;margin:4px 0 6px;overflow-wrap:anywhere}',
@@ -178,6 +180,7 @@
       '#oot-stagemode .sm-break .sm-title{font-size:calc(clamp(60px,13.5vmin,150px)*var(--sm-scale,1))}',
       '#oot-stagemode .sm-next{font-size:clamp(18px,3.1vmin,32px);padding:clamp(8px,1.4vmin,14px) max(5vw,18px)}',
       '#oot-stagemode .sm-nav{gap:clamp(10px,1.8vmin,18px);padding:clamp(8px,1.4vmin,14px) max(5vw,18px) clamp(12px,2vmin,20px)}',
+      '#oot-stagemode.sm-lyrsong .sm-nav .sm-back{padding:0 clamp(18px,3vmin,30px)}',
       '#oot-stagemode .sm-nav button{min-height:clamp(64px,10vmin,96px);font-size:clamp(22px,3.7vmin,36px);border-radius:clamp(14px,2vmin,20px)}',
       '#oot-stagemode .sm-saved{font-size:clamp(12.5px,1.9vmin,17px)}',
       '#oot-stagemode:not(.sm-running) .sm-fs span{display:inline}',

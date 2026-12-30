@@ -149,11 +149,11 @@ if (!BEFORE) {
   test('SF2 one tap leaves only the words, larger sideways; the button never moves and brings it all back; Back leaves full screen, then Stage mode; kept for next time', { timeout: 300000 }, async () => {
     const p = kit.page; await openStage(p); await toCard(p, 0);
     const size = () => p.$eval(SM + ' .sl-line.ready', (e) => parseFloat(getComputedStyle(e).fontSize)), was = await size(), at = await box(p, FS);
-    assert.equal(await p.innerText(FS), 'Full screen');
+    assert.equal(await p.innerText(FS), 'Full screen'); assert.match(await p.$eval(FS, (e) => getComputedStyle(e).fontFamily), /^"?Exo 2/, 'in the app\'s own type');
     await p.tap(FS);
     assert.match(await p.innerText(SM + ' .sm-toast'), /^While a song plays, tap the words for Next song\./);
     assert.equal(await p.getAttribute(FS, 'aria-label'), 'Exit full screen');
-    for (const q of ['.sm-x', '.sm-menu', '.sm-saved', '.sl-even', '.sm-next']) assert.equal(await p.locator(SM + ' ' + q + ':visible').count(), 0, q + ' is gone');
+    for (const q of ['.sm-x', '.sm-menu', '.sc-box', '.sm-saved', '.sl-even', '.sm-next']) assert.equal(await p.locator(SM + ' ' + q + ':visible').count(), 0, q + ' is gone');
     for (const q of ['.sl-start', '.sm-back', '.sm-fwd', '.sm-where']) assert.ok(await p.isVisible(SM + ' ' + q), q + ' stays at Ready');
     const now = await size(); assert.ok(now > was * 1.25, 'larger words sideways: ' + was + ' to ' + now);
     const at2 = await box(p, FS); assert.ok(Math.abs(at2.r - at.r) < 1 && Math.abs(at2.cy - at.cy) < 1, 'the button is where it was');
@@ -251,6 +251,7 @@ if (!BEFORE) {
     const look = (name, qs) => p.evaluate(([name, qs]) => { const out = [], o = document.querySelector('#oot-stagemode'); for (const q of qs) { const e = o.querySelector(q), r = e && e.getBoundingClientRect();
       if (!r || !r.width) { out.push(name + ' ' + q + ' missing'); continue; } const min = q === '.sm-x' ? 40 : 44; if (r.width < min || r.height < min) out.push(name + ' ' + q + ' small ' + r.width + 'x' + r.height);
       if (r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) out.push(name + ' ' + q + ' off screen'); const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); if (!at || !e.contains(at)) out.push(name + ' ' + q + ' covered'); }
+      const pv = o.querySelector('.sm-back'); if (pv.offsetWidth) { const g = document.createRange(); g.selectNodeContents(pv); const t = g.getBoundingClientRect(), r = pv.getBoundingClientRect(); if (t.left - r.left < 9 || r.right - t.right < 9) out.push(name + ' Previous touches its edge ' + Math.round(t.left - r.left)); }
       const c = o.querySelector('.sl-line.cur'), nv = o.querySelector('.sm-nav'), v = o.querySelector('.sl-view'); if (c && v) { const r = c.getBoundingClientRect(), b = v.getBoundingClientRect(); if (r.top < b.top - 1 || r.bottom > b.bottom + 1) out.push(name + ' the line is cut'); if (o.classList.contains('sm-ctls') && r.bottom > nv.getBoundingClientRect().top) out.push(name + ' buttons over the line'); }
       return out; }, [name, qs]);
     const ALL = Object.assign({ 'ipad-13': { width: 1366, height: 1024 }, 'ipad-mini': { width: 744, height: 1133 }, 'small-phone': { width: 360, height: 640 } }, SCREENS);
@@ -264,6 +265,7 @@ if (!BEFORE) {
 
   if (OUT) test('SF7 the pictures', { timeout: 300000 }, async () => {
     const p = kit.page;
+    console.log('BUTTON FONTS ' + JSON.stringify(await p.evaluate(() => [...document.querySelectorAll('#oot-stagemode button')].map((b) => [b.className, getComputedStyle(b).fontFamily]))));
     { await p.evaluate(() => localStorage.removeItem('oot_stage_full_tip')); await walk(p);
       await toCard(p, 1); await p.tap(SM + ' .sm-back'); await freeze(p); await p.click(SM + ' .sl-start'); await p.clock.runFor(8000 + 26000);
       for (const [k, v] of Object.entries(SCREENS)) { await p.setViewportSize(v); await p.waitForTimeout(250); await p.touchscreen.tap(v.width / 2, v.height * 0.6); await pic(p, '7-tapped-' + k); await p.clock.runFor(5100); }
