@@ -479,8 +479,9 @@
     close(true);
     var b = bandId(), r = role(), allowed = SCHEMA().allowedFor(r, band());
     var d = drafts[b] || { text: '', chip: '' };
-    // PRIVATE-WORDS: words typed with no form chosen don't turn up in a form's box to be sent with it.
-    if (opts.action && !d.chip) d = { text: '', chip: '' };
+    // PRIVATE-WORDS: a form's box opens with that form's own unsent words only. Words typed with no form chosen, or for
+    // another one (a reason given to "I'm busy"), don't turn up there to be sent with it.
+    if (opts.action && d.chip !== opts.action) d = { text: '', chip: '' };
     var chip = opts.action && allowed.indexOf(opts.action) >= 0 ? opts.action : (d.chip && allowed.indexOf(d.chip) >= 0 ? d.chip : '');
     var ov = doc.createElement('div'); ov.id = 'oot-assist'; ov.className = 'oot-sheet-ov oot-action-backdrop'; ov.style.display = 'flex';
     var closeBtn = typeof W._ootCloseBtn === 'function' ? W._ootCloseBtn('as-close') : '<button type="button" class="oot-x as-close" aria-label="Close">×</button>';

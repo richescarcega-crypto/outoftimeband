@@ -882,7 +882,7 @@ test('AI10 PRIVATE-WORDS: words no form is chosen for never leave the phone (typ
 });
 
 // Extra shortcut named: window.OOT_ASSIST_CONFIRM = true is injected (addInitScript), as in AI6 (live builds have it on).
-test('AI11 PRIVATE-WORDS on the confirm card: "Not quite: change type" to a blackout date, then more words, sends nothing more and the button names the new form; private words searched on Home are not waiting in New gig\'s "Fill from a message"', { timeout: 300000 }, async () => {
+test('AI11 PRIVATE-WORDS on the confirm card: "Not quite: change type" to a blackout date, then more words, sends nothing more and the button names the new form; private words searched on Home and a reason left in "I\'m busy" are not waiting in New gig\'s "Fill from a message"', { timeout: 300000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0; delete worker.env.STUB_FAIL;
   const D = dates();
   const rich = await J.phone('AI11-rich', [], staging(worker.url) + ' window.OOT_ASSIST_CONFIRM = true;', PHONE);
@@ -904,21 +904,34 @@ test('AI11 PRIVATE-WORDS on the confirm card: "Not quite: change type" to a blac
   await p.waitForSelector('#oot-assist .as-open-form');
   assert.equal(sent.length, 1, 'the reason he added stayed on the phone');
   await p.click('#oot-assist .as-close');
+  /** New gig (Calendar), then its own "Fill from a message". */
+  const fillFromNewGig = async () => {
+    await J.openTab(p, 'cal', '#sc-cal .dc');
+    await J.toMonth(p, D.satMonths);
+    await p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + D.satDay + '$') }) }).first().click();
+    await p.waitForSelector('#evm.on, #cal-drawer .cal-drawer-add-btn', { timeout: 5000 }).catch(() => {});
+    if (!(await p.locator('#evm.on').count())) { await p.locator('#cal-drawer .cal-drawer-add-btn').first().click(); await p.waitForSelector('#evm.on'); }
+    await p.locator('#evm button', { hasText: 'Show, performance' }).click();
+    await p.waitForSelector('#gd-body .as-fill-line'); await p.click('#gd-body .as-fill-line');
+    await p.waitForSelector('#oot-assist .as-step-say:not([hidden]) .as-text');
+  };
   // Private words searched on Home, then New gig's own "Fill from a message": its box is empty.
   await p.reload(); await J.homeShows(p, 'Not Quite Band');
   await openAssistant(p);
   await p.fill('#oot-assist .as-find', 'court date Tuesday'); await p.press('#oot-assist .as-find', 'Enter');
   await p.waitForSelector('#oot-assist .as-results .as-none');
   await p.click('#oot-assist .as-close');
-  await J.openTab(p, 'cal', '#sc-cal .dc');
-  await J.toMonth(p, D.satMonths);
-  await p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + D.satDay + '$') }) }).first().click();
-  await p.waitForSelector('#evm.on, #cal-drawer .cal-drawer-add-btn', { timeout: 5000 }).catch(() => {});
-  if (!(await p.locator('#evm.on').count())) { await p.locator('#cal-drawer .cal-drawer-add-btn').first().click(); await p.waitForSelector('#evm.on'); }
-  await p.locator('#evm button', { hasText: 'Show, performance' }).click();
-  await p.waitForSelector('#gd-body .as-fill-line'); await p.click('#gd-body .as-fill-line');
-  await p.waitForSelector('#oot-assist .as-step-say:not([hidden]) .as-text');
+  await fillFromNewGig();
   assert.equal(await p.inputValue('#oot-assist .as-text'), '', 'the private words are not in the gig\'s box');
+  await p.click('#oot-assist .as-close');
+  // A reason typed for "I'm busy" and left there: not in New gig's box either.
+  await p.reload(); await J.homeShows(p, 'Not Quite Band');
+  await openAssistant(p);
+  await toList(p); await p.click('#oot-assist .as-task[data-a="busy"]'); await p.waitForSelector('#oot-assist .as-text');
+  await p.fill('#oot-assist .as-text', 'I can\u2019t make ' + D.sayFri + ', surgery');
+  await p.click('#oot-assist .as-close');
+  await fillFromNewGig();
+  assert.equal(await p.inputValue('#oot-assist .as-text'), '', 'the reason for a day off is not in the gig\'s box');
   assert.equal(sent.length, 1);
   assert.deepEqual(pageErrors, []);
 });
