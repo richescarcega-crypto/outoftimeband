@@ -81,14 +81,13 @@
 
   // The words on the link: all here.
   var WHO = (W.OOT_BRAND && W.OOT_BRAND.assistant) || 'Riffley';
-  // The locked logo (its -name- file: the words beside it already say AI Assistant), and every colour of the link: all here.
-  var LOGO = { src: 'brand/Riffley-name-light.svg', w: 99, h: 40 };
+  // The link's look, all of it here: the locked logo, whole, and each mode's colours (light: only what differs).
+  var LOGO = { src: 'brand/Riffley-dark.svg', w: 99, h: 40 };
   var LOOK = {
-    dark: '--bg:#dcf7fc;--edge:#00c7e6;--head:#0b2f63;--sub:#1d4a72;--arrow:#00687a;--bg-down:#b9e9f3;--edge-down:#fff;--ring:#fff;',
-    light: '--bg:#e0f7fb;--edge:#00869f;--head:#12346e;--sub:#1d4a72;--arrow:#00687a;--bg-down:#b9e9f3;--edge-down:#00687a;--ring:#12346e;'
+    dark: '--bg:#1f6bff;--edge:#84aeff;--head:#fff;--arrow:#fff;--bg-down:#1756d6;--edge-down:#fff;--ring:#fff;',
+    light: '--edge:#1756d6;--edge-down:#0f3f9f;--ring:#0b2f63;'
   };
-  var LINK = { form: 'Auto-fill this form', chooser: 'Auto-fill an event', withA: 'with your', who: 'AI Assistant' };
-  function spoken(chooser) { return WHO + ': ' + (chooser ? LINK.chooser : LINK.form).replace(/^A/, 'a') + ' ' + LINK.withA + ' ' + LINK.who; }
+  var LINK = 'Auto-fill form';   // the link's words, the same everywhere
 
   /** The form's own box, just under its title. */
   function after(el) { return el ? { host: el.parentNode, before: el.nextSibling } : null; }
@@ -152,31 +151,21 @@
     X + 'button.rl{' + LOOK.dark + 'box-sizing:border-box !important;display:flex !important;align-items:center !important;justify-content:flex-start !important;width:100% !important;max-width:none !important;height:auto !important;min-height:64px !important;margin:2px 0 16px !important;padding:0 13px 0 11px !important;border:1.5px solid var(--edge) !important;border-radius:12px !important;background:var(--bg) !important;box-shadow:none !important;color:var(--head) !important;-webkit-text-fill-color:currentColor !important;text-align:left !important;text-transform:none !important;letter-spacing:0 !important;font:500 15px/19px "Exo 2",Arial,sans-serif !important;font-variant-ligatures:none !important;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none;cursor:pointer;grid-column:1/-1;flex:none !important;transition:transform .12s ease-out,background-color .12s,border-color .12s !important;}',
     X + 'body.light button.rl{' + LOOK.light + '}',
     X + '.rl .rl-logo{display:block !important;flex:none;width:' + LOGO.w + 'px !important;height:' + LOGO.h + 'px !important;max-width:none !important;margin:0 !important;padding:0 !important;border-radius:0 !important;filter:none !important;}',
-    X + '.rl .rl-words{display:block;flex:1;min-width:0;margin:-1px 8px 0 16px;}',
-    X + '.rl .rl-words>b,' + X + '.rl .rl-words>span{display:block;font-family:"Exo 2",Arial,sans-serif;letter-spacing:0;text-transform:none;}',
-    X + '.rl .rl-words>b{font-size:18px !important;line-height:22px !important;font-weight:700 !important;color:var(--head) !important;}',
-    X + '.rl .rl-words>span{font-size:15px !important;line-height:19px !important;font-weight:500 !important;color:var(--sub) !important;}',
-    X + '.rl .rl-words strong{font-weight:700 !important;color:inherit !important;}',
+    X + '.rl .rl-words{display:block;flex:1;min-width:0;margin:0 8px 0 18px !important;font:700 20px/24px "Exo 2",Arial,sans-serif !important;letter-spacing:0 !important;text-transform:none !important;white-space:nowrap;color:var(--head) !important;}',
     X + '.rl .rl-arrow{flex:none;width:9px !important;height:16px !important;fill:none;stroke:var(--arrow);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round;}',
     X + 'button.rl:active{background:var(--bg-down) !important;border-color:var(--edge-down) !important;transform:scale(.985) !important;}',
     X + 'button.rl:focus-visible{outline:3px solid var(--ring) !important;outline-offset:2px !important;}',
-    // A narrower form (the announcement's own frame): the narrow phone's sizes, so its two lines stay two.
-    X + 'button.rl.rl-tight{padding:0 9px 0 8px !important;}', X + '.rl.rl-tight .rl-words{margin:-1px 4px 0 9px;}',
-    X + '.rl.rl-tight .rl-words>b{font-size:16px !important;line-height:20px !important;}', X + '.rl.rl-tight .rl-words>span{font-size:13px !important;line-height:17px !important;}',
     X + '.flp-body>button.rl{margin-top:12px !important;}',
-    '@media (max-width:374px){' + X + 'button.rl{padding:0 11px 0 9px !important;}' + X + '.rl .rl-words{margin:-1px 6px 0 13px;}}',
-    '@media (max-width:350px){' + X + 'button.rl{padding:0 9px 0 8px !important;}' + X + '.rl .rl-logo{width:' + LOGO.w * .87 + 'px !important;height:' + LOGO.h * .87 + 'px !important;}' + X + '.rl .rl-words{margin:-1px 4px 0 9px;}' + X + '.rl .rl-words>b{font-size:16px !important;line-height:20px !important;}' + X + '.rl .rl-words>span{font-size:13px !important;line-height:17px !important;}}',
+    '@media (max-width:374px){' + X + 'button.rl{padding:0 11px 0 9px !important;}' + X + '.rl .rl-words{margin:0 6px 0 14px !important;}}',
+    '@media (max-width:350px){' + X + 'button.rl{padding:0 9px 0 8px !important;}' + X + '.rl .rl-logo{width:86px !important;height:36px !important;}' + X + '.rl .rl-words{margin:0 4px 0 10px !important;font-size:18px !important;line-height:22px !important;}}',
     '@media (prefers-reduced-motion:reduce){' + X + 'button.rl{transition:none !important;}' + X + 'button.rl:active{transform:none !important;}}'
   ].join('\n');
   function link(o) {
     if (!id('oot-rl-style')) { var st = doc.createElement('style'); st.id = 'oot-rl-style'; st.textContent = css; doc.head.appendChild(st); }
     var b = doc.createElement('button'); b.type = 'button'; b.className = 'rl'; b.setAttribute('data-a', o.chooser ? 'chooser' : o.action);
-    b.setAttribute('aria-label', spoken(o.chooser));
+    b.setAttribute('aria-label', WHO + ', AI Assistant: ' + LINK);
     b.innerHTML = '<img class="rl-logo" src="' + LOGO.src + '" width="' + LOGO.w + '" height="' + LOGO.h + '" alt="">' +
-      '<span class="rl-words"><b></b><span></span></span><svg class="rl-arrow" viewBox="0 0 9 16" aria-hidden="true"><path d="M1.5 1.5l6 6.5-6 6.5"/></svg>';
-    b.querySelector('b').textContent = o.chooser ? LINK.chooser : LINK.form;
-    b.querySelector('.rl-words > span').innerHTML = '';
-    b.querySelector('.rl-words > span').append(LINK.withA + ' ', Object.assign(doc.createElement('strong'), { textContent: LINK.who }));
+      '<span class="rl-words">' + LINK + '</span><svg class="rl-arrow" viewBox="0 0 9 16" aria-hidden="true"><path d="M1.5 1.5l6 6.5-6 6.5"/></svg>';
     b.onclick = function (e) {
       e.preventDefault(); e.stopPropagation();
       var now = open().filter(function (x) { return x.form === o.form; })[0]; if (!now) return;
@@ -210,7 +199,6 @@
       if (have) { if (have !== o.before && o.host.firstElementChild === o.before && have.previousElementSibling) o.host.insertBefore(have, o.before); return; }
       var b = link(o);
       o.host.insertBefore(b, o.before && o.before.parentNode === o.host ? o.before : o.host.firstChild);
-      if (b.offsetWidth && b.offsetWidth < 312) b.classList.add('rl-tight');
     });
   }
 
@@ -224,7 +212,7 @@
   /** A time as this box takes it. */
   function tm(t, find) { var el = find(); return !t ? '' : el && el.type === 'time' ? t24(t) : t12(t); }
   function toggle(key, on, find) { return { key: key, value: on ? 'true' : '', find: find, mark: find, get: function () { var e = find(); return e ? e.getAttribute('aria-checked') : undefined; }, set: function (v) { var e = find(); if (e && e.getAttribute('aria-checked') !== v) e.click(); } }; }
-  function option(select, name) { var n = str(name).trim().toLowerCase(); if (!select || !n) return ''; var os = Array.prototype.slice.call(select.options), hit = os.filter(function (o) { return text(o).toLowerCase() === n; })[0] || os.filter(function (o) { return o.value && text(o).toLowerCase().indexOf(n.split(' ')[0]) === 0; })[0]; return hit ? hit.value : ''; }
+  function option(select, name) { var n = str(name).trim().toLowerCase(); if (!select || !select.options || !n) return ''; var os = Array.prototype.slice.call(select.options), hit = os.filter(function (o) { return text(o).toLowerCase() === n; })[0] || os.filter(function (o) { return o.value && text(o).toLowerCase().indexOf(n.split(' ')[0]) === 0; })[0]; return hit ? hit.value : ''; }
   /** The note ("Tap any field to edit.") goes where the link was. */
   function noteAt(name) { var fm = FORMS.filter(function (x) { return x.name === name; })[0]; return function () { var at = null; try { at = fm.at(); } catch (e) {} return at ? { parent: at.host, before: skip(at.before) } : null; }; }
   function skip(n) { while (n && n.nodeType === 1 && (n.classList.contains('rl') || n.classList.contains('oot-af-note'))) n = n.nextSibling; return n; }

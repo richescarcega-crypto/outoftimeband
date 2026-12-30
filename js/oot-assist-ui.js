@@ -941,7 +941,7 @@
       say('I couldn\u2019t find anything for this form in that. Try saying it another way.'); return;   // the words stay here
     }
     var sf = res.fields || {};   // from New setlist, just a name (and a gig) fills its two boxes; a described set is the draft
-    if (res.action === 'setlistFromDescription' && !(S.from && !sf.minutes && !sf.sets && !sf.opener && !sf.closer && !sf.energy && !(sf.include || []).length && !(sf.exclude || []).length)) return setlistPreview(res.fields);
+    if (res.action === 'setlistFromDescription' && !(S.from && !sf.minutes && !sf.sets && !sf.opener && !sf.closer && (!sf.energy || sf.energy === 'mixed') && !(sf.include || []).length && !(sf.exclude || []).length)) return setlistPreview(res.fields);
     // ASSIST-P4: show what was understood before any form is filled.
     if (!S.confirmed && W.OOT_ASSIST_CONFIRM === true && S.red != null) return confirmCard();   // a build switch until chosen
     // Done reading: these words are used, so the draft goes.

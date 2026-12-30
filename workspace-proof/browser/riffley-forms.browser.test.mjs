@@ -105,6 +105,11 @@ const ROOT = '#gd-body, #reh-sheet, #idate-modal, #oot-personal, #import-songs-m
 const val = (p, sel) => p.evaluate((s) => { const e = [...document.querySelectorAll(s)].filter((x) => x.offsetParent !== null || x.type === 'hidden').pop() || document.querySelector(s); return e ? e.value : null; }, sel);
 const linkOf = (p, a) => p.locator(`button.rl[data-a="${a}"]`);
 
+// Forms whose filled boxes are all plain boxes, so a person can empty them again.
+const CLEAR = { customDate: ['#idate-date', '#idate-name'], announcement: ['.ann-new'], venueDetails: ['.ven-f[data-k="name"]', '.ven-f[data-k="street"]', '.ven-f[data-k="city"]', '.ven-f[data-k="phone"]'] };
+/** Out of any box, as a tap on the form's title does. */
+const tapTitle = (p) => p.evaluate(() => { if (document.activeElement) document.activeElement.blur(); });
+
 test('RE1 the bandleader: all 20 forms start with the link; it opens the page set to that form; its own example fills that same form; typed text stays; X changes nothing; nothing is saved', { timeout: 1200000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
   const avery = await phone('RE1-avery'); const p = avery.page;
@@ -126,9 +131,11 @@ test('RE1 the bandleader: all 20 forms start with the link; it opens the page se
       const l = linkOf(p, f.a); await l.waitFor({ timeout: 10000 });
       assert.equal(await p.locator('button.rl:visible').count(), 1, 'one link');
       assert.equal(await p.locator('.as-fill-line').count(), 0, 'no old line');
-      assert.equal(flat(await l.innerText()), 'Auto-fill this form with your AI Assistant');
-      assert.equal(await l.getAttribute('aria-label'), 'Riffley: auto-fill this form with your AI Assistant');
+      assert.equal(flat(await l.innerText()), 'Auto-fill form');
+      assert.equal(await l.getAttribute('aria-label'), 'Riffley, AI Assistant: Auto-fill form');
       const box = await l.boundingBox(); assert.ok(box.height >= 52 && box.height <= 72, 'height ' + box.height);
+      const fit = await l.evaluate((e) => { const w = e.querySelector('.rl-words'), g = e.querySelector('img'), b = e.getBoundingClientRect(), f = [...e.parentNode.querySelectorAll('input,textarea,select')].filter((x) => x.offsetParent).map((x) => x.getBoundingClientRect()); return { cut: w.scrollWidth > w.clientWidth, logo: [g.offsetWidth, g.offsetHeight], out: f.length ? Math.min(...f.map((x) => x.left)) - b.left : 0 }; });
+      assert.ok(!fit.cut && fit.logo.join('x') === '99x40' && fit.out < 12, 'whole words and logo, as wide as the fields: ' + JSON.stringify(fit));
       const offer = await p.evaluate(() => { const o = OOT_ASSIST_UI.formOffers(); return o && [o.action, o.name, !!o.host]; });
       assert.deepEqual(offer, [f.a, f.name, true]);
       await shoot(p, f.a + '-1form');
@@ -157,8 +164,19 @@ test('RE1 the bandleader: all 20 forms start with the link; it opens the page se
       const got = {}; for (const [sel, want] of Object.entries(f.fills)) { got[sel] = await val(p, sel); if (want instanceof RegExp) assert.match(String(got[sel]), want, sel); else assert.equal(got[sel], want, sel); }
       if (f.typed && !f.adds) assert.equal(await val(p, f.typed[0]), f.typedAfter || f.typed[1], 'typed text after the fill');
       console.log('[RE1]', f.a, JSON.stringify(ex), JSON.stringify(got), 'picked', picked);
+      const noted = await p.locator('.oot-af-note:visible').count();
+      assert.equal(noted, 1, 'the note says it was filled');
+      assert.equal(await p.locator('button.rl:visible').count(), 0, 'no link on a form already filled');
       await shoot(p, f.a + '-3filled');
       assert.equal(await data(B), before, 'nothing saved');
+      // Every filled box emptied by hand (or put back as it was): the note goes and the link is back.
+      if (CLEAR[f.a]) {
+        for (const c of CLEAR[f.a]) await p.locator(c + ':visible').last().fill(/date$/.test(c) ? picked : '');
+        await p.locator(CLEAR[f.a][CLEAR[f.a].length - 1] + ':visible').last().press('Tab');
+        await tapTitle(p);
+        await linkOf(p, f.a).waitFor({ timeout: 5000 }); assert.equal(await p.locator('.oot-af-note:visible').count(), 0, 'the note went');
+        if (f.typed) assert.equal(await val(p, f.typed[0]), f.typed[1], 'typed text after clearing');
+      }
     } catch (e) { bad.push(f.a + ': ' + String(e.message).split('\n').slice(0, 6).join(' | ')); if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'FAIL-' + f.a + '.png') }); }
     // Leave the form without saving, as a person would (× and Discard), then start fresh.
     await p.reload(); await J.homeShows(p, BAND); await p.waitForFunction(() => !document.getElementById('oot-splash'), null, { timeout: 15000 });
@@ -175,7 +193,7 @@ test('RE2 the chooser: words pick the right form on the tapped day; a blackout a
   await J.startBand(avery, 'Avery Lane', 'avery@ckc.example.test', BAND);
   const sam = await phone('RE2-sam'); await J.join(sam, await J.inviteLink(p), 'Sam Okafor', 'sam@ckc.example.test', BAND);
   const B = await bandId(), day = iso(PICK);
-  const say = async (words) => { await chooser(p); const l = linkOf(p, 'chooser'); await l.waitFor(); assert.equal(flat(await l.innerText()), 'Auto-fill an event with your AI Assistant'); await l.click(); await p.waitForSelector('#oot-assist .as-find', { state: 'visible' }); await p.fill('#oot-assist .as-find', words); await p.press('#oot-assist .as-find', 'Enter'); };
+  const say = async (words) => { await chooser(p); const l = linkOf(p, 'chooser'); await l.waitFor(); assert.equal(flat(await l.innerText()), 'Auto-fill form'); await l.click(); await p.waitForSelector('#oot-assist .as-find', { state: 'visible' }); await p.fill('#oot-assist .as-find', words); await p.press('#oot-assist .as-find', 'Enter'); };
   const openBest = async () => { await p.waitForSelector('#oot-assist .as-open'); const t = flat(await p.innerText('#oot-assist .as-open')); await p.click('#oot-assist .as-open'); await p.waitForSelector('#oot-assist', { state: 'detached' }); await p.waitForSelector('.oot-af-note'); return t; };
   // Personal: filled on the tapped day; not one word leaves the phone.
   await say('dentist appointment at 9:30, bring the zebra folder');
