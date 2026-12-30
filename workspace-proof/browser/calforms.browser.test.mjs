@@ -161,15 +161,19 @@ test('CRD1 a date pressed while the Calendar redraws still opens, by mouse and b
   const c = plus(12);
   await openForm(p, 'custom', c); await p.fill('#idate-name', 'Band anniversary'); await p.click('#idate-save-btn'); await toastSays(p, /Custom date added/);
   const cdp = await pat.ctx.newCDPSession(p);
+  // CRD1-SERVER-ONCE (Dec 30): the full test missed one plain click that never misses here; a miss says what it saw.
+  await p.evaluate(() => { window.__crd = []; for (const k of ['mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) document.addEventListener(k, (e) => { const c = e.target.closest && e.target.closest('.dc'); window.__crd.push(k + ' ' + (c ? 'date ' + c.querySelector('.dn').textContent : e.target.id || e.target.tagName)); }, true); });
+  const saw = (x, y) => p.evaluate(([x, y]) => { const h = document.elementFromPoint(x, y), d = document.getElementById('cal-drawer'); return JSON.stringify({ events: window.__crd, under: h && (h.id || h.outerHTML.slice(0, 120)), month: CM, card: _drawerDay, dates: importantDates.length, shown: d.style.display, says: d.innerText.slice(0, 80), sheets: [...document.querySelectorAll('.mo.on, [role=dialog]')].filter((e) => e.offsetWidth).map((e) => e.id) }); }, [x, y]);
   const open = () => p.evaluate(() => { const d = document.getElementById('cal-drawer'); return d.style.display !== 'none' && /Band anniversary/.test(d.innerText); });
   for (const how of ['mouse', 'touch']) for (const redraw of [false, true]) {
     await J.closeOverlays(p); await month(p, c); await p.waitForTimeout(600);
     const e = cell(p, c.getDate()); await e.scrollIntoViewIfNeeded(); const b = await e.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await p.evaluate(() => { window.__crd.length = 0; });
     if (how === 'mouse') { await p.mouse.move(x, y); await p.mouse.down(); } else await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     if (redraw) await p.evaluate(() => rCal());
     if (how === 'mouse') await p.mouse.up(); else await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await p.waitForTimeout(800);
-    assert.equal(await open(), true, how + (redraw ? ', with a redraw' : ''));
+    const ok = await open(); assert.equal(ok, true, how + (redraw ? ', with a redraw' : '') + (ok ? '' : ': ' + await saw(x, y)));
   }
   await pat.ctx.close();
 });
