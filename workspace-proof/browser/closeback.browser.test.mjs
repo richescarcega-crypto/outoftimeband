@@ -285,7 +285,7 @@ async function walkScreen(page, who, from, item, open, opts = {}) {
  * Play along, lyrics import, the image chooser; the gig page → its setlist, flyer, pay …): each one opened, its way
  * out found, one Back (expect: back on the screen it was opened from, still open), then the cleanup.
  */
-const INNER_SKIP = /save|delete|remove|send|post|copy|call|^text|email|youtube|spotify|apple music|open in|search the web|stage mode|go live|start|record|cancel gig|mark|confirm|accept|decline|join|leave|undo|clear|reset/i;
+const INNER_SKIP = /save|delete|remove|send|post|copy|call|^text|email|youtube|spotify|apple music|open in|search the web|gig mode|go live|start|record|cancel gig|mark|confirm|accept|decline|join|leave|undo|clear|reset/i;
 async function walkButtonsIn(page, who, from, openParent, parentSel, max = 14) {
   await openParent(); await page.waitForTimeout(900);
   const labels = await page.evaluate((sel) => { const el = document.querySelector(sel); if (!el) return [];
@@ -495,9 +495,9 @@ test('CB4 screens from cards, lists and Help (gig details, the day panel, a song
     await page.waitForTimeout(1700);   // past the menu's hand-off (MENU-DIM-FLASH, at most 1.5 s)
     if (how === 'x') await page.click('#oot-stagemode .sm-x'); else await phoneBack(page, 900);
     await page.waitForTimeout(700);
-    assert.equal(await page.locator('#oot-stagemode').count(), 0, 'Stage mode closed (' + how + ')');
-    assert.equal(await page.locator('.oot-action-backdrop').count(), 0, 'Stage mode closes onto the setlist, not the ⋮ (' + how + ')');
-    assert.deepEqual(await leftovers(page), [], 'nothing left in the page after Stage mode closed (' + how + ')');
+    assert.equal(await page.locator('#oot-stagemode').count(), 0, 'Gig mode closed (' + how + ')');
+    assert.equal(await page.locator('.oot-action-backdrop').count(), 0, 'Gig mode closes onto the setlist, not the ⋮ (' + how + ')');
+    assert.deepEqual(await leftovers(page), [], 'nothing left in the page after Gig mode closed (' + how + ')');
     assert.ok(stillInApp(page));
   }
   await toTab(page, 'chat');

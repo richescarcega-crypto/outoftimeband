@@ -19,7 +19,21 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
-      'On a tablet, the lists have more room. Pay and the Calendar open nothing until you tap a payout or a date, and held upright, a song, a bandmate or a payout you tap opens over its list. The calendar key is in the heading again.'] },
+      'On a tablet, your lists get more of the screen. Held sideways, Songs, Mates, Pay and Chat give the list more room than before.',
+      'Held upright, the songs, your bandmates and the Pay log have the whole page. Tap one to open it over the list, and tap \u2715, Back or outside it to close it.',
+      'On a tablet, Pay and the Calendar open nothing until you tap a payout or a date.',
+      'On a tablet, the calendar key is in the Calendar\u2019s heading again.',
+      'Turning a tablet keeps the song, contact or payout you have open, and the words you were typing.'] },
+    { date: '2026-12-31-3', notes: [
+      'Stage mode is now called Gig mode, and Stage settings is Gig setup. On an open setlist, tap Gig mode.',
+      'Gig mode has a Full screen button: only your lyrics, larger when your phone or tablet is sideways. While a song plays, tap the words, then hold Next song to change songs.',
+      'The click is steadier: every gap is even, and the flash and the words land with the sound you hear, on headphones that are slow too when the phone says so.',
+      'In Gig mode, the click\u2019s two flashing boxes take turns on every beat, left then right, even when the phone or tablet is busy.',
+      'The count-in now tells you which bar you\u2019re on: 1 2 3 4, 2 2 3 4, 3 2 3 4, on the screen and in the voice. The last bar is green, words and flashes, so you know the song is next. Choose up to 8 bars in Gig setup.',
+      'To hear the click and the count in headphones, choose Audio or Both in Gig setup.',
+      'While you wait for the first line of a song, the countdown is one small line, so you see more of the lyrics.',
+      'Pinch the lyrics with two fingers to make them bigger or smaller: it follows your fingers smoothly, and the size stays for every song until you pinch again.',
+      'Importing lyrics keeps every sung word, and the import page shows you anything it leaves out.'] },
     { date: '2026-12-31-2', notes: [
       'Riffley keeps listening while you pause. Tap Done when you\u2019re finished: your words stay in the box, and Add more lets you say the rest, even after Riffley has filled in the form.',
       'In Help, the lesson Add a song with its recording and lyrics is made again: it shows where Riffley can fill in the form for you.',

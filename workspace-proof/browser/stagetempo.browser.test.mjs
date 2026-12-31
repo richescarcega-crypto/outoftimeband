@@ -87,7 +87,7 @@ async function openSetlist(page, name) {
 }
 async function setlistMenu(page, name, label) {
   await openSetlist(page, name);
-  if (label === 'Stage mode') return page.locator('#sll .sl-stage-go').first().click();   // its own button, under the setlist's title
+  if (label === 'Gig mode') return page.locator('#sll .sl-stage-go').first().click();   // its own button, under the setlist's title
   await page.locator('.setlist-expanded-kebab').first().click();
   await page.locator('button.songs-sheet-btn', { hasText: label }).first().click();
 }
@@ -160,12 +160,12 @@ test('TMP1 the setlist line counts only songs that matter; dismiss; it comes bac
   // STAGE-GIG-DUPES: the ⋮ names the big-print setlist for what it is, not a twin of Stage mode.
   await k.locator('.setlist-expanded-kebab').first().click();
   const labels = await k.$$eval('.cal-ev-menu .songs-sheet-btn-label, #setlist-expanded-action-sheet .songs-sheet-btn-label', (e) => e.map((x) => x.textContent));
-  assert.ok(labels.includes('Printable setlist') && !labels.includes('Stage mode') && !labels.includes('Stage setlist'), labels.join(', '));
+  assert.ok(labels.includes('Printable setlist') && !labels.includes('Gig mode') && !labels.includes('Stage setlist'), labels.join(', '));
   await shot(k, 'phone-tempo-1c-setlist-menu');
   await k.click('#setlist-expanded-action-sheet .songs-sheet-x');
   await k.waitForSelector('#setlist-expanded-action-sheet', { state: 'hidden' });
   // The setlist goes on stage: now every song in it matters, so Lamp Street is new and the line comes back.
-  await setlistMenu(k, 'Mill Set', 'Stage mode');
+  await setlistMenu(k, 'Mill Set', 'Gig mode');
   await k.waitForSelector(SM);
   await k.click(SM + ' .sm-x');
   await openSetlist(k, 'Mill Set');
@@ -173,9 +173,9 @@ test('TMP1 the setlist line counts only songs that matter; dismiss; it comes bac
   assert.equal(await k.innerText(BAR + ' .st-say'), 'Missing details: 2 tempos, 3 lengths');
 });
 
-test('TMP2 Stage mode before Start: the no-tempo line; Tap tempo for tonight gives this phone a click and is never saved to the band', async () => {
+test('TMP2 Gig mode before Start: the no-tempo line; Tap tempo for tonight gives this phone a click and is never saved to the band', async () => {
   const k = kit.page;
-  await setlistMenu(k, 'Mill Set', 'Stage mode');
+  await setlistMenu(k, 'Mill Set', 'Gig mode');
   await k.waitForSelector(SM + ' .sl');
   assert.match(await k.innerText(SM + ' .sm-where'), /^Quiet Pier\b/);
   // STAGE-GIG-DUPES: one true line, not "Not set to scroll yet…" above a stale "the lyrics move only when you tap".
@@ -313,7 +313,7 @@ test('TMP5 tonight: the show view\'s line with Fix; a sub without the song-edit 
   assert.equal(await r.innerText(BAR + ' .st-say'), '1 song has no tempo: no click or count-in for it', 'a Guest has no lengths card, so the tempo line stands alone');
   await r.click(BAR + ' .st-fix');
   await r.waitForSelector('#oot-tempofix .tf-row');
-  const ask = 'Ask your bandleader to add these tempos. For tonight, Stage mode has Tap tempo for tonight on each song, just for your phone.';
+  const ask = 'Ask your bandleader to add these tempos. For tonight, Gig mode has Tap tempo for tonight on each song, just for your phone.';
   const sheet = async () => ({
     ask: (await r.innerText('#oot-tempofix .tf-ask')).trim(),
     songs: await r.$$eval('#oot-tempofix .tf-t', (e) => e.map((x) => x.textContent)),

@@ -140,9 +140,9 @@
     {
       "id": "stage",
       "who": "sam",
-      "text": "At showtime, open the setlist on the Setlists tab, then tap Stage.",
+      "text": "At showtime, open the setlist on the Setlists tab, then tap Gig mode.",
       "taps": [
-        "Stage"
+        "Gig mode"
       ]
     },
     {

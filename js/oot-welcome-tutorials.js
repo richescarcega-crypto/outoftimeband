@@ -116,7 +116,7 @@
       text: 'Build your song list without the data entry. Pick the recording you play and the app fills in what it finds: artist, length, BPM, lyrics and YouTube links, and album art. Paste in a whole list and Find missing details covers every song at once, and anything you typed yourself is kept, never overwritten.' },
     { id: 'setlists', title: 'One setlist on every phone', icon: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
       text: 'Everyone plays from the same set, with no outdated printouts or screenshots. Build it from your song list with set breaks and an encore, and the running time adds itself up. A leader publishes it to every bandmate’s phone, and when a change is published, everyone has the new version.' },
-    { id: 'stage', title: 'Stage mode for the gig', icon: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
+    { id: 'stage', title: 'Gig mode, on stage', icon: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
       text: 'Leave the binder at home. Your phone or tablet on the mic stand shows one song per screen in large type, with lyrics when you’ve added them, a visual or audio click with a count-in, and page turns by swipe or pedal. Once you’ve opened tonight’s setlist, it keeps working if the signal drops.' },
     { id: 'flyer', title: 'A gig flyer in a few taps', icon: 'M5 3h14v18H5zM8 7h8M8 11h8M8 15h5',
       text: 'Get the word out without a design app. Pick a gig and the app builds a flyer from its date, time and venue, with your band photo, logo and an optional QR code to your tickets, sized for posts, stories or print. Every line is editable, and private details like load-in and sound check stay off it.' },

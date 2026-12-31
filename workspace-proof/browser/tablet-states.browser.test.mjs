@@ -147,7 +147,7 @@ test('TB5 before a band is open: what each screen says when it can\'t go on', { 
   await J.createAccount(p, 'Jamie Cole', 'jamie-states@example.com'); await pause(p, 600); await look(p, 'no band yet'); await s.ctx.close(); clean('before a band is open');
 });
 
-test('TB7 opened a second time, every window starts at its top; Stage mode, the setlist editor and Help', { timeout: 420000 }, async () => {
+test('TB7 opened a second time, every window starts at its top; Gig mode, the setlist editor and Help', { timeout: 420000 }, async () => {
   const p = pat; await fresh(p); const wrong = [], tried = [], short = [];
   // Every part of the window in front that scrolls: sent to its foot, or the ones not at their top.
   const rolls = (down) => p.evaluate((down) => {
@@ -167,10 +167,10 @@ test('TB7 opened a second time, every window starts at its top; Stage mode, the 
   assert.deepEqual(wrong, [], 'every window opens at its top'); assert.ok(tried.includes('gig') && tried.includes('Edit gig'), 'the gig forms scroll here');
   await tab(p, 'sets'); await p.click('#sll .slc:has-text("Pier Street Set")'); await pause(p);
   await p.locator('#sl-pane .sl-stage-go:visible').first().click(); await pause(p, 700); if (await p.locator('#app-confirm').isVisible()) await p.click('#app-confirm-cancel'); await p.waitForSelector('#oot-stagemode'); await pause(p, 900);
-  for (const [w, h] of [[834, 1194], [1024, 768], [1194, 834]]) { await size(p, w, h); for (const f of await p.evaluate(lies, '#oot-stagemode')) if (/^grab/.test(f)) bad.push('Stage mode ' + w + ' ' + f); await shot(p, 'Stage-mode-' + w); }
+  for (const [w, h] of [[834, 1194], [1024, 768], [1194, 834]]) { await size(p, w, h); for (const f of await p.evaluate(lies, '#oot-stagemode')) if (/^grab/.test(f)) bad.push('Gig mode ' + w + ' ' + f); await shot(p, 'Stage-mode-' + w); }
   await p.click('#oot-stagemode .sm-x'); await pause(p, 500); await J.closeOverlays(p);
   await p.click('#sl-pane .setlist-expanded-kebab >> nth=0'); await p.click('.songs-sheet-btn:has-text("Reorder songs")'); await p.waitForSelector('#ssl .sr'); await look(p, 'the setlist editor'); await back(p);
-  await tab(p, 'home'); await p.click('#home-menu-btn'); await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click(); await p.waitForSelector('#oot-help.hlp-in'); await look(p, 'Help'); await J.closeOverlays(p); clean('Stage mode, the setlist editor and Help');
+  await tab(p, 'home'); await p.click('#home-menu-btn'); await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click(); await p.waitForSelector('#oot-help.hlp-in'); await look(p, 'Help'); await J.closeOverlays(p); clean('Gig mode, the setlist editor and Help');
 });
 
 test('TB8 a rehearsal vote waiting for an answer: the month, the list and the day beside them keep their places', { timeout: 300000 }, async () => {

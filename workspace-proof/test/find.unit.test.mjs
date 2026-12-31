@@ -103,10 +103,10 @@ const member = { role: 'member', can: (a) => ['pay.read', 'library.create', 'pro
 const sub = { role: 'guest', can: () => false };
 const ids = (r) => r.features.map((f) => f.id);
 
-test('FIND3 "stage" lists Stage mode, Printable setlist and On stage, plus the lessons about them; loose words work', () => {
+test('FIND3 "stage" lists Gig mode, Printable setlist and On stage, plus the lessons about them; loose words work', () => {
   const r = F.search('stage', Object.assign({ help: H, guided: () => false }, member));
   for (const id of ['stage-mode', 'stage-setlist', 'on-stage', 'stage-settings']) assert.ok(ids(r).includes(id), id + ' in ' + ids(r));
-  assert.equal(ids(r)[0], 'stage-mode', 'Stage mode first');
+  assert.equal(ids(r)[0], 'stage-mode', 'Gig mode first');
   assert.ok(r.lessons.some((l) => l.id === 'stage-setlist'), 'the Print or share a setlist lesson');
   const first = (q, ctx = member) => ids(F.search(q, ctx))[0];
   assert.equal(first('lyrics'), 'song-lyrics');
@@ -127,6 +127,11 @@ test('FIND3 "stage" lists Stage mode, Printable setlist and On stage, plus the l
   assert.equal(first('stage setlist'), 'stage-setlist', 'its old name (Stage setlist, renamed Printable setlist Dec 25) still finds it');
   assert.equal(first('printable setlist'), 'stage-setlist');
   assert.equal(first('Stage Modes'), 'stage-mode', 'capitals and a plural');
+  // GIG-MODE (Dec 31): renamed from Stage mode; both names find it, and Gig setup likewise.
+  for (const q of ['gig mode', 'stage mode', 'stage']) assert.equal(first(q), 'stage-mode', q);
+  for (const q of ['gig setup', 'stage settings']) assert.equal(first(q), 'stage-settings', q);
+  assert.match(F.search('next gig', member).features[0].name, /gig on Home$/, 'not Gig mode');
+  for (const f of F.FEATURES) for (const k of ['name', 'where', 'what']) assert.doesNotMatch(f[k] || '', /Stage (mode|settings)|→ Stage$/, f.id + ' shows the old name');
   assert.equal(first('notif'), 'notifications', 'the start of a word');
   assert.equal(F.search('zzqx', member).total, 0, 'nonsense: nothing');
   const km = F.search('karaoke machine', member);

@@ -14,6 +14,7 @@
  *  rtfText(rtf)                 -> plain text
  *  pdfText(pages)               -> { text, chars }  lines rebuilt from the text's positions; two columns read in turn
  *  limits(parts)                -> null | { why }   what the lyrics rule can't hold (never cut quietly)
+ *  leftText(left, tabs)         -> ['Lines starting with #: …', …]   what an import didn't bring in, in plain words
  *  kindOf(fileName)             -> 'text' | 'chordpro' | 'docx' | 'pdf' | 'rtf' | 'csv' | 'xlsx', the ones to save another way first
  *                                  ('doc' | 'sheet' | 'word'), or null
  *  csvRows(text)                -> [[cell, …], …]   commas, semicolons or tabs; quoted cells keep their line breaks
@@ -147,6 +148,7 @@
   function firstLine(text) { var m = str(text).replace(/^\uFEFF/, '').match(/^\s*([^\n]*\S)/); return m ? m[1].trim() : ''; }
   /** "Harbor Lights Lyrics", "Harbor Lights - Mira Holt", "Harbor Lights by Mira Holt": the title line of a copy. */
   function titleLine(line, name) {
+    if (str(line).length > 2000) return null;
     var t = str(line).replace(/\s+lyrics$/i, '').trim();
     if (!t || t.length > 80 || (L && L.labelOf(t))) return null;
     var base = cleanName(name), pieces = t.split(/\s+[-–—]\s+|\s+by\s+/i);
@@ -168,12 +170,13 @@
     if (C && (kind === 'chordpro' || C.looksLike(text))) {
       return C.split(text).map(function (one) {
         var r = C.parse(one);
-        return { title: r.meta.title || '', artist: r.meta.artist || '', parts: r.parts, meta: r.meta, chordPro: true, text: one };
+        return { title: r.meta.title || '', artist: r.meta.artist || '', parts: r.parts, meta: r.meta, chordPro: true, text: one, left: r.left, tabs: r.stats.skipped };
       }).filter(function (x) { return x.parts.length || x.title; });
     }
     var fl = firstLine(text), tl = titleLine(fl, name), body = text;
     if (tl) body = text.replace(/^\s*[^\n]*\n?/, '');
-    return [{ title: tl ? tl.title : '', artist: tl && tl.artist ? tl.artist : '', parts: L.parse(body), meta: { first: tl ? '' : (fl.length <= 60 ? fl : '') }, chordPro: false, text: body }];
+    var imp = { left: [] };
+    return [{ title: tl ? tl.title : '', artist: tl && tl.artist ? tl.artist : '', parts: L.parse(body, imp), meta: { first: tl ? '' : (fl.length <= 60 ? fl : '') }, chordPro: false, text: body, left: imp.left }];
   }
 
   // ── Spreadsheets ─────────────────────────────────────────────────────────────────────────────────────────
@@ -220,7 +223,7 @@
     var ti = col(/^(song|songs|title|song title|song name|name)$/), ar = col(/^(artist|band|by|performer|original artist)$/), ly = col(/^(lyrics?|words|text|song lyrics)$/);
     if (ly >= 0 && head.length > 1) {
       return { items: rows.slice(used + 1).filter(function (r) { return str(r[ly]).trim(); }).map(function (r) {
-        var body = str(r[ly]), it = C && C.looksLike(body) ? fromText('x.cho', body)[0] : { parts: L.parse(body), meta: {}, chordPro: false, text: body };
+        var body = str(r[ly]), imp = { left: [] }, it = C && C.looksLike(body) ? fromText('x.cho', body)[0] : { parts: L.parse(body, imp), meta: {}, chordPro: false, text: body, left: imp.left };
         it.title = (ti >= 0 && str(r[ti]).trim()) || it.title || ''; it.artist = (ar >= 0 && str(r[ar]).trim()) || it.artist || '';
         return it;
       }) };
@@ -379,6 +382,29 @@
     return out;
   }
 
+  /** IMPORT-WORDS: what an import didn't bring in, one sentence per kind, quoting it so a sung line can't slip away unseen.
+   *  The file's own settings are only counted, and never on their own. */
+  var LEFT = [['comment', 'Lines starting with #', ' If one of them is sung, take off its # and import again.'], ['tab', 'Words inside a tab or grid section', ' If they are sung, move them out of the tab and import again.'],
+    ['bracket', 'Words in [ ] that may be chords', ' If they are sung, take off the [ ] and import again.'], ['brace', 'Text in { } that isn\'t lyrics', ''], ['name', 'Part names inside a line', ' Put each on its own line to name the part.'], ['note', 'Notes with no lyrics to go with', ''], ['remark', 'Remarks above a line', ''],
+    ['label', 'Extra words in a part name', ''], ['site', 'Text from a lyrics site', '']];
+  function leftText(left, tabs) {
+    var out = [], sets = (left || []).filter(function (x) { return x.why === 'setting'; }).length;
+    LEFT.forEach(function (k) {
+      var seen = {}, all = (left || []).filter(function (x) { if (x.why !== k[0] || seen['$' + x.text]) return false; seen['$' + x.text] = 1; return true; }).map(function (x) { return x.text.length > 160 ? x.text.slice(0, 160).trim() + '…' : x.text; });
+      if (!all.length) return;
+      var show = k[0] === 'comment' || k[0] === 'tab' || k[0] === 'note' || k[0] === 'bracket' ? 12 : 4;
+      out.push(k[1] + ': ' + all.slice(0, show).map(function (t) { return /^[\[{]/.test(t) ? t : '“' + t + '”'; }).join(', ') + (all.length > show ? ' and ' + (all.length - show) + ' more' : '') + '.' + k[2]);
+    });
+    if (tabs) out.push(tabs + ' tab or grid section' + (tabs === 1 ? '' : 's') + '.');
+    if (out.length && sets) out.push(sets + ' page setting' + (sets === 1 ? '' : 's') + '.');
+    return out;
+  }
+  /** The finish page's one short sentence, however many songs. */
+  function leftSongs(titles) {
+    var n = titles.length, show = titles.slice(0, 3);
+    return 'Some text in ' + (n === 1 ? show[0] : n + ' songs') + ' wasn\'t brought in' + (n === 1 ? '' : ': ' + show.join(', ') + (n > 3 ? ' and ' + (n - 3) + ' more' : '')) + '. Open Edit lyrics to check the words.';
+  }
+
   /** What the lyrics rule can't hold, said plainly (the file is flagged, never cut). */
   function limits(parts) {
     var MT = (L && L.MAX_TEXT) || 20000, MP = (L && L.MAX_PARTS) || 80, ML = (L && L.MAX_LINES) || 600;
@@ -432,7 +458,7 @@
   }
 
   var api = { ACCEPT: ACCEPT, kindOf: kindOf, cleanName: cleanName, normTitle: normTitle, similarity: similarity, candidates: candidates, match: match, assign: assign,
-    fromText: fromText, csvRows: csvRows, xlsxRows: xlsxRows, fromRows: fromRows, titleLine: titleLine, docxText: docxText, rtfText: rtfText, pdfText: pdfText, limits: limits, decode: decode, unzipEntry: unzipEntry, xmlDecode: xmlDecode };
+    fromText: fromText, csvRows: csvRows, xlsxRows: xlsxRows, fromRows: fromRows, titleLine: titleLine, docxText: docxText, rtfText: rtfText, pdfText: pdfText, limits: limits, leftText: leftText, leftSongs: leftSongs, decode: decode, unzipEntry: unzipEntry, xmlDecode: xmlDecode };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.OOT_LYRICS_FILES = api;
 })(typeof self !== 'undefined' ? self : this);

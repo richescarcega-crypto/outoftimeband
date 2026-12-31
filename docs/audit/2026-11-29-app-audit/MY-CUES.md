@@ -59,3 +59,21 @@ drop it; say what it skipped. Bold on part of a line should stay on that part. *
 (decided Dec 31 UTC: "we don't need scroll pauses with gigline"):** `{pause: x}` is taken out wherever it stands, never shown and never
 offered as a cue; the review's skipped list may count them. Whether bold is shared or personal: ask in the import review, like the notes.
 **Songs already imported** hold these in the shared words, { } and all, so they can be found reliably and offered under "Which are yours?".
+
+## What the drawings settled (Dec 31)
+
+Drawn over the app's own Gig mode and sheets with an invented song, phone and tablet; nothing built.
+
+- **In its place, pink, no edge tag.** A solid pink tag between the words, without { }. Gold, blue, light blue and green already mean something in Gig mode. Bright on lines still to come, dimmed once sung. A tag at the left edge as well said everything twice, cut off STOP and FILL on a phone and pushed 3 of 10 lines onto another row.
+- **On its own line** a cue sits above the next lyric line and is never a scroll step.
+- **With chords on,** the cue is in the row of words and chords stay above their syllables; a chord typed right after a cue stays with the next word.
+- **Wrapping.** A cue is tied to the word after it (at a line's end, the word before). A chord is tied to its word.
+- **Room.** At the moment drawn: a tablet upright shows 3 whole lines ahead with chords and 4 without, sideways 3 and 5; the phone showed 5 either way. Chords stay off to start.
+- **Import check:** one page across the full width with a switch, What you see / What the band sees. Two columns broke nearly every line, on a tablet's sheet too.
+- **Adding a cue:** a "My cues" row in the song's ⋮ menu; press a line, tap the word it goes before (or Whole line), pick the cue, then Only this chorus or All choruses. Neither is picked in advance, and Done waits for the choice: a cue on the wrong repeat is one of the biggest risks.
+- **Which are yours?** asks once per mark, as the import does, not once per note.
+- **Buttons in a row line up.** In every sheet drawn, the outlined button (Cancel, Back, Change) sits a few pixels higher than the gold one beside it. Line them up in the build, same top and same height.
+
+**Read in the code, for the build:** anything in [ ] is stored as a chord today; `isChord()` already knows [RD] and [HH] aren't. A line's chords are kept as a second copy of the whole line, so cleaning cues or {pause: x} must clean both copies. A chord line inside a part that also has words is lost by the import today. `L.carry()` already matches unchanged lines after an edit.
+
+**Open:** is bold the bandleader's own, or the band's? Drawn as "Only me".

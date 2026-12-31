@@ -32,7 +32,7 @@
     importFile:  ['Import a lyrics file', 'PDF, Word, text, spreadsheet and more'],
     time:        ['Set lyrics to scroll', 'Tap along once, ready for the gig'],
     timeDone:    ['Set lyrics to scroll', 'Done. Tap to redo it'],
-    timeStage:   ['Set lyrics to scroll', 'Done for Stage mode only. Tap to redo it'],
+    timeStage:   ['Set lyrics to scroll', 'Done for Gig mode only. Tap to redo it'],
     timeAgain:   ['Set lyrics to scroll', 'The lyrics changed. Tap along again'],
     timeNoWords: ['Set lyrics to scroll', 'Needs the lyrics first'],
     checking:    ['Checking for lyrics…', 'This can take a moment on a weak signal'],
@@ -134,7 +134,7 @@
     { head: 'To learn it' },
     { icon: 'home', name: 'Practice this song', edit: 'Hear the recording while the lyrics scroll.', lesson: 'play-along' },
     { head: 'On gig night' },
-    { icon: 'mic', name: 'Stage mode', edit: 'Open your setlist and tap Stage. The lyrics scroll, song after song, while the band plays.', lesson: 'stage-mode' }
+    { icon: 'mic', name: 'Gig mode', edit: 'Open your setlist and tap Gig mode. The lyrics scroll, song after song, while the band plays.', lesson: 'stage-mode' }
   ];
   function el(tag, cls, text) { var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   /** The lesson, once it is filmed (Help's own list): no button before that. */
@@ -152,7 +152,7 @@
       var r = el('div', 'lh-step'), dot = el('div', 'lh-dot', x.n || ''), t = el('div', 'lh-text'), l = lesson(x.lesson);
       if (x.icon) dot.innerHTML = ICON[x.icon];
       t.appendChild(el('b', '', x.name)); t.appendChild(el('p', '', (!edit && x.view) || x.edit));
-      if (x.done && done[x.done]) { var d = el('p', 'lh-done'); d.innerHTML = ICON.tick; d.appendChild(D.createTextNode(x.done === 'timing' && !forPractice(s, doc) ? 'Done for Stage mode, not for Practice' : 'Done for this song')); t.appendChild(d); }
+      if (x.done && done[x.done]) { var d = el('p', 'lh-done'); d.innerHTML = ICON.tick; d.appendChild(D.createTextNode(x.done === 'timing' && !forPractice(s, doc) ? 'Done for Gig mode, not for Practice' : 'Done for this song')); t.appendChild(d); }
       if (l) {
         var w = el('button', 'lh-watch onb-secondary'); w.type = 'button'; w.setAttribute('data-l', x.lesson); w.innerHTML = '<span aria-hidden="true">▶</span> ';
         w.appendChild(D.createTextNode('Watch the lesson' + (l.len ? ' · ' + l.len : ''))); w.setAttribute('aria-label', 'Watch the lesson: ' + x.name);
