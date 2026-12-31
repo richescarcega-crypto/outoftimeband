@@ -5,12 +5,12 @@
  * incorporate this list into the tutorial under overview... grabbing the best features, no fluff... ordered in priority").
  *
  * Each feature: title, icon, the words for everyone (`text`), a bandleader's version where the example differs (`lead`),
- * and a sub's version (`sub`; a feature without one isn't shown to subs, who can't use it). Every sentence is checked
+ * and a sub's version where a sub's part differs (`sub`: it says who does the job). Everyone sees every feature and can
+ * play its film, whatever their role (the bandleader, request 596: a sub may start a band one day). Every sentence is checked
  * against the code (CHECKLIST WELCOME-PAGE); change the words here and nowhere else.
  *   film    the lesson that shows it. Its play mark, length and "See how" come from the lesson itself (OOT_HELP), so
  *           a row gains them the day its lesson is filmed, and never states a length a film doesn't have.
- *   homes   lessons that are only about this feature: Help lists them here and not again under a topic, once filmed,
- *           for people who see the feature.
+ *   homes   lessons that are only about this feature: Help lists them here and not again under a topic, once filmed.
  *   pic     a picture of the finished screen: { dark, light, w, h, alt }, or by role ({ lead, all }); `after`: under the words.
  *   when    shown only while this build has the feature (the assistant).
  */
@@ -35,19 +35,23 @@
         lead: { dark: 'offer-dark', light: 'offer-light', w: 972, h: 633, alt: 'The gig offer form, filled in from that sentence: the venue and the date' },
         all: { dark: 'busy-dark', light: 'busy-light', w: 972, h: 648, alt: 'The form for dates you can’t make, filled in from that sentence: both dates and the note' } },
       text: 'Tell ' + AI + ', your AI assistant, what you need, out loud or typed: “I can’t make February 12 to 15, family trip.” The right form opens with those details in it, for dates you can’t make, songs, rehearsals and gig offers. You check it, and nothing reaches the band until you send it.',
+      sub: 'A bandmate tells ' + AI + ', the AI assistant, “I can’t make February 12 to 15, family trip.” The right form opens with those details in it. Band members use it for songs, rehearsals and gig offers; a leader books gigs with it. As a sub, ask it “What time is load-in?” or “What’s the setlist?”',
       lead: 'Tell ' + AI + ', your AI assistant, what you need, out loud or typed: “Pier Street Hall offered us Friday the 15th, load-in 6.” The right form opens with those details in it, for gigs, offers, rehearsals and songs. You check it, and nothing reaches the band until you send it.' },
     { id: 'whosin', title: 'See who’s in before you book', icon: 'M4 12.5l5 5L20 6.5', film: 'gig-offer',
-      text: 'Stop chasing a group text. Send a gig offer or a few rehearsal dates, and everyone answers on their own phone. You see who’s in, who’s out and who hasn’t answered, and reminders go out by themselves. Then a leader books the gig, with the form already filled in.' },
+      text: 'Stop chasing a group text. Send a gig offer or a few rehearsal dates, and everyone answers on their own phone. You see who’s in, who’s out and who hasn’t answered, and reminders go out by themselves. Then a leader books the gig, with the form already filled in.',
+      sub: 'No more chasing a group text. A band member sends a gig offer or a few rehearsal dates, and the band answers on their own phones. They see who’s in, who’s out and who hasn’t answered, and a leader books the gig. Subs aren’t asked to vote: a leader brings you in for the gig.' },
     { id: 'seen', title: 'Gig changes, and who’s seen them', icon: 'M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', film: 'change-gig',
       text: 'Load-in moved? A leader changes it once and picks who needs to know. They get a notice of exactly what changed and tap Got it. The leader sees who has read it, who has confirmed and who still needs a call.',
       sub: 'Load-in moved? When the leader sends you the change, the notice says exactly what’s different. Tap Got it, and the leader knows you have it.' },
     { id: 'songs', title: 'Song details fill themselves in', icon: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', film: 'import-songs',
-      text: 'Pick the recording you play, and ' + APP + ' fills in what it finds: artist, length, BPM, album art and a lyrics link. Or paste in your whole list, then tap Find missing details. Anything you typed yourself is kept.' },
+      text: 'Pick the recording you play, and ' + APP + ' fills in what it finds: artist, length, BPM, album art and a lyrics link. Or paste in your whole list, then tap Find missing details. Anything you typed yourself is kept.',
+      sub: 'A band member picks the recording the band plays, and ' + APP + ' fills in what it finds: artist, length, BPM, album art and a lyrics link. Or they paste in the whole list and tap Find missing details. Band members do this, not subs.' },
     { id: 'setlist', title: 'One setlist on every phone', icon: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', film: 'publish-setlist',
       text: 'A leader builds the night from the band’s songs, with set breaks and an encore, and the running time adds itself up. Publish it, and the whole band has it. Change a song and publish again, and everyone has the new version.',
       sub: 'The setlist a leader publishes is on your phone, with the set breaks and the encore. If a song changes and it’s published again, you have the new version too.' },
     { id: 'pay', title: 'Gig pay, split and tracked', icon: 'M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6', film: 'pay',
-      text: 'A leader enters what the gig paid, and ' + APP + ' splits it: evenly, with extra shares, a sub’s flat fee or expenses paid back. Leaders mark who’s been paid and how. Musicians see their own pay, and a band can choose to share it all.' },
+      text: 'A leader enters what the gig paid, and ' + APP + ' splits it: evenly, with extra shares, a sub’s flat fee or expenses paid back. Leaders mark who’s been paid and how. Musicians see their own pay, and a band can choose to share it all.',
+      sub: 'A leader enters what the gig paid, and ' + APP + ' splits it: evenly, with extra shares, a sub’s flat fee or expenses paid back. Leaders mark who’s been paid and how. As a sub, you see your own pay, not the band’s.' },
     { id: 'bands', title: 'All your bands on one calendar', icon: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
       words: 'busy clash conflict overlap double booked second band multiple bands',
       text: 'See every band’s gigs and rehearsals beside your own plans, and only you see it all. If the times cross, ' + APP + ' warns you before you say yes. If you choose, each band sees when you’re busy, never what or where.',
@@ -58,26 +62,24 @@
   var TITLE = APP + ' Special Features';
   function leads(role) { return role === 'owner' || role === 'admin'; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  /** The lesson `id` if this person can play it now (filmed, and listed for their role), or null. A sub isn't shown a
-   *  Bandleader lesson: it teaches steps only a leader has. */
-  function filmed(id, role, H) {
+  /** The lesson `id` if it can be played now (filmed, and in this build), or null: the same for every role. */
+  function filmed(id, H) {
     H = H || root.OOT_HELP; if (!id || !H) return null;
     var l = H.byId(H.TUTORIALS, id);
-    if (!l || !l.file || !H.lessonShown(l, { role: role })) return null;
-    return role === 'guest' && l.aud === 'leader' ? null : l;
+    return l && l.file && H.lessonShown(l, {}) ? l : null;
   }
   /** What this person sees, best first: [{ id, title, icon, text, lesson, pic, words, homes }]. */
   function forRole(role, H) {
-    return LIST.filter(function (f) { return (role !== 'guest' || f.sub) && (!f.when || f.when()); }).map(function (f) {
+    return LIST.filter(function (f) { return !f.when || f.when(); }).map(function (f) {
       var pic = f.pic && (f.pic.all ? (leads(role) ? f.pic.lead : f.pic.all) : f.pic);
-      return { id: f.id, title: f.title, icon: f.icon, text: role === 'guest' ? f.sub : (leads(role) && f.lead) || f.text,
-        lesson: filmed(f.film, role, H), film: f.film || '', homes: f.homes || [], words: f.words || '', pic: pic || null, after: !!(f.pic && f.pic.after) };
+      return { id: f.id, title: f.title, icon: f.icon, text: role === 'guest' ? f.sub || f.text : (leads(role) && f.lead) || f.text,
+        lesson: filmed(f.film, H), film: f.film || '', homes: f.homes || [], words: f.words || '', pic: pic || null, after: !!(f.pic && f.pic.after) };
     });
   }
-  /** Lessons Help lists only inside their feature, for this person: { lessonId: featureId }. */
+  /** Lessons Help lists only inside their feature: { lessonId: featureId }. */
   function homed(role, H) {
     var out = {};
-    forRole(role, H).forEach(function (f) { f.homes.forEach(function (id) { if (filmed(id, role, H)) out[id] = f.id; }); });
+    forRole(role, H).forEach(function (f) { f.homes.forEach(function (id) { if (filmed(id, H)) out[id] = f.id; }); });
     return out;
   }
   var PLAY = '<svg viewBox="0 0 9 10" aria-hidden="true" focusable="false"><path d="M0 0L9 5L0 10z"/></svg>';
@@ -91,7 +93,7 @@
     return '<div class="ft">' + forRole(role, H).map(function (f) {
       var b = at + '-' + f.id, l = f.lesson;
       // The feature's own film, then any other lesson that lives only here.
-      var more = f.homes.filter(function (id) { return id !== f.film; }).map(function (id) { return filmed(id, role, H); }).filter(Boolean);
+      var more = f.homes.filter(function (id) { return id !== f.film; }).map(function (id) { return filmed(id, H); }).filter(Boolean);
       var see = (l ? [l] : []).concat(more).map(function (x) {
         return '<button type="button" class="ft-see" data-l="' + esc(x.id) + '" aria-label="' + esc('Watch ' + x.title + ', ' + x.len) + '">' + PLAY + '<span>' + esc(x === l ? 'See how' : x.title) + ' · ' + esc(x.len) + '</span></button>';
       }).join('');

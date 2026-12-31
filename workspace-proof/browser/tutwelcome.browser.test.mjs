@@ -6,7 +6,7 @@
 //   TW2 Sam joins by invitation in a beta band: never over the beta terms; three opens, each Not now says how many are left
 //       and that Pat wants him to look; after the last, Show me opens the list in Help; the fourth open has nothing.
 //       Lee, the same but taps the gold button, Your first steps: Help opens on them, done for good. Neither ever sees "New here?" on Home.
-//   TW3 Rosa, a sub: four features, no films, Got it, one open only. Pat then makes her a musician: she gets the full page.
+//   TW3 Rosa, a sub: the same nine features and films as everyone (request 596), in words that say who does the job.
 //   TW4 every size and theme: 412x892 (all nine without scrolling), 360x640, a phone on its side, a tablet both ways, a long
 //       band name; the buttons are always on screen and can be tapped; nothing cut or under 14 px.
 //   TW5 the phone's Back is Not now, then Got it; from a feature's film it comes back to the page; after a feature, it is Done.
@@ -192,7 +192,7 @@ test('TW2 a musician joining by invitation: after the beta terms, on three opens
   for (const x of [pat, sam, lee]) await x.ctx.close();
 });
 
-test('TW3 a sub: four features, no films, Got it, once; made a musician later, the full page', { timeout: 300000 }, async () => {
+test('TW3 a sub: the same nine features and films as everyone, in words that say who does the job; the same list in Help', { timeout: 300000 }, async () => {
   await fresh();
   const pat = await newOwner('TW3-pat', CTX, true), p = pat.page;
   const rosa = await J.phone('TW3-rosa', [], null, CTX), r = rosa.page;   // seen as she joins: Pat sets her role first
@@ -207,19 +207,18 @@ test('TW3 a sub: four features, no films, Got it, once; made a musician later, t
   await role('guest', 'Guest|Sub');
   await r.addInitScript(FRESH); await reopen(r);
   await page_(r).waitFor({ timeout: 20000 });
-  assert.deepEqual(await titles(r), [0, 3, 5, 7].map((i) => NINE[i]));
-  assert.equal(await text(r, '#oot-tutwelcome .tw-later'), 'Got it');
-  await r.click('#wg-seen'); assert.match(await text(r, '#wg-seen-n'), /^Load-in moved\? When the leader sends you the change/);
-  assert.equal(await r.locator('#oot-tutwelcome :is(.ft-see, .ft-p)').count(), 0, 'no films');
+  assert.deepEqual(await titles(r), NINE);
+  assert.equal(await text(r, '#oot-tutwelcome .tw-later'), 'Not now'); assert.equal(await text(r, '#oot-tutwelcome .tw-go'), 'Your first steps Get set up, one step at a time');
+  assert.equal(await r.locator('#oot-tutwelcome .ft-p').count(), 7, 'every film');
   await pic(r, 'sub-1-welcome');
-  await r.click('#oot-tutwelcome .tw-later'); await gone(r); await reopen(r); await staysAway(r, 'once');
-  // Her Help: the same four; the flyer lesson stays under Gigs, since she has no flyer feature.
+  await r.click('#oot-tutwelcome .tw-later'); assert.equal(await text(r), AGAIN('Pat really wants you to see these', 'two more times')); await r.click('#oot-tutwelcome .tw-ok'); await gone(r); await reopen(r);
+  await page_(r).waitFor({ timeout: 20000 });
+  await r.click('#wg-whosin'); assert.match(await text(r, '#wg-whosin-n'), /Subs aren’t asked to vote: a leader brings you in for the gig\./); await pic(r, 'sub-2-whosin');
+  await r.click('#wg-whosin-n .ft-see'); await playing(r, 'Send a gig offer, then book it'); await r.click('#oot-help .hlp-close'); await helpGone(r);
+  await r.click('#oot-tutwelcome .tw-later'); await gone(r); await reopen(r); await staysAway(r, 'opening a feature ends it for good');
+  // Her Help: the same nine.
   await r.click('#home-menu-btn'); await (await homeMenuItem(r, 'Help & tutorials')).click(); await r.waitForSelector('#oot-help .hf-topic');
-  assert.equal(await r.innerText('#hlp-t-special .hlp-tsub'), '4 features, best first'); assert.equal(await r.locator('#hlp-p-gigs [data-l="flyer"]').count(), 1);
-  await r.click('#oot-help .hlp-close'); await helpGone(r); await J.closeOverlays(r);
-  await role('member', 'Musician'); await reopen(r);
-  await page_(r).waitFor({ timeout: 20000 }); assert.deepEqual(await titles(r), NINE, 'a musician now: the full page');
-  await r.click('#wg-riffley'); assert.match(await text(r, '#wg-riffley-n'), /I can’t make February 12 to 15, family trip/); await pic(r, 'musician-3-riffley');
+  assert.equal(await r.innerText('#hlp-t-special .hlp-tsub'), '9 features, best first');
   await pat.ctx.close(); await rosa.ctx.close();
 });
 

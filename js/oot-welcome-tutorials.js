@@ -16,8 +16,8 @@
  * can say it's going to open two more times because Rich really wants you to look at it and if they click through it you
  * don't have to show it again"): up to 3 app opens (a fresh start, or back after 30 minutes or more away), once per
  * open. Opening any feature, or the gold button, ends it for good. After the third Not now it says where this lives.
- * A sub sees the four features a sub can use, on one open, with Got it. If they later become a musician or lead a band
- * on this phone, they get the full page then.
+ * Everyone gets the same page, subs too (request 596): a feature's words say who does the job. Only the words and the gold
+ * button may fit the person.
  *
  * Kept on the phone, not the account (saving it to the account would need a database-rules change): someone with two
  * phones sees it on each. Anyone who finished the old card (version 2) doesn't see it again for the new look.
@@ -30,7 +30,6 @@
   var VERSION = 2;
   var TIMES = 3;                          // how many app opens it shows on before it stops by itself
   var SHOWS = 'oot_tut_welcome_shows';    // "<version>:<count>" — how many opens it has shown on for this version
-  var SUB = 'oot_tut_welcome_sub';         // a sub has seen theirs
   var AWAY_MS = 30 * 60 * 1000;           // back after this long away counts as opening the app again
   var shownThisOpen = false, hiddenAt = 0;
   function shows() { var m = String(get(SHOWS) || '').split(':'); return Number(m[0]) === VERSION ? (Number(m[1]) || 0) : 0; }
@@ -76,7 +75,7 @@
     if (seenVersion() >= VERSION) return false;
     if (shownThisOpen || shows() >= TIMES) return false;
     if (typeof window._ootIsBandMode !== 'function' || !window._ootIsBandMode()) return false;
-    var r = role(); if (!r || (r === 'guest' && get(SUB) === '1')) return false;   // the page is worded for the role: wait until it's known
+    if (!role()) return false;   // the page is worded for the role: wait until it's known
     return homeOn() && !blocked();
   }
   function bandName() { try { return typeof window._ootBandName === 'function' ? window._ootBandName() : ''; } catch (e) { return ''; } }
@@ -109,27 +108,27 @@
   /** opts.preview: nothing saved. opts.back: the same open again, from the small card (not counted twice). */
   function open(opts) {
     opts = opts || {};
-    var preview = !!opts.preview, F = window.OOT_FEATURES, r = role() || 'member', sub = r === 'guest', bn = bandName(), name = esc(OOT_BRAND.name);
-    if (!preview && !opts.back) { shownThisOpen = true; if (sub) set(SUB, '1'); else countShow(); }
+    var preview = !!opts.preview, F = window.OOT_FEATURES, r = role() || 'member', bn = bandName(), name = esc(OOT_BRAND.name);
+    if (!preview && !opts.back) { shownThisOpen = true; countShow(); }
     var ov = layer('wg', 'Welcome',
       '<div class="wg-gold">' + logo(window.innerWidth >= 700) + '<div class="wg-hi"><small>Welcome to</small>' +
         '<h1 class="' + (bn.length > 34 ? 'long' : bn.length > 22 ? 'mid' : '') + '">' + (bn ? esc(bn) : name) + '</h1>' + (bn ? '<small>on ' + name + '</small>' : '') + '</div></div>' +
       '<div class="wg-main"><div class="wg-lab"><h2>' + esc(F.TITLE) + '</h2><span>Tap to read more</span></div>' + F.html(r, 'wg') + (window.OOT_DEVICES ? '<p class="dv-line">' + esc(OOT_DEVICES.LINE) + '</p>' : '') + '</div>' +
       '<div class="wg-foot"><button type="button" class="wg-go tw-go">' + (film() ? '<b>▶ Watch the overview</b><small>' + esc(lengthLine()) + '</small>' : '<b>Your first steps</b><small>Get set up, one step at a time</small>') + '</button>' +
-        '<button type="button" class="wg-no tw-later wg-close">' + (sub ? 'Got it' : 'Not now') + '</button></div>');   // …-close: what the phone's Back taps (_ootBackOne)
+        '<button type="button" class="wg-no tw-later wg-close">Not now</button></div>');   // …-close: what the phone's Back taps (_ootBackOne)
     var main = ov.querySelector('.wg-main'), no = ov.querySelector('.tw-later'), opened = false;
     var edge = function () { main.classList.toggle('more', main.scrollHeight - main.scrollTop - main.clientHeight > 3); };
     main.addEventListener('scroll', edge, { passive: true });
     F.wire(ov, {
       scroller: function () { return { el: main, head: 0 }; }, changed: edge,
-      onOpen: function () { opened = true; if (!sub) no.textContent = 'Done'; if (!preview && !sub) done(); },
+      onOpen: function () { opened = true; no.textContent = 'Done'; if (!preview) done(); },
       play: function (id) { help({ play: id }); }   // over the page: closing the film comes back to the open feature
     });
     if (window.ResizeObserver) new ResizeObserver(edge).observe(main);
     setTimeout(edge, 0);
-    ov.querySelector('.tw-go').onclick = function () { if (!preview && !sub) done(); close(); help(film() ? { play: 'overview' } : { groups: ['start'] }); };
+    ov.querySelector('.tw-go').onclick = function () { if (!preview) done(); close(); help(film() ? { play: 'overview' } : { groups: ['start'] }); };
     no.onclick = function () {
-      if (sub || opened) return close();
+      if (opened) return close();
       var left = preview ? TIMES - 1 : TIMES - shows();
       if (left > 0) return again(left, preview);
       if (!preview) done();
