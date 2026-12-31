@@ -55,7 +55,7 @@ matters: it must show there, not only as a tag beside the line. Checked with an 
 | bold and highlight | kept, for the whole line rather than the words marked |
 
 **So the import must:** read every { } wherever it stands; keep a note's place between words; suggest any short unknown one as a cue, never
-drop it; say what it skipped. Bold on part of a line should stay on that part. Pauses (seconds, where the line reaches the top):
-the app's scroll follows the song's own timing, so a pause is offered as a starting point for the scroll, or left out and listed;
-to be worked out. Whether bold is shared or personal: ask in the import review, like the notes.
+drop it; say what it skipped. Bold on part of a line should stay on that part. **Scroll pauses are not needed
+(decided Dec 31 UTC: "we don't need scroll pauses with gigline"):** `{pause: x}` is taken out wherever it stands, never shown and never
+offered as a cue; the review's skipped list may count them. Whether bold is shared or personal: ask in the import review, like the notes.
 **Songs already imported** hold these in the shared words, { } and all, so they can be found reliably and offered under "Which are yours?".
