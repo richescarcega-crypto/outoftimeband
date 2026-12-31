@@ -1,6 +1,6 @@
-// Stage mode by itself on a bare page: the app's own modules and styles, one invented 80-line song, no sign-in, no band and
+// Gig mode by itself on a bare page: the app's own modules and styles, one invented 80-line song, no sign-in, no band and
 // no database. For what must be read off the screen while the page is kept busy, where the whole app would only add noise.
-// (A shortcut a musician can't take: the setlist is handed to Stage mode by the page. stagelyrics.browser.test.mjs walks
+// (A shortcut a musician can't take: the setlist is handed to Gig mode by the page. stagelyrics.browser.test.mjs walks
 // the real way in.) OOT_STAGE_ROOT=<dir> serves another copy of the app, to see a test fail on it.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -12,7 +12,7 @@ const ROOT = process.env.OOT_STAGE_ROOT || path.resolve(path.dirname(fileURLToPa
 const CSS = ['oot-app', 'oot-accounts', 'oot-sheets', 'oot-tablet', 'oot-sideways'], JS = ['oot-brand', 'oot-tablet', 'oot-lyrics', 'oot-stage-mode', 'oot-stage-click', 'oot-stage-voice', 'oot-stage-settings', 'oot-stage-tempo', 'oot-stage-lyrics', 'oot-close'];
 const FONTS = process.env.OOT_FONTS && fs.existsSync(process.env.OOT_FONTS) ? fs.readFileSync(process.env.OOT_FONTS, 'utf8') : '';
 
-/** In the page: open Stage mode on an invented song. o: { bpm, ts, lines, first (seconds before line 1), gap, bars, settle, mode } */
+/** In the page: open Gig mode on an invented song. o: { bpm, ts, lines, first (seconds before line 1), gap, bars, settle, mode } */
 function stage(o) {
   o = Object.assign({ bpm: 120, ts: '4/4', lines: 80, first: 0, gap: 3, bars: 3, settle: 1, mode: 'visual' }, o);
   const A = ['Fog on the water, the ferry runs slow', 'Radio humming a tune that we know', 'You with your coat on your arm', 'Me with my hand on the wheel and the road going under the bridge', 'Harbor lights, carry me home', 'Over the water, over the foam'];

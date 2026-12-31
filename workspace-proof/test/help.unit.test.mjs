@@ -17,7 +17,7 @@ const T = H.TUTORIALS;
 const all = [T.overview, ...T.topics.flatMap((t) => t.lessons)];
 
 test('HELP-U1 the menu (TUTORIALS-REORG, Dec 25): Videos to get started, Your first steps and ten headings; every topic is for every band (none about the original app)', () => {
-  assert.deepEqual(T.topics.map((t) => t.title), ['Videos to get started', 'Your first steps', 'Stage mode & scrolling lyrics', 'Your band & members', 'Calendar & rehearsals', 'Gigs', 'Songs', 'Setlists', 'Gig night', 'Chat & announcements', 'Getting paid', 'Your bands & account']);
+  assert.deepEqual(T.topics.map((t) => t.title), ['Videos to get started', 'Your first steps', 'Gig mode & scrolling lyrics', 'Your band & members', 'Calendar & rehearsals', 'Gigs', 'Songs', 'Setlists', 'Gig night', 'Chat & announcements', 'Getting paid', 'Your bands & account']);
   assert.equal(all.some((l) => /original app/i.test(l.title)), false, 'no lesson title mentions the original app');
   // START-HERE (the bandleader, Dec 25: "Go with your recommendation"): the phone, the photo, the dates, how to pay you.
   assert.deepEqual(T.topics[0].lessons.map((l) => l.id), ['find-your-way', 'musicians', 'stage-mode'], 'FIRST-VIDEOS: the films to watch first');
@@ -84,7 +84,7 @@ test('HELP-U3 Next follows the listed order (TUTORIALS-REORG keeps the filmed le
 });
 
 test('HELP-U5 HELP-JOBS (TUTORIALS-REORG, Dec 25): twelve headings; every lesson listed once (none left for More); each has its tab chip', () => {
-  assert.deepEqual(H.JOB_GROUPS.map((g) => g.title), ['Videos to get started', 'Your first steps', 'Stage mode & scrolling lyrics', 'Your band & members', 'Calendar & rehearsals', 'Gigs', 'Songs', 'Setlists', 'Gig night', 'Chat & announcements', 'Getting paid', 'Your bands & account']);
+  assert.deepEqual(H.JOB_GROUPS.map((g) => g.title), ['Videos to get started', 'Your first steps', 'Gig mode & scrolling lyrics', 'Your band & members', 'Calendar & rehearsals', 'Gigs', 'Songs', 'Setlists', 'Gig night', 'Chat & announcements', 'Getting paid', 'Your bands & account']);
   const shown = H.groups(T, { planned: true });
   assert.equal(shown.some((g) => g.id === 'more'), false, 'every lesson, recorded or planned, is in a group: ' + JSON.stringify((shown.find((g) => g.id === 'more') || { lessons: [] }).lessons.map((l) => l.id)));
   assert.equal(shown.flatMap((g) => g.lessons).length, all.length - 2, 'each lesson is listed once (no role: no Set up in Your first steps; no Assistant here: it is off without a page)');

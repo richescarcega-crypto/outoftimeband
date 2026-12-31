@@ -1,4 +1,4 @@
-// The size of the words, the first-line countdown and what Stage mode does to a slow tablet (Dec 31: "there's so much lag I
+// The size of the words, the first-line countdown and what Gig mode does to a slow tablet (Dec 31: "there's so much lag I
 // couldn't tell"; "have the size in pinch applied to all songs until I pinch and change again"; "the first line count down is
 // too big").
 //   SP1: two real touches resize the words at Ready, in the count-in and while lines move, on a tablet upright and sideways
@@ -6,8 +6,8 @@
 //        the gold line stays the line, and the one size is there after the next song, another setlist and a restart.
 //   SP2: while the fingers move the page is laid out at most a few times (it was 60 times a second and more).
 //   SP3: the countdown to the first line is one slim line: more lyrics than before, and nothing moves when line 1 starts.
-//   SP4: while a song plays with nothing changing, Stage mode lays out nothing.
-// Shortcuts: Stage mode on a bare page (stage-bare.mjs); touches come through the browser's DevTools input; the slowdown is
+//   SP4: while a song plays with nothing changing, Gig mode lays out nothing.
+// Shortcuts: Gig mode on a bare page (stage-bare.mjs); touches come through the browser's DevTools input; the slowdown is
 // simulated.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';

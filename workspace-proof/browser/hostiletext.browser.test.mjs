@@ -165,12 +165,12 @@ async function setlistMenu(page, name, label) {
   await J.openTab(page, 'sets', '#sll .slc');
   const card = page.locator('#sll .slc', { hasText: name }).first();
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
-  if (label === 'Stage mode') return page.locator('#sll .sl-stage-go').first().click();   // its own button, under the setlist's title
+  if (label === 'Gig mode') return page.locator('#sll .sl-stage-go').first().click();   // its own button, under the setlist's title
   await page.locator('.setlist-expanded-kebab').first().click();
   await page.locator('button.songs-sheet-btn', { hasText: label }).first().click();
 }
 
-test('SAFE2 the same for the show itself: a setlist with the song, the song picker, Open show view, Stage mode and the printed gig sheet', { timeout: 420000 }, async () => {
+test('SAFE2 the same for the show itself: a setlist with the song, the song picker, Open show view, Gig mode and the printed gig sheet', { timeout: 420000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const F = friday();
   const kit = await J.phone('SAFE2-kit');
@@ -213,7 +213,7 @@ test('SAFE2 the same for the show itself: a setlist with the song, the song pick
     if (await kit.page.locator('.setlist-edit-x-r886').isVisible().catch(() => false)) await kit.page.click('.setlist-edit-x-r886'); });
   if (process.env.OOT_SAFE_SHOT) await kit.page.screenshot({ path: process.env.OOT_SAFE_SHOT });
   await step('Open show view', async () => { await J.openGig(kit.page, F); await gigMenu(kit.page, 'Open show view'); await kit.page.waitForSelector('#oot-show'); await kit.page.waitForTimeout(1200); });
-  await step('Stage mode', async () => { await setlistMenu(kit.page, 'Dockside Set', 'Stage mode'); await kit.page.waitForSelector('#oot-stagemode'); await kit.page.waitForTimeout(1200); await kit.page.keyboard.press('Escape'); });
+  await step('Gig mode', async () => { await setlistMenu(kit.page, 'Dockside Set', 'Gig mode'); await kit.page.waitForSelector('#oot-stagemode'); await kit.page.waitForTimeout(1200); await kit.page.keyboard.press('Escape'); });
   await step('Print gig sheet', async () => { await J.openGig(kit.page, F); await gigMenu(kit.page, 'Print gig sheet'); await kit.page.waitForTimeout(1500); await kit.page.evaluate(() => window.dispatchEvent(new Event('afterprint'))); });
   console.log('# visited:', visits.join(' · '));
   assert.deepEqual(visits.filter((v) => /could not open/.test(v)), [], 'every screen opened');

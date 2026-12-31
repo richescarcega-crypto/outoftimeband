@@ -7,7 +7,7 @@
 //        times, an 80-line song scrolling; and Get ready skipped with the pedal on an odd beat.
 //   FL3: 114 BPM, the song he saw it on, a minute upright and sideways, with no sound and with the click sounding.
 //   FL2: Stop, the Click setting, the accent off, and less motion asked for.
-// Shortcuts: Stage mode on a bare page (stage-bare.mjs); the slowdown and the hold-ups are the browser's and the test's, not
+// Shortcuts: Gig mode on a bare page (stage-bare.mjs); the slowdown and the hold-ups are the browser's and the test's, not
 // a real tablet's; the pedal is a key press. What only a real tablet can show: its own screen's delay, and heat or low power.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';

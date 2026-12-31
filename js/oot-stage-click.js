@@ -5,20 +5,24 @@
  *  - One beat clock per song: an origin (ms) and the BPM. The two boxes flash in turn on each beat, the first beat of
  *    each bar accented in gold. The lyrics' count-in and the gold line run on the same clock, so if the band follows
  *    the click, the lyrics follow the band.
- *  - The sound (for headphones or the phone's speaker) is booked ahead on the Web Audio clock (a 25 ms look-ahead loop
- *    books each click up to 120 ms early at an exact audio time), so it doesn't drift the way a timer would. With the
- *    click set to Audio or Both, the cue bar and the count-in are spoken on their beats too ("ready", "set", "three",
- *    "four", then "one" … "four"; js/oot-stage-voice.js), booked the same way; a pitched tone stands in for a word that
- *    hasn't loaded (lower for the cue, higher for the count, beat 1 accented).
- *  - Settings on this device only (Stage settings, js/oot-stage-settings.js): the click Visual / Audio / Both / Off,
- *    volume, accent, and the time to get ready after Start (1 bar of the song's meter unless changed).
- *
+ *  - One time for everything (CLICK-ACCURACY, Dec 31): now() is the time the boxes, the lyrics and the sound all use. It
+ *    never jumps when the phone's clock is changed. The sound's own clock is tied to it at ONE point, and every click is
+ *    placed by arithmetic from there, up to 250 ms early, so a gap between two clicks is the beat to a fraction of a
+ *    millisecond. The tie moves by at most 0.2 ms a second (two quartz clocks never quite agree), or at once after an
+ *    interruption (a call), when the click joins the beat again where the band is.
+ *  - Heard on the beat: where the phone says how long its sound takes to come out (outputLatency, Bluetooth included when
+ *    the phone reports it), the sound is sent that much early, so what's heard, the flash and the words agree.
  *  - The flashes (STAGE-FLASH, Dec 31: "it's not alternating sides properly... sometimes one side keeps flashing"): they
  *    were painted by a 20 ms timer, and a page busy for a quarter of a second skipped one whole. Now each side's flashes
  *    are one repeating animation set going once from the click's time, which the browser runs apart from the page's own
  *    work. The sides take turns from Start to the end of the song, whatever the meter and wherever the bar starts again.
+ *  - With the click set to Audio or Both, the cue bar and the count-in are spoken on their beats too ("ready", "set",
+ *    "three", "four", then "one" … "four"; js/oot-stage-voice.js), booked the same way; a pitched tone stands in for a word that
+ *    hasn't loaded (lower for the cue, higher for the count, beat 1 accented).
+ *  - Settings on this device only (Stage settings, js/oot-stage-settings.js): the click Visual / Audio / Both / Off,
+ *    volume, accent, and the time to get ready after Start (1 bar of the song's meter unless changed).
  *
- * now(): ms, the time every method here takes and gives. The phone's own clock being changed doesn't move it.
+ * now(): ms, the time every method here takes and gives.
  * create({ bpm, meter }) -> { start(atMs?), align(at), last(from, to), say(words), stop(), running(), origin(), beatMs,
  *   beatAt(now), nextBeat(now), bpm }
  * boxes(clock) -> { el, paint(), split(left, right), destroy() }: the two boxes only; split() puts them in Stage
@@ -26,7 +30,7 @@
  * showing(): what the running click's boxes should show now, "G." (left, gold), ".B" (right, blue), "g"/"L" the last
  *   count-in bar's greens (beat 1, the others): for the tests.
  * bar(clock) -> { el, paint(now), toggle(on), destroy() }: ♩ Click and the two boxes (a song card with no lyrics).
- * log: every sound booked ({ type: click|voice|tone, at (ms), when, ctxAt, word, n }), newest last, for the proof.
+ * log: every sound booked ({ type: click|voice|tone, at (ms), when (the sound's clock), now and ctxAt (the same moment on each), word, n }), newest last, for the proof.
  */
 (function (root) {
   'use strict';
@@ -83,14 +87,22 @@
     var note = compound ? '♩.' : (d === 8 ? '♪' : d === 2 ? '𝅗𝅥' : d === 16 ? '𝅘𝅥𝅯' : '♩');
     return { n: n, d: d, ts: n + '/' + d, compound: compound, pulses: pulses, sub: sub, clicks: compound && each ? n : pulses, note: note };
   }
-  function savePrefs(p) { try { localStorage.setItem(PREFS, JSON.stringify(p)); } catch (e) {} pairs.forEach(function (b) { b.sync(); }); }
+  function savePrefs(p) { try { localStorage.setItem(PREFS, JSON.stringify(p)); } catch (e) {} live.forEach(function (c) { c.rebook(); }); pairs.forEach(function (b) { b.sync(); }); }
 
-  // One time for the click, the flashes and the words (js/oot-stage-lyrics.js reads it too).
+  function ctx() {
+    if (audio) return audio;
+    var AC = root.AudioContext || root.webkitAudioContext;
+    if (!AC) return null;
+    try { audio = new AC(); } catch (e) { audio = null; }
+    return audio;
+  }
+
+  // ── One time for the boxes, the words and the sound ──
   var live = [], pairs = [];   // the clocks running now; the pairs of boxes on screen
   function perf() { return root.performance && root.performance.now ? root.performance.now() : Date.now(); }
   var epoch = Date.now() - perf();
   function now() { return perf() + epoch; }
-  /** Between songs only: read the same as the phone's clock. */
+  /** Between songs only: read the same as the phone's clock. While a click runs, a change to the phone's clock is ignored. */
   function sync() { if (!live.length) epoch = Date.now() - perf(); }
   // Locked mid-song: some phones stop this timer while they sleep. The band played on, so the time asleep is added back.
   if (root.document && document.addEventListener) {
@@ -103,25 +115,51 @@
       pairs.forEach(function (b) { b.sync(true); });
     });
   }
-
-  function ctx() {
-    if (audio) return audio;
-    var AC = root.AudioContext || root.webkitAudioContext;
-    if (!AC) return null;
-    try { audio = new AC(); } catch (e) { audio = null; }
-    return audio;
+  var LEAD = 15, COLD = 150, AHEAD = 250, SNAP = 60, SLEW = 2e-4;
+  // The tie: a sound that should be HEARD at time t starts at (t + tie.off) / 1000 on the sound's clock.
+  var tie = { off: null, raws: [], far: 0, at: 0, woke: 0 };
+  /** How long the phone says a sound takes to come out, in ms (0 when it doesn't say). */
+  function latency(a) { var l = a.outputLatency > 0 ? a.outputLatency : a.baseLatency; return l > 0 && l < 1 ? l * 1000 : 0; }
+  /** One look at both clocks. True when the tie jumped (the sound had stopped for a while, or moved to other headphones). */
+  function measure(a) {
+    var t = now(), raw = a.currentTime * 1000 - t - latency(a), dt = Math.max(0, Math.min(1000, t - tie.at));
+    if (t - tie.at > 5000 || t < tie.at) tie.raws = [];
+    tie.at = t;
+    if (tie.off != null && live.length && Math.abs(raw - tie.off) > SNAP) {
+      if (++tie.far < 2) return false;
+      tie.off = raw; tie.raws = [raw]; tie.far = 0;
+      return true;
+    }
+    tie.far = 0;
+    // currentTime moves in steps (a block of sound at a time), so one reading can be several ms off: the middle of 21.
+    tie.raws.push(raw); if (tie.raws.length > 21) tie.raws.shift();
+    var mid = tie.raws.slice().sort(function (x, y) { return x - y; })[tie.raws.length >> 1];
+    if (tie.off == null || !live.length) tie.off = mid;
+    else if (tie.raws.length > 10) tie.off += Math.max(-dt * SLEW, Math.min(dt * SLEW, mid - tie.off));
+    return false;
+  }
+  /** Awake and ready to sound? A call or another app can pause it: ask for it back, at most once a second. */
+  function awake(a) {
+    if (a.state === 'running') return true;
+    if (now() - tie.woke > 1000) { tie.woke = now(); try { var q = a.resume(); if (q && q.catch) q.catch(function () {}); } catch (e) {} }
+    return false;
+  }
+  /** After the first tap: 20 looks in 0.2 s, so the tie is good before the first click. */
+  function settleTie(a) {
+    var k = 0, t = setInterval(function () { if (++k > 20) { clearInterval(t); return; } if (!live.length && a.state === 'running') measure(a); }, 10);
   }
   /** Called from a tap or key press (phones only start sound from one). Loads the spoken words too. */
   function unlock() {
     if (!prefs().sound) return;
     var a = ctx(); if (!a) return;
-    if (a.state === 'suspended') { try { a.resume(); } catch (e) {} }
+    if (a.state !== 'running') { tie.woke = 0; awake(a); }
+    if (!live.length) settleTie(a);
     if (root.OOT_STAGE_VOICE) root.OOT_STAGE_VOICE.load(a);
     else if (root._ootLater) root._ootLater().then(function () { if (root.OOT_STAGE_VOICE) root.OOT_STAGE_VOICE.load(a); });   // still on its way (js/oot-later.js)
   }
   var log = [];
   function note(o) { log.push(o); if (log.length > 400) log.splice(0, log.length - 400); }
-  /** A short click or tone at an audio time. */
+  /** A short click or tone at an audio time. -> its parts, so it can still be taken back. */
   function beep(a, when, freq, gain, len) {
     var osc = a.createOscillator(), g = a.createGain();
     osc.type = 'square'; osc.frequency.value = freq;
@@ -130,76 +168,109 @@
     g.gain.exponentialRampToValueAtTime(0.0001, when + len);
     osc.connect(g); g.connect(a.destination);
     osc.start(when); osc.stop(when + len + 0.01);
+    return [osc, g];
   }
 
   function create(o) {
     var mt = (o && o.meter) || meter('4/4');
     var bpm = Number(o && o.bpm) || 0, per = Math.max(1, Math.min(16, Number(o && o.beatsPerBar) || mt.clicks));
     var beatMs = bpm > 0 ? 60000 / (bpm * mt.sub) : 0;   // one click (an eighth when a compound meter counts every eighth)
-    var s = { origin: null, timer: null, booked: null, words: [], side: 0, last: null };
+    var s = { origin: null, timer: null, booked: null, words: [], from: null, q: [], side: 0, last: null };
     function beatAt(now) {
-      if (s.origin == null || !beatMs) return null;
+      if (s.origin == null || !beatMs || now < s.from - 1e-6) return null;   // Start's first beat is a moment away
       var n = Math.floor((now - s.origin) / beatMs + 1e-6);
       return { n: n, inBar: ((n % per) + per) % per, side: (((n + s.side) % 2) + 2) % 2, phase: (now - s.origin - n * beatMs) / beatMs };
     }
+    /** Take back what hasn't sounded yet (more than 30 ms away), to book it again: Stop, a new volume, the cue bar moved. */
+    function unbook() {
+      var t = now(), cur = audio ? audio.currentTime : 0;
+      s.q = s.q.filter(function (x) {
+        if (x.when <= cur + 0.03) return false;
+        x.parts.forEach(function (n) { try { if (n.stop) n.stop(0); } catch (e) {} try { n.disconnect(); } catch (e) {} });
+        if (x.at > t + 5) {
+          var i = log.indexOf(x.log); if (i >= 0) log.splice(i, 1);
+          if (x.word) s.words.push(x.word); else s.booked = Math.min(s.booked, x.n - 1);
+        }
+        return false;
+      });
+      s.words.sort(function (x, y) { return x.at - y.at; });
+    }
     function book() {
       var p = prefs(), a = p.sound ? ctx() : null;
-      if (!a || s.origin == null) return;
-      var t0 = now(), V = root.OOT_STAGE_VOICE, ct = a.currentTime;   // one reading of each clock per pass
-      var at = function (ms) { return ct + Math.max(0, (ms - t0) / 1000); };
+      if (!a || s.origin == null || !awake(a)) return;
+      if (measure(a)) live.forEach(function (c) { c.unbook(); });
+      var t0 = now(), cur = a.currentTime, V = root.OOT_STAGE_VOICE, spoken = [];
+      var at = function (ms) { return (ms + tie.off) / 1000; };   // the one tie: nothing here is read from a clock per click
+      var keep = function (e, ms, when, parts, more) {
+        e.at = ms; e.when = when; e.ctxAt = at(t0); e.now = t0; note(e);
+        s.q.push(Object.assign({ at: ms, when: when, parts: parts, log: e }, more));
+      };
+      s.q = s.q.filter(function (x) { return x.when > cur - 0.5; });
       // The spoken cue and count words first, so a click on the same beat can step back under the word.
-      var spoken = {};
-      while (s.words.length && s.words[0].at <= t0 + 120) {
-        var w = s.words.shift();
-        if (w.at < t0 - 40) continue;   // too late to say on its beat (the screen was asleep): skip it
-        var when = at(w.at), v = V && V.get(w.word);
+      while (s.words.length && s.words[0].at <= t0 + AHEAD) {
+        var w = s.words.shift(), when = at(w.at), v = V && V.get(w.word);
+        if (when < cur - 0.04) continue;   // too late to say on its beat (the screen was asleep): skip it
+        when = Math.max(when, cur);
         try {
           if (v) {
             var src = a.createBufferSource(), g = a.createGain();
             src.buffer = v.buf; g.gain.value = Math.min(1.4, p.volume * 1.5);
             src.connect(g); g.connect(a.destination); src.start(when, v.off);
-            note({ type: 'voice', word: w.word, at: w.at, when: when, ctxAt: ct, now: t0 });
-          } else {
-            beep(a, when, w.kind === 'count' ? (w.down ? 1760 : 1320) : 660, p.volume * 0.55, 0.12);
-            note({ type: 'tone', word: w.word, at: w.at, when: when, ctxAt: ct, now: t0 });
-          }
+            keep({ type: 'voice', word: w.word }, w.at, when, [src, g], { word: w });
+          } else keep({ type: 'tone', word: w.word }, w.at, when, beep(a, when, w.kind === 'count' ? (w.down ? 1760 : 1320) : 660, p.volume * 0.55, 0.12), { word: w });
         } catch (e) {}
-        spoken[Math.round(w.at)] = true;
+        spoken.push(w.at);
       }
-      var n = s.booked == null ? Math.ceil((t0 - s.origin) / beatMs - 1e-6) : s.booked + 1;
-      for (; s.origin + n * beatMs <= t0 + 120; n++) {
-        var t = s.origin + n * beatMs, down = (((n % per) + per) % per) === 0 && p.accent;   // beat 1 of each bar
-        try {
-          beep(a, at(t), down ? 1500 : 1000, p.volume * (down ? 0.42 : 0.3) * (spoken[Math.round(t)] ? 0.4 : 1), 0.05);
-          note({ type: 'click', n: n, down: down, at: t, when: at(t), ctxAt: ct, now: t0 });
-        } catch (e) {}
+      var n = Math.ceil((t0 - s.origin) / beatMs - 1e-6);
+      if (s.booked != null) n = Math.max(n - 1, s.booked + 1);
+      for (; s.origin + n * beatMs <= t0 + AHEAD; n++) {
+        var t = s.origin + n * beatMs, go = at(t), down = (((n % per) + per) % per) === 0 && p.accent;   // beat 1 of each bar
         s.booked = n;
+        if (t < s.from - 1 || go < cur - 0.012) continue;   // a click that can't be on time stays silent
+        go = Math.max(go, cur);
+        var under = spoken.some(function (x) { return Math.abs(x - t) < 2; });
+        try { keep({ type: 'click', n: n, down: down }, t, go, beep(a, go, down ? 1500 : 1000, p.volume * (down ? 0.42 : 0.3) * (under ? 0.4 : 1), 0.05), { n: n }); } catch (e) {}
       }
     }
     var told = function () { pairs.forEach(function (b) { if (b.clock === self) b.sync(); }); };
     var self = {
+      unbook: unbook, rebook: function () { unbook(); book(); },
       bpm: bpm, beatMs: beatMs, beatsPerBar: per, meter: mt,
       start: function (at) {
         if (!beatMs) return;
-        if (s.origin == null) { if (at == null) { sync(); at = now(); } s.origin = at; s.booked = null; s.side = 0; s.last = null; if (live.indexOf(self) < 0) live.push(self); told(); }
+        if (s.origin == null) {
+          // With sound, the first click needs a moment to come out on time: its beat is that far after the tap (the
+          // boxes and the words wait for it too; read it with origin()).
+          var a = prefs().sound ? ctx() : null;
+          sync();
+          if (at == null) at = now() + (!a ? 0 : a.state === 'running' ? LEAD + latency(a) : COLD);
+          s.origin = s.from = at; s.booked = null; s.side = 0; s.last = null;
+          if (live.indexOf(self) < 0) { if (a && a.state === 'running') measure(a); live.push(self); }
+          told();
+        }
         if (!s.timer) s.timer = setInterval(book, 25);
         book();
       },
       /** Beat 1 of a bar falls at `at` (a beat already on this click's grid): the cue bar starts on a bar's first beat.
-       *  The tempo doesn't move; clicks already booked stay booked. */
+       *  The tempo doesn't move; clicks already booked are booked again with the new bar's accents. */
       align: function (at) {
         if (s.origin == null) return;
+        unbook();
         if (s.booked != null) s.booked = Math.round((s.origin + s.booked * beatMs - at) / beatMs);
         s.side += Math.round((at - s.origin) / beatMs);   // the sides go on taking turns
-        s.origin = at; told();
+        s.q = []; s.origin = at; book(); told();
       },
       /** The count-in's last bar, from `from` to `to`: its flashes are green (STAGE-LAST-BAR). */
       last: function (from, to) { s.last = to > from ? { from: from, to: to } : null; told(); },
       plan: function () { return s.origin == null ? null : { origin: s.origin, side: s.side, last: s.last }; },
       /** The spoken cue and count: [{ at (ms, on a beat), word ("READY", "1"…), kind: cue|count, down }]. Booked with
        *  the clicks, only when the click is set to Audio or Both. Replaces any words still to come. */
-      say: function (list) { s.words = (list || []).slice().sort(function (x, y) { return x.at - y.at; }); book(); },
-      stop: function () { s.origin = null; clearInterval(s.timer); s.timer = null; s.booked = null; s.words = []; s.last = null; var i = live.indexOf(self); if (i >= 0) live.splice(i, 1); told(); },
+      say: function (list) { unbook(); s.words = (list || []).slice().sort(function (x, y) { return x.at - y.at; }); book(); },
+      stop: function () {
+        unbook(); s.origin = null; clearInterval(s.timer); s.timer = null; s.booked = null; s.words = []; s.q = []; s.last = null;
+        var i = live.indexOf(self); if (i >= 0) live.splice(i, 1);
+        told();
+      },
       running: function () { return s.origin != null; },
       origin: function () { return s.origin; },
       beatAt: beatAt,

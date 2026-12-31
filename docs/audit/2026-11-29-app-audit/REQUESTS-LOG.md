@@ -2172,3 +2172,23 @@ it in other places too: sentence structure and word choice.
 - **572. Pinch the lyrics, one size for every song** (Dec 31 UTC): pinching makes the words bigger or smaller and that size applies to all songs until the next pinch. Replaces the "All songs / This song only" choice he asked for earlier.
 - **573. Pinching the lyrics lags badly on the Android tablet** (Dec 31 UTC): "it does pinch, but there's so much lag I couldn't tell."
 - **Yes to going live, 569 to 573 together** (Dec 31 UTC, "Publish Stage fixes"): the flash, the count-in, the first-line countdown, pinch for all songs and the pinch lag, after a fresh review and a green full test. Not the Gig mode name or full screen.
+
+## 551 — Dec 30: full screen in Stage mode
+
+- "In stage mode like for gig night when I'm going to scroll lyrics there should be a button I think that allows you to go full screen with the lyrics and get all the other [clutter] off the screen except maybe a next button or a back button." The bandleader will use an iPad on stage about 90% of the time.
+- Built: a Full screen button beside ⋮. Only the words stay, larger when a tablet or phone is sideways (an upright phone's width limits it, so there the size is the same), with the click's two boxes, a thin progress line and the same button to come back. While a song plays, a tap only shows the buttons for 5 seconds and the next puts them away; the line never moves. They read "Hold for next song" and have to be held; between songs one tap is enough. The choice is kept for the next song and the next gig. Back leaves full screen first, then Stage mode.
+- The browser's own full screen is used on Android and computers. Not on an iPad: a downward drag ends it there and the browser puts its own button over the words (published browser compatibility notes, read Dec 30). On an iPad the browser's bars go when the app is opened from the Home Screen; Stage settings say so.
+- Proof: `stagefull.browser.test.mjs` SF1 to SF6 and unit tests. Not live. A real iPad still to try (STAGE-FULL in CHECKLIST.md).
+
+## 554 — Dec 31: Stage mode becomes Gig mode
+
+- "Change it from stage mode to gig mode and on the setlist header where it's at stage add gig mode change it to gig mode. … that would be a feature in stage setup or now it's called gig setup."
+- Built, not live: Gig mode and Gig setup everywhere the app says them (the open setlist's button, menus, the show view, tips, Help, Find anything, the song page). Searching the old names still finds them first. File names, ids and saved settings keep the old words. What's new keeps its dated notes as they were sent and says the new names at the top.
+- Two films in the app show the old button and three scripts say it (GIG-MODE-LESSONS in CHECKLIST.md); nothing was filmed.
+
+## 558 — Dec 31: is the click accurate?
+
+- "make sure the beats per minute and the flash … the click the sound and the flash is accurate so can you compare that timing to the timing of a real metronome."
+- Measured against exact arithmetic (a perfect metronome), not a physical one: 50 seconds each at 60, 97, 120 and 183 BPM. The tempo was already right. Single gaps were off by up to 12 ms and the flash came up to 36 ms late.
+- Built, not live: the sound's clock is tied to the app's at one point and every click is counted from there; the flash goes on the nearest screen frame; the words use the same time. A changed phone clock doesn't move it, and after a call the click comes back on the beat.
+- Where the phone says how late its sound comes out, the sound is sent that much earlier. Proof: the click tests in `stage-lyrics.unit.test.mjs` and LYR5. Still to hear on a real phone and Bluetooth headphones (CLICK-BLUETOOTH in CHECKLIST.md).

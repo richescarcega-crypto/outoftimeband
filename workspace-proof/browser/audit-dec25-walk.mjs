@@ -111,12 +111,12 @@ if (ONLY !== 'stress') {
     }
   }
   // Stage mode, through Find's Take me there (Sam, dark), and Invite a musician (Pat, both modes).
-  step('Sam: Stage mode via Find');
+  step('Sam: Gig mode via Find');
   await theme(s, 'dark');
   await J.openTab(s, 'home', '#home-menu-btn'); await openHomeMenu(s);
   await s.locator('#home-action-sheet .oot-find-entry').click();
   await s.fill('#oot-find #fnd-input', 'stage');
-  const go = s.locator('#oot-find .fnd-res:not(.fnd-lo)', { has: s.locator('.fnd-name', { hasText: /^Stage mode$/ }) }).locator('.fnd-go');
+  const go = s.locator('#oot-find .fnd-res:not(.fnd-lo)', { has: s.locator('.fnd-name', { hasText: /^Gig mode$/ }) }).locator('.fnd-go');
   if (await go.count()) {
     await go.click();
     await s.waitForTimeout(2500);
@@ -124,7 +124,7 @@ if (ONLY !== 'stress') {
     report['sam-dark-stage-mode'] = await lint(s);
     await theme(s, 'light'); await shot(s, 'sam-light-stage-mode');
     await s.keyboard.press('Escape'); await s.waitForTimeout(600);
-  } else console.log('  (no Take me there for Stage mode)');
+  } else console.log('  (no Take me there for Gig mode)');
   await closeAll(s);
 }
 

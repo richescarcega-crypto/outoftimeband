@@ -34,10 +34,24 @@
  *    before anything underneath, so Back never changes the screen under Stage mode while it stays open.
  *  - The click's two boxes sit apart: one in the top-left corner, one beside the close button in the top-right.
  *  - ‹ Previous (it said ‹ Back, which read as a way out) goes to the song before.
+ * STAGE-FULL (request 551, the bandleader, Dec 30: "there should be a button ... that allows you to go full screen with the lyrics and
+ * get all the other [clutter] off the screen except maybe a next button or a back button"):
+ *  - One button beside ⋮ (four corners). On: only the words, larger sideways, the click's two boxes, a thin line along the
+ *    bottom for how far through the song, and the same button to come back, beside the right-hand box. For half a second after
+ *    either tap, Close and ⋮ take no taps, so a double tap can't close Stage mode. Going in or out never touches the song or the line.
+ *  - While a song plays, a tap on the words only shows the buttons for 5 s, and the next tap puts them away: however many
+ *    taps, the line never moves. To catch up: drag to find the line, then tap it, or the pedal. The buttons have to be held
+ *    (and say so), so a brush never changes the song; at Ready and Song done one tap does. "Not set to scroll yet" and the
+ *    no-tempo line stay at Ready and go while the song plays.
+ *  - Kept on this device: on for the next song and the next gig. Back leaves full screen first, then Stage mode.
+ *  - The browser's own full screen is used as well where it helps (Android, a computer). Not on an iPad: there a downward drag
+ *    ends it and Safari adds its own button over the words (MDN's compatibility notes for requestFullscreen); an iPhone has
+ *    none. On those, opened from the Home Screen the app has no browser bars at all; said once, and in Stage settings.
  */
 (function (root) {
   'use strict';
   var st = null;
+  var HOLD_MS = 600, CTLS_MS = 5000, TWICE_MS = 500, FULLTIP = 'oot_stage_full_tip';   // STAGE-FULL
   function str(v) { return v == null ? '' : String(v).replace(/\s+/g, ' ').trim(); }
   function esc(s) { return str(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
@@ -98,7 +112,7 @@
       '#oot-stagemode .sm-toast[hidden]{display:none}',
       '#oot-stagemode.sm-lyrsong{touch-action:none}',
       '#oot-stagemode .sm-fwd small,#oot-stagemode .sm-back small{display:block;font-size:.62em;font-weight:500;color:#9fb3d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      '#oot-stagemode.sm-lyrsong .sm-nav .sm-back{flex:0 0 auto;min-width:min(30%,150px)}',
+      '#oot-stagemode.sm-lyrsong .sm-nav .sm-back{flex:0 0 auto;min-width:min(30%,150px);padding:0 14px}',   // the word never touches the button's edges
       // STAGE-TIP: in the page's flow, so it never covers the words; gone while a song plays. A lesson plays on top.
       '#oot-stagemode .sm-tip{margin:8px max(3vw,10px) 0;padding:10px 12px;background:#13254a;border:1px solid #ffd84a;border-radius:14px;font-size:16px;line-height:1.35;color:#e8f0ff}',
       '#oot-stagemode .sm-tip b{color:#ffd84a}',
@@ -109,6 +123,37 @@
       '@media (prefers-reduced-motion:reduce){#oot-stagemode .sm-tip .sm-tip-watch{animation:none}}',
       '#oot-stagemode.sm-running .sm-tip{display:none}',
       'body:has(#oot-stagemode) #oot-help#oot-help{z-index:100010}',
+      // STAGE-FULL: the button, then only the words.
+      '#oot-stagemode .sm-top .sm-fs{display:flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;padding:0 10px;font-family:"Exo 2",system-ui,sans-serif}',
+      '#oot-stagemode .sm-fs svg{width:24px;height:24px;flex:0 0 auto}',
+      '#oot-stagemode .sm-fs span{display:none;font-size:17px;font-weight:700;white-space:nowrap}',
+      '#oot-stagemode.sm-full .sm-draft,#oot-stagemode.sm-full .sm-tip,#oot-stagemode.sm-full .sm-saved,#oot-stagemode.sm-full .sl-evenrun,#oot-stagemode.sm-full .sl-hint{display:none!important}',
+      '#oot-stagemode.sm-full .sm-top{border-bottom-color:transparent}',
+      '#oot-stagemode.sm-full.sm-running .sm-where{visibility:hidden}',
+      '#oot-stagemode.sm-full:not(.sm-running) .sm-top .sm-cue{display:none}',   // the click's boxes, idle before the song
+      '@media (max-width:600px),(max-height:500px){#oot-stagemode:not(.sm-running) .sm-top .sm-cue{display:none}}',   // on a phone the title has that room; they come on at Start
+      '#oot-stagemode.sm-full.sm-running .sm-top{padding-top:4px;padding-bottom:0}',
+      '#oot-stagemode.sm-full.sm-running:not(.sm-ctls) .sm-fs{opacity:.6}',
+      '#oot-stagemode.sm-full.sm-running.sm-ctls .sm-fs span{display:inline}',   // the way out in words, on every size
+      '#oot-stagemode.sm-full{--sl-base:max(13px,calc(clamp(24px,min(5.9vw,6.4vh),72px)*var(--sm-scale,1)))}',   // sideways: as wide as upright
+      '@media (max-height:500px) and (orientation:landscape){#oot-stagemode.sm-full{--sl-base:max(13px,calc(clamp(24px,min(5.9vw,7.5vh),72px)*var(--sm-scale,1)))}}',   // a phone on its side
+      '#oot-stagemode.sm-full .sl-col{max-width:calc(var(--sl-base)*21)}',
+      '#oot-stagemode.sm-full .sl:not(.looking) .sl-ph:not(.on):not([data-d="p"]):not([data-d^="-"]){opacity:.7}',   // part names still to come
+      '#oot-stagemode .sm-prog{display:none;position:absolute;left:0;right:0;bottom:0;height:3px;z-index:3;pointer-events:none}',
+      '#oot-stagemode.sm-full.sm-running .sm-prog{display:block}',
+      '#oot-stagemode .sm-prog i{display:block;height:100%;width:100%;background:#ffd84a;opacity:.7;transform:scaleX(0);transform-origin:0 50%;transition:transform .3s linear}',
+      // Mid-song: ‹ Previous and Next song over the last, faded lines, after a tap; the words behind never move.
+      '#oot-stagemode.sm-full.sm-running.sm-ctls .sm-nav{display:flex;position:absolute;left:0;right:0;bottom:0;z-index:4;background:#000;border-top:1px solid #1d2a44;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px);padding-left:max(5vw,18px,env(safe-area-inset-left,0px));padding-right:max(5vw,18px,env(safe-area-inset-right,0px))}',
+      '#oot-stagemode.sm-full.sm-running.sm-ctls .sm-nav button{flex:1 1 0;min-width:0;padding:0 8px;line-height:1.15}',
+      '#oot-stagemode.sm-full.sm-running.sm-ctls .sm-nav .sm-fwd{flex:1.4 1 0}',
+      '@media (max-width:600px){#oot-stagemode.sm-full.sm-running.sm-ctls .sm-nav button{font-size:19px}}',   // Next on one row; Previous takes two
+      '#oot-stagemode .sm-nav button{position:relative;overflow:hidden;touch-action:manipulation;-webkit-touch-callout:none}',
+      '#oot-stagemode .sm-nav button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:#ffd84a;transform:scaleX(0);transform-origin:0 50%}',
+      '#oot-stagemode .sm-nav button.sm-holding::after{transform:scaleX(1);transition:transform ' + HOLD_MS + 'ms linear}',
+      '#oot-stagemode .sm-say{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}',
+      '#oot-stagemode .sm-long[hidden]{display:none}',
+      '#oot-stagemode .sm-long{position:absolute;left:50%;transform:translateX(-50%);z-index:5;background:#13254a;border:1px solid #4a9eff;color:#fff;padding:8px 16px;font-size:clamp(15px,3.6vw,22px);font-weight:700;pointer-events:none;bottom:calc(env(safe-area-inset-bottom,0px) + clamp(96px,17vmin,150px));white-space:normal;width:max-content;max-width:min(86vw,560px);text-align:center;text-wrap:balance;border-radius:18px;line-height:1.35;box-sizing:border-box}',
+      '@media (max-height:500px){#oot-stagemode .sm-long{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 3px);max-width:46vw;padding:5px 14px;font-size:16px;line-height:1.3}}',   // a phone on its side: in the top bar, clear of the words
       '#oot-stagemode .sm-body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:12px max(5vw,18px);overflow-y:auto}',
       '#oot-stagemode .sm-num{font-family:"Russo One",sans-serif;font-size:calc(20px*var(--sm-scale,1));color:#8fb4ff;letter-spacing:1px}',
       '#oot-stagemode .sm-title{font-family:"Russo One",sans-serif;font-size:calc(46px*var(--sm-scale,1));line-height:1.08;margin:4px 0 6px;overflow-wrap:anywhere}',
@@ -148,8 +193,11 @@
       '#oot-stagemode .sm-break .sm-title{font-size:calc(clamp(60px,13.5vmin,150px)*var(--sm-scale,1))}',
       '#oot-stagemode .sm-next{font-size:clamp(18px,3.1vmin,32px);padding:clamp(8px,1.4vmin,14px) max(5vw,18px)}',
       '#oot-stagemode .sm-nav{gap:clamp(10px,1.8vmin,18px);padding:clamp(8px,1.4vmin,14px) max(5vw,18px) clamp(12px,2vmin,20px)}',
+      '#oot-stagemode.sm-lyrsong .sm-nav .sm-back{padding:0 clamp(18px,3vmin,30px)}',
       '#oot-stagemode .sm-nav button{min-height:clamp(64px,10vmin,96px);font-size:clamp(22px,3.7vmin,36px);border-radius:clamp(14px,2vmin,20px)}',
       '#oot-stagemode .sm-saved{font-size:clamp(12.5px,1.9vmin,17px)}',
+      '#oot-stagemode:not(.sm-running) .sm-fs span{display:inline}',
+      '#oot-stagemode .sm-fs svg{width:28px;height:28px}',
       '}'
     ].join('\n');
     document.head.appendChild(s);
@@ -169,8 +217,8 @@
     var l = lesson(), seen = store(TIP);
     if (!l || !tipDue(seen)) return;
     store(TIP, String((Number(seen) || 0) + 1));
-    var b = document.createElement('div'); b.className = 'sm-tip'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', 'Stage mode lesson');
-    b.innerHTML = '<div class="sm-tip-t"><b>New to Stage mode?</b> See how to get your lyrics scrolling on stage. The lesson is always in \u22ee above.</div>' +
+    var b = document.createElement('div'); b.className = 'sm-tip'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', 'Gig mode lesson');
+    b.innerHTML = '<div class="sm-tip-t"><b>New to Gig mode?</b> See how to get your lyrics scrolling on stage. The lesson is always in \u22ee above.</div>' +
       '<div class="sm-tip-b"><button type="button" class="sm-tip-watch">\u25b6 Watch the tutorial' + (l.len ? ' \u00b7 ' + esc(l.len) : '') + '</button><button type="button" class="sm-tip-no">Not now</button></div>';
     ov.insertBefore(b, ov.querySelector('.sm-body'));
     b.querySelector('.sm-tip-watch').onclick = function (e) { e.stopPropagation(); watch(); };
@@ -185,6 +233,84 @@
   }
   function onVis() { if (st && !document.hidden) wake(); }
   function scaleFor() { var S2 = SET(); return S2 ? S2.size.device() : (Number(store('oot_stage_scale')) || 1); }
+  // ── STAGE-FULL ──
+  var ICO = { on: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', off: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5' };
+  /** What to do about the browser's own full screen. env: { api (this browser has it), apple (iPhone or iPad), standalone
+   *  (opened from the Home Screen) } -> 'use' | 'home' (say that the Home Screen has no browser bars) | 'none'. */
+  function nativeFull(env) { return env.apple ? (env.standalone ? 'none' : 'home') : env.api ? 'use' : 'none'; }
+  function nativeEnv() {
+    var N = root.navigator || {}, ua = N.userAgent || '', alone = false;
+    try { alone = !!(N.standalone || root.matchMedia('(display-mode: standalone)').matches || root.matchMedia('(display-mode: fullscreen)').matches); } catch (e) {}
+    return { api: !!document.documentElement.requestFullscreen, apple: /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && N.maxTouchPoints > 1), standalone: alone };
+  }
+  function askNative() {   // needs a tap; a refusal changes nothing
+    if (!st || !st.full || document.fullscreenElement || nativeFull(nativeEnv()) !== 'use') return;
+    try {
+      var p = document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      if (p && p.then) p.then(function () { if (st && st.full) st.native = true; else leaveNative(true); }, function () {});
+    } catch (e) {}
+  }
+  function leaveNative(mine) {
+    if (!mine || !document.fullscreenElement) return;
+    try { var p = document.exitFullscreen(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+  }
+  function paintFull() {
+    var b = st.ov.querySelector('.sm-fs'), on = st.full, t = on ? 'Exit full screen' : 'Full screen';
+    st.ov.classList.toggle('sm-full', on);
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + ICO[on ? 'off' : 'on'] + '"/></svg><span aria-hidden="true">' + t + '</span>';
+    b.setAttribute('aria-label', t);
+    // Inline, because the shared close button's own rules outrank a stylesheet here.
+    ['.sm-x', '.sm-menu'].forEach(function (q) { var e = st.ov.querySelector(q); if (e) { if (on) e.style.setProperty('display', 'none', 'important'); else e.style.removeProperty('display'); } });
+  }
+  /** On or off. Only what's around the words changes: the song, the line and the click carry on. */
+  function setFull(on) {
+    if (!st || st.full === on) return;
+    st.full = on; st.fullAt = Date.now(); hideCtls(); paintFull();
+    if (SET()) SET().setPrefs({ full: on });
+    if (on) { askNative(); fullTip(); } else { leaveNative(st.native); st.native = false; }
+    if (st.lyr) st.lyr.relayout();
+  }
+  /** The first time: what a tap does. (How to lose the browser's bars is in Stage settings.) */
+  function fullTip() {
+    if (store(FULLTIP)) return;
+    store(FULLTIP, '1');
+    var t = st.ov.querySelector('.sm-long'); t.textContent = 'While a song plays, tap the words, then hold Next song.'; t.hidden = false;
+    setTimeout(function () { t.hidden = true; }, 6000);
+  }
+  var ctlsT = null;
+  function ctls(on) {
+    clearTimeout(ctlsT); if (!st) return;
+    var was = st.ov.classList.contains('sm-ctls');
+    st.ov.classList.toggle('sm-ctls', on); if (was !== on) navWords();
+    if (on) ctlsT = setTimeout(hideCtls, CTLS_MS);
+  }
+  function hideCtls() { ctls(false); }
+  function showCtls() { ctls(true); }
+  function flipCtls() { ctls(!st.ov.classList.contains('sm-ctls')); }
+  /** Full screen with a song playing: a tap on the words only shows the buttons or puts them away, never moves the line. */
+  function bare() { return !!(st && st.full && st.lyr && st.lyr.phase() === 'run'); }
+  /** ‹ Previous and Next song: a tap; while a song plays (full screen only), a hold. */
+  function navButton(b, act) {
+    var t = null, fired = false;
+    var playing = function () { return !!(st && st.lyr && st.lyr.running()); };
+    var off = function () { clearTimeout(t); t = null; b.classList.remove('sm-holding'); };
+    b.addEventListener('pointerdown', function () {
+      off(); fired = false;
+      if (!playing() || b.disabled) return;
+      b.classList.add('sm-holding'); showCtls();
+      t = setTimeout(function () { off(); fired = true; if (!st) return; if (playing()) st.lyr.toReady(); act(); }, HOLD_MS);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { b.addEventListener(n, off); });
+    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    b.onclick = function (e) {
+      if (fired) { fired = false; return; }   // the end of the hold that already changed the song
+      if (playing()) { if (e.detail) return; st.lyr.toReady(); }   // a quick tap: nothing; a screen reader's press counts
+      act();
+      if (e.detail) b.blur();   // never left holding the pedal's Enter or Space
+    };
+  }
+  function nextCard() { if (st.i === st.items.length - 1) { st.i = 0; store(st.posKey, '0'); lyrFresh(0); paint(); } else go(1); }
+
   var toastT = null;
   function toast(v, stay) {
     var t = st && st.ov.querySelector('.sm-toast'); if (!t) return;
@@ -280,11 +406,26 @@
     if ((k === ' ' || k === 'Enter') && e.target && e.target.tagName === 'BUTTON') return;
     if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); go(1); }
     else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp') { e.preventDefault(); go(-1); }
-    else if (k === 'Escape') { e.preventDefault(); close(); }
+    else if (k === 'Escape') { e.preventDefault(); back(); }
+  }
+
+  /** The two buttons' words. In full screen while a song plays they have to be held, so they say Hold. */
+  function navWords() {
+    var it = st.items[st.i], ov = st.ov, last = st.i === st.items.length - 1, hold = ov.classList.contains('sm-ctls');
+    var back = ov.querySelector('.sm-back'), fwd = ov.querySelector('.sm-fwd');
+    back.disabled = st.i === 0;
+    if (st.lyr) {
+      var first = st.items.filter(function (x) { return x.kind === 'song'; })[0];
+      fwd.innerHTML = last ? (hold ? 'Hold for the start' : 'Back to the start') + '<small>' + esc(first ? first.title : '') + '</small>' :
+        (hold ? 'Hold for next song' : 'Next song ›') + (it.next ? '<small>' + esc(it.next) + '</small>' : '');
+    } else fwd.textContent = last ? 'Back to the start' : 'Next ›';
+    fwd.setAttribute('aria-label', last ? 'Back to the first song' : st.lyr ? 'Next song' + (it.next ? ': ' + it.next : '') : 'Next');
+    back.textContent = hold ? 'Hold for previous song' : '‹ Previous';
+    back.setAttribute('aria-label', 'Previous song');
   }
 
   function paint() {
-    var it = st.items[st.i], ov = st.ov, last = st.i === st.items.length - 1;
+    var it = st.items[st.i], ov = st.ov;
     st.swap = false;
     st.scale = scaleFor();
     ov.style.setProperty('--sm-scale', String(st.scale));
@@ -300,7 +441,10 @@
     if (it.kind === 'song' && it.lyrics && root.OOT_STAGE_LYRICS) {
       st.lyr = root.OOT_STAGE_LYRICS.mount(body, it, { memKey: st.posKey + '#' + st.i, ov: ov, boxSlots: [cueL, cueR], clock: clockFor(it), bpm: bpmFor(it), tempoLine: tempoLine(it),
         nextSong: function () { if (st.i < st.items.length - 1) go(1); }, prevSong: function () { go(-1); },
-        pinching: function () { return !!(st && st.pinch); } });
+        pinching: function () { return !!(st && st.pinch); },
+        bare: bare, wake: flipCtls,   // STAGE-FULL: a tap while it plays only shows the buttons or puts them away
+        onLine: function (i, n) { if (st) ov.querySelector('.sm-prog i').style.transform = 'scaleX(' + (n ? Math.min(1, (i + 1) / n) : 0).toFixed(4) + ')'; },
+        onPhase: function (ph) { if (st && ph !== 'run') { hideCtls(); if (ph === 'settle' || ph === 'cue' || ph === 'count') askNative(); } } });
     } else if (it.kind === 'break') {
       body.className = 'sm-body sm-break';
       body.innerHTML = '<div class="sm-num">SET BREAK</div><div class="sm-title">' + esc(it.title) + '</div>';
@@ -323,15 +467,7 @@
     var nx = ov.querySelector('.sm-next');
     nx.innerHTML = it.next ? 'Next: <b>' + esc(it.next) + '</b>' : 'Last song of the night';
     nx.style.display = st.lyr ? 'none' : '';   // a lyrics song: the next song's name is inside the button
-    ov.querySelector('.sm-back').disabled = st.i === 0;
-    var fwd = ov.querySelector('.sm-fwd');
-    if (st.lyr) {
-      var first = st.items.filter(function (x) { return x.kind === 'song'; })[0];
-      fwd.innerHTML = last ? 'Back to the start<small>' + esc(first ? first.title : '') + '</small>' : 'Next song ›' + (it.next ? '<small>' + esc(it.next) + '</small>' : '');
-    } else fwd.textContent = last ? 'Back to the start' : 'Next ›';
-    fwd.setAttribute('aria-label', last ? 'Back to the first song' : st.lyr ? 'Next song' + (it.next ? ': ' + it.next : '') : 'Next');
-    ov.querySelector('.sm-back').textContent = '‹ Previous';
-    ov.querySelector('.sm-back').setAttribute('aria-label', 'Previous song');
+    navWords();
     ov.querySelector('.sm-menu').hidden = false;
   }
 
@@ -340,17 +476,18 @@
     var list = items(opts.songs, opts.lookup, opts.isDivider || function (s) { return !!(s && s.divider); });
     if (!list.some(function (x) { return x.kind === 'song'; })) return false;
     css();
-    var ov = document.createElement('div'); ov.id = 'oot-stagemode'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Stage mode');
+    var ov = document.createElement('div'); ov.id = 'oot-stagemode'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Gig mode');
     ov.innerHTML = (opts.revLabel && /draft/i.test(opts.revLabel) ? '<div class="sm-draft">' + esc(opts.revLabel) + '</div>' : '') +
-      '<div class="sm-top"><div class="sm-cue sm-cue-l" aria-hidden="true"></div><div class="sm-where" aria-live="polite"></div>' +
-      '<button type="button" class="sm-menu" aria-label="Stage settings">⋮</button><div class="sm-cue sm-cue-r" aria-hidden="true"></div>' +
-      '<button type="button" class="sm-x oot-close" aria-label="Close Stage mode">' + (root._ootCloseSvg || '×') + '</button><div class="sm-toast" hidden aria-hidden="true">Text<small>all songs</small></div></div>' +
+      '<div class="sm-top"><div class="sm-cue sm-cue-l" aria-hidden="true"></div><div class="sm-where" aria-live="polite"></div><button type="button" class="sm-fs"></button>' +
+      '<button type="button" class="sm-menu" aria-label="Gig setup">⋮</button><div class="sm-cue sm-cue-r" aria-hidden="true"></div>' +
+      '<button type="button" class="sm-x oot-close" aria-label="Close Gig mode">' + (root._ootCloseSvg || '×') + '</button><div class="sm-toast" hidden aria-hidden="true">Text<small>all songs</small></div></div>' +
       '<div class="sm-body"></div><div class="sm-next"></div>' +
       '<div class="sm-nav"><button type="button" class="sm-back">‹ Previous</button><button type="button" class="sm-fwd">Next ›</button></div><div class="sm-saved" style="display:none"></div>' +
-      '<div class="sm-say sl-sr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>';
+      '<div class="sm-say" aria-live="polite"></div><div class="sm-long" hidden aria-live="polite"></div><div class="sm-prog" aria-hidden="true"><i></i></div>';
     document.body.appendChild(ov); document.body.classList.add('oot-onstage');
     var posKey = 'oot_stage_pos_' + str(opts.key), saved = Number(store(posKey));
-    st = { ov: ov, items: list, i: saved >= 0 && saved < list.length ? saved : 0, posKey: posKey, scale: 1, clocks: {}, awake: '', status: opts.status, onClose: opts.onClose, live: !!opts.live, touch: false };
+    st = { ov: ov, items: list, i: saved >= 0 && saved < list.length ? saved : 0, posKey: posKey, scale: 1, clocks: {}, awake: '', status: opts.status, onClose: opts.onClose, live: !!opts.live, touch: false,
+      full: !!(SET() && SET().prefs().full), native: false };
     // One tap closes, mid-song too.
     ov.querySelector('.sm-x').onclick = function (e) { e.stopPropagation(); close(); };
     ov.querySelector('.sm-menu').onclick = function (e) {
@@ -358,9 +495,16 @@
       if (!SET() || (st.lyr && st.lyr.running())) return;
       SET().open({ lesson: lesson(), onLesson: watch, onChange: function () { if (st) { wake(); var keep = st.lyr && st.lyr.phase ? st.lyr.phase() : ''; if (keep !== 'run') paint(); } } });
     };
-    ov.querySelector('.sm-back').onclick = function () { go(-1); };
-    ov.querySelector('.sm-fwd').onclick = function () { if (st.i === st.items.length - 1) { st.i = 0; store(st.posKey, '0'); lyrFresh(0); paint(); } else go(1); };
-    if (opts.tip) tip(ov);
+    navButton(ov.querySelector('.sm-back'), function () { go(-1); });
+    navButton(ov.querySelector('.sm-fwd'), nextCard);
+    ov.querySelector('.sm-fs').onclick = function (e) { e.stopPropagation(); setFull(!st.full); if (e.detail) this.blur(); };
+    ov.querySelector('.sm-top').addEventListener('click', function (e) {   // the second half of a double tap
+      if (e.detail && Date.now() - (st.fullAt || 0) < TWICE_MS && e.target.closest('.sm-x,.sm-menu')) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
+    ov.querySelector('.sm-top').addEventListener('click', function (e) { if (bare() && !e.target.closest('button')) flipCtls(); });
+    paintFull(); askNative();   // kept from last time (asked again at Start, if opening took too long to count as a tap)
+    if (root.OOT_STAGE_CLICK) root.OOT_STAGE_CLICK.unlock();   // the sound is awake before the first Start (only when it's on)
+    if (opts.tip && !st.full) tip(ov);
     pinchAndSwipe(ov);
     ov.addEventListener('pointerdown', function () { if (st) st.touch = true; }, true);
     ['pointerup', 'pointercancel'].forEach(function (n) { ov.addEventListener(n, function () { setTimeout(function () { if (st) st.touch = false; }, 60); }, true); });   // after its click
@@ -438,11 +582,13 @@
     if (!st) return false;
     if (document.getElementById('oot-help')) return false;   // a lesson opened from here is on top: it closes first
     if (SET() && SET().isOpen()) { SET().close(); return true; }
+    if (st.full) { setFull(false); return true; }   // STAGE-FULL
     close();
     return true;
   }
   function close() {
     if (!st) return;
+    clearTimeout(ctlsT); leaveNative(st.native);
     try { if (st.lock) st.lock.release(); } catch (e) {}
     if (SET()) SET().close();
     if (st.lyr) { if (st.lyr.running()) st.lyr.toReady(); st.lyr.destroy(); st.lyr = null; }   // a song playing stops; reopening: Ready
@@ -461,6 +607,6 @@
     if (ov) ov.remove();
   }
 
-  var api = { open: open, close: close, back: back, isOpen: function () { return !!st; }, items: items, tipDue: tipDue, words: words, paintSaved: paintSaved, _state: function () { return st; } };
+  var api = { open: open, close: close, back: back, isOpen: function () { return !!st; }, items: items, tipDue: tipDue, nativeFull: nativeFull, barsStay: function () { return nativeFull(nativeEnv()) === 'home'; }, words: words, paintSaved: paintSaved, _state: function () { return st; } };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.OOT_STAGE_MODE = api;
 })(typeof self !== 'undefined' ? self : this);

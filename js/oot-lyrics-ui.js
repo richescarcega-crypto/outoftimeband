@@ -344,7 +344,7 @@
     var prev = el('div', 'lyr-prev'); cardEl.appendChild(prev);
     var count = el('div', 'lyr-count'); cardEl.appendChild(count);
     var foot = el('div', 'lyr-foot');
-    var stageBtn = btn('onb-secondary lyr-stage', 'Preview in Stage mode');
+    var stageBtn = btn('onb-secondary lyr-stage', 'Preview in Gig mode');
     foot.appendChild(stageBtn);
     var saveBtn = null;
     if (edit) { saveBtn = btn('onb-primary lyr-save', 'Save'); foot.appendChild(saveBtn); }
@@ -382,7 +382,7 @@
       if (!x2.hidden) {
         x2.textContent = '';
         var r0 = reps[0];
-        x2.appendChild(el('div', '', '“' + r0.label + '” is marked x' + r0.times + (reps.length > 1 ? ' (and ' + (reps.length - 1) + ' more)' : '') + '. Stage mode shows every line in the order it\'s sung.'));
+        x2.appendChild(el('div', '', '“' + r0.label + '” is marked x' + r0.times + (reps.length > 1 ? ' (and ' + (reps.length - 1) + ' more)' : '') + '. Gig mode shows every line in the order it\'s sung.'));
         var row = el('div', 'lyr-x2-row');
         var out = btn('onb-primary lyr-x2-out', 'Write it out ' + (reps.length > 1 ? 'in full' : r0.times + ' times'));
         var once = btn('onb-secondary lyr-x2-once', 'Keep it once');
@@ -963,7 +963,7 @@
       }
       function draw() {
         srcLive.hidden = st.src !== 'yt'; srcYt.hidden = st.src === 'yt' || !yt;
-        srcSay.textContent = st.src === 'yt' ? '' : 'Tap while the band plays. Live timing works in Stage mode, not in Practice.' + (yt ? '' : ' To use a recording, add its YouTube link in Song details.');
+        srcSay.textContent = st.src === 'yt' ? '' : 'Tap while the band plays. Live timing works in Gig mode, not in Practice.' + (yt ? '' : ' To use a recording, add its YouTube link in Song details.');
         srcSay.hidden = st.src === 'yt';
         var m = mtr();
         bpmWord.textContent = 'BPM ' + m.note + ' ';
@@ -1148,7 +1148,7 @@
           // A corrected BPM is the song's BPM (Stage mode's click and the setlist use it too).
           if (bpmChanged) { try { var d2 = Object.assign({}, (root.songDetails || {})[String(song.id)] || {}, { bpm: st.bpm }); root._ootSongDetailsWrite(song.id, d2); root.songDetails[String(song.id)] = d2; var lib = (root.library || []).find(function (q) { return String(q.id) === String(song.id); }); if (lib) { lib.bpm = st.bpm; if (root._saveLibrarySong) root._saveLibrarySong(lib); } var bf = document.getElementById('si-bpm'); if (bf && root.editingSongId === song.id) bf.value = String(st.bpm); } catch (e) {} }
           close();
-          toast('Lyrics set to scroll for ' + song.title + (bpmChanged ? ' (BPM ' + st.bpm + ')' : '') + (st.src === 'yt' ? ', for practice and for Stage mode at the gig' : ', for Stage mode at the gig'), 'success');
+          toast('Lyrics set to scroll for ' + song.title + (bpmChanged ? ' (BPM ' + st.bpm + ')' : '') + (st.src === 'yt' ? ', for practice and for Gig mode' : ', for Gig mode'), 'success');
           refreshCards(song.id);
         }, function () { saveB.textContent = 'Save'; setMsg('Not saved. Check the connection and try again.'); draw(); });
       };

@@ -56,7 +56,7 @@ async function setlistMenu(page, name, label) {
   await J.openTab(page, 'sets', '#sll .slc');
   const card = page.locator('#sll .slc', { hasText: name }).first();
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
-  if (label === 'Stage mode') return page.locator('#sc-sets .sl-stage-go').first().click();   // its own button, under the setlist's title
+  if (label === 'Gig mode') return page.locator('#sc-sets .sl-stage-go').first().click();   // its own button, under the setlist's title
   await page.locator('.setlist-expanded-kebab').first().click();
   await page.locator('button.songs-sheet-btn', { hasText: label }).first().click();
 }
@@ -83,7 +83,7 @@ async function themeShots(page, name) {
   await page.evaluate(() => { if (document.body.classList.contains('light')) window.toggleDarkMode(); });
 }
 
-test('STAGE1 Stage mode: a musician plays the sent setlist one song at a time: Next, swipe, set break, pedal, bigger text, reopen on the same song', async () => {
+test('STAGE1 Gig mode: a musician plays the sent setlist one song at a time: Next, swipe, set break, pedal, bigger text, reopen on the same song', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const F = friday();
   const kit = await J.phone('STAGE1-kit');
@@ -114,7 +114,7 @@ test('STAGE1 Stage mode: a musician plays the sent setlist one song at a time: N
   await waitForToast(kit.page, (t) => t.text === 'Set 2 starts after Northbound Train');
 
   // Before it's sent, Kit's Stage mode says it's the working draft.
-  await setlistMenu(kit.page, 'Dockside Set', 'Stage mode');
+  await setlistMenu(kit.page, 'Dockside Set', 'Gig mode');
   await kit.page.waitForSelector('#oot-stagemode');
   assert.equal(await kit.page.innerText('#oot-stagemode .sm-draft'), 'Working draft: not published yet');
   await kit.page.click('#oot-stagemode .sm-x');
@@ -124,7 +124,7 @@ test('STAGE1 Stage mode: a musician plays the sent setlist one song at a time: N
 
   // Rue: Setlists ⋮ → Stage mode.
   const p = rue.page;
-  await setlistMenu(p, 'Dockside Set', 'Stage mode');
+  await setlistMenu(p, 'Dockside Set', 'Gig mode');
   await p.waitForSelector('#oot-stagemode');
   assert.equal(await p.locator('#oot-stagemode .sm-draft').count(), 0, 'the sent version: no draft label');
   assert.equal(await where(p), 'Set 1 · Song 1 of 4');
@@ -165,7 +165,7 @@ test('STAGE1 Stage mode: a musician plays the sent setlist one song at a time: N
   // Bigger text, remembered: ⋮ → Stage settings → Text size. Whether the screen stays on is said there too.
   await p.click('#oot-stagemode .sm-menu');
   await p.waitForSelector('#oot-stageset');
-  assert.match(await p.innerText('#oot-stageset .ss-awake'), /^(This device keeps the screen on while Stage mode is open\.|The screen may sleep: set it to stay on for the show\.)$/);
+  assert.match(await p.innerText('#oot-stageset .ss-awake'), /^(This device keeps the screen on while Gig mode is open\.|The screen may sleep: set it to stay on for the show\.)$/);
   await p.click('#oot-stageset .ss-size-plus'); await p.click('#oot-stageset .ss-size-plus');
   assert.equal(await p.innerText('#oot-stageset .ss-size'), '120%');
   await p.click('#oot-stageset .ss-done');
@@ -175,7 +175,7 @@ test('STAGE1 Stage mode: a musician plays the sent setlist one song at a time: N
   // A call comes in: close, reopen on the same song at the same size.
   await p.click('#oot-stagemode .sm-x');
   assert.equal(await p.locator('#oot-stagemode').count(), 0);
-  await setlistMenu(p, 'Dockside Set', 'Stage mode');
+  await setlistMenu(p, 'Dockside Set', 'Gig mode');
   await p.waitForSelector('#oot-stagemode');
   assert.equal(await title(p), 'Paper Moon Waltz');
   assert.equal(await p.$eval('#oot-stagemode .sm-title', (e) => parseFloat(getComputedStyle(e).fontSize)), bigger);
@@ -199,22 +199,22 @@ test('STAGE1 Stage mode: a musician plays the sent setlist one song at a time: N
   const film = async (page) => page.evaluate(() => { const l = OOT_HELP.byId(OOT_HELP.TUTORIALS, 'stage-mode'); if (!l.file) { l.file = 'tutorials/overview'; l.len = '2:10'; } localStorage.removeItem('oot_stage_tip'); });
   const filmed = await p.evaluate(() => !!OOT_HELP.byId(OOT_HELP.TUTORIALS, 'stage-mode').file);
   if (!filmed) {
-    await setlistMenu(p, 'Dockside Set', 'Stage mode'); await p.waitForSelector('#oot-stagemode');
+    await setlistMenu(p, 'Dockside Set', 'Gig mode'); await p.waitForSelector('#oot-stagemode');
     assert.equal(await p.locator('.sm-tip').count(), 0, 'no notice before there is a lesson to watch');
     await p.click('#oot-stagemode .sm-x');
   }
   await film(p);
-  const openStage = async (page) => { await setlistMenu(page, 'Dockside Set', 'Stage mode'); await page.waitForSelector('#oot-stagemode'); };
+  const openStage = async (page) => { await setlistMenu(page, 'Dockside Set', 'Gig mode'); await page.waitForSelector('#oot-stagemode'); };
   for (const time of ['first', 'second']) {
     await openStage(p);
     await p.waitForSelector('.sm-tip');
-    assert.match(await p.innerText('.sm-tip'), /New to Stage mode\? See how to get your lyrics scrolling on stage\. The lesson is always in ⋮ above\.\s*▶ Watch the tutorial · \d+:\d\d\s*Not now/, time);
+    assert.match(await p.innerText('.sm-tip'), /New to Gig mode\? See how to get your lyrics scrolling on stage\. The lesson is always in ⋮ above\.\s*▶ Watch the tutorial · \d+:\d\d\s*Not now/, time);
     const over = await p.evaluate(() => { const t = document.querySelector('.sm-tip').getBoundingClientRect(), b = document.querySelector('#oot-stagemode .sm-body').getBoundingClientRect(), x = document.querySelector('#oot-stagemode .sm-top').getBoundingClientRect(); return t.bottom > b.top + 1 || t.top < x.bottom - 1; });
     assert.equal(over, false, 'it covers neither the song nor the top bar');
     if (time === 'first') await themeShots(p, 'stage-tip');
     await p.click('.sm-tip-no');
     assert.equal(await p.locator('.sm-tip').count(), 0, 'Not now puts it away');
-    assert.ok(await p.isVisible('#oot-stagemode'), 'and Stage mode stays open');
+    assert.ok(await p.isVisible('#oot-stagemode'), 'and Gig mode stays open');
     await p.click('#oot-stagemode .sm-x');
   }
   await openStage(p);
@@ -224,10 +224,10 @@ test('STAGE1 Stage mode: a musician plays the sent setlist one song at a time: N
   await p.click('#oot-stageset .ss-lesson');
   await p.waitForSelector('#oot-help .hlp-card.hlp-playing');
   const top = (page) => page.evaluate(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !!(e && e.closest('#oot-help')); });
-  assert.ok(await top(p), 'the lesson plays on top of Stage mode');
+  assert.ok(await top(p), 'the lesson plays on top of Gig mode');
   await p.goBack();   // the phone's Back
   await p.waitForSelector('#oot-help', { state: 'detached' });
-  assert.ok(await p.isVisible('#oot-stagemode'), 'back on Stage mode, still open');
+  assert.ok(await p.isVisible('#oot-stagemode'), 'back on Gig mode, still open');
   await p.click('#oot-stagemode .sm-x');
   // Kit watches it the first time: it isn't offered again.
   await kit.page.click('.setlist-edit-x-r886').catch(() => {});
@@ -253,7 +253,7 @@ test('STAGE1 Stage mode: a musician plays the sent setlist one song at a time: N
   await kit.ctx.close(); await rue.ctx.close();
 });
 
-test('STAGE2 Stage mode asks a bandleader whose later changes the band never got: play the sent version, or send them first and both phones have the new song', async () => {
+test('STAGE2 Gig mode asks a bandleader whose later changes the band never got: play the sent version, or send them first and both phones have the new song', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const F = friday(), kit = await J.phone('STAGE2-kit'), k = kit.page;
   await J.startBand(kit, 'Kit Lane', 'kit@copperlane.example.test', 'Copper Lane');
@@ -276,7 +276,7 @@ test('STAGE2 Stage mode asks a bandleader whose later changes the band never got
   await k.click('#oot-pub .pub-save');
   await waitForToast(k, (t) => /^Published revision 1/.test(t.text));
   // Nothing changed since: Stage mode opens straight away.
-  await setlistMenu(k, 'Dockside Set', 'Stage mode'); await k.waitForSelector('#oot-stagemode');
+  await setlistMenu(k, 'Dockside Set', 'Gig mode'); await k.waitForSelector('#oot-stagemode');
   assert.equal(await k.locator('#app-confirm').isVisible(), false, 'no question when the band has it all');
   await k.click('#oot-stagemode .sm-x');
   // Kit adds a song from the song's own page, as a leader would before a show.
@@ -289,17 +289,17 @@ test('STAGE2 Stage mode asks a bandleader whose later changes the band never got
   if (await k.locator('#oot-song-pick').count()) await k.click('#oot-song-pick .sp-close');
   await k.goBack();   // the phone's Back closes the song's page
   await k.waitForFunction(() => !document.querySelector('#song-info-modal.on'), null, { timeout: 10000 });
-  await setlistMenu(k, 'Dockside Set', 'Stage mode');
+  await setlistMenu(k, 'Dockside Set', 'Gig mode');
   await k.waitForSelector('#app-confirm', { state: 'visible' });
   assert.equal(await k.innerText('#app-confirm-title'), 'The band doesn\'t have the latest changes');
-  assert.equal(await k.locator('#oot-stagemode').count(), 0, 'asked before Stage mode opens');
+  assert.equal(await k.locator('#oot-stagemode').count(), 0, 'asked before Gig mode opens');
   await themeShots(k, 'stage-unsent');
   await k.click('#app-confirm-cancel');   // Play the sent version
   await k.waitForSelector('#oot-stagemode');
   assert.equal(await where(k), 'Song 1 of 1', 'the version the band has');
   await k.click('#oot-stagemode .sm-x');
   // Send changes first: the usual Publish sheet, then Stage mode opens by itself with the new song.
-  await setlistMenu(k, 'Dockside Set', 'Stage mode');
+  await setlistMenu(k, 'Dockside Set', 'Gig mode');
   await k.waitForSelector('#app-confirm', { state: 'visible' });
   await k.click('#app-confirm-ok');
   await k.click('#oot-pub .pub-save');
@@ -309,7 +309,7 @@ test('STAGE2 Stage mode asks a bandleader whose later changes the band never got
   // Rue, never asked anything, has it too.
   await J.openTab(p, 'sets', '#setlists-menu-btn');
   await p.waitForFunction(() => (_ootPubs[String(sets[0].id)] || [])[0].rev === 2, null, { timeout: 15000 });   // read-only: the new version reached this phone
-  await setlistMenu(p, 'Dockside Set', 'Stage mode'); await p.waitForSelector('#oot-stagemode');
+  await setlistMenu(p, 'Dockside Set', 'Gig mode'); await p.waitForSelector('#oot-stagemode');
   assert.equal(await p.locator('#app-confirm').isVisible(), false);
   assert.equal(await where(p), 'Song 1 of 2');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');

@@ -195,10 +195,10 @@
     var x = root._ootCloseBtn ? (function () { var w = el('div'); w.innerHTML = root._ootCloseBtn('tf-x', 'Close'); return w.firstChild; })() : btn('tf-x', '✕', 'Close');
     var head = el('div', 'tf-head'); head.appendChild(el('div', 'onb-brand', 'Songs with no tempo')); head.appendChild(x);
     card.appendChild(head);
-    card.appendChild(el('div', 'onb-muted', 'Stage mode\'s click and count-in run on each song\'s BPM. The words scroll without one.'));
+    card.appendChild(el('div', 'onb-muted', 'Gig mode\'s click and count-in run on each song\'s BPM. The words scroll without one.'));
     var find = null;
     if (edit && root._ootLkSuggest) { find = btn('onb-secondary tf-find', '🔎 Find tempos'); card.appendChild(find); }
-    if (!edit) card.appendChild(el('div', 'onb-muted tf-ask', 'Ask your bandleader to add these tempos. For tonight, Stage mode has Tap tempo for tonight on each song, just for your phone.'));
+    if (!edit) card.appendChild(el('div', 'onb-muted tf-ask', 'Ask your bandleader to add these tempos. For tonight, Gig mode has Tap tempo for tonight on each song, just for your phone.'));
     var rows = {};
     ids.forEach(function (id) {
       var r = el('div', 'tf-row'); r.setAttribute('data-id', id);

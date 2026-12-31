@@ -4,7 +4,7 @@
  * one design that grows with the screen to an 820 x 1180 or 1180 x 820 tablet.
  *
  * While the song plays the screen is only the words and the click (the two boxes in Stage mode's top corners) and the
- * close button.
+ * close button (and Full screen beside it: STAGE-FULL).
  * Part names (CHORUS, VERSE 2) sit in the lyrics as small labels. The gold current line stays about a third down with
  * the last 2 lines sung above it (3 on a tablet) and as many next lines as fit below.
  *
@@ -46,7 +46,8 @@
  * reset(memKey).
  * item: Stage mode's song card (bpm, ts, key) with .lyrics = { parts, timing, countBars, countBy, countSec, settleBars };
  * ctx: { memKey, ov, boxSlots ([left, right]: the top corners for the click's two boxes), clock, bpm, tempoLine, nextSong(), prevSong(),
- *   pinching(), onPhase(phase) }.
+ *   pinching(), onPhase(phase), onLine(line, of); STAGE-FULL: bare() (full screen, a song playing: a tap or a press may only
+ *   show the buttons or put them away, never move the line) and wake() (do that) }.
  */
 (function (root) {
   'use strict';
@@ -83,6 +84,7 @@
       // Ready only: song info (if chosen), the band note, my cue, the no-tempo line.
       '#oot-stagemode .sl-pre{display:flex;flex-direction:column;gap:4px;padding-top:clamp(6px,1.2vh,12px)}',
       '#oot-stagemode .sl-pre:empty{display:none}',
+      '#oot-stagemode .sl-pre:not(:empty){padding-bottom:5px}',
       '#oot-stagemode.sm-running .sl-pre{display:none}',
       '#oot-stagemode .sl-facts{display:flex;gap:6px 18px;font-weight:700;font-size:clamp(17px,4.2vw,32px);white-space:nowrap}',
       '#oot-stagemode .sl-facts small{font-size:.6em;color:#9fb3d9;font-weight:400;margin-right:4px}',
@@ -95,6 +97,8 @@
       '#oot-stagemode .sl-view::before{top:0;height:14px;background:linear-gradient(#000,transparent)}',
       '#oot-stagemode .sl-view::after{bottom:0;height:24px;background:linear-gradient(transparent,#000)}',
       '#oot-stagemode .sl-over{z-index:2}',
+      // Before the song nothing scrolls out at the top, so no fade there: it cut Start's top edge (STAGE-READY-CLIP).
+      '#oot-stagemode:not(.sm-running) .sl-view::before{display:none}',
       // The column: about 34 characters wide at most, centred (a tablet on its side keeps lines readable).
       '#oot-stagemode .sl-col{position:absolute;left:0;right:0;top:0;margin:0 auto;max-width:calc(var(--sl-base)*19);transition:transform .18s ease-out;will-change:transform}',
       '#oot-stagemode .sl-col.drag{transition:none}',
@@ -303,6 +307,8 @@
       if (glides) glide();
       place();
     }
+    /** STAGE-FULL: a tap only shows the buttons or puts them away; after a drag to look, a tap on a line is meant for the line. */
+    function bare() { return !look && !!(ctx.bare && ctx.bare()); }
     function cancelTouch() {
       if (!tp) return;
       clearTimeout(tp.holdT);
@@ -316,7 +322,7 @@
       var r = e.target.closest('.sl-line'), i = r ? Number(r.getAttribute('data-i')) : -1;
       tp = { id: e.pointerId, x: e.clientX, y: e.clientY, t: now(), i: i, row: r, moved: false, drag: false, held: false, base: shown };
       // A line already sung: a 0.3 s press, so a brush never jumps back a verse.
-      if (r && S.phase === 'run' && S.cur >= 0 && i < S.cur) {
+      if (r && S.phase === 'run' && S.cur >= 0 && i < S.cur && !bare()) {
         r.classList.add('pressing');
         tp.holdT = setTimeout(function () {
           if (!tp || tp.moved || tp.i !== i) return;
@@ -345,6 +351,7 @@
       var t = tp; tp = null;
       clearTimeout(t.holdT); if (t.row) t.row.classList.remove('pressing');
       if (t.drag) { col.classList.remove('drag'); look.base += look.dy; look.dy = 0; lookT = setTimeout(function () { endLook(true); }, LOOK_MS); return; }
+      if (!t.moved && !t.held && bare()) { ctx.wake(); return; }
       if (t.moved || t.held || t.i < 0) return;
       if (now() - t.t >= TAP_MS) return;   // a long touch isn't a tap
       if (S.phase !== 'run') return;   // Start first; a tap never starts a song by accident
@@ -545,6 +552,7 @@
       if (lb.length) lb[2].disabled = nextPartFrom(S.cur) < 0;
       hint.hidden = !(S.phase === 'run' && S.hint);
       evenRun.hidden = !(even && S.phase === 'run');
+      if (ctx.onLine) ctx.onLine(S.phase === 'run' ? S.cur : -1, n);
       if (!waiting && ls[S.cur] && sr.getAttribute('data-i') !== String(S.cur)) { sr.setAttribute('data-i', String(S.cur)); sr.textContent = ls[S.cur].text; }
     }
     function tick() {
