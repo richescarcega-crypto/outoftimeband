@@ -72,8 +72,20 @@
     });
     return out;
   }
-  /** The songs in the new words, read by themselves: "… and Proud Mary" then "Wagon Wheel" would else read as one song. */
-  function songsAdded(added, read) { return (added && read(added).songs) || []; }
+  /** The songs in the new words, read by themselves: "… and Proud Mary" then "Wagon Wheel" would else read as one song.
+      had: the songs read before. ai: the AI's songs, or null without it. It knows a song's name from the talk around it, so
+      its new ones count when their names are in the new words, and none new means none; otherwise the phone's rules. */
+  function songsAdded(added, read, had, ai) {
+    if (!added) return [];
+    if (ai) {
+      var name = function (x) { return words(x && x.title).join(' '); }, old = (had || []).map(name), heard = words(added);
+      var fresh = ai.filter(function (x) { return old.indexOf(name(x)) < 0; });
+      if (!fresh.length) return [];
+      fresh = fresh.filter(function (x) { return words(x && x.title).every(function (w) { return heard.indexOf(w) >= 0; }); });
+      if (fresh.length) return fresh;
+    }
+    return read(added).songs || [];
+  }
   /** The new words by themselves: what follows the old ones (null when those were changed too). */
   function addedWords(was, now) { was = str(was).trim(); now = str(now).trim(); return now.indexOf(was) === 0 ? now.slice(was.length).trim() : null; }
   /** More days for Propose rehearsal: a day already there is updated, one that took another's place goes in its row, a new one gets its own. */

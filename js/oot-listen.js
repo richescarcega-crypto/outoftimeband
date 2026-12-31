@@ -77,7 +77,7 @@
         r.onresult = function (e) {
           if (r !== rec) return;   // a session that's over: its words were already counted
           up();
-          var t = sessionText(e.results, o.phrase); if (t === piece) return;
+          var t = sessionText(e.results, o.phrase); if (t === piece || !t) return;   // an empty result takes nothing away
           piece = t; fails = 0; if (want) { still(); to('listening'); } tell();
         };
         r.onerror = function (e) { if (r === rec) fatal = FATAL[e && e.error] || ''; cut = !!e && e.error === 'aborted'; };

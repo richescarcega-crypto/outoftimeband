@@ -354,6 +354,11 @@ test('Add more on Import songs: only the songs just said, so one corrected or ta
   assert.deepEqual(again('Wagon Wheel'), ['Wagon Wheel'], 'not run into the last one'); assert.deepEqual(again('and Hey Ya, Wagon Wheel'), ['Hey Ya', 'Wagon Wheel']);
   assert.deepEqual(again('Mustang Sally'), [], 'there already'); assert.deepEqual(again('actually take off Proud Mary'), [], 'taken off in the list, not read as a song');
   const S = (...t) => t.map((title) => ({ title }));
+  // With the AI: its songs whose names are in the new words; the phone's rules only when it ran two together, or gave none.
+  const had = S('Mustang Sally', 'Proud Mary'), africa = { title: 'Africa', artist: 'Toto' };
+  assert.deepEqual(F.songsAdded('oh and also Africa by Toto', read, had, [...had, africa]), [africa]);
+  assert.deepEqual(F.songsAdded('sorry it is by Creedence', read, had, [had[0], { title: 'Proud Mary', artist: 'Creedence' }]), [], 'it heard no new song');
+  assert.deepEqual(F.songsAdded('Wagon Wheel', read, had, S('Mustang Sally', 'Proud Mary Wagon Wheel')), S('Wagon Wheel')); assert.deepEqual(F.songsAdded('Wagon Wheel', read, had, null), S('Wagon Wheel'));
   assert.deepEqual(F.newOnly({ songs: S('Proud Mary') }, { songs: S('Proud Mary', 'Rosanna') }, {}, {}, null).songs, S('Rosanna'), 'the old words changed too');
 });
 test('Add more: days for a rehearsal proposal', () => {

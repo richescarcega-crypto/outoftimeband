@@ -46,6 +46,7 @@ test('on a phone each session is one phrase and its newest wording replaces the 
   const r = rig(); r.l.start(); assert.equal(r.cur().continuous, false, 'one phrase a session'); r.cur().hear('no'); r.cur().hear('no'); assert.equal(r.text(), 'no', 'the same event twice');
   r.cur().hear('else lodge'); r.cur().hear('else lodge', 'Elks Lodge offered us'); r.cur().end(); r.pass(100); r.cur().hear('six hundred'); r.cur().hear('six hundred', '$600'); r.cur().end(); r.pass(100); r.cur().hear('$600');
   assert.equal(r.text(), 'Elks Lodge offered us $600 $600', 'only what separate sessions heard is joined, even the same words');
+  const e = rig(); e.l.start(); e.cur().hear('Elks Lodge'); e.cur().hear(''); assert.equal(e.text(), 'Elks Lodge', 'an empty result by itself takes nothing away'); e.cur().hear(); e.cur().end(); e.pass(100); e.cur().hear('Friday'); assert.equal(e.text(), 'Elks Lodge Friday');
   const c = rig({ phrase: false }); c.l.start(); assert.equal(c.cur().continuous, true);
 });
 test('ten phrases, ten quick restarts: each starts in the moment the last one ends; the words stay in order, none lost, none doubled', () => {

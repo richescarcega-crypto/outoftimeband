@@ -1192,7 +1192,7 @@
       S.read = read;
       if (S.again) {   // RIFFLEY-LISTEN: only what the new words change goes into the form
         var G = S.again, added = FORMS().addedWords(G.words, raw), rules = function (w) { var x = PARSE().combine(mine ? w.slice(0, 4000) : PARSE().redact(w.slice(0, 4000)).text, ctx, null); return cased(x.fields || {}); }, same = {};
-        if (res.fields.songs && added != null) res.fields.songs = FORMS().songsAdded(added, rules);
+        if (res.fields.songs && added != null) res.fields.songs = FORMS().songsAdded(added, rules, G.read.fields.songs, ai && ai.fields && ai.fields.songs ? res.fields.songs : null);
         res.fields = FORMS().newOnly(G.read.fields, res.fields, rules(G.words), rules(raw), added);
         Object.keys(res.local || {}).forEach(function (k) { if (str(res.local[k]) === str(G.read.local[k])) delete res.local[k]; });
         G.read.unsure.forEach(function (u) { same[u.key + '|' + u.question] = 1; });   // asked and answered already
@@ -1297,8 +1297,9 @@
    * to add to. The form closed without being sent (its ×): they wait on Riffley's page, as unsent words always have.
    */
   function kept(action) {
-    var b = S.band, words = S.raw, own = S.own || !SCHEMA().sendable(action), read = S.read, keys = [S.dk, draftKey(b, { action: action })];
+    var b = S.band, words = S.raw, own = S.own || !SCHEMA().sendable(action), read = S.read, keys = [S.again ? S.again.home : S.dk, draftKey(b, { action: action })];
     var said = {
+      home: keys[0],   // the page the words were first said on: Add more, then closing the form, brings them back there
       words: words, own: own, read: read,
       can: function () { return bandId() === b && !!FORMS() && !!FORMS().find(action); },
       more: function () {
@@ -1307,8 +1308,11 @@
         open({ action: action, from: at, text: d && d.text.indexOf(words) === 0 ? d.text : words, again: said });
       },
       gone: function (closed) {
-        if (closed) { var k = keys[0]; if (!drafts[k] || !drafts[k].text) drafts[k] = { text: words, chip: k === b + '|' ? '' : action, own: own }; }
-        else keys.forEach(function (x) { if (drafts[x] && drafts[x].text.indexOf(words) === 0) delete drafts[x]; });
+        if (closed) {
+          var k = keys[0], x = drafts[keys[1]], t = words;
+          if (x && k !== keys[1] && x.text.indexOf(words) === 0) { t = x.text; delete drafts[keys[1]]; }   // more was said, not used yet
+          if (!drafts[k] || !drafts[k].text) drafts[k] = { text: t, chip: k === b + '|' ? '' : action, own: own };
+        } else keys.forEach(function (x) { if (drafts[x] && drafts[x].text.indexOf(words) === 0) delete drafts[x]; });
       }
     };
     return said;
