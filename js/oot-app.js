@@ -23706,7 +23706,7 @@ function _ootOpenPersonalSheet(dateStr, existing){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(doc.date)){ toast('Choose a date', {tone:'error'}); return; }
     var id = existing ? existing.id : 'p' + Date.now().toString(36);
     q('.ps-save').disabled = true;
-    _ootPersonalCol().doc(id).set(doc).then(function(){ return _ootSyncBusy(id, doc, existing ? existing.shareWith || [] : []); }).then(function(){
+    _ootSavePersonal(id, doc, existing ? existing.shareWith || [] : []).then(function(){
       ov.remove();
       toast(doc.shareWith.length ? 'Saved — only you see it. ' + doc.shareWith.map(_ootBandLabel).join(' and ') + (doc.shareWith.length === 1 ? ' sees' : ' see') + ' only that you\'re busy.' : 'Saved — only you see it', {tone:'success', duration:4500});
     }, function(err){ q('.ps-save').disabled = false; toast('Not saved: ' + (err && err.message || err), {tone:'error'}); });
@@ -23716,12 +23716,28 @@ function _ootOpenPersonalSheet(dateStr, existing){
     var shared = (existing.shareWith || []).length;
     appConfirm({ title: 'Delete ' + (existing.title || 'this personal event') + '?', message: [_ootNoticeDate(existing.date), shared ? 'Your bands stop seeing you as busy then' : '', 'This can\u2019t be undone.'].filter(Boolean).join('. ').replace('..', '.'), okLabel: 'Delete', cancelLabel: 'Keep it', destructive: true }).then(function(ok){
       if(!ok) return;
-      _ootPersonalCol().doc(existing.id).delete().then(function(){ return _ootSyncBusy(existing.id, null, existing.shareWith || []); }).then(function(){ ov.remove(); toast('Deleted', {tone:'success'}); });
+      _ootSavePersonal(existing.id, null, existing.shareWith || []).then(function(){ ov.remove(); toast('Deleted', {tone:'success'}); });
     });
   };
   if(existing && window._ootSaveWatch) _ootSaveWatch(ov, { save: '.ps-save', close: '.ps-close' });   // editing: Save dims until something changes
 }
 _ootAgendaSources.push(function(){ return window.OOT_ALL_BANDS_UI ? OOT_ALL_BANDS_UI.rows() : []; });   // ALL-BANDS-CAL
+/**
+ * A personal event (doc null: deleted) and what its bands see, saved together: closing the app or losing the signal half way
+ * can't leave a band seeing a busy time that's no longer shared. If one of the bands refuses (the person has left it), the
+ * event is saved first and each band on its own, as before.
+ */
+function _ootSavePersonal(id, doc, before){
+  var uid = firebase.auth().currentUser.uid, now = doc ? doc.shareWith : [], ref = _ootPersonalCol().doc(id), b = db.batch();
+  var busy = function(band){ return db.collection('bands').doc(band).collection('busy').doc(uid + '__' + id); };
+  if(doc) b.set(ref, doc); else b.delete(ref);
+  now.forEach(function(band){ b.set(busy(band), { memberId: uid, date: doc.date, start: doc.start || '', end: doc.end || '', updatedAt: Date.now() }); });
+  (before || []).filter(function(band){ return now.indexOf(band) < 0; }).forEach(function(band){ b.delete(busy(band)); });
+  return b.commit().catch(function(err){
+    if(!err || err.code !== 'permission-denied') throw err;
+    return (doc ? ref.set(doc) : ref.delete()).then(function(){ return _ootSyncBusy(id, doc, before); });
+  });
+}
 /** Write the busy interval to the chosen bands, and remove it from bands no longer chosen. */
 function _ootSyncBusy(id, doc, before){
   var uid = firebase.auth().currentUser.uid, now = doc ? doc.shareWith : [];
@@ -30396,7 +30412,8 @@ function _markThreadSeen(threadKey){
   if(count > 0){
     // r60: was silently swallowing errors. If Firestore rules reject a seenBy update
     // (or any write fails), we now leave a console trail so the bug isn't invisible.
-    batch.commit().then(function(){
+    var seen = function(){ return batch.commit(); };   // DB-CRASH: read receipts, not a change of theirs
+    (window.OOT_DB_GUARD ? OOT_DB_GUARD.background(seen) : seen()).then(function(){
       if(typeof console !== 'undefined' && console.warn){
         console.warn('[r60 read-receipt] _markThreadSeen committed', {threadKey:threadKey, count:count});
       }
@@ -34194,7 +34211,8 @@ function _ootBetaSend(e){
   var store = _ootBetaLocal(), key = _ootBetaStoreKey(), tr = R.tracker;
   var done = function(){ if(e.k !== 't') return; if(tr) tr.ack(e.id); else window.OOT_BETA_STUDY.forgetSegment(store, key, e.id); };
   // Created once: a resend of the same id (refresh, reconnect) is refused by the server and simply forgotten here.
-  db.doc('betaActivity/' + R.uid + '/log/' + e.id).set(d).then(done, function(err){ if(err && err.code === 'permission-denied') done(); });
+  var send = function(){ return db.doc('betaActivity/' + R.uid + '/log/' + e.id).set(d); };
+  (window.OOT_DB_GUARD ? OOT_DB_GUARD.background(send) : send()).then(done, function(err){ if(err && err.code === 'permission-denied') done(); });   // DB-CRASH: the app's own record, not a change of theirs
 }
 function _ootBetaStart(){
   var R = _ootBetaRun; if(R.tracker || !window.OOT_BETA_STUDY) return;

@@ -146,7 +146,8 @@
       var b = db.batch();
       b.set(ref, Object.assign({}, rep, { at: serverTime }));
       b.set(gate, { d: day, c: c, last: ref.id });
-      return b.commit().then(function () { return true; });
+      var go = function () { return b.commit(); };   // the app's own record (js/oot-db-guard.js)
+      return (typeof OOT_DB_GUARD === 'object' ? OOT_DB_GUARD.background(go) : go()).then(function () { return true; });
     });
   }
 

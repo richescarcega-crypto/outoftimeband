@@ -45,8 +45,11 @@
     var o = {}; Object.keys(p.m).forEach(function (k) { o[k] = unpack(p.m[k], fs); }); return o;
   }
   var ANY = null;   // "can't tell from the data" (a server time)
-  /** Is packed value p what's there now? true / false / null (can't tell). Maps: what was sent is there; more may be. */
-  function same(p, now) {
+  /**
+   * Is packed value p what's there now? true / false / null (can't tell). Exactly: a key that's there and wasn't sent is
+   * one the save took away. deep (a merge): the keys sent are there, and others may be; an empty map still empties.
+   */
+  function same(p, now, deep) {
     if (p.s === 'serverTimestamp') return now === undefined ? false : ANY;
     if (p.s === 'delete') return now === undefined;
     if (p.s === 'arrayUnion' || p.s === 'arrayRemove') {
@@ -58,7 +61,9 @@
     if (p.t) return !!now && now.seconds === p.t[0] && now.nanoseconds === p.t[1];
     if (p.a) return Array.isArray(now) && now.length === p.a.length && all(p.a.map(function (x, i) { return same(x, now[i]); }));
     if (!plain(now)) return false;
-    return all(Object.keys(p.m).map(function (k) { return same(p.m[k], now[k]); }));
+    var sent = Object.keys(p.m);
+    if ((!deep || !sent.length) && Object.keys(now).some(function (k) { return sent.indexOf(k) < 0; })) return false;
+    return all(sent.map(function (k) { return same(p.m[k], now[k], deep); }));
   }
   function all(rs) { return rs.indexOf(false) >= 0 ? false : (!rs.length || rs.indexOf(true) >= 0 ? true : ANY); }
   function at(data, path) { return path.split('.').reduce(function (o, k) { return o == null ? undefined : o[k]; }, data); }
@@ -67,25 +72,66 @@
     if (op.k === 'delete') return data === null;
     if (data === null) return false;
     if (op.k === 'update') return all(Object.keys(op.d.m).map(function (f) { return same(op.d.m[f], at(data, f)); }));
-    return same(op.d, data);
+    return op.merge && !Object.keys(op.d.m).length ? true : same(op.d, data, !!op.merge);
+  }
+  /** The fields an operation replaces, as paths; null: the whole document (or it can't be told). */
+  function fields(op) {
+    if (op.k === 'delete' || !op.d || (op.k === 'set' && !op.merge)) return null;
+    if (op.k === 'update') return Object.keys(op.d.m);
+    var out = []; (function walk(m, at) { Object.keys(m).forEach(function (k) { var x = m[k]; if (x.m && Object.keys(x.m).length) walk(x.m, at + k + '.'); else out.push(at + k); }); })(op.d.m, '');
+    return out;
+  }
+  function inside(x, y) { return x === y || x.indexOf(y + '.') === 0; }
+  /** Does the later operation b replace everything a wrote? */
+  function covers(b, a) {
+    if (a.p !== b.p) return false;
+    var fb = fields(b), fa = fields(a);
+    if (!fb) return b.k === 'delete' || !!b.d;
+    return !!fa && fa.every(function (x) { return fb.some(function (y) { return inside(x, y); }); });
+  }
+  /** Would doing a again undo part of the later b? */
+  function touches(a, b) {
+    if (a.p !== b.p) return false;
+    var fa = fields(a), fb = fields(b);
+    return !fa || !fb || fa.some(function (x) { return fb.some(function (y) { return inside(x, y) || inside(y, x); }); });
   }
   /**
    * Which saves to do again. states: each save's true (there) / false (not there) / null (can't tell), in the order made.
-   * Not there → again, unless a later save to the same document is there (it replaced this one). Can't tell → never
-   * done again on a guess; it is reported instead.
+   * Not there → again, unless later saves that are there replaced all of it. What a repeat would undo of a later save is
+   * then done again after it, so the newest always wins. Can't tell → never done again on a guess; it is reported.
    */
   function plan(writes, states) {
     var again = [], unsure = [];
+    var fixed = function (i) { return states[i] === null || writes[i].no || writes[i].old; };   // not to be repeated
+    /** i and every later save it would undo, or null when one of those can't be repeated. */
+    var chain = function (i) {
+      var set = [i];
+      for (var n = 0; n < set.length; n++) for (var j = set[n] + 1; j < writes.length; j++) {
+        if (set.indexOf(j) >= 0 || !writes[set[n]].ops.some(function (a) { return writes[j].ops.some(function (b) { return touches(a, b); }); })) continue;
+        if (fixed(j)) return null;
+        set.push(j);
+      }
+      return set;
+    };
     writes.forEach(function (w, i) {
       if (states[i] === true) return;
-      if (states[i] === null || w.no || w.old) { unsure.push(i); return; }
-      var later = writes.some(function (x, j) { return j > i && states[j] === true && x.ops.some(function (a) { return w.ops.some(function (b) { return a.p === b.p; }); }); });
-      if (!later) again.push(i);
+      var gone = w.ops.length && w.ops.every(function (a) { return writes.some(function (x, j) { return j > i && states[j] === true && x.ops.some(function (b) { return covers(b, a); }); }); });
+      if (gone) return;
+      var set = fixed(i) ? null : chain(i);
+      if (!set) { unsure.push(i); return; }
+      set.forEach(function (j) { if (again.indexOf(j) < 0) again.push(j); });
     });
-    return { again: again, unsure: unsure };
+    return { again: again.sort(function (a, b) { return a - b; }), unsure: unsure };
   }
+  /**
+   * Is this save the whole of what the person did? Only for ones known to be a single step (a message, a reaction, a
+   * personal event with its busy times: js/oot-app.js writes those together). Anywhere else the app may have had a next
+   * step the crash cut off, which can't be seen from here: the person is asked to check instead of told "saved".
+   */
+  var ONE_STEP = /^(bands\/[^/]+\/(dms\/[^/]+\/)?(messages|reactions)\/[^/]+|users\/[^/]+\/personal\/[^/]+)$/, BUSY = /^bands\/[^/]+\/busy\/[^/]+$/;
+  function whole(w) { return w.ops.length > 0 && w.ops.some(function (o) { return ONE_STEP.test(o.p); }) && w.ops.every(function (o) { return ONE_STEP.test(o.p) || BUSY.test(o.p); }); }
 
-  var api = { CRASH: CRASH, pack: pack, unpack: unpack, applied: applied, plan: plan };
+  var api = { CRASH: CRASH, pack: pack, unpack: unpack, applied: applied, plan: plan, whole: whole };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
   root.OOT_DB_GUARD = api;
 
@@ -137,6 +183,9 @@
     var real = fs.FieldValue[n]; if (!real || !marks) return;
     fs.FieldValue[n] = function () { var v = real.apply(fs.FieldValue, arguments); marks.set(v, { name: n, args: Array.prototype.slice.call(arguments) }); return v; };
   });
+  /** Just after a tap: what is being done is what the person asked for. */
+  function tapped() { return Date.now() - lastTap < 3000; }
+  var lastStep = 0;   // when a save that may have a next step was last answered
   var sentinel = function (v) { return marks && marks.get(v) || null; };
   /** An operation as plain data, or one marked "can't be repeated". */
   function op(kind, ref, args) {
@@ -153,10 +202,15 @@
     return o;
   }
   function track(ops, run) {
+    if (quiet) {   // the app's own record: never waited for, repeated or spoken of
+      if (dead) return never();
+      try { return run().then(null, function (e) { if (crashed(e)) { notice(); return never(); } throw e; }); } catch (e) { if (!crashed(e)) throw e; notice(); return never(); }
+    }
     var w = { at: Date.now(), ops: ops };
+    if (tapped()) w.tap = 1;
     if (ops.some(function (o) { return o.no; })) w.no = 1;
     pending.push(w);
-    var done = function () { var i = pending.indexOf(w); if (i >= 0) pending.splice(i, 1); };
+    var done = function () { var i = pending.indexOf(w); if (i >= 0) pending.splice(i, 1); if (!whole(w)) lastStep = Date.now(); };
     if (dead) { notice(true); return never(); }
     var p;
     try { p = run(); } catch (e) { if (!crashed(e)) { done(); throw e; } notice(true); return never(); }
@@ -171,17 +225,18 @@
   var commit = B.commit;
   B.commit = function () { var self = this; return track(this._ootOps || [], function () { return commit.call(self); }); };
   C.add = function (data) { var ref = this.doc(); return ref.set(data).then(function () { return ref; }); };   // as the library does, with its new id known before it's saved
-  /** The app's own housekeeping (screen counters): not a change of the person's, so nothing is said about it. */
+  /** The app's own housekeeping (screen counters, usage records, read receipts): not a change of the person's, so nothing is said about it. */
   var quiet = false;
   api.background = function (fn) { quiet = true; try { return fn(); } finally { quiet = false; } };
+  var cut = false;   // a read right after a tap never came back: what it was for may be undone
   /** Reads on a dead page wait for the new one instead of failing in the caller's face. */
   function guardRead(proto, name, counts) {
     var real = proto[name];
     proto[name] = function () {
-      var counted = counts && !quiet; if (counted) running++;
+      var counted = counts && !quiet, mine = !quiet && tapped(); if (counted) running++;
       var end = function () { if (counted) running--; };
-      try { return real.apply(this, arguments).then(function (r) { end(); return r; }, function (e) { if (crashed(e)) { notice(counted); return never(); } end(); throw e; }); }
-      catch (e) { if (!crashed(e)) { end(); throw e; } notice(counted); return never(); }
+      try { return real.apply(this, arguments).then(function (r) { end(); return r; }, function (e) { if (crashed(e)) { if (mine) cut = true; notice(counted); return never(); } end(); throw e; }); }
+      catch (e) { if (!crashed(e)) { end(); throw e; } if (mine) cut = true; notice(counted); return never(); }
     };
   }
   guardRead(D, 'get'); guardRead(fs.Query.prototype, 'get'); guardRead(fs.Firestore.prototype, 'runTransaction', true);
@@ -202,13 +257,13 @@
   /** Asks the library for something harmless: a dead one throws at once. */
   function gone() { try { fs().waitForPendingWrites().catch(function () {}); return false; } catch (e) { return crashed(e); } }
   function notice(saving) {
-    if (saving) asked = true;
+    if (saving && tapped()) asked = true;
     if (dead || leaving) return;
     if (!gone()) { [50, 500].forEach(function (ms) { setTimeout(function () { if (!dead && gone()) died(); }, ms); }); return; }   // the log line comes just before it stops
     died();
   }
   var diedAt = 0;
-  function died() { dead = true; diedAt = Date.now(); setTimeout(decide, 400); }   // a moment for a tap's other saves to be added
+  function died() { dead = true; diedAt = Date.now(); if (diedAt - lastStep < 3000) cut = true; setTimeout(decide, 400); }   // a moment for a tap's other saves to be added
   safely(function () { fb.onLog(function (l) { if (CRASH.test(String(l.message)) || (l.args || []).some(crashed)) notice(); }, { level: 'error' }); });
   root.addEventListener('error', function (e) { if (crashed(e.error || e.message)) notice(); });
   root.addEventListener('unhandledrejection', function (e) { if (crashed(e.reason)) notice(); });
@@ -220,34 +275,43 @@
     var t = e.target; if (!t || !(t.tagName === 'TEXTAREA' || t.isContentEditable || (t.tagName === 'INPUT' && TEXT.test(t.type)))) return;
     lastInput = Date.now(); if (touched.indexOf(t) < 0) touched.push(t); if (touched.length > 60) touched.shift();
   }, true);
-  doc.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('button,a,[role="button"]')) lastTap = Date.now(); }, true);
+  doc.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('button,a,[role="button"]') && !e.target.closest('#oot-dbg')) lastTap = Date.now(); }, true);
+  doc.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.tagName !== 'TEXTAREA') lastTap = Date.now(); }, true);   // Enter sends, as a tap does
   function words(el) { return String(el.isContentEditable ? el.innerText : el.value || '').trim(); }
   function nameOf(el) {
     var l = el.closest('label') || (el.labels && el.labels[0]), t = '';
     if (l) { var c = l.cloneNode(true); Array.prototype.forEach.call(c.querySelectorAll('input,textarea,select,button'), function (x) { x.remove(); }); t = c.textContent; }
     return String(t || el.getAttribute('aria-label') || el.getAttribute('placeholder') || 'Text').replace(/\s+/g, ' ').trim().slice(0, 60);
   }
-  /** What was typed and isn't saved. Chat's own box keeps its draft by itself (js/oot-drafts.js); search boxes don't matter; Create my band
+  /** What was typed and isn't saved. Search boxes don't matter; Create my band
    *  puts its own words back (js/oot-app.js). */
   function typed() {
     return touched.filter(function (el) {
-      if (!shown(el) || el.id === 'cin' || el.type === 'search' || !words(el)) return false;
+      if (!shown(el) || el.type === 'search' || !words(el)) return false;
       var o = el.closest('#oot-onboard'), at = o ? o.getAttribute('data-onb') : '';
       return at !== 'create-band' && !(at === 'create-account' && uid());   // the account is made: its name and email are in it
     });
+  }
+  /** …and isn't in a save that is waiting either. */
+  function unsaved() {
+    var json = JSON.stringify((open ? open.writes : []).concat(pending));
+    return typed().filter(function (el) { return json.indexOf(JSON.stringify(words(el)).slice(1, -1)) < 0; });
   }
   function layer() {
     return Array.prototype.some.call(doc.querySelectorAll('.ov.on, .oot-sheet-ov, #oot-flyer, #oot-media, #oot-lyrtime, #oot-show, #oot-help'), shown);
   }
   /** Stage mode, or playing along to a song: nothing is shown or reloaded over it; closing it carries on. */
   function stage() { return shown(doc.getElementById('oot-stagemode')) || shown(doc.getElementById('oot-playalong')); }
-  var poll = null, checking = false, noSignal = false, wanted = false;   // wanted: they tapped Reconnect
-  /** May the page be loaded again now? A save waiting and the person finished typing: yes. Otherwise never over an open window. */
+  var poll = null, checking = false, noSignal = false, wanted = false, cantKeep = false;   // wanted: they tapped Reconnect; cantKeep: this tab's storage refuses
+  /**
+   * May the page be loaded again now? With nothing typed and no window open: yes. With a window open only when the
+   * person's own save is waiting, and every word they typed is in it. Otherwise it asks first.
+   */
   function free() {
     if (stage() || calling()) return false;
     if (wanted) return true;
-    var typing = lastInput > lastTap && typed().length;
-    return !tooMany() && ((asked || pending.length || running) && !typing || (!typed().length && !layer()));
+    if (tooMany() || cantKeep || unsaved().length || (typed().length && lastInput > lastTap)) return false;
+    return !layer() || asked || pending.some(function (w) { return w.tap; });
   }
   function decide() {
     if (!poll) poll = setInterval(decide, 700);
@@ -262,6 +326,7 @@
   function show() {
     if (!doc.body) return;
     var again = tooMany(), says = noSignal ? 'The app has stopped saving. It reconnects when your signal is back. Keep it open.'
+      : cantKeep ? 'The app has stopped saving. ' + (asked || cut || running || pending.length || typed().length || (open && open.writes.length) ? 'Your last change isn\'t saved and can\'t be kept: copy it before you reconnect.' : 'Reconnect to carry on.')
       : again ? 'The app still can\'t save. ' + (asked || pending.length || (open && open.writes.length) ? 'Your last change isn\'t saved yet. ' : '') + 'Check your signal, then try again.'
         : 'The app has stopped saving. Reconnect to carry on. What you typed is kept.';
     var had = doc.getElementById('oot-dbg'); if (had) { if (had.firstChild.textContent !== says) had.firstChild.textContent = says; return; }
@@ -299,20 +364,27 @@
       setTimeout(function () { checking = false; }, 2500);
     });
   }
+  /** The conversation open in Chat, to come back to. */
+  function inChat() { return safely(function () { return shown(doc.getElementById('chat-thread-screen')) ? String(root.chatTo) : ''; }, ''); }
   function go() {
     if (leaving) return;
-    leaving = true; if (poll) clearInterval(poll);
+    var force = cantKeep && wanted;   // told that it can't be kept, and they tapped Reconnect all the same
     var me = uid(), left = open && (!me || me === open.uid) ? open : null;   // died again before the last reconnect had finished: carry its saves on
-    var writes = (left ? left.writes : []).concat(pending), json = JSON.stringify(writes);
+    var writes = (left ? left.writes : []).concat(pending);
     writes.forEach(function (w) { if (Date.now() - w.at > FRESH_MS) w.old = 1; });   // compared, never repeated: a bandmate may have changed it since
-    var rec = { at: Date.now(), uid: me || (left ? left.uid : ''), writes: writes, lost: running > 0 || !!(left && left.lost), keep: {},
+    var rec = { at: Date.now(), uid: me || (left ? left.uid : ''), writes: writes, lost: running > 0 || !!(left && left.lost), check: cut || !!(left && left.check), chat: inChat(), onb: shown(doc.getElementById('oot-onboard')), keep: {},
       tab: (left && left.tab) || (safely(function () { return doc.querySelector('.sc.on').id; }, '') || '').replace(/^sc-/, ''),
       // words that are part of a save being finished aren't shown again
-      typed: (left && left.typed || []).concat(typed().map(function (el) { return { n: nameOf(el), t: words(el) }; }).filter(function (x) { return json.indexOf(JSON.stringify(x.t).slice(1, -1)) < 0; })) };
+typed: (left && left.typed || []).concat(unsaved().filter(function (el) { return el.id !== 'cin'; }).map(function (el) { return { n: nameOf(el), t: words(el) }; })) };   // chat's own box keeps its draft by itself (js/oot-drafts.js)
     if (left) Object.keys(keepers).forEach(function (k) { rec.keep[k] = keepers[k]; });
     hooks.forEach(function (h) { var v = safely(h[1]); if (v) rec.keep[h[0]] = v; });
-    if (!store(KEY, JSON.stringify(rec))) { rec.writes = []; rec.lost = true; store(KEY, JSON.stringify(rec)); }   // too big to keep: say so afterwards
-    store(TIMES, JSON.stringify(times().concat(Date.now())));
+    // The count first: without it a page that dies on every load would reload for ever. Neither kept → no reload by itself.
+    var before = store(TIMES);
+    if (!store(TIMES, JSON.stringify(times().concat(Date.now()))) || !store(KEY, JSON.stringify(rec))) {
+      store(TIMES, before || null);
+      if (!force) { cantKeep = true; wanted = false; show(); return; }
+    }
+    leaving = true; if (poll) clearInterval(poll);
     safely(function () { root.OOT_BACK.hold(); });   // as an update does: closing windows mustn't cancel the load
     root.location.reload();
     setTimeout(function () { root.location.reload(); }, 10000);   // a dropped load is started again
@@ -334,12 +406,22 @@
     finish.then(function (r) { if (r) atHome(function () { back(rec, r); }); }, function () {});
   }
   function online() { return navigator.onLine !== false ? Promise.resolve() : new Promise(function (r) { root.addEventListener('online', r, { once: true }); }); }
+  /** Is it on the server? A copy on this phone, or a save still on its way, proves nothing yet: asked again for up to 10 s. */
+  function look(ref, o, left) {
+    return ref.get().then(function (s) {
+      var is = applied(o, s.exists ? s.data() : null);
+      if (is !== true || !(s.metadata.hasPendingWrites || s.metadata.fromCache)) return is;
+      return left ? new Promise(function (r) { setTimeout(r, 500); }).then(function () { return look(ref, o, left - 1); }) : ANY;
+    }, function () { return ANY; });
+  }
   function finishSaves(rec) {
     var db = fs(), W = rec.writes || [];
-    if (!W.length) return Promise.resolve({ ok: !rec.lost, n: 0 });
+    rec.personal = W.some(function (w) { return w.ops.some(function (o) { return /\/personal\/|\/busy\//.test(o.p); }); });
+    if (!W.length) return Promise.resolve({ ok: !rec.lost, n: 0, whole: true });
+    var one = W.every(whole);
     return online().then(function () {
       return Promise.all(W.map(function (w) {
-        return Promise.all(w.ops.map(function (o) { return o.d || o.k === 'delete' ? db.doc(o.p).get().then(function (s) { return applied(o, s.exists ? s.data() : null); }, function () { return ANY; }) : ANY; })).then(all);
+        return Promise.all(w.ops.map(function (o) { return o.d || o.k === 'delete' ? look(db.doc(o.p), o, 20) : ANY; })).then(all);
       }));
     }).then(function (states) {
       var todo = plan(W, states), ok = !rec.lost && !todo.unsure.length;
@@ -351,7 +433,7 @@
           W[i].ops.forEach(function (o) { var ref = db.doc(o.p); if (o.k === 'delete') b.delete(ref); else if (o.k === 'update') b.update(ref, unpack(o.d, fs)); else b.set(ref, unpack(o.d, fs), o.merge ? { merge: true } : {}); });
           return b.commit().catch(function () { ok = false; });
         });
-      }, Promise.resolve()).then(function () { return { ok: ok, n: W.length }; });
+      }, Promise.resolve()).then(function () { return { ok: ok, n: W.length, whole: one }; });
     });
   }
   /** Once the app is on screen (not still on its opening or sign-in screens). */
@@ -366,10 +448,14 @@
     open = null; store(KEY, null);   // all of it is in, and said
     // The tab they were on, unless they have already gone somewhere.
     var b = doc.getElementById('tb-' + rec.tab);
-    if (rec.tab && rec.tab !== 'home' && b && !lastTap) safely(function () { root.go(rec.tab, b); });
+    if (rec.tab && rec.tab !== 'home' && b && !lastTap) safely(function () { root.go(rec.tab, b); if (rec.tab === 'chat' && rec.chat) root.openThread(rec.chat); });
     var say = root.toast || function () {};
     if (rec.keep['create-band'] && r.ok) return;   // the band opens with its own welcome
-    if (!r.ok) say('Reconnected. We couldn\'t tell if your last change was saved. Please check it.', { tone: 'error', duration: 8000 });
+    // "Saved" only when all of it is proven. Otherwise they are asked to look.
+    var mine = (rec.personal ? 'Please check your personal event: your bands may still see you as busy.' : '');
+    if (!r.ok) say('Reconnected. ' + (mine || 'We couldn\'t tell if your last change was saved. Please check it.'), { tone: 'error', duration: 8000 });
+    else if (rec.onb) say = null;   // signing up: the screen they are on shows where they are
+    else if (rec.check || !r.whole) say('Reconnected. Please check your last change.', { tone: 'info', duration: 8000 });
     else if (r.n) say('Reconnected. Your last change is saved.', { tone: 'success', duration: 5000 });
     else say('Reconnected.', { tone: 'success', duration: 3000 });
     if (rec.typed && rec.typed.length) showTyped(rec.typed);

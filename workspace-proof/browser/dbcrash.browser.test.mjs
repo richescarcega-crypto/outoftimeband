@@ -132,6 +132,7 @@ test('DBG3 a message sent just as the library dies arrives once on the bandmate\
   assert.equal(msgs.length, 1, 'sent once, not twice');
   // Sam's phone is only looking at the calendar when its library dies: it comes back alone, and hears from Pat again.
   await J.openTab(sam.page, 'cal', '#sc-cal');
+  await sam.page.waitForTimeout(3200);   // just looking: nothing they tapped is still being done
   was = sam.loads; await kill(sam.page); await reloaded(sam, was);
   await waitForToast(sam.page, (t) => /^Reconnected\.$/.test(t.text), 20000);
   await sam.page.waitForSelector('#sc-cal.on');
@@ -173,7 +174,7 @@ test('DBG4 never under someone typing: a plain notice waits, their words stay, a
   await p.locator('#oot-mbr-edit .me-inst').pressSequentially('Pedal steel');
   was = s.loads; await kill(p); await p.waitForSelector('#oot-dbg button');
   await p.click('#oot-mbr-edit .me-save'); await reloaded(s, was);
-  await waitForToast(p, (t) => /Reconnected\. Your last change is saved\./.test(t.text), 20000);
+  await waitForToast(p, (t) => /Reconnected\. Please check your last change\./.test(t.text), 20000);
   assert.equal(Object.values(await listDocs(testEnv, 'bands/' + await bandId() + '/members'))[0].inst, 'Pedal steel');
   assert.equal(await p.locator('#oot-kept').count(), 0);
   await s.ctx.close();
@@ -264,7 +265,7 @@ test('DBG8 Stage mode is never interrupted, even with a save waiting; closing it
   assert.match(await p.innerText('#oot-stagemode'), /Northbound Train/, 'the setlist still turns');
   await p.click('#oot-stagemode .sm-x');
   await reloaded(s, was);
-  await waitForToast(p, (t) => /Reconnected\. Your last change is saved\./.test(t.text), 25000);
+  await waitForToast(p, (t) => /^Reconnected\. (Your last change is saved|Please check your last change)\.$/.test(t.text), 25000);   // closing it was a tap too, so it may ask
   assert.equal(Object.values(await listDocs(testEnv, 'bands/' + await bandId() + '/messages')).filter((m) => /Two more songs/.test(JSON.stringify(m))).length, 1);
   await s.ctx.close();
 });
@@ -317,6 +318,112 @@ test('DBG10 two tabs of the app: one dying reloads only itself; both dying reloa
   assert.deepEqual([s.loads, two.loads], [a + 1, b + 1], 'once each, and neither sets the other off');
   await J.openBandChat(s.page); await J.openBandChat(two.page);
   await say(s.page, 'From tab one'); await seesInChat(two.page, 'From tab one');
+  await s.ctx.close();
+});
+
+const toastLike = (p, re) => waitForToast(p, (t) => re.test(t.text), 25000);
+test('DBG12 taking something away is finished too: a reaction taken back is gone; pay taken off a player is gone, and the person is asked to check it', async () => {
+  const s = await phone('DBG12-pat'), p = s.page;
+  await J.startBand(s, 'Pat Lane', 'pat.dbg12@example.test', BAND);
+  const b = await bandId();
+  await J.openBandChat(p); await say(p, 'Hello all'); await seesInChat(p, 'Hello all');
+  await p.waitForFunction(() => OOT_DB_GUARD._stats().pending === 0);
+  const mid = Object.keys(await listDocs(testEnv, 'bands/' + b + '/messages'))[0];
+  // SHORTCUT: the picker's own function (toggleReaction) and the gig form's own save (a direct write of its terms) are called, not tapped.
+  await p.evaluate((m) => toggleReaction(m, '🔥'), mid);
+  await p.waitForFunction(() => OOT_DB_GUARD._stats().pending === 0);
+  assert.match(JSON.stringify(await listDocs(testEnv, 'bands/' + b + '/reactions')), /🔥/);
+  let was = s.loads; await kill(p, "toggleReaction('" + mid + "', '🔥');"); await reloaded(s, was);
+  await toastLike(p, /^Reconnected\. Your last change is saved\.$/);
+  assert.doesNotMatch(JSON.stringify(await listDocs(testEnv, 'bands/' + b + '/reactions')), /🔥/, 'taken back');
+  await J.addGig(p, { months: 1, day: 14, name: 'Pier Night', venue: 'The Anchor' });
+  const id = Object.keys(await listDocs(testEnv, 'bands/' + b + '/events'))[0], terms = "db.doc('bands/" + b + "/gigTerms/" + id + "').set({ terms: OOT_PAY_TERMS.normalize({ fee: 'flat', cents: 50000, own: ";
+  await p.evaluate(terms + '{ pat: 20000, sam: 10000 } }) })');
+  was = s.loads; await kill(p, terms + '{ pat: 20000 } }) }); void 0;'); await reloaded(s, was);
+  await toastLike(p, /^Reconnected\. Please check your last change\.$/);   // the players' own lines are a second step it can't see
+  assert.deepEqual(Object.values(await listDocs(testEnv, 'bands/' + b + '/gigTerms'))[0].terms.own, { pat: 20000 });
+  await s.ctx.close();
+});
+
+test('DBG13 storage refused: it never reloads by itself, says the change can\'t be kept, and Reconnect still works', async () => {
+  expectDbCrash('DBG13-pat');
+  // SHORTCUT: while localStorage has 'full' this tab's own storage refuses writes, as a full or blocked one does; 'kill' as in DBG7.
+  const s = await J.phone('DBG13-pat', [], `(() => { const r = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this === sessionStorage && localStorage.getItem('full')) throw new DOMException('full', 'QuotaExceededError'); return r.call(this, k, v); };
+    if (!localStorage.getItem('kill')) return; const t = setInterval(() => { try { if (!firebase.auth().currentUser || !window.db) return; clearInterval(t); ${KILL} } catch (e) {} }, 5); })()`);
+  s.loads = 0; s.page.on('load', () => { s.loads++; });
+  const p = s.page;
+  await J.startBand(s, 'Pat Lane', 'pat.dbg13@example.test', BAND);
+  await J.openBandChat(p); await p.fill('#cin', 'Load in at six');
+  const was = s.loads;
+  await kill(p, "localStorage.setItem('full', '1'); localStorage.setItem('kill', '1'); document.getElementById('send-btn').click();");
+  await p.waitForFunction(() => /can't be kept/.test((document.getElementById('oot-dbg') || {}).innerText || ''), null, { timeout: 15000 });
+  assert.match(await p.innerText('#oot-dbg'), /^The app has stopped saving\. Your last change isn't saved and can't be kept: copy it before you reconnect\.\s*Reconnect$/);
+  await p.waitForTimeout(10000);
+  assert.equal(s.loads, was, 'no reload by itself');
+  await p.evaluate(() => { localStorage.removeItem('kill'); });
+  await p.click('#oot-dbg button'); await reloaded(s, was); await J.homeShows(p, BAND);
+  await p.waitForTimeout(3000);
+  assert.equal(s.loads, was + 1);
+  await s.ctx.close();
+});
+
+test('DBG14 writing in chat: it asks first, and after Reconnect the same conversation is open with the words in the box', async () => {
+  const s = await phone('DBG14-pat'), p = s.page;
+  await J.startBand(s, 'Pat Lane', 'pat.dbg14@example.test', BAND);
+  await J.openBandChat(p); await p.click('#cin');
+  await p.locator('#cin').pressSequentially('Can everyone get to', { delay: 30 });
+  await p.waitForTimeout(3200);
+  const was = s.loads; await kill(p);
+  await p.waitForSelector('#oot-dbg button');
+  await p.locator('#cin').pressSequentially(' the pier', { delay: 30 });
+  await p.waitForTimeout(3000);
+  assert.equal(s.loads, was, 'not under the typing');
+  await p.click('#oot-dbg button'); await reloaded(s, was);
+  await toastLike(p, /^Reconnected\.$/);
+  await p.waitForSelector('#chat-thread-screen', { state: 'visible' });
+  assert.equal(await p.inputValue('#cin'), 'Can everyone get to the pier');
+  assert.equal(await p.locator('#oot-kept').count(), 0, 'and not shown a second time');
+  await s.ctx.close();
+});
+
+test('DBG15 a form with words in it is never closed by a save that isn\'t those words: the app\'s own records, or another change', async () => {
+  const s = await phone('DBG15-pat'), p = s.page;
+  await J.startBand(s, 'Pat Lane', 'pat.dbg15@example.test', BAND);
+  await J.openTab(p, 'cal', '#sc-cal .dc'); await J.toMonth(p, 1);
+  await p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: /^14$/ }) }).first().click(); await p.waitForSelector('#evm.on');
+  await p.locator('#evm button', { hasText: 'Show, performance' }).click(); await p.waitForSelector('#gd-name');
+  await p.fill('#gd-name', 'Pier Night'); await p.fill('#gd-notes', 'Bring the small PA');
+  await p.locator('#gig-detail-modal #gd-body button:visible', { hasText: 'On hold' }).first().click();   // the last thing done is a tap, not typing
+  const was = s.loads; await kill(p);
+  // SHORTCUT: the beta's usage record and another save are sent by calling them, as the app does by itself.
+  await p.evaluate(() => { _ootBetaRun.uid = firebase.auth().currentUser.uid; _ootBetaRun.band = 'x'; _ootBetaSend({ k: 'a', n: 1, id: 'a-1', ct: 1, sc: 'home' }); });
+  assert.equal(await p.evaluate(() => OOT_DB_GUARD._stats().pending), 0, 'a usage record is not the person\'s save');
+  await p.evaluate(() => { db.doc('users/' + firebase.auth().currentUser.uid).set({ x: 1 }, { merge: true }); });
+  await p.waitForSelector('#oot-dbg button'); await p.waitForTimeout(4000);
+  assert.equal(s.loads, was); assert.equal(await p.inputValue('#gd-name'), 'Pier Night');
+  await s.ctx.close();
+});
+
+test('DBG16 no longer sharing a personal event: if the library dies at Save, bandmates still stop seeing the busy time', async () => {
+  const s = await phone('DBG16-pat'), p = s.page;
+  await J.startBand(s, 'Pat Lane', 'pat.dbg16@example.test', BAND);
+  const b = await bandId(), busy = async () => Object.keys(await listDocs(testEnv, 'bands/' + b + '/busy')).length;
+  // SHORTCUT: the sheet is opened by its own function; filling it, the ticks and Save are the person's.
+  const open = (id) => p.evaluate((x) => _ootOpenPersonalSheet('2027-02-14', x ? _ootPersonal.find((e) => e.id === x) : null), id);
+  await open(); await p.fill('#oot-personal .ps-title', 'Dentist'); await p.check('#oot-personal .ps-band'); await p.click('#oot-personal .ps-save');
+  await toastLike(p, /^Saved/); assert.equal(await busy(), 1);
+  const uid = await p.evaluate(() => firebase.auth().currentUser.uid), id = Object.keys(await listDocs(testEnv, 'users/' + uid + '/personal'))[0];
+  await open(id); await p.uncheck('#oot-personal .ps-band');
+  const was = s.loads; await kill(p, "document.querySelector('#oot-personal .ps-save').click();"); await reloaded(s, was);
+  await toastLike(p, /^Reconnected\. (Your last change is saved|Please check your last change)\.$/);   // it asks when anything else was still under way
+  assert.equal(await busy(), 0, 'the busy time is gone from the band');
+  assert.deepEqual((await listDocs(testEnv, 'users/' + uid + '/personal'))[id].shareWith, []);
+  // and Delete, the same way
+  await open(id); await p.check('#oot-personal .ps-band'); await p.click('#oot-personal .ps-save'); await p.waitForFunction(() => !document.getElementById('oot-personal')); assert.equal(await busy(), 1);
+  await open(id); await p.click('#oot-personal .ps-delete'); await p.waitForSelector('#app-confirm-ok', { state: 'visible' });
+  const then = s.loads; await kill(p, "document.getElementById('app-confirm-ok').click();"); await reloaded(s, then);
+  await toastLike(p, /^Reconnected\. (Your last change is saved|Please check your last change)\.$/);   // it asks when anything else was still under way
+  assert.equal(await busy(), 0); assert.deepEqual(await listDocs(testEnv, 'users/' + uid + '/personal'), {});
   await s.ctx.close();
 });
 

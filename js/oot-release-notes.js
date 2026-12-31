@@ -21,7 +21,8 @@
     { date: 'unreleased', notes: [
       'In Help, the lesson Add a song with its recording and lyrics is made again: it shows where Riffley can fill in the form for you.',
       'In Help, the lesson Ask Riffley to fill in a form is made again.',
-      'If the app ever stops saving, it now notices, reconnects by itself and finishes your last change. If you were typing, it asks first and keeps your words.'] },
+      'If the app ever stops saving, it now notices and reconnects. It finishes your last change when it can, and asks you to check it when it can\u2019t be sure. If you were typing, it asks before it reconnects.',
+      'When you stop sharing a personal event with a band, or delete it, the band stops seeing you as busy in the same moment.'] },
     { date: '2026-12-31', notes: [
       'When Riffley needs your answer, the question comes first, in gold, with big buttons.',
       'In light mode, Latest change on a gig is now a white card you can read: what changed, and who has seen it.',
