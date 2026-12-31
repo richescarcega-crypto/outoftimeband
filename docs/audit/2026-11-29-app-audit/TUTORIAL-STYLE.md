@@ -137,6 +137,10 @@ the *judgment* behind them: read it before writing a script, and review every cu
 22. **Rethink before re-filming (request 585, the bandleader, Dec 31).** When the app has changed, no lesson is filmed again from its old
    script. First check the whole set against the app as it is now: is the lesson still needed, is it one job, is it under the right heading,
    and in the right order within it? Then write it new. *Not checked by a test:* the lineup review does it.
+23. **Every lesson is open to everyone (request 596, the bandleader, Dec 31; first decided Dec 25).** No list, heading or closed row by role:
+   a sub may start a band one day, and sees what the app is worth only by seeing it. The app writes who does the job under the title and above
+   the play button, for example "Owners and admins do this. You're a sub in this band." A new film also says it once, where it matters.
+   *To be checked by a test when Help changes:* the list is the same for an owner, an admin, a musician and a sub.
 
 ## The test: a first-time viewer is never lost
 
