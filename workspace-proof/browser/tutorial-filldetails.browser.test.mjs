@@ -182,7 +182,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   const siTitle = p.locator('#song-info-modal #si-title');
   assert.equal(flat(await siTitle.innerText()), 'Harbor Lights', "the sheet's title is the song the line names");
   R.say(pat, 'empty');
-  assert.ok(await ringHere(pat, siTitle), "the song's title is in view");
+  assert.ok(await ringHere(pat, siTitle), "the song's title is in view: " + await siTitle.evaluate((e) => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return `title ${Math.round(r.top)}-${Math.round(r.bottom)} of ${innerHeight}, on top there: ${t ? t.tagName + '#' + t.id + '.' + t.className + ' "' + t.textContent.slice(0, 60) + '"' : 'nothing'}`; }));
   await RR.untilWord(pat, 'empty', ' beats per minute box');
   assert.ok(await ringHere(pat, bpm), 'the BPM box is in view');
   await R.until(1, 0); await P.hold(pat, 400);
