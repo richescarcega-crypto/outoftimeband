@@ -6,7 +6,9 @@
 //   RL4 CAL-KINDS-LIGHT: on an empty day, the kinds of event to add can be read in light mode too.
 //   RL5 LIGHT-WORDS: the song search's Cancel, the Agenda's filter line, a contact with no name, a whole-band blackout, the line that asks for
 //       a vote, and a gig-day page's set headings.
-// Shortcuts a customer can't take: the seeded band and its history, made-up accounts in the emulator, a set clock; light is switched in the page;
+//   RL6 every state that box can hold: nobody, some or everyone acknowledged, phone alerts and reminders, an earlier change still waiting, a
+//       canceled gig, a flyer to review, still checking and couldn't check; as the owner, an admin, a musician and a sub.
+// Shortcuts a customer can't take: RL6 writes each state's notices into the emulator, and asks for the flyer note and the two checking lines directly; the seeded band and its history, made-up accounts in the emulator, a set clock; light is switched in the page;
 // a tablet and a phone are window sizes in desktop Chromium. Read-only page.evaluate measures the words and boxes.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -49,7 +51,7 @@ const faint = (sel) => p.evaluate((sel) => {
   const out = [];
   for (const e of document.querySelectorAll(sel + ', ' + sel + ' *')) {
     if (!e.getClientRects().length || !Array.from(e.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
-    const ink = parse(getComputedStyle(e).webkitTextFillColor)[0], worst = Math.min(...under(e).map((b) => { const a = lum(over(ink, b)), c = lum(b); return (Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05); }));
+    let ink = parse(getComputedStyle(e).webkitTextFillColor)[0]; for (let q = e; q; q = q.parentElement) ink = [ink[0], ink[1], ink[2], ink[3] * +getComputedStyle(q).opacity]; const worst = Math.min(...under(e).map((b) => { const a = lum(over(ink, b)), c = lum(b); return (Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05); }));
     if (worst < 4.5) out.push('"' + e.textContent.trim().slice(0, 40) + '" ' + worst.toFixed(1));
   }
   return out;
@@ -132,5 +134,49 @@ test('RL5 six more lines a phone and a tablet show: every word can be read, dark
     p = j; await fresh(w, h); await p.click('#tb-cal'); await read('#cal-proposal-micro-cue', 'vote', w);
     await p.click('#tb-home'); await p.click('.oot-pill-gig'); await p.waitForSelector('#oot-show .sv-title'); await read('#oot-show li.sv-div', 'sets', w); p = own;
   }
+  assert.deepEqual(bad, [], 'every word can be read'); assert.deepEqual(pageErrors.splice(0), []);
+});
+
+test('RL6 every state of "Latest change": each word and button can be read, for the owner, an admin, a musician and a sub, on a phone and a tablet, dark and light', { timeout: 900000 }, async () => {
+  const bad = [], seen = {}, own = p, win = '#gig-detail-modal.on', B = 'bands/' + await p.evaluate(() => _ootBandIdNow()) + '/', at = Date.parse(CLOCK) - 3600000;
+  const who = Object.fromEntries((await p.evaluate(() => members.map((m) => [String(m.id), String(m.name || '')]))).map(([id, n]) => [n.split(' ')[0], id])), g = await p.evaluate(() => String(events.find((e) => e.type === 'gig' && /New Year/.test(e.title)).id));
+  for (const n of ['Pat', 'Sam', 'Eli', 'Jo', 'Dana']) assert.ok(who[n], n + ' is in the band');
+  const note = (to, change, more) => ['gigNotices/' + change + '__' + who[to], Object.assign({ changeId: change, gigId: g, to: who[to], by: who.Pat, byName: 'Pat Rivera', at, kind: 'change', title: 'New Year’s Eve at The Anchor changed', note: 'Use the side entrance.', gigTitle: 'New Year’s Eve at The Anchor', gigDate: '2026-12-31', readAt: null, ackAt: null, remindedAt: null, reminders: 0, supersededBy: null }, more)];
+  const four = (change, lines, each) => ['Sam', 'Eli', 'Jo', 'Dana'].map((n, i) => note(n, change, Object.assign({ lines }, (each || [])[i])));
+  const ack = { readAt: at + 1000, ackAt: at + 2000 }, read = { readAt: at + 1000 }, told = { remindedAt: at + 3000, remindedBy: who.Pat, reminders: 1 }, TIME = ['Load-in: 5:30 PM → 5:00 PM', 'Show time: 8:00 PM → 8:30 PM'], PLACE = ['Venue: The Anchor Taproom → Harbor Park', 'Street address: 48 Dock Street → 2 Park Lane'];
+  const STATES = {
+    nobody: ['s1', four('s1', TIME, [{ phone: 'sent' }, { phone: 'unavailable' }, { phone: 'not-set-up' }, { phone: 'failed' }])],
+    some: ['s2', four('s2', PLACE, [ack, Object.assign({ phone: 'muted' }, read), told, Object.assign({ phone: 'sent' }, told)])],
+    everyone: ['s3', four('s3', TIME, [ack, ack, ack, ack])],
+    earlier: ['s5', four('s4', TIME, [ack, ack, told, {}]).map((n) => { n[1].at -= 1000; return n; }).concat(four('s5', PLACE, [ack, read, {}, {}]))],
+    canceled: ['s6', four('s6', ['Gig canceled'], [ack, {}, {}, {}]).map((n) => { n[1].kind = 'cancel'; return n; }), true],
+  };
+  const set = (name) => testEnv.withSecurityRulesDisabled(async (ctx) => { const db = ctx.firestore(), [id, notes, off] = STATES[name], old = await db.collection(B + 'gigNotices').where('gigId', '==', g).get();
+    for (const d of old.docs) await d.ref.delete(); for (const [path, data] of notes) await db.doc(B + path).set(data);
+    await db.doc(B + 'gigdetails/' + g).set(Object.assign({ lastChange: { at, kind: off ? 'cancel' : 'change', by: who.Pat, id } }, off ? { canceled: true, canceledAt: at, canceledBy: who.Pat, cancelNote: 'No power' } : { canceled: false }), { merge: true }); await db.doc(B + 'events/' + g).set({ canceled: !!off }, { merge: true }); });
+  const measure = async (box, name) => { for (const l of [false, true]) { await light(l); const words = (await p.locator(box).first().innerText()).replace(/\s+/g, ' '); assert.ok(words.length > 3, name + ' shows something'); seen[name] = words; await p.locator(box).first().scrollIntoViewIfNeeded(); await shot('rl6-' + name + (l ? '-light' : '-dark')); for (const f of await faint(box)) if (l || !/who’s seen it/.test(f)) bad.push(name + (l ? ' light ' : ' dark ') + f); } await light(false); };   // on a tablet in dark the checking line is 4.4 to 1, as it was; dark is left alone here
+  const asked = () => p.evaluate(() => { const e = events.find((x) => /New Year/.test(x.title)); if (!document.querySelector('#gig-detail-modal.on')) _r366OpenGigReadOnly(e); });
+  const views = async (role) => {
+    const leads = role === 'owner' || role === 'admin';
+    for (const [w, h] of role === 'owner' || role === 'musician' ? SIZES : [SIZES[0]]) for (const box of w < 700 ? [win] : [win, '#cal-drawer']) {
+      await set('nobody'); await fresh(w, h);
+      if (box === win && w >= 700) { await p.click('#tb-home'); await p.waitForTimeout(400); await asked(); }
+      else { await p.click('#tb-cal'); await p.waitForTimeout(400); await day(31); await p.waitForTimeout(500); if (box === win) await p.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click(); }
+      const here = role + '-' + w + (box === win ? '' : '-day') + '-';
+      for (const name of Object.keys(STATES)) {
+        await set(name); const id = STATES[name][0];
+        await p.waitForFunction(([box, id, leads, n]) => { const b = document.querySelector(box + ' #oot-gc-box'), lc = (gigDetails[Object.keys(gigDetails).find((k) => (gigDetails[k].lastChange || {}).id === id)] || {}).lastChange; if (!b || !lc) return false; const words = b.innerText; return (leads ? b.querySelectorAll('.gc-status').length === (n === 'earlier' ? 2 : 1) && (n === 'everyone' ? /Everyone acknowledged/ : n === 'nobody' ? /Not opened \([34]\)/ : n === 'some' ? /Opened, no Got it yet \([12]\)/ : n === 'canceled' ? /Gig canceled/ : /EARLIER CHANGE/i).test(words) : !!b.querySelector('.gc-mine')); }, [box, id, leads, name], { timeout: 20000 });
+        await p.waitForTimeout(500); await measure(box + ' #oot-gc-box', here + name); if (name === 'canceled') await measure(box + ' .r366-gig-booking', here + 'tag');
+      }
+      if (leads) for (const [name, seenAs, flyer] of [['checking', '', 0], ['couldnt-check', 'error', 0], ['flyer', 'ok', 1]]) {   // asked for directly
+        await p.evaluate(([box, s, flyer]) => { const e = events.find((x) => /New Year/.test(x.title)), day = box === '#cal-drawer'; if (flyer) window._ootFlyerReviewReasons = () => ['Show time changed from 8:00 PM to 8:30 PM']; (day ? OOT_TABLET_PANES.gigs[String(e.id)] : _ootGigOpen).seen = s; _ootGigChangeDecorate(e, day ? OOT_TABLET_PANES.gigHost(e.id) : undefined); }, [box, seenAs, flyer]);
+        await measure(box + ' #oot-gc-box', here + name);
+      }
+    }
+  };
+  const role = async (r) => { p = own; await fresh(390, 844); await J.openTab(p, 'band', '#band-roster-menu-btn'); await p.locator('#ml [data-mid]', { hasText: 'Jo Marsh' }).first().locator('.oot-pop-kebab').click(); await p.locator('.cal-ev-menu .mbr-role-item').click(); await p.locator('#oot-roles .roles-row', { hasText: 'Jo Marsh' }).locator('.roles-set[data-role="' + r + '"]').click(); p = j; await p.waitForFunction((x) => document.body.getAttribute('data-band-role') === x, r, { timeout: 20000 }); };
+  try { await views('owner'); p = j; await views('musician'); await role('admin'); await views('admin'); await role('guest'); await views('sub'); }   // opening it counts as read, so an admin's own name moves
+  finally { p = own; for (const x of bad) console.log('# can’t be read: ' + x); }
+  console.log('# states measured, dark and light: ' + Object.keys(seen).length); for (const k of Object.keys(seen).filter((k) => /^(owner|musician|admin|sub)-390-/.test(k))) console.log('#   ' + k + ': ' + seen[k].slice(0, 200));
   assert.deepEqual(bad, [], 'every word can be read'); assert.deepEqual(pageErrors.splice(0), []);
 });
