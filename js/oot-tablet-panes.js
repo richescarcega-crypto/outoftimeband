@@ -292,7 +292,7 @@
   }
   function songKeep() {
     if (!unsaved() || !song.was) return;
-    var now = boxes(), diff = {}, n = 0; Object.keys(now).forEach(function (k) { if (now[k] !== song.was[k]) { diff[k] = now[k]; n++; } });
+    var now = boxes(), diff = {}, n = 0; Object.keys(now).forEach(function (k) { if (now[k] !== song.was[k] || W._ootSiOver[W.SI_BOX[k]]) { diff[k] = now[k]; n++; } });
     if (n) { waiting[songKey(song.id)] = diff; before[songKey(song.id)] = song.was; }
   }
   function putBack(sid) {
@@ -301,7 +301,8 @@
     if ('keys' in d && d.keys !== !!W.editingSongKeys) W.toggleSongKeys();
     ['band', 'mine'].forEach(function (m) { if (m in d) { W._siNotesDraft[m] = d[m]; if (W.notesMode === m) id('si-notes').value = d[m]; } });
     if ('si-title-edit' in d || 'si-artist-edit' in d) W.OOT_SONG_PAGE.names(true, true);
-    var old = before[k]; if (old && song.was) Object.keys(d).forEach(function (x) { song.was[x] = old[x]; });   // kept again later against the same words
+    var old = before[k]; if (old && song.was) Object.keys(d).forEach(function (x) { if (W.SI_BOX[x] && x !== 'band' && x !== 'mine' && old[x] !== song.was[x] && d[x] !== song.was[x]) W._ootSiOver[W.SI_BOX[x]] = true; });   // a bandmate changed it since
+    if (old && song.was) Object.keys(d).forEach(function (x) { song.was[x] = old[x]; });   // kept again later against the same words
     if (old && W._ootSiWas) Object.keys(d).forEach(function (x) { if (W.SI_BOX[x]) W._ootSiWas[W.SI_BOX[x]] = x === 'si-bpm' ? parseInt(old[x]) || 0 : typeof old[x] === 'string' && x !== 'band' && x !== 'mine' ? old[x].trim() : old[x]; });   // typed over what was there then: Save says so if a bandmate changed it since
     if (page()._ootSave) page()._ootSave.update();
   }
@@ -328,6 +329,7 @@
   function songPlace(sid) { var b = roomForSong(); if (docked() !== b) move(b); if (b) { if (song.id && song.id !== String(sid)) song.touched = true; song.id = String(sid); id('sc-songs').classList.remove('song-none'); } }
   function songShown(sid) { if (!docked()) return; song.sig = songSig(sid); song.was = boxes(); putBack(sid); markSong(true); }
   /** The open page took the band's news in these boxes (js/oot-app.js _ootSiNews). left: one has the cursor in it, and waits. */
+  function songAway() { return docked() && !on('songs'); }
   function songNews(did, left) {
     if (!docked() || !song.was) return;
     var now = boxes(); Object.keys(did).forEach(function (x) { song.was[x] = now[x]; });
@@ -342,12 +344,21 @@
       if (me && show) { var l = id('library-list'), a = l.getBoundingClientRect(), b = r.getBoundingClientRect(); if (b.top < a.top || b.bottom > a.bottom) l.scrollTop += b.top - a.top - (a.height - b.height) / 2; }
     });
   }
+  /** Typed for a song, then a window took the page, and a bandmate removed that song: said, not dropped in silence. */
+  function songOrphans() {
+    if (!Object.keys(waiting).length || W._ootSongStore().status() !== 'ready') return;
+    Object.keys(waiting).forEach(function (k) {
+      var at = k.indexOf('|'), sid = k.slice(at + 1); if (k.slice(0, at) !== String(W._ootBandIdNow()) || libSong(sid)) return;
+      delete waiting[k]; if (!W._ootSongsOff[sid]) W.toast('Someone removed ' + (before[k] || {})['si-title-edit'] + ' from Songs. What you typed for it isn\'t saved.', { tone: 'info', duration: 9000 });
+    });
+  }
   /** After the list is drawn: the song that is open stays open; else the first in the list. */
   function songFill() {
     if (!on('songs') || !W._ootIsBandMode()) return;
-    var m = page(); songPane();
+    var m = page(); songPane(); songOrphans();
     if (m.classList.contains('on') && !docked()) { markSong(); return; }   // Add new song, or a window over the tab
     var s = libSong(song.id), first = !s && (W.library || []).slice().sort(function (a, b) { return String(a.title || '').localeCompare(String(b.title || '')); })[0];
+    if (!s && docked() && unsaved()) { W._ootSiGone(); if (page()._ootGone) return; }   // a bandmate removed it, with something typed here
     if (!s && docked()) { W._ootSaveForget('song-info-modal'); m.classList.remove('on'); song.touched = false; }   // deleted
     id('sc-songs').classList.toggle('song-none', !s && !first);
     if (!s && !first) { song.id = ''; if (docked()) move(false); return; }
@@ -582,7 +593,7 @@
   W.OOT_TABLET_PANES = { sets: sets, openSet: openSet, setTime: setTime, songHeads: songHeads, keyBpm: keyBpm, chat: chat, thread: thread, passing: function () { return !!pass; },
     gigs: gigs, calFill: calFill, openDay: openDay, openEvent: openEvent, openRow: openRow, markAgenda: markAgenda, gigHost: gigHost, dropGigs: dropGigs, dayOpen: dayOpen, gigLaid: gigLaid, looked: looked, refreshGigs: refreshGigs, dayNames: dayNames, keyButton: keyButton,
     unpick: function () { tapped = false; calFill(); },   // a walkthrough: wait for a day to be tapped
-    songHeld: songHeld, songAsked: songAsked, songSaved: songSaved, songPlace: songPlace, songShown: songShown, songNews: songNews, songFill: songFill, songFloat: songFloat, songClosed: songClosed, songStays: songStays, songKeep: songKeep,
+    songHeld: songHeld, songAsked: songAsked, songSaved: songSaved, songPlace: songPlace, songShown: songShown, songNews: songNews, songAway: songAway, songFill: songFill, songFloat: songFloat, songClosed: songClosed, songStays: songStays, songKeep: songKeep,
     mates: mates, openMate: openMate, openContacts: openContacts, mateInto: mateInto,
     payHere: payHere, payAway: payAway, payPlace: payPlace, paySums: paySums, payPick: payPick, payFill: payFill, payLog: payLog, payPassing: function (ov) { return ov.classList.contains('oot-docked') && !paid.tapped; },
     songPick: function (sid) { song.id = String(sid); song.touched = true; },

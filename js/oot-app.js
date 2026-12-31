@@ -21566,7 +21566,7 @@ function _ootListenScoped(name, attach){
 function _ootBandWriteFailed(err, noun){
   try { console.warn('[band] write failed', err); } catch(e){}
   var code = err && (err.code || (err.cause && err.cause.code));
-  var text = code === 'permission-denied' ? 'You don\'t have permission to change this ' + (noun || 'event') + '.'
+  var text = code === 'not-found' && noun === 'song' ? 'Someone removed this song.' : code === 'permission-denied' ? 'You don\'t have permission to change this ' + (noun || 'event') + '.'
     : (code === 'unavailable' ? 'No connection. Check your signal and try again.' : 'Could not save the change.');
   toast('Not saved — ' + text, {tone:'error', duration:5000});
 }
@@ -34065,7 +34065,7 @@ function _ootSavePersonalNote(songId, text){
 // r38: Helper used by mutation sites to persist a library item.
 function _saveLibrarySong(s, only){   // only: the fields to write (the rest stays as the band has it)
   if(!db || !s || s.id == null) return Promise.resolve();
-  if(_ootIsBandMode()) return _ootBandWrite(function(){ return _ootBandScopedCollection('library').doc(String(s.id)).set(s, only ? {mergeFields: only} : {merge: false}); }, 'song');
+  if(_ootIsBandMode()) return _ootBandWrite(function(){ return _ootBandScopedCollection('library').doc(String(s.id))[only ? 'update' : 'set'](only ? only.reduce(function(o, k){ o[k] = s[k]; return o; }, {}) : s); }, 'song');   // update: a song removed meanwhile isn't made again from one box
   try {
     return db.collection('library').doc(String(s.id)).set(s, {merge: false}).catch(function(){});
   } catch(e){ return Promise.resolve(); }
@@ -34075,6 +34075,7 @@ function _saveLibrarySong(s, only){   // only: the fields to write (the rest sta
 // so callers only report success after it is confirmed.
 function _deleteLibrarySong(id){
   if(!db || id == null) return Promise.resolve();
+  _ootSongsOff[String(id)] = 1;
   try {
     return _ootBandScopedCollection('library').doc(String(id)).delete();
   } catch(e){ return Promise.reject(e); }
@@ -34963,6 +34964,7 @@ function _ootSiLinksOut(det, s){
  * SONG-PAGE-OLD-FACTS: the song as it was when its page was filled (_ootSiWas), so Save can tell what this person changed.
  * A bandmate's change that arrived meanwhile, or an old value still on screen, is never written back over the band's.
  */
+var _ootSiOver = {};   // boxes typed in that a bandmate changed meanwhile: whatever is typed there last is saved, the old value too
 var _ootSiWas = null, _ootSiAutoLen = null;   // the length the app filled in as the song opened: saved with the next Save, but not an edit
 var SI_BOX = { 'si-title-edit': 'title', 'si-artist-edit': 'artist', 'si-key': 'key', 'si-bpm': 'bpm', 'si-vocal': 'vocal', 'si-dur': 'dur', 'si-yt': 'yt', 'si-lyrics': 'lyrics', 'si-practice': 'practice', keys: 'keys', band: 'notes', mine: 'mine' };
 /** What the page's boxes say now. */
@@ -34980,19 +34982,32 @@ function _ootSiSaved(s, det, mine){
   return { title: s.title || '', artist: s.artist || '', key: f('key'), bpm: parseInt(f('bpm')) || 0, vocal: f('vocal'), dur: f('dur'), yt: f('yt'), lyrics: f('lyrics'), practice: f('practice'),
     keys: !!f('keys'), notes: f('notes'), mine: mine || '', ts: det.ts || '4/4', ytLen: String(det.ytLen || ''), sources: JSON.stringify(det.sources || {}) };
 }
-/** Notes changed in two places at once: both stay. A line each added at the end is added once. */
+/**
+ * Notes changed in two places at once, whole lines at a time: lines added stay, lines taken out stay out, and a line
+ * both wrote over is kept twice, each one whole.
+ */
 function _ootNotesBoth(was, mine, theirs){
-  var w = was.trim(), m = mine.trim(), t = theirs.trim();
-  if(!t || m.indexOf(t) >= 0) return mine;
-  if(!m || t.indexOf(m) >= 0) return theirs;
-  if(w && m.indexOf(w) === 0 && t.indexOf(w) === 0) return t + '\n' + m.slice(w.length).trim();
+  var w = was.trim(), m = mine.trim(), t = theirs.trim(), L = function(x){ return x ? x.split('\n') : []; };
+  var added = function(x){ return w && x.indexOf(w + '\n') === 0 ? x.slice(w.length + 1).replace(/^\n+/, '') : null; };
+  var has = function(big, small){ return ('\n' + big + '\n').indexOf('\n' + small + '\n') >= 0; };
+  var out = function(x){   // x is the old notes with lines taken out, and nothing else: which ones
+    var k = 0, a = L(x), gone = []; L(w).forEach(function(l){ if(k < a.length && a[k] === l) k++; else gone.push(l); }); return k === a.length ? gone : null;
+  };
+  var less = function(x, gone){ gone = gone.slice(); return L(x).filter(function(l){ var i = gone.indexOf(l); if(i >= 0) gone.splice(i, 1); return i < 0; }).join('\n').trim(); };
+  var am = added(m), at = added(t), g;
+  if(am !== null) return at !== null ? (has(at, am) ? t : has(am, at) ? m : t + '\n' + am) : t ? t + '\n' + am : am;
+  if(at !== null) return m ? m + '\n' + at : at;
+  if(w && (g = out(m))) return less(t, g);
+  if(w && (g = out(t))) return less(m, g);
+  if(!t || has(m, t)) return mine;
+  if(!m || has(t, m)) return theirs;
   return m + '\n\n' + t;
 }
 /** -> { v: every value as it should be now, ch: { field: true } the ones to write, clash: [{ f, theirs, mine }] changed by both }. */
-function _ootSiToSave(was, now, cur){
+function _ootSiToSave(was, now, cur, over){   // over: _ootSiOver
   var v = {}, ch = {}, clash = [];
   Object.keys(now).forEach(function(f){
-    if(was && now[f] === was[f]){ v[f] = cur[f]; return; }
+    if(was && now[f] === was[f] && !(over && over[f])){ v[f] = cur[f]; return; }
     v[f] = now[f]; ch[f] = true;
     if(!was || cur[f] === was[f] || cur[f] === now[f] || f === 'ytLen' || f === 'sources' || (f === 'practice' && _ootSiLinksWas && _ootSiLinksWas.dup)) return;
     if(f === 'notes' || f === 'mine') v[f] = _ootNotesBoth(was[f], now[f], cur[f]);
@@ -35008,16 +35023,35 @@ function _ootSiClashText(p){
     var c = box[0], plain = !/^(yt|lyrics|practice|keys)$/.test(c.f);
     out.push('Someone else ' + (plain && c.theirs ? 'changed the ' + N[c.f] + ' to ' + c.theirs : !plain || c.mine ? 'changed the ' + N[c.f] : 'cleared the ' + N[c.f]) + ' while you were typing. Yours' + (plain && c.mine ? ', ' + c.mine + ',' : '') + ' is saved.');
   } else if(box.length) out.push('Someone else changed the ' + box.slice(0, -1).map(function(c){ return N[c.f]; }).join(', ') + ' and ' + N[box[box.length - 1].f] + ' while you were typing. Yours are saved.');
-  if(p.clash.some(function(c){ return c.f === 'notes'; })) out.push('Someone else changed the band notes too. Both are kept.');
-  if(p.clash.some(function(c){ return c.f === 'mine'; })) out.push('Your own notes were changed on another device too. Both are kept.');
+  if(p.clash.some(function(c){ return c.f === 'notes'; })) out.push('Someone else changed the band notes too. Their change and yours are both saved.');
+  if(p.clash.some(function(c){ return c.f === 'mine'; })) out.push('Your own notes were changed on another device too. Both changes are saved.');
   return out.join(' ');
 }
 /** Boxes this person changed (title, key ...). Not the runtime or where a value came from: nobody types those. */
 function _ootSiTyped(){
   var o = {}, now = _ootSiFacts(); if(!_ootSiWas) return o;
-  Object.keys(now).forEach(function(f){ if(f !== 'ytLen' && f !== 'sources' && now[f] !== _ootSiWas[f] && !(f === 'dur' && now.dur === _ootSiAutoLen)) o[f] = true; });
+  Object.keys(now).forEach(function(f){ if(f !== 'ytLen' && f !== 'sources' && (now[f] !== _ootSiWas[f] || _ootSiOver[f]) && !(f === 'dur' && now.dur === _ootSiAutoLen)) o[f] = true; });
   return o;
 }
+/**
+ * A bandmate removed the song whose page is open here. Nothing typed: the page closes and says so. Something typed:
+ * it can be added again with that, or left. (Nobody is named: the band's records don't say who removed a song.)
+ */
+function _ootSiGone(){
+  var m = document.getElementById('song-info-modal'), sid = editingSongId, ready = false;
+  try { ready = _ootSongStore().status() === 'ready'; } catch(e){}
+  if(!ready || !sid || !_ootSiWas || !m.classList.contains('on') || m._ootGone) return;
+  if(_ootTab() && OOT_TABLET_PANES.songAway()) return;   // beside the list, with another tab in front: when Songs is back
+  var title = _ootSiWas.title, mine = _ootSongsOff[String(sid)], shut = function(){ m._ootGone = false; if(editingSongId !== sid) return; _ootSaveForget('song-info-modal'); clM('song-info-modal'); rLib(); };
+  if(mine || !Object.keys(_ootSiTyped()).length){ shut(); if(!mine) toast('Someone removed ' + title + ' from Songs.', {tone:'info', duration:6000}); return; }
+  m._ootGone = true;
+  appConfirm({ title: 'This song was removed', message: 'Someone removed ' + title + ' from Songs while you had it open. Add it again with what you typed, or close it without your changes.', okLabel: 'Add it again', cancelLabel: 'Close without them', destructive: false }).then(function(again){
+    if(!again) return shut();
+    m._ootGone = false; if(editingSongId !== sid) return;
+    _ootSaveForget('song-info-modal'); editingSongId = null; _ootSaveSongInfoNow();
+  });
+}
+var _ootSongsOff = {};   // songs removed on this phone
 /**
  * The band's songs arrived while this page is open, on a phone or a tablet: every box nobody typed in here shows what
  * the band has now. A box that was changed, or has the cursor in it, stays exactly as it is.
@@ -35025,13 +35059,14 @@ function _ootSiTyped(){
 function _ootSiNews(){
   var m = document.getElementById('song-info-modal');
   if(!_ootIsBandMode() || !_ootSiWas || !m || !m.classList.contains('on') || !m._ootSave) return;
-  var sid = String(editingSongId), s = library.find(function(x){ return String(x.id) === sid; }); if(!s) return;
+  var sid = String(editingSongId), s = library.find(function(x){ return String(x.id) === sid; }); if(!s) return _ootSiGone();
   var el = function(id){ return document.getElementById(id); }, det = songDetails[sid] || {}, cur = _ootSiSaved(s, det, personalNotes[sid]), now = _ootSiFacts(), a = document.activeElement, left = false, did = {};
   var dup = OOT_SONG_PAGE.sameLink(cur.yt, cur.practice); if(dup) cur.practice = '';
   Object.keys(cur).forEach(function(f){ if(typeof cur[f] === 'string' && f !== 'notes' && f !== 'mine') cur[f] = cur[f].trim(); });   // as a box is read
-  var free = function(f){ return now[f] === _ootSiWas[f] && cur[f] !== now[f]; };
+  var free = function(f){ return now[f] === _ootSiWas[f] && cur[f] !== now[f] && !_ootSiOver[f]; };
   Object.keys(SI_BOX).forEach(function(id){
-    var f = SI_BOX[id]; if(now[f] === cur[f] && now[f] !== _ootSiWas[f]){ _ootSiWas[f] = now[f]; did[id] = true; return; }   // the band has it already: nothing to save
+    var f = SI_BOX[id]; if(now[f] === cur[f] && (now[f] !== _ootSiWas[f] || _ootSiOver[f])){ _ootSiWas[f] = now[f]; delete _ootSiOver[f]; did[id] = true; return; }   // the band has it already: nothing to save
+    if(now[f] !== _ootSiWas[f] && cur[f] !== _ootSiWas[f] && f !== 'notes' && f !== 'mine'){ _ootSiOver[f] = true; if(f === 'yt' || f === 'lyrics' || f === 'practice') _ootSiLinksWas[f] = String(cur[f] || ''); }
     if(!free(f)) return;
     var box = f === 'notes' || f === 'mine' ? (notesMode === (f === 'mine' ? 'mine' : 'band') ? el('si-notes') : null) : el(id);
     if(box && box === a){ left = true; return; }   // the cursor is in it: when it leaves
@@ -35110,7 +35145,8 @@ function _ootSaveSongInfoNow(){
   if(liveNotesEl){ _siNotesDraft[notesMode] = liveNotesEl.value; }
   // SONG-PAGE-OLD-FACTS: only what this person changed is saved; everything else stays as the band has it now.
   var s = library.find(function(x){return x.id===editingSongId;}), curDet = songDetails[String(editingSongId)] || {}, band = _ootIsBandMode();
-  var P = _ootSiToSave(_ootSiWas, _ootSiFacts(), _ootSiSaved(s || {}, curDet, personalNotes[String(editingSongId)])), v = P.v, ch = P.ch;
+  if(band && !s){ _ootSiGone(); return; }
+  var P = _ootSiToSave(_ootSiWas, _ootSiFacts(), _ootSiSaved(s || {}, curDet, personalNotes[String(editingSongId)]), _ootSiOver), v = P.v, ch = P.ch;
   var newTitle = ch.title || !band ? _ootTitleCaseText(v.title) : v.title;
   var newArtist = ch.artist || !band ? _ootTitleCaseText(v.artist) : v.artist;
   var newBandNotes = v.notes, newMineNotes = v.mine;
@@ -35164,7 +35200,7 @@ function _ootSaveSongInfoNow(){
   }
   // Notes may have a bandmate's words in them now. What's in the boxes is what the next Save compares with.
   _siNotesDraft.band = newBandNotes; _siNotesDraft.mine = newMineNotes; if(liveNotesEl) liveNotesEl.value = _siNotesDraft[notesMode];
-  _ootSiWas = _ootSiFacts(); _ootSiLinksWas = Object.assign({}, _ootSiLinksWas, { yt: _ootSiWas.yt, lyrics: _ootSiWas.lyrics, practice: _ootSiWas.practice });
+  _ootSiWas = _ootSiFacts(); _ootSiOver = {}; _ootSiLinksWas = Object.assign({}, _ootSiLinksWas, { yt: _ootSiWas.yt, lyrics: _ootSiWas.lyrics, practice: _ootSiWas.practice });
   _ootSaveDone('song-info-modal');   // saved: the new values are the baseline (Save dims)
   if(_ootTab()) OOT_TABLET_PANES.songSaved(editingSongId);
   clM('song-info-modal');
@@ -35471,7 +35507,7 @@ function showSongInfo(id) {
   // The song's recording is known: show its length; a saved length stays as it is (the band's arrangement).
   try { _ootSiMetaReset(det); } catch(e){}
   try { if(_ootIsBandMode()){ _ootSiLenReset(); var _yid = _ootYtIdOf(document.getElementById('si-yt').value); if(_yid) _ootSiLenLookup(_yid); } } catch(e){}
-  _ootSiWas = _ootSiFacts(); _ootSiAutoLen = null;
+  _ootSiWas = _ootSiFacts(); _ootSiOver = {}; _ootSiAutoLen = null;
   _ootSongSaveWatch(false);
   if(_ootTab()) OOT_TABLET_PANES.songShown(id);
 }

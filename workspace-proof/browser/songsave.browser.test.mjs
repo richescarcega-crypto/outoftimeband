@@ -72,9 +72,9 @@ test('SV3 the same box: yours is saved and theirs is said, also when yours was w
   await tab(pat, 'songs'); await pause(pat, 500); assert.equal(await val(pat, '#si-bpm'), '150'); await save(pat); assert.equal(await toasts(pat), 'Someone else changed the BPM to 99 while you were typing. Yours, 150, is saved.'); await both(pat, 'bpm', 150, 'yours'); await reaches(jo, 'bpm', 150); await pause(pat, 9500);
   await open(pat); const was = await val(pat, '#si-notes'); await pat.fill('#si-notes', (was + '\nPat: two bars of drums first').trim());
   await open(jo); await jo.fill('#si-notes', (was + '\nJo: capo 2').trim()); await save(jo); const joNotes = (was + '\nJo: capo 2').trim(); await reaches(pat, 'notes', joNotes); await save(pat);
-  assert.equal(await toasts(pat), 'Someone else changed the band notes too. Both are kept.');
+  assert.equal(await toasts(pat), 'Someone else changed the band notes too. Their change and yours are both saved.');
   const want = was.trim() ? joNotes + '\nPat: two bars of drums first' : 'Pat: two bars of drums first\n\nJo: capo 2'; await both(pat, 'notes', want, 'both notes'); await pause(pat, 800); assert.equal(await val(pat, '#si-notes'), want, 'and on Pat\'s page');
-  assert.deepEqual(await pat.evaluate(() => [_ootNotesBoth('a', 'a', 'b'), _ootNotesBoth('a', 'a\nx', 'a\ny'), _ootNotesBoth('a', 'x', 'y'), _ootNotesBoth('a', '', 'b'), _ootNotesBoth('a', 'b', ''), _ootNotesBoth('', 'x', 'x')]), ['a\n\nb', 'a\ny\nx', 'x\n\ny', 'b', 'b', 'x']);
+  assert.deepEqual(await pat.evaluate(() => [_ootNotesBoth('a', 'a', 'b'), _ootNotesBoth('a', 'a\nx', 'a\ny'), _ootNotesBoth('a', 'x', 'y'), _ootNotesBoth('a', '', 'b'), _ootNotesBoth('a', 'b', ''), _ootNotesBoth('', 'x', 'x')]), ['b', 'a\ny\nx', 'x\n\ny', 'b', 'b', 'x']);
 });
 
 test('SV4 a box emptied, a private note and a link are saved, and nothing else changes', { timeout: 240000 }, async () => {
@@ -109,4 +109,40 @@ test('SV5 the page shows the band\'s news while something else is half typed, ta
     await me.evaluate(() => { delete document.getElementById('si-bpm').value; });
     await save(me); assert.equal(await toasts(me), 'Someone else changed the BPM to 88 while you were typing. Yours, ' + half + ', is saved.'); await both(me, 'bpm', Number(half), 'yours'); await both(me, 'key', k3, 'theirs'); await reaches(mate, 'bpm', Number(half)); await pause(me, 9500);
   }
+});
+
+const shut = async (p) => { await pause(p, 600); if (await p.isVisible('#song-info-modal.on') && !(await p.evaluate(() => document.getElementById('song-info-modal').classList.contains('oot-docked')))) { await p.goBack(); await pause(p); } };
+test('SV6 what was typed last wins: the old number typed again over a waiting one is saved, and theirs is said', { timeout: 240000 }, async () => {
+  await shut(jo); await open(pat); const first = await val(pat, '#si-bpm'); await pat.fill('#si-bpm', '150'); await tab(pat, 'home'); await open(jo); await jo.fill('#si-bpm', '99'); await save(jo); await reaches(pat, 'bpm', 99);
+  await tab(pat, 'songs'); await pause(pat, 600); assert.equal(await val(pat, '#si-bpm'), '150'); await pat.fill('#si-bpm', first); await tab(pat, 'home'); await tab(pat, 'songs'); await pause(pat, 600); assert.equal(await val(pat, '#si-bpm'), first, 'still what was typed');
+  assert.equal(await pat.isEnabled('#si-save-btn'), true); await save(pat); assert.equal(await toasts(pat), 'Someone else changed the BPM to 99 while you were typing. Yours, ' + first + ', is saved.'); await both(pat, 'bpm', Number(first), 'what Pat saw and saved'); await reaches(jo, 'bpm', Number(first)); await pause(pat, 9500);
+});
+
+test('SV7 band notes: a line written over is never cut in two, and a line taken out stays out', { timeout: 300000 }, async () => {
+  const start = async (t) => { await shut(jo); await open(pat); await pat.fill('#si-notes', t); await save(pat); await reaches(jo, 'notes', t); await pause(pat, 900); };
+  for (const [was, mine, theirs, want] of [['Capo 1', 'Capo 12 on the 12-string', 'Capo 1\nJo starts', 'Capo 12 on the 12-string\nJo starts'], ['Old line\nKeep', '', 'Old line\nKeep\nJo sings', 'Jo sings'], ['Old line\nKeep', 'Keep', 'Old line\nKeep\nJo sings', 'Keep\nJo sings'], ['Slow start', 'Slow start with brushes', 'Fast start', 'Slow start with brushes\n\nFast start']]) {
+    await start(was); await open(pat); await pat.fill('#si-notes', mine); await open(jo); await jo.fill('#si-notes', theirs); await save(jo); await reaches(pat, 'notes', theirs); await save(pat);
+    const said = await toasts(pat); await both(pat, 'notes', want, was + ' / ' + mine); assert.equal(said, 'Someone else changed the band notes too. Their change and yours are both saved.'); await pause(pat, 9500);
+  }
+});
+
+test('SV8 the song is removed while its page is open: said, and what was typed can be added again, phone and tablet', { timeout: 300000 }, async () => {
+  const add = async (p, t) => { await shut(jo); await tab(jo, 'songs'); await jo.evaluate(() => showAddSongForm()); await pause(jo); await jo.fill('#si-title-edit', t); await jo.fill('#si-key', 'E'); await save(jo); await pat.waitForFunction((x) => library.some((s) => s.title === x), t, { timeout: 15000 }); await pause(jo, 700); await shut(jo);
+    await tab(p, 'songs'); await p.locator('#library-list .song-lib-card', { hasText: t }).locator('.song-card-main').click(); await pause(p, 600); return p.evaluate((x) => library.find((s) => s.title === x).id, t); };
+  const drop = (id) => pat.evaluate((i) => dlLib(i), id);   // Shortcut: the leader's delete, without its question.
+  const list = (p, t) => p.evaluate((x) => library.filter((s) => s.title === x).map((s) => [s.key, s.bpm]), t);
+  const says = (p, re) => p.waitForFunction((r) => [...document.querySelectorAll('body *')].some((x) => !x.children.length && new RegExp(r).test(x.textContent) && x.getClientRects().length), re, { timeout: 8000 });
+  let id = await add(jo, 'Zebra Tune'); await drop(id); await says(jo, '^Someone removed Zebra Tune from Songs\\.$'); await jo.waitForSelector('#song-info-modal.on', { state: 'hidden' });   // nothing typed
+  for (const again of [false, true]) {
+    id = await add(jo, 'Zebra Tune'); await jo.fill('#si-bpm', '88'); await drop(id); await says(jo, '^This song was removed$');
+    await jo.click(again ? '#app-confirm-ok' : '#app-confirm-cancel'); await jo.waitForSelector('#song-info-modal.on', { state: 'hidden' }); await pause(jo, 1500);
+    assert.deepEqual(await list(pat, 'Zebra Tune'), again ? [['E', 88]] : [], 'what the band has');
+  }
+  await pat.evaluate(() => dlLib(library.find((s) => s.title === 'Zebra Tune').id));
+  // The same on the tablet: Pat types, and the song goes from under the page (removed on the server, as another leader's phone would).
+  id = await add(pat, 'Quiet Tune'); await pat.fill('#si-bpm', '91'); await testEnv.withSecurityRulesDisabled(async (c) => { const db = c.firestore(); for (const b of (await db.collection('bands').get()).docs) await db.doc('bands/' + b.id + '/library/' + id).delete(); });
+  await says(pat, '^This song was removed$'); await pat.click('#app-confirm-ok'); await jo.waitForFunction(() => library.some((s) => s.title === 'Quiet Tune' && s.bpm === 91 && s.key === 'E'), null, { timeout: 15000 });
+  // Save in the moment before the phone knows: nothing half made is left behind.
+  await shut(jo); id = await jo.evaluate(() => library.find((s) => s.title === 'Quiet Tune').id); await jo.evaluate((i) => { const w = _saveLibrarySong({ id: i + 7, bpm: 5, title: 'Ghost' }, ['bpm', 'title']); return w.catch(() => {}); }, id); await pause(pat, 800); assert.deepEqual(await list(pat, 'Ghost'), []);
+  assert.deepEqual(pageErrors.splice(0).filter((e) => !/not-found|No document|permission|insufficient/i.test(e)), [], 'no page errors');
 });
