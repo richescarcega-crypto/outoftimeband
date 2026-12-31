@@ -10,9 +10,9 @@
  *      - the list reads the roster as soon as it arrives and redraws while the sheet is open (someone who joins from the
  *        invite link shows up, ticked);
  *      - each bandmate has a tick box, ticked by default, with Select all / Select none; the button count follows the ticks;
- *      - SUB-NOT-TOLD (Dec 31): for a gig, a sub (guest) starts ticked only when that gig's latest change went to them.
- *        For any other sub a line under the names says they won't get the notice, and a tap ticks them. Cancel rehearsal
- *        still ticks everyone, subs too;
+ *      - SUB-NOT-TOLD (Dec 31): for a gig, a line under the names says which subs (guests) won't get the notice, and a tap
+ *        ticks them. Cancel gig starts with everyone ticked, subs too (a sub playing it needs to hear it's off), and so
+ *        does a gig's first change. Publish starts a sub ticked only when the gig's latest notice went to them;
  *      - with nobody to tell: "No bandmates to tell yet" and an Invite bandmates button (the existing Invite a musician
  *        sheet opens over this one; close it and you're back here). The button then reads plainly "Cancel gig" /
  *        "Save change" / "Cancel rehearsal".
@@ -147,23 +147,36 @@
   api.rosterNow = rosterNow;
 
   /**
-   * SUB-NOT-TOLD: who this gig's latest change went to, read once as a sheet opens (OOT_GIG_CHANGE.startsTicked uses it).
-   * o: { last: gigDetails.lastChange, copy (also who joined the band since), got({ recipients, joined }), ready() }.
+   * SUB-NOT-TOLD: who an earlier notice on this gig went to, read once as a sheet opens (OOT_GIG_CHANGE.startsTicked uses it).
+   * o: { last: gigDetails.lastChange, got({ recipients, joined }), ready() } reads the latest notice of any kind.
+   * With copy and gigId (Change the gig) it reads the gig's last change, never a setlist's notice (a setlist sent to one
+   * player mustn't decide who hears that load-in moved), and who joined the band since. An answer from the phone's saved
+   * copy, or one that comes after ready(), isn't used there: it could untick someone who needs to know.
    * ready() is always called, 3 seconds at the latest, so a weak signal never holds a sheet up.
    */
   api.recall = function (o) {
     var done = false, ready = function () { if (!done) { done = true; o.ready(); } };
     if (!o.last || !o.last.id) { ready(); return; }
     setTimeout(ready, 3000);
-    g('_ootBandScopedCollection')('gigChanges').doc(String(o.last.id)).get().then(function (s) {
-      if (!s.exists) return null;
-      var d = s.data() || {}, told = { recipients: d.recipients || [], joined: [] };
-      if (!o.copy) return told;
-      return g('db').collection('bands/' + g('_ootBandIdNow')() + '/memberships').where('joinedAt', '>', Number(d.at || 0)).get().then(function (qs) {
+    var notices = g('_ootBandScopedCollection')('gigChanges');
+    if (!o.copy) {
+      notices.doc(String(o.last.id)).get().then(function (s) {
+        if (s.exists) o.got({ recipients: s.data().recipients || [], joined: [] });
+        ready();
+      }).catch(ready);
+      return;
+    }
+    var live = function (qs) { if (qs.metadata.fromCache) throw new Error('no signal'); return qs; };
+    notices.where('gigId', '==', String(o.gigId)).get().then(live).then(function (all) {
+      var d = null;
+      all.forEach(function (x) { var c = x.data(); if (c.kind === 'change' && (!d || Number(c.at) > Number(d.at))) d = c; });
+      if (!d) return null;
+      var told = { recipients: d.recipients || [], joined: [] };
+      return g('db').collection('bands/' + g('_ootBandIdNow')() + '/memberships').where('joinedAt', '>', Number(d.at || 0)).get().then(live).then(function (qs) {
         qs.forEach(function (m) { told.joined.push(String(m.data().memberId)); });
         return told;
-      }, function () { return told; });
-    }).then(function (told) { if (told) o.got(told); ready(); }).catch(ready);
+      });
+    }).then(function (told) { if (told && !done) o.got(told); ready(); }).catch(ready);
   };
   /**
    * SUB-NOT-TOLD: the line for the subs who aren't ticked, in `host`. o: { subs(): [{ id, name }] unticked now, tell(id) }.
@@ -191,7 +204,8 @@
 
   /**
    * Draw "Who needs to know" into `host` (an empty element in the sheet). o: { cls: the tick boxes' class (gc-r, rc-r),
-   * onChange(), gig: true for a gig (SUB-NOT-TOLD), last: its lastChange, copy: bandmates start as that change left them }.
+   * onChange(), gig: the gig's id (SUB-NOT-TOLD), last: its lastChange, copy: start with the gig's last change's people,
+   * or everyone when there is none (a cancellation passes copy and no last: everyone) }.
    * Returns { recipients(), havePeople(), waiting() (still reading who the last change went to) }. Keeps itself current
    * while the sheet is open.
    */
@@ -200,17 +214,18 @@
     var cls = o.cls || 'ow-r';
     var ticked = {}, touched = {};    // id -> bool; touched: the leader chose, so nothing read later changes it
     var told = null, waiting = false, subsEl = document.createElement('div'); subsEl.className = 'ow-subs';
-    function start(p) { return !o.gig || W.OOT_GIG_CHANGE.startsTicked(p, told, o.copy); }   // a canceled rehearsal: everyone
+    function start(p, joinedNow) { if (joinedNow && o.copy) return true; return !o.gig || W.OOT_GIG_CHANGE.startsTicked(p, told, o.copy); }   // a canceled rehearsal: everyone
     function pick(id, on) { ticked[id] = on; touched[id] = true; }
     function sync() { host.querySelectorAll('input.' + cls).forEach(function (c) { c.checked = !!ticked[c.value]; }); count(); changed(); }
     var list = { people: [], samples: [] }, sig = null;
     function changed() { if (host.isConnected && typeof o.onChange === 'function') { try { o.onChange(); } catch (e) {} } }
     function draw() {
+      var drawn = list.people.length > 0;
       list = whoList(rosterNow(), g('ME'));
       var s = list.people.map(function (p) { return p.id + ':' + p.name; }).join('|') + '#' + list.samples.join('|');
       if (s === sig) return false;
       sig = s;
-      list.people.forEach(function (p) { if (!(p.id in ticked)) ticked[p.id] = start(p); });
+      list.people.forEach(function (p) { if (!(p.id in ticked)) ticked[p.id] = start(p, drawn); });   // not there a moment ago: just joined
       var samples = list.samples.length ? '<div class="ow-samples">' + esc(joinPlaces(list.samples)) + (list.samples.length === 1 ? ' is a sample mate' : ' are sample mates') + ' with no account, so ' + (list.samples.length === 1 ? 'it isn\'t' : 'they aren\'t') + ' told.</div>' : '';
       if (!list.people.length) {
         host.innerHTML = '<div class="onb-label">Who needs to know</div>' +
@@ -255,7 +270,7 @@
     };
     waiting = !!(o.gig && o.last && o.last.id);
     draw();
-    if (waiting) api.recall({ last: o.last, copy: o.copy,
+    if (waiting) api.recall({ last: o.last, copy: o.copy, gigId: o.gig,
       got: function (t) { told = t; list.people.forEach(function (p) { if (!touched[p.id]) ticked[p.id] = start(p); }); sync(); },
       ready: function () { waiting = false; count(); changed(); } });
     // Redraw when the roster changes while the sheet is open (it arrives late, or someone joins from the invite).

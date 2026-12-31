@@ -15651,10 +15651,10 @@ function _ootOpenGigChange(ev, opts){
   var q = function(s){ return ov.querySelector(s); };
   q('.gc-close').onclick = function(){ ov.remove(); };
   try { if(st.cancel && window.OOT_PAY_TERMS) OOT_PAY_TERMS.wireCancel(ov); } catch(e){}
-  // A change starts with the people the last change on this gig went to, and anyone who joined the band since.
-  // CANCEL-SKIPS-NEW: a cancellation never copies them: every bandmate starts ticked. SUB-NOT-TOLD: in both, a sub starts
-  // ticked only when the last change went to them, and the line under the names asks about the others.
-  who = OOT_PICKERS.who(q('.gc-who-box'), { cls: 'gc-r', gig: true, last: det.lastChange, copy: !st.cancel, onChange: function(){ upd(); } });
+  // A gig's first change starts with everyone ticked, subs too; a later one with the people its last change went to (never
+  // a setlist's notice) and anyone who joined the band since. CANCEL-SKIPS-NEW: a cancellation copies nobody: everyone
+  // starts ticked, subs too, whom it costs the most to miss. SUB-NOT-TOLD: a line asks about any sub who isn't ticked.
+  who = OOT_PICKERS.who(q('.gc-who-box'), { cls: 'gc-r', gig: String(ev.id), last: st.cancel ? null : det.lastChange, copy: true, onChange: function(){ upd(); } });
   function values(){ var v = {}; ov.querySelectorAll('.gc-f').forEach(function(i){ var k = i.getAttribute('data-k'); v[k] = (k === 'loadin' || k === 'sc' || k === 'settime') && i.value.trim() ? GC().normTime(i.value) : i.value.trim(); }); return v; }
   function recipients(){ return who ? who.recipients() : []; }
   function upd(){
@@ -16289,7 +16289,7 @@ function _ootOpenPublish(s, after){
     // A leader can send a revision to only some bandmates; everyone still sees it on Setlists.
     // SUB-NOT-TOLD: every bandmate starts ticked; a sub only when this gig's last change went to them.
     var publishing = false;
-    var who = OOT_PICKERS.who(ov.querySelector('.pub-who-box'), { cls: 'gc-r', gig: true, last: det.lastChange, onChange: function(){ pubBtn(); } });
+    var who = OOT_PICKERS.who(ov.querySelector('.pub-who-box'), { cls: 'gc-r', gig: String(ev.id), last: det.lastChange, onChange: function(){ pubBtn(); } });
     function pubBtn(){
       var b = ov.querySelector('.pub-save'); if(!b || !who || publishing) return;
       b.disabled = who.waiting();
