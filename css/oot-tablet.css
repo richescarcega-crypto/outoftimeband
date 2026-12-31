@@ -427,6 +427,7 @@ html.oot-tablet #cal-drawer .gc-group b{display:inline !important;margin-right:6
 html.oot-tablet #cal-drawer .gc-name{margin:0 8px 0 0 !important;padding:0 !important;background:none !important;font-size:15px !important;color:var(--tab-ink) !important;}
 html.oot-tablet #cal-drawer .gc-name :is(.gc-phone,.gc-reminded){display:inline !important;margin-left:5px !important;font-size:13px !important;color:var(--tab-soft) !important;opacity:1 !important;}
 html.oot-tablet #cal-drawer .gc-acked{font-size:14.5px !important;}
+html.oot-tablet:has(body.light) #cal-drawer :is(.gc-mine .ns-note,.gc-status .gc-seen-wait){color:var(--tab-soft) !important;}   /* the leader's note, and "Checking who's seen it": they kept the dark card's pale ink on the white one */
 html.oot-tablet #cal-drawer .gc-follow{width:100% !important;margin-top:8px !important;}
 html.oot-tablet #cal-drawer .gc-ack{width:100% !important;min-height:48px !important;border-radius:14px !important;font-size:17px !important;}
 html.oot-tablet #cal-drawer .pt-card-head{display:flex !important;align-items:center !important;justify-content:space-between !important;gap:8px !important;}
