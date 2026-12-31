@@ -104,7 +104,7 @@
     R + '.ow-empty span{display:block;margin-top:4px;font-size:13px;color:var(--sh-muted) !important;-webkit-text-fill-color:var(--sh-muted) !important;}',
     R + '.ow-empty button.ow-invite{margin-top:10px !important;width:100%;min-height:44px;}',
     // SUB-NOT-TOLD: the subs who aren't ticked, under the names
-    R + '.ow-sub-ask{display:block !important;width:100%;box-sizing:border-box;min-height:44px;margin:8px 0 4px !important;padding:10px 12px !important;text-align:left !important;border-radius:12px !important;border:1px solid var(--sh-line-strong) !important;background:var(--sh-field-bg) !important;box-shadow:none !important;font-family:inherit !important;font-size:14.5px !important;font-weight:400 !important;line-height:1.4 !important;letter-spacing:0 !important;text-transform:none !important;color:var(--sh-value) !important;-webkit-text-fill-color:var(--sh-value) !important;}',
+    R + '.ow-sub-ask{display:block !important;white-space:normal !important;overflow-wrap:anywhere;width:100%;box-sizing:border-box;min-height:44px;margin:8px 0 4px !important;padding:10px 12px !important;text-align:left !important;border-radius:12px !important;border:1px solid var(--sh-line-strong) !important;background:var(--sh-field-bg) !important;box-shadow:none !important;font-family:inherit !important;font-size:14.5px !important;font-weight:400 !important;line-height:1.4 !important;letter-spacing:0 !important;text-transform:none !important;color:var(--sh-value) !important;-webkit-text-fill-color:var(--sh-value) !important;}',
     R + 'button.ow-sub-ask{cursor:pointer;touch-action:manipulation;}',
     R + '.ow-sub-ask b{font-weight:700;color:var(--sh-quiet-ink) !important;-webkit-text-fill-color:var(--sh-quiet-ink) !important;text-decoration:underline;text-underline-offset:3px;}',
     R + '.ow-sub-names{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}',
@@ -149,8 +149,8 @@
   /**
    * SUB-NOT-TOLD: who an earlier notice on this gig went to, read once as a sheet opens (OOT_GIG_CHANGE.startsTicked uses it).
    * o: { last: gigDetails.lastChange, got({ recipients, joined }), ready() } reads the latest notice of any kind.
-   * With copy and gigId (Change the gig) it reads the gig's last change, never a setlist's notice (a setlist sent to one
-   * player mustn't decide who hears that load-in moved), and who joined the band since. An answer from the phone's saved
+   * With copy and gigId (Change the gig) it reads who the gig's last change and any later setlist went to (a setlist sent
+   * to one player adds that player and drops nobody: OOT_GIG_CHANGE.toldSoFar), and who joined the band since. An answer from the phone's saved
    * copy, or one that comes after ready(), isn't used there: it could untick someone who needs to know.
    * ready() is always called, 3 seconds at the latest, so a weak signal never holds a sheet up.
    */
@@ -168,11 +168,10 @@
     }
     var live = function (qs) { if (qs.metadata.fromCache) throw new Error('no signal'); return qs; };
     notices.where('gigId', '==', String(o.gigId)).get().then(live).then(function (all) {
-      var d = null;
-      all.forEach(function (x) { var c = x.data(); if (c.kind === 'change' && (!d || Number(c.at) > Number(d.at))) d = c; });
-      if (!d) return null;
-      var told = { recipients: d.recipients || [], joined: [] };
-      return g('db').collection('bands/' + g('_ootBandIdNow')() + '/memberships').where('joinedAt', '>', Number(d.at || 0)).get().then(live).then(function (qs) {
+      var told = W.OOT_GIG_CHANGE.toldSoFar(all.docs.map(function (x) { return x.data(); }));
+      if (!told) return null;
+      told.joined = [];
+      return g('db').collection('bands/' + g('_ootBandIdNow')() + '/memberships').where('joinedAt', '>', told.at).get().then(live).then(function (qs) {
         qs.forEach(function (m) { told.joined.push(String(m.data().memberId)); });
         return told;
       });
@@ -181,20 +180,24 @@
   /**
    * SUB-NOT-TOLD: the line for the subs who aren't ticked, in `host`. o: { subs(): [{ id, name }] unticked now, tell(id) }.
    * Returns draw(). After a tap the space stays for a moment and a second tap is ignored: the button below (Publish)
-   * must not slide up under a double tap.
+   * must not slide up under a double tap. A screen reader hears the line when it appears or changes, not on every tick.
    */
   api.subAsk = function (host, o) {
-    var tapped = 0, hold = null;
+    var tapped = 0, hold = null, shown = '';
+    host.setAttribute('aria-live', 'polite');
     return function draw() {
       var subs = o.subs(), w = subs.length ? subWords(subs.map(function (s) { return s.name; })) : null;
+      var html = !w ? '' : subs.length === 1
+        ? '<button type="button" class="ow-sub-ask ow-sub-tell" data-id="' + esc(subs[0].id) + '">' + esc(w.say) + ' ' + esc(w.ask) + ' <b>' + esc(w.act) + '</b></button>'
+        : '<div class="ow-sub-ask" role="group" aria-label="Subs">' + esc(w.say) + ' ' + esc(w.ask) + '<div class="ow-sub-names">' + subs.map(function (s) {
+          return '<button type="button" class="ow-sub-tell" data-id="' + esc(s.id) + '" aria-label="' + esc('Tell ' + s.name + ' too') + '">＋ ' + esc(s.name) + '</button>'; }).join('') + '</div></div>';
+      if (html === shown) return;
+      shown = html;
       if (Date.now() - tapped < 400) {
         host.style.minHeight = host.offsetHeight + 'px';
         clearTimeout(hold); hold = setTimeout(function () { host.style.minHeight = ''; }, 700);
       }
-      host.innerHTML = !w ? '' : subs.length === 1
-        ? '<button type="button" class="ow-sub-ask ow-sub-tell" data-id="' + esc(subs[0].id) + '">' + esc(w.say) + ' ' + esc(w.ask) + ' <b>' + esc(w.act) + '</b></button>'
-        : '<div class="ow-sub-ask" role="group" aria-label="Subs">' + esc(w.say) + ' ' + esc(w.ask) + '<div class="ow-sub-names">' + subs.map(function (s) {
-          return '<button type="button" class="ow-sub-tell" data-id="' + esc(s.id) + '" aria-label="' + esc('Tell ' + s.name + ' too') + '">＋ ' + esc(s.name) + '</button>'; }).join('') + '</div></div>';
+      host.innerHTML = html;
       host.querySelectorAll('.ow-sub-tell').forEach(function (b) { b.onclick = function () {
         if (Date.now() - tapped < 400) return;
         tapped = Date.now(); o.tell(b.getAttribute('data-id'));
@@ -237,7 +240,7 @@
       host.innerHTML = '<div class="onb-label">Who needs to know</div>' +
         '<div class="ow-bar"><span class="ow-count"></span><button type="button" class="ow-all" data-all="1">Select all</button><button type="button" class="ow-all" data-all="0">Select none</button></div>' +
         '<div class="ow-list" role="group" aria-label="Who needs to know">' + list.people.map(function (p) {
-          return '<label class="med-check gc-who ow-row"><input type="checkbox" class="' + esc(cls) + '" value="' + esc(p.id) + '"' + (ticked[p.id] ? ' checked' : '') + '> <span>' + esc(p.name) + (p.guest ? ' <span class="onb-muted">(guest)</span>' : '') + '</span></label>';
+          return '<label class="med-check gc-who ow-row"><input type="checkbox" class="' + esc(cls) + '" value="' + esc(p.id) + '"' + (ticked[p.id] ? ' checked' : '') + '> <span>' + esc(p.name) + (p.guest ? ' <span class="onb-muted">' + (o.gig ? '(sub)' : '(guest)') + '</span>' : '') + '</span></label>';
         }).join('') + '</div>' + samples;
       host.querySelector('.ow-list').insertAdjacentElement('afterend', subsEl);
       host.querySelectorAll('input.' + cls).forEach(function (c) { c.onchange = function () { pick(c.value, c.checked); count(); changed(); }; });

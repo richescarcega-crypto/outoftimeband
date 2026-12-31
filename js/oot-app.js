@@ -5507,7 +5507,7 @@ function _ootGigEditReview(ev, beforeDet, dateStr, name, det, commit){
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Save changes to ' + _ootE(String(name || ev.title || 'gig')) + '</div>' + _ootCloseBtn('inv-close er-close', 'Keep editing') + '</div>' +
     '<div class="er-lines">' + ch.map(function(c){ return '<div class="gc-line">' + _ootE(GCm.line(c)) + '</div>'; }).join('') + '</div>' +
     '<label class="med-check er-tell-wrap"><input type="checkbox" class="er-tell" checked> <b>Tell the band</b> — a notice in the app they confirm with Got it, and a line in band chat</label>' +
-    '<div class="er-who">' + (roster.length ? roster.map(function(m){ return '<label class="med-check gc-who"><input type="checkbox" class="er-r" value="' + _ootE(m.id) + '"' + (defaults.indexOf(String(m.id)) >= 0 ? ' checked' : '') + '> ' + _ootE(m.name) + (m.role === 'guest' ? ' <span class="onb-muted">(guest)</span>' : '') + '</label>'; }).join('') : '<div class="onb-muted">No bandmates yet.</div>') + '</div><div class="er-subs"></div>' +
+    '<div class="er-who">' + (roster.length ? roster.map(function(m){ return '<label class="med-check gc-who"><input type="checkbox" class="er-r" value="' + _ootE(m.id) + '"' + (defaults.indexOf(String(m.id)) >= 0 ? ' checked' : '') + '> ' + _ootE(m.name) + (m.role === 'guest' ? ' <span class="onb-muted">(sub)</span>' : '') + '</label>'; }).join('') : '<div class="onb-muted">No bandmates yet.</div>') + '</div><div class="er-subs"></div>' +
     '<label class="onb-label">Note for the band (optional)<textarea class="onb-input er-note" rows="2" maxlength="280" placeholder="e.g. The venue moved us to Sunday"></textarea></label>' +
     '<div class="er-attn"><div class="onb-label">Also needs attention</div><div class="er-attn-list onb-muted">Checking the flyer…</div></div>' +
     '<button type="button" class="onb-primary er-save"></button>' +
@@ -15635,7 +15635,7 @@ function _ootOpenGigChange(ev, opts){
   var cur = { loadin: det.loadin || '', sc: det.sc || '', settime: det.settime || '', venue: det.venue || '', street: det.street || '', city: det.city || '', dayContact: det.dayContact || '' };
   var next = Object.assign({}, cur, opts.prefill || {});
   var st = { ev: ev, cancel: !!opts.cancel, changeId: GC().newId(), expect: det.lastChange ? det.lastChange.id : null, sourceMessageId: opts.sourceMessageId || null };
-  var who = null, saving = false;   // Who needs to know: js/oot-pickers.js
+  var who = null, saving = false, stale = false;   // stale: someone else changed the gig, so this can't be sent. Who needs to know: js/oot-pickers.js
   var ov = document.getElementById('oot-gc'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-gc'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
   var F = [['loadin', 'Load-in · musicians only, never printed'], ['sc', 'Sound check · musicians only, never printed'], ['settime', 'Show time · public, on flyers'], ['venue', 'Venue · public'], ['street', 'Street · public'], ['city', 'City · public'], ['dayContact', 'Day-of contact · the band only']];
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">' + (st.cancel ? 'Cancel gig' : 'Change the gig') + '</div>' + _ootCloseBtn('inv-close gc-close') + '</div>' +
@@ -15669,7 +15669,7 @@ function _ootOpenGigChange(ev, opts){
       (!st.cancel && GC().touchesPublic(ch) ? '<div class="onb-muted">A saved flyer for this gig will be flagged for review (the approved one is kept).</div>' : '')
       : '<div class="onb-muted">Change a value above to see what musicians will get.</div>';
     var b = q('.gc-save');
-    b.disabled = !(st.cancel || ch.length) || !!(who && who.waiting());
+    b.disabled = stale || !(st.cancel || ch.length) || !!(who && who.waiting());
     b.textContent = OOT_PICKERS.whoButton(st.cancel ? 'cancel-gig' : 'change', r.length, !!(who && who.havePeople()));
   }
   ov.querySelectorAll('.gc-f, .gc-note').forEach(function(i){ i.oninput = upd; i.onblur = function(){ if(/^(loadin|sc|settime)$/.test(i.getAttribute('data-k') || '') && i.value.trim()) i.value = GC().normTime(i.value); upd(); }; });
@@ -15697,7 +15697,7 @@ function _ootOpenGigChange(ev, opts){
     }).then(function(res){
       if(res.alreadyCanceled){ ov.remove(); toast('This gig was already canceled' + (st.cancel ? ' — nothing more to do.' : '.'), {tone:'info', duration:5000}); return; }
       if(res.conflict){
-        var e = q('.gc-err'); e.style.display = 'block'; saving = false;
+        var e = q('.gc-err'); e.style.display = 'block'; saving = false; stale = true; upd();
         e.textContent = _ootRehName(res.conflict.by) + ' changed this gig a moment ago. Nothing was saved — close this and review the gig again.';
         return;
       }
@@ -15715,7 +15715,7 @@ function _ootOpenGigChange(ev, opts){
       }
       _ootFlyerCache[String(ev.id)] = undefined;
       try { _ootRefreshOpenGig(); } catch(e){}
-    }, function(err){ btn.disabled = false; saving = false; _ootBandWriteFailed(err, 'gig'); });
+    }, function(err){ btn.disabled = false; saving = false; upd(); _ootBandWriteFailed(err, 'gig'); });
   };
 }
 /** REMINDED-BY: who followed up last and when, beside the name, for every leader. */
@@ -16288,11 +16288,11 @@ function _ootOpenPublish(s, after){
     // Who needs to know: the same list as Change the gig (js/oot-pickers.js), with its count and Select all / none.
     // A leader can send a revision to only some bandmates; everyone still sees it on Setlists.
     // SUB-NOT-TOLD: every bandmate starts ticked; a sub only when this gig's last change went to them.
-    var publishing = false;
+    var publishing = false, stale = false;   // stale: the gig changed meanwhile, so this can't be sent
     var who = OOT_PICKERS.who(ov.querySelector('.pub-who-box'), { cls: 'gc-r', gig: String(ev.id), last: det.lastChange, onChange: function(){ pubBtn(); } });
     function pubBtn(){
       var b = ov.querySelector('.pub-save'); if(!b || !who || publishing) return;
-      b.disabled = who.waiting();
+      b.disabled = stale || who.waiting();
       b.textContent = 'Publish revision ' + rev + (!who.recipients().length && who.havePeople() ? ' without telling anyone' : '');
     }
     pubBtn();
@@ -16310,11 +16310,11 @@ function _ootOpenPublish(s, after){
         return GC().apply({ db: db, bandId: _ootBandIdNow(), gigId: String(ev.id), expectLastChangeId: expect, built: built, gigUpdate: {}, supersedeNotices: supersede,
           extraSets: [{ path: 'setlistPubs/' + s.id + '__r' + rev, data: pub }] });
       }).then(function(res){
-        if(res.conflict){ var e = ov.querySelector('.pub-err'); e.style.display = 'block'; e.textContent = 'The gig changed a moment ago. Nothing was published — close this and publish again.'; return; }
+        if(res.conflict){ publishing = false; stale = true; pubBtn(); var e = ov.querySelector('.pub-err'); e.style.display = 'block'; e.textContent = 'The gig changed a moment ago. Nothing was published — close this and publish again.'; return; }
         ov.remove(); toast('Published revision ' + rev + (recipients.length ? ' — sent to ' + recipients.length : ''), {tone:'success'});
         if(recipients.length) _ootPushEvent('setlist-published', 'changeId', changeId);   // Setlist updates: Alert me
         _ootLoadPubs(s.id).then(function(){ try { rSets(); } catch(e){} try { _ootRenderShow(); } catch(e){} if(after) after(); });
-      }, function(err){ btn.disabled = false; publishing = false; _ootBandWriteFailed(err, 'setlist'); });
+      }, function(err){ btn.disabled = false; publishing = false; pubBtn(); _ootBandWriteFailed(err, 'setlist'); });
     };
   }, function(err){ _ootBandWriteFailed(err, 'setlist'); });
 }

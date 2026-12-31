@@ -68,6 +68,15 @@ test('GC6 default recipients: active non-guests except me', () => {
   const r = [{ id: 'a1', role: 'owner' }, { id: 'a2', role: 'member' }, { id: 'a3', role: 'guest' }, { id: 'a4', role: 'admin', status: 'removed' }, { id: 'a5', role: 'admin' }];
   assert.deepEqual(G.defaultRecipients(r, 'a1'), ['a2', 'a5']);
 });
+test('GC6c SUB-NOT-TOLD who a new change starts from: the last change’s people and everyone a later setlist went to', () => {
+  const n = (kind, at, ...recipients) => ({ kind, at, recipients });
+  assert.equal(G.toldSoFar([]), null);
+  assert.equal(G.toldSoFar([n('setlist', 1, 'sam')]), null, 'only a setlist: everyone');
+  assert.deepEqual(G.toldSoFar([n('change', 1, 'sam')]), { at: 1, recipients: ['sam'] });
+  assert.deepEqual(G.toldSoFar([n('setlist', 5, 'sam', 'kit', 'rosa'), n('change', 2, 'sam')]), { at: 2, recipients: ['sam', 'kit', 'rosa'] }, 'a setlist adds');
+  assert.deepEqual(G.toldSoFar([n('change', 2, 'sam', 'rosa'), n('setlist', 5, 'kit')]), { at: 2, recipients: ['sam', 'rosa', 'kit'] }, 'and never drops');
+  assert.deepEqual(G.toldSoFar([n('setlist', 1, 'kit'), n('change', 0, 'kit'), n('change', 2, 'sam')]), { at: 2, recipients: ['sam'] }, 'nothing before the last change counts');
+});
 test('GC6b SUB-NOT-TOLD who starts ticked, in each place', () => {
   const sub = { id: 'rosa', guest: true }, sam = { id: 'sam' };
   // Edit gig and Publish: every bandmate; a sub only when the gig's latest notice went to them.
