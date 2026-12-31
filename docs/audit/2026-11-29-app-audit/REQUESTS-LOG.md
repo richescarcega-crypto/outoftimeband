@@ -2180,3 +2180,9 @@ it in other places too: sentence structure and word choice.
   - Riffley asks about every box (sound check, address and pay too), so the form never says "Still missing": what's empty was skipped.
   - "Tell Riffley more" can stay on the form.
   - "Post to the band" reads oddly: something like "Send offer to band"; the team picks. (On Dec 26 he said "Send to the band" sounded like a text or an email, so the word must name what is sent.)
+- **575. Notes and approvals** (Dec 31 UTC):
+  - **Yes to live, as one update:** the flash fix, spoken bar numbers and green last bar, the small first-line countdown, pinch (569 to 573), the name Gig mode (554) and full-screen lyrics. The flash fault is the same upright and sideways, seen at 114 BPM.
+  - **Welcome page:** he likes the drawn phone page (yellow band with the logo, nine blue rows, Watch the overview and Not now). Order: ours, Gig mode first. Build it.
+  - **Chat on the Android tablet:** the chat panel narrower, the members panel wider.
+  - **Private notes (560):** he will explain more when his notes are finished. Meanwhile he wants three alternatives to the design drawn. Nothing is built before that talk.
+  - The question about owners-and-admins-only boxes on a gig offer was not clear to him: ask it again in plain words, with a picture.

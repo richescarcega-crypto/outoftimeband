@@ -139,7 +139,9 @@ test('LI3 words added while Riffley works are never lost, Change keeps the last 
   await b.click(); await says(p, SAY, /^Listening/); await p.evaluate(() => { window.__last = 'sound check at 7 pm'; }); await p.click('#oot-assist .as-task-chip');
   await p.waitForSelector('#oot-assist .as-step-say', { state: 'hidden' }); if (!(await p.isVisible('#oot-assist .as-step-find'))) await p.locator('#oot-assist .as-task[data-a="gigOffer"]').click(); else { assert.match(await bar.inputValue(), /sound check at 7 pm$/); await p.waitForSelector('#oot-assist .as-rcard'); await offer(); }
   await p.waitForFunction(() => /sound check at 7 pm$/.test(document.querySelector('#as-text').value)); assert.doesNotMatch(flat(await p.innerText(SAY)), /istening/); assert.equal(await b.isDisabled(), false); assert.equal(flat(await b.innerText()), 'Add more');
-  if (!(await p.locator('#oot-assist .as-open-form').isVisible().catch(() => false)) && await p.locator('#oot-assist .as-go').isEnabled()) await p.click('#oot-assist .as-go');
+  // Riffley may still be reading on his own, or be done: whichever shows, the filled form is one tap away.
+  await p.waitForFunction(() => { const q = (s) => document.querySelector('#oot-assist ' + s), on = (e) => e && e.offsetParent !== null; return on(q('.as-open-form')) || (on(q('.as-go')) && !q('.as-go').disabled && q('.as-go').getAttribute('aria-busy') !== 'true'); });
+  if (!(await p.locator('#oot-assist .as-open-form').isVisible().catch(() => false))) await p.locator('#oot-assist .as-go').click({ timeout: 3000 }).catch(() => {});   // it finished in between: open() below still has to find the form
   await open(); assert.equal(await p.inputValue('.gof-f-loadin'), '18:00'); assert.equal(await p.inputValue('.gof-f-sc'), '19:00');
   // A change only the AI could read, without the AI: it says where to make it, and the form is as it was.
   await p.route(worker.url + '/**', (r) => r.abort()); await p.click('.oot-af-more'); await p.waitForSelector('#oot-assist .as-step-say:not([hidden])');

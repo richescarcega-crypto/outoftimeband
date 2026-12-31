@@ -1100,7 +1100,7 @@ test('TA24 Setlists: a card pressed while the list draws itself again opens, onc
       if (now !== PIER && !(h === 'finger' && held > 500 && now === (phone ? '' : FEST))) wrong.push(at + ': open is "' + now + '"');
     }
     // What the list no longer has, or no longer shows, opens nothing; and a click never lands on what came to lie there instead.
-    const none = phone ? '' : FEST;
+    const none = phone ? '' : FEST; await gigTo('2026-12-31'); await first(PIER);   // the gig back on its day, so the other setlist lies under the pressed one
     for (const how of ['mouse', 'finger']) for (const [why, act, want, dx] of [
       ['the pressed setlist is deleted', () => { sets = sets.filter((s) => s.name !== 'Pier Street Set'); rSets(); }, [none]],
       ['another band is opened', () => { window.__band = _ootBandIdNow; _ootBandIdNow = () => 'another'; window.__flip = true; rSets(); }, [none]],
