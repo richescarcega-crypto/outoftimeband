@@ -243,7 +243,8 @@ if (!BEFORE) {
     await i.tap(FS); assert.match(await i.innerText(SM + ' .sm-toast'), /tap the words for Next song\. To lose the browser\u2019s bars too, open the app from your Home Screen\.$/); await pic(i, 'x-first-time-ipad-upright');
     assert.equal(await i.evaluate(() => window.__asked), 0); await i.waitForSelector(SM + ' .sm-toast', { state: 'hidden', timeout: 9000 });
     await i.tap(FS); await i.tap(FS); assert.ok(await i.isHidden(SM + ' .sm-toast'), 'once'); await i.tap(FS);
-    await i.tap(SM + ' .sm-menu'); assert.match(await i.innerText('#oot-stageset .ss-bars'), /Add to Home Screen/); await ipad.ctx.close();
+    await i.waitForTimeout(600); await i.tap(SM + ' .sm-menu');   // past the half second that ignores a double tap
+    assert.match(await i.innerText('#oot-stageset .ss-bars'), /Add to Home Screen/); await ipad.ctx.close();
     const no = await sign('SF-refuses', { viewport: PHONE }, () => { Element.prototype.requestFullscreen = function () { return Promise.reject(new TypeError('no')); }; }), n = no.page;
     await n.tap(FS); assert.equal((await st(n)).full, true); await n.tap(FS); assert.equal((await st(n)).full, false); await no.ctx.close();
     assert.deepEqual(pageErrors, []);
