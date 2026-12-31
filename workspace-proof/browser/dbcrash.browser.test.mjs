@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
-import { configureHarness, waitForToast, shot, assertCleanRun, expectDbCrash, pageErrors } from './app-page.mjs';
+import { configureHarness, waitForToast, shot, assertCleanRun, expectDbCrash, pageErrors, blockedHosts } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
@@ -321,6 +321,8 @@ test('DBG10 two tabs of the app: one dying reloads only itself; both dying reloa
 });
 
 test('DBG11 whole run: no production traffic, no unexpected hosts, no page errors', () => {
+  // With no signal (DBG9) the database library itself asks www.google.com for a 1-pixel picture, to see if the phone is online.
+  blockedHosts.delete('www.google.com');
   // The thrown errors this file causes on purpose are its own; anything else still fails.
   pageErrors.splice(0, pageErrors.length, ...pageErrors.filter((e) => !/^\[DBG\d[^\]]*\] (Uncaught )?(Error: )?FIRESTORE \(10\.7\.1\) INTERNAL ASSERTION FAILED/.test(e)));
   assertCleanRun();
