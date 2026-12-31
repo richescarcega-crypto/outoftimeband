@@ -185,8 +185,8 @@
     '@media (max-height:850px) and (max-width:699px){#oot-tutwelcome.wg{--g:140px;}.wg .ft{gap:6px;}.wg button.ft-b{min-height:48px;}}',
     '@media (max-height:700px) and (max-width:699px){#oot-tutwelcome.wg{--g:118px;}.wg-hi h1{font-size:21px;}.wg-hi h1.mid{font-size:19px;}.wg-hi h1.long{font-size:17px;}.wg-hi small{font-size:14.5px;}.wg-main{padding-top:11px;}.wg-lab{margin-bottom:8px;}.wg-foot{padding:8px 12px calc(9px + var(--sb));}#oot-tutwelcome :is(.wg-go,.wg-no){min-height:52px;}}',
     '@media (max-width:379px){.wg-lab h2{font-size:16.5px;}.wg-lab span{font-size:14px;}#oot-tutwelcome .wg-no{flex-basis:84px;font-size:15.5px;}}',
-    '@media (min-height:880px) and (max-width:699px){.wg button.ft-b{min-height:55px;}}',
-    '#oot-tutwelcome .dv-line{padding:12px 4px 0;color:var(--sh-value);}@media (min-width:700px){#oot-tutwelcome .dv-line{font-size:18px;}}',
+    '@media (min-height:880px) and (max-width:699px){.wg button.ft-b{min-height:53px;}}',
+    '#oot-tutwelcome .dv-line{padding:9px 4px 0;color:var(--sh-value);}@media (min-width:700px){#oot-tutwelcome .dv-line{font-size:18px;}}',
     // A phone held sideways: the band gives its height to the list.
     '@media (max-height:480px) and (orientation:landscape){#oot-tutwelcome.wg{--g:72px;}.wg-hi{display:flex;align-items:baseline;gap:7px;padding-left:10px;}.wg-hi h1,.wg-hi h1.mid,.wg-hi h1.long{margin:0;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.wg-hi small{flex:none;font-size:16px;}.wg-foot{padding:6px 12px calc(7px + var(--sb));}#oot-tutwelcome :is(.wg-go,.wg-no){min-height:46px;}.wg-go b,.wg-go small{display:inline;margin:0 4px;}}',
     // A tablet held upright.
