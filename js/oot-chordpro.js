@@ -110,7 +110,7 @@
   }
   var RE_LETTER = /[a-z\u00c0-\u024f\u0370-\u1fff\u3040-\ud7ff]/i, RE_OTHER_SCRIPT = /[\u0370-\u1fff\u3040-\ud7ff]/;
   var RE_HUM = /^(?:h+m+|m+|s+h+|p+s+t+|t+s+k+|b+r+|g+r+|hmph|psst)$/i, RE_QUALITY = /^(?:sus|aug|maj|min|add|dim|dom|alt|omit)$/i;
-  var RE_ALSO_WORD = /^(?:Des|Bes|Dis|Ges|Ces|Fes|His|Ais|Es|As|Ama|Ami|Ema|Emi|Halt|[A-H]o)$/, RE_LOW_SURE = /[\d#♯♭\/]|^(?:[c-gb]|[b-g]m|fis|gis|cis)$|(?:min|maj|dim|sus|aug)$/;
+  var RE_ALSO_WORD = /^(?:Des|Bes|Bis|Dis|Ges|Ces|Fes|His|Ais|Es|As|Ama|Ami|Ema|Emi|Ebb|[A-H]o)$/, RE_PLAIN_WORD = /^(?:go|ho|ebb|halt|Halt)$/, RE_LOW_SURE = /[\d#♯♭\/]|^(?:[c-gb]|[b-g]m|fis|gis|cis)$|(?:min|maj|dim|sus|aug)$/;
   var CAPS_WORDS = /^(?:GO|HO|HA|HE|HI|BE|BY|AN|AT|AH|ALL|AND|ARE|ANY|BUT|BYE|BAD|BIG|BOY|CAN|CRY|DAY|DID|EVE|EYE|FAR|FLY|FOR|FUN|GET|GOD|GOT|HAD|HAS|HER|HEY|HIM|HIS|HOT|HOW)$/;
   function strip(w) { var a = 0, b = w.length, on = /[\w\u00c0-\u024f\u0370-\u1fff\u3040-\ud7ff]/; while (a < b && !on.test(w.charAt(a))) a++; while (b > a && !on.test(w.charAt(b - 1))) b--; return w.slice(a, b); }
   /** One word inside [ ]: 'chord' · 'num' (6m, IV) · 'solf' / 'low' / 'also' / 'one' (could be either) · 'word' · 'sign' · '' (no idea). */
@@ -121,7 +121,10 @@
     var c = w.replace(/\(?[x×]\s?\d\)?$/, '') || w, bare = strip(c);
     if (c.length <= 24) {
       if (RE_NC.test(c)) return 'chord';
-      if (/^[A-H]o$/.test(bare) && /^(?:Go|Ho)$/.test(bare)) return 'word';
+      if (/^(?:Go|Ho)$/.test(bare) || RE_PLAIN_WORD.test(bare)) return 'word';
+      if (/^dos$/i.test(bare)) return '';
+      var said = c.replace(/^([\^_*(]*[A-Ha-h])-?(flat|sharp)/i, function (m, a, b) { return a.toUpperCase() + (/f/i.test(b) ? 'b' : '#'); }).replace(/^([A-H])\.(m|maj|min)(?=\.|$)/, '$1$2');   // Bflat, A.m.
+      if (said !== c && RE_CHORD.test(said)) return 'chord';
       if (RE_CHORD.test(c) && bare !== 'Do') return RE_ALSO_WORD.test(bare) ? 'also' : 'chord';
       if (RE_NUM.test(c)) return 'num';
       if (RE_ROMAN.test(bare)) return /^[IiVv]$/.test(bare) ? 'one' : 'num';
@@ -182,7 +185,7 @@
       var root = solfRoot(ts[0].w);
       if (ts.length > 1 && root === 'la' && ts.every(function (x) { return /^\W*la\W*$/i.test(x.w); })) return 'words';   // [la la la]
       var ok = ts.every(function (x) {
-        return x.k === 'chord' || x.k === 'num' || (x.k === 'solf' && n.solfege) || (x.k === 'low' && (n.low || (n.letters && !/^(?:a|as|es|dis|des|his)$/.test(strip(x.w))))) ||
+        return x.k === 'chord' || x.k === 'num' || (x.k === 'solf' && n.solfege) || (x.k === 'low' && n.low) ||
           (x.k === 'also' && n.german) || (x.k === 'one' && n.num > 1 && RE_ROMAN.test(strip(x.w)));
       });
       return !ok ? 'unsure' : has('num') && !has('chord') ? 'num' : 'chord';
@@ -214,12 +217,15 @@
     if (any(/^<\s*(mark|highlight)\b|^<\s*span\b.*background\s*=/i) || /\{\s*soh\s*\}/i.test(line)) fmt += 'h';
     if (any(/^<\s*(i|em)\b/i)) fmt += 'i';
     var keep = noTags(line.replace(/\{\s*(soh|eoh)\s*\}/gi, '')), hid = [];
+    // Nothing but [ ], one of them a chord: chords to play. The words among them are said beside the line, never sung.
+    var bare = keep.indexOf('[') >= 0 && !brackets(keep, function () { return ''; }).trim(), all = bare ? inBrackets(keep) : [], cues = [];
+    bare = bare && all.length > 1 && all.some(function (c) { var k = kindOf(c, names); return k === 'chord' || k === 'num' || (k === 'unsure' && !L.labelOf(c) && !/\s/.test(c.trim())); });
     var text = brackets(keep, function (c, m) {
-      var k = kindOf(c, names); if (k === 'words') return m;
+      var k = kindOf(c, names); if (k === 'words') { if (!bare) return m; cues.push(c.trim()); return ''; }
       hasChords = true; if (k === 'unsure') hid.push(m); return '';
     });
     text = text.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
-    return { text: text, chords: hasChords ? rtrim(keep) : '', fmt: text ? fmt : '', chordOnly: hasChords && !text, hid: hid };
+    return { text: text, chords: hasChords ? rtrim(keep) : '', fmt: text ? fmt : '', chordOnly: hasChords && !text, hid: hid, cues: cues };
   }
 
   function labelArg(arg) {
@@ -412,7 +418,8 @@
         return;
       }
       var ln = lyricLine(raw, names);
-      ln.hid.forEach(function (b) { leave('bracket', b); });
+      ln.hid.forEach(function (b) { leave(L.labelOf(b.slice(1, -1)) ? 'name' : 'bracket', b); });
+      if (ln.cues.length) note(ln.cues.join(' '));
       if (ln.chords.indexOf('*') >= 0) inBrackets(ln.chords).forEach(function (c) { var t = c.trim().replace(/^\*+/, ''); if (/^\s*\*/.test(c) && RE_LETTER.test(t) && !isChord(t)) leave('remark', '[' + c + ']'); });
       if (!ln.text && !ln.chordOnly) {   // a blank line
         if (!sec) flush();

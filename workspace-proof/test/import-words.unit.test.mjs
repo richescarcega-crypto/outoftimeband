@@ -108,7 +108,7 @@ test('IW7 no chord spelling is ever sung, with other chords around it or alone i
     for (const c of WORDS) { const r = inSong(c, { alone }); assert.deepEqual(r.parts.flatMap((p) => p.lines).slice(-2), ['[' + c + ']Harbor lights', 'Burning [' + c + ']low']); assert.equal(said(r), ''); }
   }
   // Sure chords say nothing on the page; the song's own brackets settle the rest.
-  for (const c of CHORDS) assert.equal(said(inSong(c)), '', c);
+  for (const c of CHORDS) if (c !== 'am') assert.equal(said(inSong(c)), '', c);   // [am] beside capital chords could be the word: quoted (IW15)
   for (const t of ['[Do]Luce del [Sol]porto\n[Do]Brilla', '[Lam]Uno [Fa]dos [Do7]tres [Sol/Si]va [Reb]a [lam]b [LAm]c [DO]d', '[am]One [em]two [a]three [as]four', '[Fis]One [Es]two [As]three', '[IV]One [V]two [I]three']) {
     const r = C.parse('{t: X}\n' + t); assert.equal(said(r), '', t); assert.doesNotMatch(r.parts.flatMap((p) => p.lines).join(' '), /\[/);
   }
@@ -174,4 +174,24 @@ test('IW13 the finish page stays one short sentence however many songs', () => {
   assert.equal(F.leftSongs(['Harbor Lights']), 'Some text in Harbor Lights wasn\'t brought in. Open Edit lyrics to check the words.');
   assert.equal(F.leftSongs(['A', 'B', 'C', 'D', 'E']), 'Some text in 5 songs wasn\'t brought in: A, B, C and 2 more. Open Edit lyrics to check the words.');
   assert.ok(F.leftText([{ why: 'comment', text: '# ' + 'long '.repeat(500) }])[0].length < 300);
+});
+
+test('IW14 a line of only [ ] with a chord in it is never sung and never a step: its words are a performer note; a part name in it is quoted as one', () => {
+  const at = (t) => { const r = C.parse('{t: X}\n' + t); return { r, parts: r.parts.map((p) => [p.label, !!p.inst, p.lines.join('/'), (p.notes || []).map((n) => n.at + ':' + n.text).join(',')]), steps: L.lines(r.parts).length }; };
+  assert.deepEqual(at('[Intro riff] [G] [D] [Em]\n\n[G]Harbor').parts.map((p) => p.slice(0, 3)), [['Intro', true, ''], ['Verse 1', false, 'Harbor']]);
+  for (const [t, note] of [['[riff] [G] [D]', 'riff'], ['[G] [hold]', 'hold'], ['[drums] [G] [D]', 'drums'], ['[G] [D] [Hey]', 'Hey'], ['[let ring] [am]', 'let ring']]) {
+    const x = at('[G]One\n' + t + '\n[C]Two'); assert.deepEqual([x.parts, x.steps], [[['Verse 1', false, 'One/Two', '1:' + note]], 2], t);
+  }
+  assert.deepEqual(at('[Hey] [hey] [G]three').parts[0][2], '[Hey] [hey] three');
+  const q = at('[Verse 1] Harbor [G]lights\n[Intro] [G] [D]').r;
+  assert.equal(said(q), 'Part names inside a line: [Verse 1], [Intro]. Put each on its own line to name the part.');
+});
+
+test('IW15 spelled-out chords are not sung; a real word that could be a chord is kept or quoted, never dropped unsaid', () => {
+  const one = (w) => { const r = C.parse('{t: X}\n[G]Let it [' + w + '] now [D]and [C]run'); return r.parts[0].lines[0].includes('[' + w + ']') ? 'sung' : r.left.length ? 'quoted' : 'silent'; };
+  for (const w of ['Bflat', 'Fsharp', 'Csharp', 'Eflatm7', 'B-flat', 'A.m.', 'A.m', 'Dos', 'Bflat7/D']) assert.notEqual(one(w), 'sung', w);
+  for (const w of ['go', 'ho', 'halt', 'Halt', 'ebb', 'Go']) assert.equal(one(w), 'sung', w);
+  for (const w of ['am', 'as', 'hm', 'bis', 'Ebb', 'ab']) assert.equal(one(w), 'quoted', w);
+  assert.deepEqual([one('Am'), one('G/B'), one('em')], ['silent', 'silent', 'silent']);
+  assert.equal(said(C.parse('{t: X}\n[am]Carry [dm]me [g]over')), '', 'a song in small letters is chords, with nothing to say');
 });

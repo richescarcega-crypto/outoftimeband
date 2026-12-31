@@ -385,7 +385,7 @@
   /** IMPORT-WORDS: what an import didn't bring in, one sentence per kind, quoting it so a sung line can't slip away unseen.
    *  The file's own settings are only counted, and never on their own. */
   var LEFT = [['comment', 'Lines starting with #', ' If one of them is sung, take off its # and import again.'], ['tab', 'Words inside a tab or grid section', ' If they are sung, move them out of the tab and import again.'],
-    ['bracket', 'Words in [ ] that may be chords', ' If they are sung, take off the [ ] and import again.'], ['brace', 'Text in { } that isn\'t lyrics', ''], ['note', 'Notes with no lyrics to go with', ''], ['remark', 'Remarks above a line', ''],
+    ['bracket', 'Words in [ ] that may be chords', ' If they are sung, take off the [ ] and import again.'], ['brace', 'Text in { } that isn\'t lyrics', ''], ['name', 'Part names inside a line', ' Put each on its own line to name the part.'], ['note', 'Notes with no lyrics to go with', ''], ['remark', 'Remarks above a line', ''],
     ['label', 'Extra words in a part name', ''], ['site', 'Text from a lyrics site', '']];
   function leftText(left, tabs) {
     var out = [], sets = (left || []).filter(function (x) { return x.why === 'setting'; }).length;
