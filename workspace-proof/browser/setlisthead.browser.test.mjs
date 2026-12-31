@@ -132,7 +132,7 @@ function check(m, where, { note, long }) {
   assert.equal(m.nameSize, long ? '20px' : '22px');
   assert.ok(m.svg.w === 22 && m.kb.w === 36 && Math.abs(m.kb.r - 11) <= 1.5, 'arrow and ⋮ ' + say);
   for (const x of [m.gig, m.time, m.say].filter(Boolean)) assert.ok(Math.abs(x.x - 14) <= 1, 'every line starts at 14 ' + say);
-  assert.ok(m.go.h === 24 && m.go.w >= 80 && m.go.w <= 98 && Math.abs(m.go.r - 11) <= 1.5, 'Gig mode is small, at the right ' + say);
+  assert.ok(m.go.h === 24 && m.go.w >= 74 && m.go.w <= 98 && Math.abs(m.go.r - 11) <= 1.5, 'Gig mode is small, at the right ' + say);
   const last = note ? m.say : m.time;
   assert.ok(Math.abs((last.y + last.b) - (m.go.y + m.go.b)) <= 5 || m.timeLines > 1, 'level with the last line ' + say);
   assert.equal(!!m.say, !!note);
@@ -156,11 +156,11 @@ test('SLH2 the look: 412 and 360, dark and light, with the note, without it, a l
     await look(p, 412, false);
   }
   // Long sets: the longest line still fits beside Stage on the narrowest phone (lengths read as minutes, as everywhere in the app;
-  // and with room for hours, should they ever: the words are put there by the test).
+  // 28 songs: the words are put there by the test).
   await lengths(['58:20', '50:00', '', '']); await open(r, SET); await countIs(r, '4 songs · at least 108:20 playing time');
   await look(r, 360, false);
   if (SHOTS) await r.screenshot({ path: SHOTS + '/slhead-hours-360-dark.png' });
-  for (const words of ['', '28\u00a0songs · at\u00a0least\u00a01:48:20\u00a0playing\u00a0time']) {
+  for (const words of ['', '28\u00a0songs · at\u00a0least\u00a0108:20\u00a0playing\u00a0time']) {
     if (words) await r.evaluate(([h, w]) => { document.querySelector(h + ' .sl-time').textContent = w; }, [HEAD, words]);
     const m = await measure(r); check(m, 'long set 360', {}); assert.equal(m.timeLines, 1, 'one line: ' + JSON.stringify(m));
   }

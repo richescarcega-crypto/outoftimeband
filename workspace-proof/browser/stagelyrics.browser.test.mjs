@@ -851,7 +851,7 @@ test('LYR5 Gig setup on a phone: the click Visual / Audio / Both / Off with the 
   await stageAt(p, 'Salt and Rain');
   await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 1000);
   await p.click(SM + ' .sl-start');
-  await p.clock.runFor(5 * 4 * 333.34);   // get ready, the cue bar and 3 bars of count-in
+  await p.clock.runFor(5 * 4 * 333.34 + 150);   // the sound's lead (CLICK-ACCURACY), get ready, the cue bar and 3 bars of count-in
   await p.locator(SM + ' .sl-line[data-i="1"]').click();
   const mid = await cur(p);
   assert.equal(mid.i, 1);
@@ -903,7 +903,7 @@ test('LYR5 Gig setup on a phone: the click Visual / Audio / Both / Off with the 
   await p.keyboard.press('a');
   assert.ok(await p.isVisible(SM + ' .sl-start'), 'back cancels');
   await p.keyboard.press('b');
-  await p.clock.runFor(4 * 5 * 333.34 + 50);
+  await p.clock.runFor(4 * 5 * 333.34 + 150);
   assert.equal((await cur(p)).i, 0);
   await p.keyboard.press('b'); assert.equal((await cur(p)).i, 1, 'Start / next line: the next line');
   await p.keyboard.press('p'); assert.equal((await cur(p)).i, 2, 'Next part');
@@ -923,7 +923,7 @@ test('LYR5 Gig setup on a phone: the click Visual / Audio / Both / Off with the 
   assert.match(await p.innerText(SM + ' .sl-facts'), /Key\s*Em\s*BPM\s*180\s*Time\s*4\/4/);
   await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 1000);
   await p.click(SM + ' .sl-again, ' + SM + ' .sl-start');
-  await p.clock.runFor(4 * 5 * 333.34 + 50);
+  await p.clock.runFor(4 * 5 * 333.34 + 150);
   assert.ok(await p.isHidden(SM + ' .sl-facts'), 'song info only at Ready');
   const lbs = await p.evaluate(() => Array.from(document.querySelectorAll('#oot-stagemode .sl-lb')).map((b) => [b.textContent, b.getBoundingClientRect().height >= 56]));
   assert.deepEqual(lbs, [['‹ Line', true], ['Line ›', true], ['Part »', true]]);
