@@ -2172,3 +2172,11 @@ it in other places too: sentence structure and word choice.
 - **572. Pinch the lyrics, one size for every song** (Dec 31 UTC): pinching makes the words bigger or smaller and that size applies to all songs until the next pinch. Replaces the "All songs / This song only" choice he asked for earlier.
 - **573. Pinching the lyrics lags badly on the Android tablet** (Dec 31 UTC): "it does pinch, but there's so much lag I couldn't tell."
 - **Yes to going live, 569 to 573 together** (Dec 31 UTC, "Publish Stage fixes"): the flash, the count-in, the first-line countdown, pinch for all songs and the pinch lag, after a fresh review and a green full test. Not the Gig mode name or full screen.
+- **574. Riffley's questions, corrections to the drawings** (Dec 31 UTC):
+  - Under any offered answers, one box to speak or type, the same on every question: the "I'm listening" box he likes, with a microphone. Never "Answer by talking".
+  - Under that, **Skip**: a simple pill, a different color from the answers. It replaces "Not sure yet", "No contact yet" and "Not agreed yet".
+  - No "Still to ask"; it clutters and differed from screen to screen. Every question screen has the same layout.
+  - "Done talking" goes; a more polished word. Two neat pills side by side at the bottom (go to the form, and finished answering), not two giant ones.
+  - Riffley asks about every box (sound check, address and pay too), so the form never says "Still missing": what's empty was skipped.
+  - "Tell Riffley more" can stay on the form.
+  - "Post to the band" reads oddly: something like "Send offer to band"; the team picks. (On Dec 26 he said "Send to the band" sounded like a text or an email, so the word must name what is sent.)
