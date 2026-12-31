@@ -1117,6 +1117,7 @@ body.light #home-verify-notice{background:#eaf1ff;color:#19345d;border-color:#63
 #oot-verify .vf-to{margin:12px 0 6px;font-size:15px;line-height:1.4;}
 #oot-verify .onb-primary,#oot-verify .onb-secondary{width:100%;margin-top:10px;}
 #song-search-cancel{background:transparent;color:#f5c518;padding-inline:5px;}
+body.light #song-search-cancel{color:#1d3a6e;}
 #song-search-cancel[hidden]{display:none !important;}
 .song-card-title-row{display:flex;align-items:baseline;gap:8px;min-width:0;}
 .song-card-title-row .song-card-title{flex:1;min-width:0;}
@@ -11966,7 +11967,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   padding:7px 10px;
   border-radius:12px;
   border:1px solid rgba(255,71,87,.34);
-  background:linear-gradient(135deg,rgba(255,71,87,.10),rgba(74,158,255,.06) 62%,rgba(8,18,44,.72));
+  background:linear-gradient(135deg,rgba(255,71,87,.10),rgba(74,158,255,.06) 62%,rgba(8,18,44,.72)) #0c1a36;
   color:#e8f0ff;
   display:none;
   align-items:center;
@@ -11996,6 +11997,9 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   overflow:hidden;
   text-overflow:ellipsis;
 }
+body.light #cal-proposal-micro-cue{background:#fff;border-color:#c2182f;box-shadow:none;}
+body.light #cal-proposal-micro-cue .cal-proposal-kicker{color:#a81228;border-color:#c2182f;background:none;}
+body.light #cal-proposal-micro-cue .cal-proposal-main{color:#14233f;}
 #cal-proposal-micro-cue:active{
   transform:scale(.99);
 }
