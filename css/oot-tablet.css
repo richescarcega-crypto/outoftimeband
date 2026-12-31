@@ -528,8 +528,8 @@ html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on:not(.cal-agenda-on)
    window is short, so "Next gig" is never cut off. */
 html.oot-tablet #cnt>#sc-home{padding:0 calc(var(--tab-gap) + env(safe-area-inset-right,0px)) var(--tab-gap) var(--tab-gap) !important;column-gap:var(--tab-gap) !important;row-gap:0 !important;align-content:start !important;overflow-x:hidden !important;overflow-y:auto !important;scrollbar-width:none !important;box-sizing:border-box !important;}
 html.oot-tablet #sc-home.on{display:grid !important;}
-html.oot-tablet.oot-side #cnt>#sc-home{--tab-photo:min(calc((100dvh - 68px - env(safe-area-inset-top,0px)) * 1.013),calc(100% - 290px));grid-template-columns:minmax(0,1fr) var(--tab-photo) !important;grid-template-rows:max-content minmax(100px,var(--tab-logo)) repeat(11,max-content) minmax(min-content,1fr) repeat(4,max-content) !important;--tab-logo:calc((100vw - var(--tab-left) - 30px - min((100dvh - 68px) * 1.013,100vw - var(--tab-left) - 310px)) * 1.08);}
-html.oot-tablet:not(.oot-side) #cnt>#sc-home{grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;grid-template-rows:repeat(13,max-content) minmax(min-content,1fr) repeat(3,max-content) minmax(300px,calc(100% - min(50vw,46dvh) - 2 * var(--tab-gap))) !important;}
+html.oot-tablet.oot-side #cnt>#sc-home{--tab-photo:min(calc((100dvh - 68px - env(safe-area-inset-top,0px)) * 1.013),calc(100% - 290px));grid-template-columns:minmax(0,1fr) var(--tab-photo) !important;grid-template-rows:max-content minmax(100px,var(--tab-logo)) repeat(12,max-content) minmax(min-content,1fr) repeat(4,max-content) !important;--tab-logo:calc((100vw - var(--tab-left) - 30px - min((100dvh - 68px) * 1.013,100vw - var(--tab-left) - 310px)) * 1.08);}
+html.oot-tablet:not(.oot-side) #cnt>#sc-home{grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;grid-template-rows:repeat(14,max-content) minmax(min-content,1fr) repeat(3,max-content) minmax(300px,calc(100% - min(50vw,46dvh) - 2 * var(--tab-gap))) !important;}
 html.oot-tablet #sc-home>*{grid-column:1 !important;min-width:0 !important;margin:var(--tab-gap) 0 0 !important;box-sizing:border-box !important;}
 html.oot-tablet:not(.oot-side) #sc-home>*{grid-column:2 !important;}
 html.oot-tablet #sc-home>#announce-card{grid-row:1 !important;}
@@ -539,23 +539,24 @@ html.oot-tablet #sc-home>#birthday-banner{grid-row:3 !important;}
 html.oot-tablet #sc-home>#home-alerts-row{grid-row:4 !important;}
 html.oot-tablet #sc-home>#home-gigoffer{grid-row:7 !important;}
 html.oot-tablet #sc-home>#home-rehvote{grid-row:8 !important;}
-html.oot-tablet #sc-home>#home-suggestion-notice{grid-row:9 !important;}
-html.oot-tablet #sc-home>#home-verify-notice{grid-row:10 !important;}
-html.oot-tablet #sc-home>#home-leaver-notice{grid-row:11 !important;}
-html.oot-tablet #sc-home>#oot-newhere{grid-row:12 !important;}
-html.oot-tablet #sc-home>#oot-setup{grid-row:13 !important;}
-html.oot-tablet #sc-home>#oot-twin{grid-row:14 !important;}
-html.oot-tablet #sc-home>#oot-vote-strip{grid-row:15 !important;}
+html.oot-tablet #sc-home>#home-payopen-notice{grid-row:9 !important;}
+html.oot-tablet #sc-home>#home-suggestion-notice{grid-row:10 !important;}
+html.oot-tablet #sc-home>#home-verify-notice{grid-row:11 !important;}
+html.oot-tablet #sc-home>#home-leaver-notice{grid-row:12 !important;}
+html.oot-tablet #sc-home>#oot-newhere{grid-row:13 !important;}
+html.oot-tablet #sc-home>#oot-setup{grid-row:14 !important;}
+html.oot-tablet #sc-home>#oot-twin{grid-row:15 !important;}
+html.oot-tablet #sc-home>#oot-vote-strip{grid-row:16 !important;}
 html.oot-tablet #sc-home>#oot-home-needs{grid-row:5 !important;}
 html.oot-tablet #sc-home>#oot-home-notices{grid-row:6 !important;}
-html.oot-tablet #sc-home>#oot-cal-stale{grid-row:16 !important;}
-html.oot-tablet #sc-home>#oot-tonight{grid-row:17 !important;}
+html.oot-tablet #sc-home>#oot-cal-stale{grid-row:17 !important;}
+html.oot-tablet #sc-home>#oot-tonight{grid-row:18 !important;}
 html.oot-tablet #sc-home>:is(#announce-card,.ann-space){grid-column:1 / -1 !important;}
-html.oot-tablet:not(.oot-side) #sc-home>.hero{grid-column:1 !important;grid-row:2 / span 16 !important;}
+html.oot-tablet:not(.oot-side) #sc-home>.hero{grid-column:1 !important;grid-row:2 / span 17 !important;}
 html.oot-tablet #sc-home>#home-alerts-row:not(:has(>:not([style*="display: none"],[style*="display:none"]))){display:none !important;}
 html.oot-tablet #sc-home>#home-social-row{position:relative !important;margin:var(--tab-gap) 0 0 !important;padding:0 !important;height:auto !important;min-height:0 !important;max-height:none !important;width:auto !important;border:1px solid var(--tab-edge) !important;border-radius:20px !important;overflow:hidden !important;}
 html.oot-tablet.oot-side #sc-home>#home-social-row{grid-column:2 !important;grid-row:2 / -1 !important;contain:size !important;position:sticky !important;top:var(--tab-gap) !important;max-height:calc(100dvh - 68px - env(safe-area-inset-top,0px)) !important;}   /* contain: it asks for no room itself, so the column beside it is shared out by what is in it */
-html.oot-tablet:not(.oot-side) #sc-home>#home-social-row{grid-column:1 / -1 !important;grid-row:18 !important;}
+html.oot-tablet:not(.oot-side) #sc-home>#home-social-row{grid-column:1 / -1 !important;grid-row:19 !important;}
 /* The logo: always whole, as large as its panel. */
 html.oot-tablet #sc-home>.hero.home-hero-with-controls{position:relative !important;height:auto !important;min-height:0 !important;max-height:none !important;width:auto !important;padding:0 !important;border:1px solid var(--tab-edge) !important;border-radius:20px !important;overflow:hidden !important;}
 html.oot-tablet #sc-home .hero.oot-has-logo #oot-band-logo{position:absolute !important;left:5px !important;right:5px !important;top:27px !important;bottom:5px !important;width:calc(100% - 10px) !important;height:calc(100% - 32px) !important;margin:0 !important;transform:none !important;object-fit:contain !important;}
