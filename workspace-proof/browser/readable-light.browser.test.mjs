@@ -4,6 +4,8 @@
 //       the buttons do what they say.
 //   RL3 FORM-OPENS-SCROLLED: a form left scrolled down opens at its top the next time, and stays put when it is drawn again.
 //   RL4 CAL-KINDS-LIGHT: on an empty day, the kinds of event to add can be read in light mode too.
+//   RL5 LIGHT-WORDS: the song search's Cancel, the Agenda's filter line, a contact with no name, a whole-band blackout, the line that asks for
+//       a vote, and a gig-day page's set headings.
 // Shortcuts a customer can't take: the seeded band and its history, made-up accounts in the emulator, a set clock; light is switched in the page;
 // a tablet and a phone are window sizes in desktop Chromium. Read-only page.evaluate measures the words and boxes.
 import { test, before, after } from 'node:test';
@@ -20,7 +22,7 @@ import { clockScript } from './tutorial-kit.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const OUT = process.env.OOT_READABLE_OUT || '', SIZES = [[390, 844], [1194, 834]], J = journeys(() => server);
-let testEnv, server, browser, p;
+let testEnv, server, browser, p, j;
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
   if (OUT) fs.mkdirSync(OUT, { recursive: true });
@@ -29,7 +31,7 @@ before(async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const opts = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: false, timezoneId: 'America/Chicago', locale: 'en-US' }, init = clockScript(CLOCK);
   const pat = await J.phone('pat', [], init, opts), jo = await J.phone('jo', [], init, opts);
-  await lessonBand(J, testEnv, { pat, jo }, { trio: false }); p = pat.page;
+  await lessonBand(J, testEnv, { pat, jo }, { trio: false }); p = pat.page; j = jo.page;
 });
 after(async () => { if (browser) await browser.close(); if (server) await server.close(); if (testEnv) await testEnv.cleanup(); });
 
@@ -111,6 +113,24 @@ test('RL4 an empty Calendar day: the kinds of event can be read, on a phone and 
     const box = w > 700 ? '#cal-drawer .cal-kinds > button' : '#evm #eex > button'; assert.ok(await p.locator(box).count() >= 5, 'the kinds are there at ' + w);
     for (const l of [false, true]) { await light(l); await shot('kinds-' + w + (l ? '-light' : '-dark')); for (const f of await faint(box + ' > :not(.evt-pick-i)')) bad.push(w + (l ? ' light ' : ' dark ') + f);   /* the words; the icon is a drawing */ }
     await light(false); await J.closeOverlays(p);
+  }
+  assert.deepEqual(bad, [], 'every word can be read'); assert.deepEqual(pageErrors.splice(0), []);
+});
+
+// In the dark, Cancel is left out: the search box is black with a faint blue glow, which this check counts as solid blue.
+test('RL5 six more lines a phone and a tablet show: every word can be read, dark and light', { timeout: 300000 }, async () => {
+  const bad = [], own = p;
+  const read = async (box, name, w) => { await p.locator(box).filter({ visible: true }).first().waitFor({ timeout: 15000 }); await p.locator(box).filter({ visible: true }).first().scrollIntoViewIfNeeded(); for (const l of [true, false]) { await light(l); await shot('rl5-' + name + '-' + w + (l ? '-light' : '-dark')); if (l || name !== 'cancel') for (const f of await faint(box)) bad.push(w + ' ' + name + (l ? ' light ' : ' dark ') + f); } };
+  await fresh(390, 844); await p.click('#tb-cal'); await p.click('#cal-viewbar .cal-more'); await p.locator('#cal-more-menu [data-k="proposals"]').click(); await p.locator('#proposals-list .r828-proposal-add-btn').click(); await p.waitForTimeout(400);
+  await p.locator('.reh-date').first().fill('2026-12-28'); await p.click('.reh-save-proposal'); await p.waitForTimeout(1500); await J.closeOverlays(p);
+  for (const [w, h] of SIZES) {
+    p = own; await fresh(w, h); await p.click('#tb-songs'); await p.fill('#song-search', 'zzqq'); await p.waitForTimeout(400); await read('#song-search-cancel', 'cancel', w);
+    await fresh(w, h); await p.click('#tb-cal'); await p.click('#cal-viewseg button[data-v="agenda"]'); await p.click('#cal-agenda .ag-filter'); await p.locator('#ag-filter-sheet .agf-cb').first().click(); await p.click('#ag-filter-sheet .agf-apply'); await p.waitForTimeout(400);
+    await read('#cal-agenda .ag-filter-note', 'filter', w); await p.locator('#cal-agenda .ag-filter-clear').first().click(); await p.click('#cal-viewseg button[data-v="month"]');
+    await day(23); await kind('Blackout'); await p.selectOption('.av-who', 'band'); await p.waitForTimeout(400); await read('.av-notice', 'blackout', w);
+    await fresh(w, h); await p.click('#tb-band'); await p.click('#contacts-pill'); await p.click('#contacts-add-btn button'); await p.click('#contact-save-btn'); await p.waitForTimeout(400); await read('#contact-modal .ct-err', 'contact', w);
+    p = j; await fresh(w, h); await p.click('#tb-cal'); await read('#cal-proposal-micro-cue', 'vote', w);
+    await p.click('#tb-home'); await p.click('.oot-pill-gig'); await p.waitForSelector('#oot-show .sv-title'); await read('#oot-show li.sv-div', 'sets', w); p = own;
   }
   assert.deepEqual(bad, [], 'every word can be read'); assert.deepEqual(pageErrors.splice(0), []);
 });
