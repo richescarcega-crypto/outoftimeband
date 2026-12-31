@@ -2172,6 +2172,23 @@ it in other places too: sentence structure and word choice.
 - **572. Pinch the lyrics, one size for every song** (Dec 31 UTC): pinching makes the words bigger or smaller and that size applies to all songs until the next pinch. Replaces the "All songs / This song only" choice he asked for earlier.
 - **573. Pinching the lyrics lags badly on the Android tablet** (Dec 31 UTC): "it does pinch, but there's so much lag I couldn't tell."
 - **Yes to going live, 569 to 573 together** (Dec 31 UTC, "Publish Stage fixes"): the flash, the count-in, the first-line countdown, pinch for all songs and the pinch lag, after a fresh review and a green full test. Not the Gig mode name or full screen.
+- **574. Riffley's questions, corrections to the drawings** (Dec 31 UTC):
+  - Under any offered answers, one box to speak or type, the same on every question: the "I'm listening" box he likes, with a microphone. Never "Answer by talking".
+  - Under that, **Skip**: a simple pill, a different color from the answers. It replaces "Not sure yet", "No contact yet" and "Not agreed yet".
+  - No "Still to ask"; it clutters and differed from screen to screen. Every question screen has the same layout.
+  - "Done talking" goes; a more polished word. Two neat pills side by side at the bottom (go to the form, and finished answering), not two giant ones.
+  - Riffley asks about every box (sound check, address and pay too), so the form never says "Still missing": what's empty was skipped.
+  - "Tell Riffley more" can stay on the form.
+  - "Post to the band" reads oddly: something like "Send offer to band"; the team picks. (On Dec 26 he said "Send to the band" sounded like a text or an email, so the word must name what is sent.)
+- **575. Notes and approvals** (Dec 31 UTC):
+  - **Yes to live, as one update:** the flash fix, spoken bar numbers and green last bar, the small first-line countdown, pinch (569 to 573), the name Gig mode (554) and full-screen lyrics. The flash fault is the same upright and sideways, seen at 114 BPM.
+  - **Welcome page:** he likes the drawn phone page (yellow band with the logo, nine blue rows, Watch the overview and Not now). Order: ours, Gig mode first. Build it.
+  - **Chat on the Android tablet:** the chat panel narrower, the members panel wider.
+  - **Private notes (560):** he will explain more when his notes are finished. Meanwhile he wants three alternatives to the design drawn. Nothing is built before that talk.
+  - The question about owners-and-admins-only boxes on a gig offer was not clear to him: ask it again in plain words, with a picture.
+- **576. Each band chooses whether to hide details** (Dec 31 UTC): "some bands, like mine, don't conceal any info… other bands might enjoy the ability to hide certain info. We need the option to elect. Figure out where and how to professionally place and phrase this election."
+- **577. The page is called "Member Access Settings"** (Dec 31 UTC): his name for the band choice in 576.
+- **578. Private notes: use our recommendation** (Dec 31 UTC): "go with your opinions / recommendation". Notes in { } start out visible only to the person who imported them, sharing one is their choice; we pick the best design after the three alternatives are judged, then build it. The database permission change still needs his separate yes before live.
 
 ## 551 — Dec 30: full screen in Stage mode
 

@@ -7749,3 +7749,7 @@ Built so far, on a local branch: the size rule, the shared frame (tabs down the 
   *Fix:* keep them on the phone for the day (they can be personal, so say so in the privacy words first). *Proof:* say words, reload, and they're there; signed out, they aren't.
 - [ ] **GIG-MODE-LESSONS** (Dec 31) Stage mode is now Gig mode. In the app today, two films show the old "Stage" button: Send the setlist to the band, and Change a setlist and send it again (TS-LABELS fails on both until they are filmed again). Three scripts not in the app yet say or ring it: Watch the overview, Find your way around, What musicians do; change them before they go in. *Who gets stuck:* someone looking for the "Stage" button a lesson showed them. *Proof:* TS-LABELS passes with new takes.
 - [ ] **CLICK-BLUETOOTH** (Dec 31) The click is sent early by the delay the phone reports. Many Bluetooth headphones report too little or nothing, and then the click is heard late. *Who gets stuck:* a drummer on Bluetooth headphones whose click trails the band. *Proposal:* a "Sound comes late" adjustment in Gig setup, in 10 ms steps, shown only with Audio or Both. *Proof:* a real phone filmed beside a metronome, wired and Bluetooth.
+
+- [ ] **RIFFLEY-NO-COMMAS** (Dec 31 2026). "Elks Lodge on January 16 at 8 pm load-in at 5 pays 600", with no comma, puts
+  load-in at 8 PM. Speech has no commas, so any leader who talks an offer in can send the band a wrong load-in.
+  Live today. Proof: 60 spoken sentences without punctuation, old beside new, no wrong time filled silently.

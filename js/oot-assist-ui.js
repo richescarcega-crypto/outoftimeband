@@ -434,6 +434,8 @@
   // Drafts are kept per band (never shown in another band): { 'bandId|form': { text, chip } }.
   // One for Home and one for each form (its link's page), in each band: opening a form never touches Home's.
   var drafts = {};
+  /** Words already used for a band's form that was then closed, by draft: unchanged, they are as good for the next band form. */
+  var used = {};
   function draftKey(b, from) { return b + '|' + (!from ? '' : from.chooser ? 'chooser' : from.action); }
   function FORMS() { return W.OOT_ASSIST_FORMS; }   // js/oot-assist-forms.js: each form's link, and its words back into it
   function isNewForm(a) { return (PARSE().NEW_ACTIONS || []).indexOf(a) >= 0; }
@@ -749,7 +751,7 @@
         // sent; said before any form was chosen, or for one that's filled on the phone only, they stay on the phone.
         S.asked = (S.asked || 0) + 1; busy(false);   // an answer still on its way was for the form before
         if (S.barWords != null) { ta.value = S.barWords; S.barWords = null; S.keepWords = false; }
-        if (!ta.value.trim()) S.own = false; else if (S.chip ? !SCHEMA().sendable(S.chip) : !S.keepWords) S.own = true;
+        if (!ta.value.trim()) S.own = false; else if (S.chip ? !SCHEMA().sendable(S.chip) : !S.keepWords && used[dk] !== ta.value) S.own = true;
         S.chip = c.getAttribute('data-a'); S.keepWords = false;
         drafts[dk] = { text: ta.value, chip: S.chip, own: S.own };
         // The tap shows at once (pressed), then the next step.
@@ -1311,7 +1313,7 @@
         if (closed) {
           var k = keys[0], x = drafts[keys[1]], t = words;
           if (x && k !== keys[1] && x.text.indexOf(words) === 0) { t = x.text; delete drafts[keys[1]]; }   // more was said, not used yet
-          if (!drafts[k] || !drafts[k].text) drafts[k] = { text: t, chip: k === b + '|' ? '' : action, own: own };
+          if (!drafts[k] || !drafts[k].text) { drafts[k] = { text: t, chip: k === b + '|' ? '' : action, own: own }; if (!own && t === words) used[k] = t; else delete used[k]; }
         } else keys.forEach(function (x) { if (drafts[x] && drafts[x].text.indexOf(words) === 0) delete drafts[x]; });
       }
     };
