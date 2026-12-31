@@ -841,10 +841,12 @@ test('LYR5 Gig setup on a phone: the click Visual / Audio / Both / Off with the 
   assert.equal(await p.innerText(SM + ' .sm-say'), 'Text 150%, all songs', 'said aloud for a screen reader');
   assert.deepEqual(await p.evaluate(() => ['oot_stage_song_sizes', 'oot_stage_tonight_sizes'].map((k) => localStorage.getItem(k))), [null, null], 'older one-song sizes are gone');
   await shot(p, 'phone-15-pinch-keep', ['dark']);
+  await p.waitForTimeout(400);   // a pinch's own fingers press nothing for a third of a second
   await p.click(SM + ' .sm-fwd');
   await p.waitForFunction(() => /^Lantern Waltz/.test(document.querySelector('#oot-stagemode .sm-where').textContent));
   assert.ok(Math.abs((await lineSize(p)) - base * 1.5) < 1, 'the next song has it too');
   assert.match(await pinch(p, cdp, 0.8), /^Text 120%/);
+  await p.waitForTimeout(400);
   await p.click(SM + ' .sm-x');   // close and reopen
   for (const t of ['Lantern Waltz', 'Salt and Rain', 'Harbor Lights']) { await stageAt(p, t); assert.ok(Math.abs((await lineSize(p)) - base * 1.2) < 1, t + ': the one size'); }
   // Mid-song: the line doesn't move, and nothing pops up.
