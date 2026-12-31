@@ -617,11 +617,12 @@
         clock.say(list);
       }
     }
-    /** Go now (the pedal while getting ready): the cue bar starts on the click's next beat. */
+    /** Go now (the pedal while getting ready): the cue bar starts on the click's next beat, or the one after when that is
+     *  so close that its flash and sound are already on their way (its box would change color mid-flash). */
     function skipSettle() {
       if (S.phase !== 'settle') return;
       var t = now();
-      plan(clock && count.bars ? clock.nextBeat(t) : t, 0);
+      plan(clock && count.bars ? clock.nextBeat(t + Math.min(150, count.beatMs / 4)) : t, 0);
       S.phase = count.bars ? 'cue' : 'count';
       tick();
     }

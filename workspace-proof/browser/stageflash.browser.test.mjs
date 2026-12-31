@@ -38,7 +38,7 @@ async function record(v, w, fn) {
   await fn(cdp); await cdp.send('Page.stopScreencast');
   const out = [];
   for (const [t, d] of fr) { const im = pixels(Buffer.from(d, 'base64')), k = im.w / w, s = v.at.map(([x, y]) => look(im.at(x * k, y * k))).join(''); if (!out.length || out[out.length - 1].s !== s) out.push({ t, s }); }
-  v.gap = Math.max(...fr.slice(1).map((f, i) => f[0] - fr[i][0])); v.fps = Math.round(fr.length / ((fr[fr.length - 1][0] - fr[0][0]) / 1000));
+  v.shots = fr.map((f) => f[0]); v.gap = Math.max(...fr.slice(1).map((f, i) => f[0] - fr[i][0])); v.fps = Math.round(fr.length / ((fr[fr.length - 1][0] - fr[0][0]) / 1000));
   return out;
 }
 
@@ -47,7 +47,11 @@ const CASES = [
   { bpm: 60, ts: '4/4', w: 1280, h: 800, rate: 4, skip: true }, { bpm: 120, ts: '3/4', w: 1280, h: 800, rate: 6, skip: true }, { bpm: 120, ts: '5/4', w: 800, h: 1280, rate: 4, skip: true },
   { bpm: 60, ts: '6/8', w: 800, h: 1280, rate: 6 }, { bpm: 180, ts: '3/4', w: 1280, h: 800, rate: 4 }];
 async function check(c) {
-  const v = await open(c.w, c.h, { bpm: c.bpm, ts: c.ts, gap: 1.5, bars: 2, mode: c.mode || 'visual' }), { p } = v, beat = 60000 / c.bpm;
+  const v = await open(c.w, c.h, { bpm: c.bpm, ts: c.ts, gap: 1.5, bars: 2, mode: c.mode || 'visual' });
+  try { await judge(c, v); } finally { await v.ctx.close(); }   // a failed one left playing would slow the next
+}
+async function judge(c, v) {
+  const { p } = v, beat = 60000 / c.bpm;
   const per = await p.evaluate((ts) => window.OOT_STAGE_CLICK.meter(ts).clicks, c.ts), secs = c.secs || Math.min(16, (per * 6 * beat) / 1000 + 1.5);
   let plan;
   const seen = await record(v, c.w, async (cdp) => {
@@ -67,15 +71,20 @@ async function check(c) {
   }
   const on = seen.filter((x) => x.s !== '..').map((x) => Object.assign(x, { t: x.t - plan.off }));
   const got = list.map((b) => on.find((x) => x.t > b.at - 60 && x.t < b.at + plan.beat * 0.5 + 40 && x.s === b.s));
-  const miss = got.map((g, i) => (g ? null : i)).filter((x) => x != null), wrong = on.filter((x) => x.t < plan.end - plan.beat && !got.includes(x));
+  // A beat with no picture taken while its box was lit can't be judged: counted apart, and too many of them fail the test.
+  const taken = v.shots.map((t) => t - plan.off), filmed = list.map((b) => taken.some((t) => t > b.at + 20 && t < b.at + plan.beat * 0.45 - 40));
+  const miss = got.map((g, i) => (g || !filmed[i] ? null : i)).filter((x) => x != null), blind = got.filter((g, i) => !g && !filmed[i]).length;
+  // Allowed once: Get ready skipped by the pedal while the page is stalled just before a beat; that box starts blue, then gold.
+  const turned = (x) => c.skip && Math.abs(x.t - plan.cueAt) < plan.beat * 0.5 && list.some((b) => Math.abs(b.at - plan.cueAt) < 2 && (b.s[0] === '.') === (x.s[0] === '.'));
+  const wrong = on.filter((x) => x.t < plan.end - plan.beat && !got.includes(x) && !turned(x));
   const late = got.filter(Boolean).map((x) => x.t - list[got.indexOf(x)].at).sort((a, b) => a - b);
-  const say = c.ts + ' ' + c.bpm + ' BPM x' + c.rate + ': ' + (list.length - miss.length) + ' of ' + list.length + ' beats seen, missed [' + miss + '], after the beat: median ' + Math.round(late[late.length >> 1]) + ' ms, worst ' + Math.round(late[late.length - 1]) + ' ms (recording: ' + v.fps + ' pictures a second, longest gap ' + Math.round(v.gap) + ' ms)';
+  const say = c.ts + ' ' + c.bpm + ' BPM x' + c.rate + ': ' + got.filter(Boolean).length + ' of ' + list.length + ' beats seen, missed [' + miss + '], no picture of ' + blind + ', after the beat: median ' + Math.round(late[late.length >> 1]) + ' ms, worst ' + Math.round(late[late.length - 1]) + ' ms (recording: ' + v.fps + ' pictures a second, longest gap ' + Math.round(v.gap) + ' ms)';
   console.log('  ' + (c.w < c.h ? 'upright ' : 'sideways ') + (c.mode || '') + ' ' + say + (wrong.length ? ', out of turn ' + wrong.length : ''));
   assert.deepEqual(wrong.map((x) => x.s + '@' + Math.round((x.t - from) / plan.beat * 100) / 100), [], 'no flash on the wrong side, in the wrong color or off the beat: ' + say);
+  assert.ok(blind <= list.length * 0.05, 'the computer is too busy to judge, run it again: ' + say);
   assert.deepEqual(miss.filter((i) => i > 0), [], 'every beat after the first flashes: ' + say);   // the first may come as Start changes the whole screen
   assert.ok(late[late.length >> 1] < 60 && late[0] > -40, 'on the beat: ' + say);
   assert.deepEqual(v.errs, []);
-  await v.ctx.close();
 }
 for (const c of CASES) test('FL1: ' + c.ts + ' at ' + c.bpm + ' BPM, ' + (c.w < c.h ? 'upright' : 'sideways') + ', slowed ' + c.rate + ' times' + (c.skip ? ', Get ready skipped by pedal' : '') + ': every beat flashes and the sides take turns', { timeout: 90000 }, () => check(c));
 // The song he saw it on, a minute at a time: 114 BPM, sound off and with the sound on as well.

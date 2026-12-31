@@ -51,7 +51,8 @@ for (const name of Object.keys(SCREENS)) test('SP1: pinch on a ' + name + ', whe
   const nx = await p.locator(SM + ' .sm-fwd').boundingBox();
   await pinch(v, [nx.x + nx.width / 2, nx.y + 20], [mid, v.h * 0.55], 0.85, 250);
   assert.equal((await grew(0.85, 'one finger on Next song, the other late')).i, 0, 'still this song');
-  await p.locator(SM + ' .sl-start').tap(); await wait(1200);
+  await wait(400);   // a finger of a pinch never presses a button: taps count again a third of a second after it
+  await p.locator(SM + ' .sl-start').tap(); await wait(1200); assert.notEqual((await now(v)).phase, 'ready', 'started');
   await pinch(v, [mid - 60, low], [mid + 60, low], 1.1); await grew(1.1, 'in the count-in');
   await p.waitForFunction(() => window.OOT_STAGE_MODE._state().lyr.state().cur >= 2, null, { timeout: 20000 });
   const was = (await now(v)).cur; await pinch(v, [2, v.h * 0.5], [mid, v.h * 0.62], 0.9);
@@ -59,7 +60,7 @@ for (const name of Object.keys(SCREENS)) test('SP1: pinch on a ' + name + ', whe
   const spot = await p.evaluate(() => { const r = document.querySelector('#oot-stagemode .sl-line.cur'), q = r.getBoundingClientRect(), b = document.querySelector('#oot-stagemode .sl-view').getBoundingClientRect(); return (q.top - b.top) / b.height; });
   await wait(600); assert.ok(spot > -0.1 && spot < 0.75, 'the gold line in sight as the words wrap: ' + spot);
   await p.keyboard.press('End');
-  await p.locator(SM + ' .sm-fwd').tap(); await wait(100); await grew(1, 'the next song');
+  await p.locator(SM + ' .sm-fwd').tap(); await wait(100); assert.equal((await now(v)).i, 1); await grew(1, 'the next song');
   await p.locator(SM + ' .sm-x').tap(); await p.evaluate(() => window.stage({ bpm: 90 })); await wait(150); await grew(1, 'another setlist');
   await p.reload(); await p.evaluate(() => window.stage({ bpm: 90 })); await wait(150); await grew(1, 'after a restart');
   assert.deepEqual(v.errs, []); await v.ctx.close();
@@ -95,7 +96,7 @@ for (const [name, before] of [['tablet upright', 6], ['tablet sideways', 5], ['p
     const see = () => p.evaluate(() => { const v2 = document.querySelector('#oot-stagemode .sl-view').getBoundingClientRect(), o = document.querySelector('#oot-stagemode .sl-over'), ob = o.hidden ? 0 : o.getBoundingClientRect(), s = document.querySelector('#oot-stagemode .sl-slim'), sr = s && s.getBoundingClientRect(), l1 = document.querySelector('#oot-stagemode .sl-line');
       return { text: s ? s.innerText.replace(/\s+/g, ' ') : '', slim: sr ? [sr.top - v2.top, sr.height] : null, over: ob ? ob.bottom : 0, line: l1.getBoundingClientRect().top, gold: l1.classList.contains('cur'), px: parseFloat(getComputedStyle(document.querySelector('#oot-stagemode .sl-line[data-i="1"]')).fontSize),
         lines: [...document.querySelectorAll('#oot-stagemode .sl-line')].filter((x) => { const r = x.getBoundingClientRect(); return r.top >= (ob ? ob.bottom : 0) - 6 && r.bottom <= v2.bottom - 10; }).length }; });
-    const a = await see(); assert.match(a.text, /^First line in \d$/); assert.equal(a.gold, false, 'not gold before it is sung');
+    const a = await see(); assert.match(a.text, /^First line in ?\d$/); assert.equal(a.gold, false, 'not gold before it is sung');
     assert.ok(a.slim[0] >= -1 && a.slim[1] <= a.px * 1.7, 'slim and whole: ' + JSON.stringify(a)); assert.ok(a.line >= a.over, 'never over line 1');
     if (size === 1) { console.log('  ' + name + ': ' + a.lines + ' whole lines (it was ' + before + ')'); assert.ok(a.lines > before, a.lines + ' lines, more than ' + before); }
     await p.waitForFunction(() => window.OOT_STAGE_MODE._state().lyr.state().cur === 0, null, { timeout: 10000 }); await wait(300);

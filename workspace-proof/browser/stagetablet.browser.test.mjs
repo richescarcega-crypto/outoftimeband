@@ -8,6 +8,7 @@
 //       with a slow server; reads are counted, 40 songs included.
 //   TS4 (STAGE-TABLET-3): "Saved for tonight" goes while a song or its words are still on the way and comes back when they
 //       are here; then with no signal and the app opened again, the tablet has the new words and the new song's.
+//   TS6 (STAGE-BEHIND): changes arriving mid-song don't draw the app behind; on close it is where it was, with the changes.
 // Shortcuts a musician can't take: emulator accounts and the test build; tablets are screen sizes in desktop Chromium; the
 // pedal is a key press; "no signal" is the browser's switch, a slow or silent server is a held promise (page.evaluate);
 // reads are counted by wrapping Firestore's calls (page.evaluate); the 40-song setlist is written straight to the
@@ -284,4 +285,29 @@ test('TS5 what it reads: 40 songs, once per device; after that one read when the
   console.log('LYRICS READS, 40 songs: app opened ' + JSON.stringify(start1) + ', setlist and Stage first time ' + JSON.stringify(a) + ', Stage again ' + JSON.stringify(b) + ', app opened again ' + JSON.stringify(start2) + ', Stage ' + JSON.stringify(c));
   assert.equal(a.before.one + a.r.one, 40, 'each song once on this device: opening the setlist and Stage together'); assert.deepEqual(b.r, { one: 0, list: 0, asks: 0 }); assert.deepEqual(c.r, { one: 0, list: 0, asks: 0 });
   assert.equal(start2.one, 0); assert.equal(start2.asks, 1, 'one question at the start of the app');
+});
+
+// STAGE-BEHIND (Dec 31): the app behind Gig mode isn't drawn while Gig mode is open, so a bandmate's change can't hold up the
+// song, and it is back exactly as it was on close. Shortcuts: the changes are written straight to the database; the Gig mode
+// button is pressed by script, because a tap would first scroll it into sight; the slowdown is simulated.
+test('TS6 a band busy behind a song: its changes are not drawn until Gig mode closes, then they show, with the setlist open where it was', { timeout: 300000 }, async () => {
+  const p = tb.page, bandId = await ph.page.evaluate(() => _ootBandIdNow()), cdp = await tb.ctx.newCDPSession(p); await cdp.send('Performance.enable');
+  await J.openTab(p, 'sets', '#sll .slc:visible'); const card = p.locator('#sll .slc', { hasText: 'Forty at the Pier' }).first();
+  if (!(await card.evaluate((e) => e.classList.contains('expanded-setlist-header')))) await card.click();
+  await p.locator('#sll >> text=Pier Song 25').first().scrollIntoViewIfNeeded(); await p.waitForTimeout(500);
+  const place = () => p.evaluate(() => { const e = [...document.querySelectorAll('#app *')].filter((x) => x.scrollTop > 0).map((x) => (x.id || x.className) + ' ' + Math.round(x.scrollTop)); return { page: Math.round(window.scrollY), inside: e, open: !!document.querySelector('#sll .expanded-setlist-header') }; });
+  const was = await place(); assert.ok(was.page > 0 || was.inside.length, 'scrolled down: ' + JSON.stringify(was));
+  await p.evaluate(() => document.querySelector('#sll .sl-stage-go').click()); await p.waitForSelector(SM); await p.click(SM + ' .sl-start');
+  await p.waitForFunction(() => document.querySelector('#oot-stagemode .sl-line.cur'), null, { timeout: 30000 });
+  const rename = (tag) => testEnv.withSecurityRulesDisabled(async (c) => { const lib = c.firestore().doc('bands/' + bandId).collection('library'); for (let i = 1; i <= 12; i++) { await lib.doc(String(990000 + i)).update({ artist: tag + ' ' + i }); await new Promise((r) => setTimeout(r, 120)); } });
+  const cost = async (tag) => { const m = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((x) => [x.name, x.value])); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); const a = await m(); await rename(tag); await p.waitForTimeout(700); const b = await m(); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); return Math.round((b.LayoutDuration - a.LayoutDuration + b.RecalcStyleDuration - a.RecalcStyleDuration) * 1000); };
+  const now = await cost('The New Name'), skipped = await p.evaluate(() => !document.querySelector('#sll .slc').checkVisibility({ contentVisibilityAuto: true }));
+  await p.evaluate(() => document.body.classList.remove('oot-onstage')); const drawn = await cost('The Newer Name'); await p.evaluate(() => document.body.classList.add('oot-onstage'));
+  console.log('STYLE AND LAYOUT while 12 changes arrive mid-song, slowed 4 times: ' + now + ' ms; with the app behind drawn as before: ' + drawn + ' ms');
+  assert.ok(skipped, 'the app behind is not drawn'); assert.ok(now < drawn, now + ' ms, less than ' + drawn);
+  await p.click(SM + ' .sm-x'); await p.waitForSelector(SM, { state: 'detached' }); await p.waitForTimeout(300);
+  const back = await place(); assert.equal(back.open, true); assert.deepEqual(back, was, 'the same place'); assert.ok(await p.locator('#sll >> text=Pier Song 25').first().isVisible());
+  assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('#app')).contentVisibility), 'visible');
+  await J.openTab(p, 'songs', '#library-list'); await p.waitForFunction(() => /The Newer Name 1\b/.test(document.querySelector('#library-list').innerText), null, { timeout: 10000 });
+  assert.deepEqual(pageErrors, []);
 });
