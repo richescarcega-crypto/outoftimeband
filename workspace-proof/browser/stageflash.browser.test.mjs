@@ -28,17 +28,30 @@ async function open(w, h, o, reducedMotion) {
   await p.goto(srv.origin); await p.evaluate((x) => window.stage(x), o); await p.waitForTimeout(300);
   return { ctx, p, errs, at: await p.$$eval('#oot-stagemode .sc-box', (e) => e.map((x) => { const r = x.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })) };
 }
-/** Records the screen while fn runs: [{ t (ms, the phone's clock), s ("G.") }], one per change. */
+/** Records the screen while fn runs: [{ t (ms, the phone's clock), s ("G.") }], one per change; v.raw has every picture. */
 async function record(v, w, fn, together) {
   const cdp = await v.ctx.newCDPSession(v.p), fr = [];
   cdp.on('Page.screencastFrame', (f) => { fr.push([f.metadata.timestamp * 1000, f.data]); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); });
-  // The recording only sends a picture when something on the screen changes, and can drop one while it is busy. A speck in the
-  // corner that never stops moving (also run by the browser alone) makes the next picture come at once, so nothing is lost.
-  await v.p.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;bottom:0;width:4px;height:4px;background:#333;z-index:200000;will-change:transform'; document.body.appendChild(d); d.animate([{ transform: 'none' }, { transform: 'translateX(40px)' }], { duration: 1000, iterations: Infinity }); });
+  // A white block crosses the bottom of the screen once a second, run by the browser alone like the flashes. It keeps the
+  // recording going (a picture is only sent when something changes), and its place says at what time each picture was drawn:
+  // the recording can hand pictures over late, in the wrong order or twice, and that must not pass for a flash.
+  await v.p.evaluate(() => { const d = document.createElement('div'), b = document.createElement('i'); d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:20px;background:#000;z-index:200000;overflow:hidden'; b.style.cssText = 'position:absolute;left:0;top:0;width:24px;height:20px;background:#fff;will-change:transform'; d.appendChild(b); document.body.appendChild(d);
+    b.animate([{ transform: 'none' }, { transform: 'translateX(' + (innerWidth - 24) + 'px)' }], { duration: 1000, iterations: Infinity }).startTime = 0; });
   await cdp.send('Page.startScreencast', { format: 'png', maxWidth: 240, maxHeight: 240, everyNthFrame: 1 });
-  await fn(cdp); await cdp.send('Page.stopScreencast'); if (together) await together();   // reading the pictures holds up the test: not while the other screen is still being recorded
+  await fn(cdp); await cdp.send('Page.stopScreencast');
+  // Three clocks: the phone's (the pictures' stamps), the click's, and the page's timeline (the block's).
+  const k3 = await v.p.evaluate(() => { const C = window.OOT_STAGE_CLICK, n = C.now ? C.now() : Date.now(); return { off: Date.now() - n, ep: n - performance.now() }; });
+  if (together) await together();   // reading the pictures holds up the test: not while the other screen is still being recorded
+  v.raw = fr.map(([t, d]) => {
+    const im = pixels(Buffer.from(d, 'base64')), k = im.w / w, st = v.at.map(([x, y]) => look(im.at(x * k, y * k))).join('');
+    let sum = 0, at = 0; for (let x = 0; x < im.w; x++) { const b = im.at(x, im.h - 2)[1]; if (b > 60) { sum += b; at += b * (x + 0.5); } }
+    const phase = sum ? (at / sum / k - 12) / (w - 24) * 1000 : NaN, near = t - k3.off - k3.ep;   // where the page's timeline should be, about
+    const drawn = near - ((((near - phase + 500) % 1000) + 1000) % 1000 - 500);
+    return { t, s: st, own: drawn + k3.ep + k3.off };   // both on the phone's clock
+  });
+  v.late = v.raw.map((f) => f.t - f.own); v.swaps = v.raw.filter((f, i) => i && f.own < v.raw[i - 1].own - 12).length;
   const out = [];
-  for (const [t, d] of fr) { const im = pixels(Buffer.from(d, 'base64')), k = im.w / w, s = v.at.map(([x, y]) => look(im.at(x * k, y * k))).join(''); if (!out.length || out[out.length - 1].s !== s) out.push({ t, s }); }
+  for (const f of v.raw.slice().sort((a, b) => a.own - b.own)) if (!out.length || out[out.length - 1].s !== f.s) out.push({ t: f.t, own: f.own, s: f.s });
   v.shots = fr.map((f) => f[0]); v.gap = Math.max(...fr.slice(1).map((f, i) => f[0] - fr[i][0])); v.fps = Math.round(fr.length / ((fr[fr.length - 1][0] - fr[0][0]) / 1000));
   return out;
 }
@@ -62,7 +75,7 @@ async function judge(c, v) {
     await p.evaluate(() => { const s = window.OOT_STAGE_MODE._state(); window.__start = s.clocks[s.i].origin() - (s.lyr.phase() === 'settle' ? s.lyr.state().count.clicks * s.lyr.state().count.beatMs : 0); });   // the cue bar's beat 1, less one bar: Start
     if (c.skip) { await p.waitForTimeout(beat * 0.2); await p.keyboard.press('PageDown'); }   // in Get ready: the cue bar starts on the click's next beat, often the right box
     await p.waitForTimeout(secs * 1000);
-    plan = await p.evaluate(() => { const s = window.OOT_STAGE_MODE._state(), q = s.lyr.state(), k = s.clocks[s.i]; return { start: window.__start, end: window.OOT_STAGE_CLICK.now ? window.OOT_STAGE_CLICK.now() : Date.now(), cueAt: q.cueAt, songAt: q.songAt, beat: k.beatMs, off: Date.now() - (window.OOT_STAGE_CLICK.now ? window.OOT_STAGE_CLICK.now() : Date.now()) }; });
+    plan = await p.evaluate(() => { const s = window.OOT_STAGE_MODE._state(), q = s.lyr.state(), k = s.clocks[s.i]; return { start: window.__start, end: window.OOT_STAGE_CLICK.now ? window.OOT_STAGE_CLICK.now() : Date.now(), cueAt: q.cueAt, songAt: q.songAt, beat: k.beatMs, log: (window.OOT_STAGE_CLICK.log || []).slice(), off: Date.now() - (window.OOT_STAGE_CLICK.now ? window.OOT_STAGE_CLICK.now() : Date.now()) }; });
   }, c.together);
   // The beats as planned: from Start, bars counted from Start until the cue bar, then from the cue bar.
   const list = [], from = plan.start;
@@ -79,9 +92,19 @@ async function judge(c, v) {
   const turned = (x) => c.skip && Math.abs(x.t - plan.cueAt) < plan.beat * 0.5 && list.some((b) => Math.abs(b.at - plan.cueAt) < 2 && (b.s[0] === '.') === (x.s[0] === '.'));
   const wrong = on.filter((x) => x.t < plan.end - plan.beat && !got.includes(x) && !turned(x));
   const late = got.filter(Boolean).map((x) => x.t - list[got.indexOf(x)].at).sort((a, b) => a - b);
-  const say = c.ts + ' ' + c.bpm + ' BPM x' + c.rate + ': ' + got.filter(Boolean).length + ' of ' + list.length + ' beats seen, missed [' + miss + '], no picture of ' + blind + ', after the beat: median ' + Math.round(late[late.length >> 1]) + ' ms, worst ' + Math.round(late[late.length - 1]) + ' ms (recording: ' + v.fps + ' pictures a second, longest gap ' + Math.round(v.gap) + ' ms, at beat ' + Math.round((v.shots[v.shots.findIndex((t, i) => i && t - v.shots[i - 1] === v.gap) - 1] - plan.off - from) / plan.beat) + ')';
+  const say = c.ts + ' ' + c.bpm + ' BPM x' + c.rate + ': ' + got.filter(Boolean).length + ' of ' + list.length + ' beats seen, missed [' + miss + '], no picture of ' + blind + ', after the beat: median ' + Math.round(late[late.length >> 1]) + ' ms, worst ' + Math.round(late[late.length - 1]) + ' ms (recording: ' + v.fps + ' pictures a second, longest gap ' + Math.round(v.gap) + ' ms, pictures out of order ' + v.swaps + ', longest gap at beat ' + Math.round((v.shots[v.shots.findIndex((t, i) => i && t - v.shots[i - 1] === v.gap) - 1] - plan.off - from) / plan.beat) + ')';
   console.log('  ' + (c.w < c.h ? 'upright ' : 'sideways ') + (c.mode || '') + ' ' + say + (wrong.length ? ', out of turn ' + wrong.length : ''));
-  for (const x of wrong) { const i = seen.indexOf(x); console.log('  out of turn: ' + seen.slice(Math.max(0, i - 3), i + 3).map((y) => y.s + '@' + ((y.t - (y.s === '..' ? plan.off : 0) - from) / plan.beat).toFixed(2)).join(' ')); }
+  // The same check in the order the pictures were handed over: a stray only there is the recording's, and each is listed.
+  const handed = []; for (const f of v.raw) if (!handed.length || handed[handed.length - 1].s !== f.s) handed.push(f);
+  handed.forEach((f, i) => { const same = i > 1 && handed.slice(Math.max(0, i - 3), i).find((y) => y.s === f.s && f.s !== '..' && f.t - y.t < plan.beat * 0.6); if (!same) return; const b = (t) => ((t - plan.off - from) / plan.beat).toFixed(3);
+    console.log('  handed over twice: ' + handed.slice(Math.max(0, i - 3), i + 2).map((y) => y.s + ' given ' + b(y.t) + ' drawn ' + b(y.own)).join(', ')); });
+  // Whatever is out of turn: every picture around it, with the time it was handed over and the time it was drawn (in beats),
+  // and the clicks sounded near it on the sound's own clock. Dark between two flashes by the pictures' own times: the app did it.
+  for (const x of wrong) {
+    const b = (t) => ((t - from) / plan.beat).toFixed(2), n = Math.round((x.t - from) / plan.beat);
+    console.log('  out of turn at beat ' + n + ' (planned ' + (list[n] || {}).s + '): ' + v.raw.filter((f) => Math.abs(f.t - plan.off - x.t) < 400).map((f) => f.s + ' given ' + b(f.t - plan.off) + ' drawn ' + b(f.own - plan.off)).join(', '));
+    console.log('  sounds near it: ' + JSON.stringify(plan.log.filter((e) => Math.abs(e.at - x.t) < plan.beat * 1.5).map((e) => [e.type, e.n != null ? e.n : e.word, b(e.at), e.when])));
+  }
   assert.deepEqual(wrong.map((x) => x.s + '@' + Math.round((x.t - from) / plan.beat * 100) / 100), [], 'no flash on the wrong side, in the wrong color or off the beat: ' + say);
   assert.ok(blind <= list.length * 0.05, 'the computer is too busy to judge, run it again: ' + say);
   assert.deepEqual(miss.filter((i) => i > 0), [], 'every beat after the first flashes: ' + say);   // the first may come as Start changes the whole screen
