@@ -1,8 +1,9 @@
-// THREE THINGS A LEADER COULDN'T READ OR HIT (found on the tablet drawings, Dec 30), on a phone and a tablet, dark and light:
+// FOUR THINGS A LEADER COULDN'T READ OR HIT (found on the tablet drawings, Dec 30), on a phone and a tablet, dark and light:
 //   RL1 GIG-LATEST-LIGHT: "Latest change" on a gig (who has seen it) can be read: every word at least 4.5 to 1 against what it lies on.
 //   RL2 REH-SONGS-SMALL: a rehearsal's songs to work on have up, down and remove buttons of at least 44 px, words that can be read, and
 //       the buttons do what they say.
 //   RL3 FORM-OPENS-SCROLLED: a form left scrolled down opens at its top the next time, and stays put when it is drawn again.
+//   RL4 CAL-KINDS-LIGHT: on an empty day, the kinds of event to add can be read in light mode too.
 // Shortcuts a customer can't take: the seeded band and its history, made-up accounts in the emulator, a set clock; light is switched in the page;
 // a tablet and a phone are window sizes in desktop Chromium. Read-only page.evaluate measures the words and boxes.
 import { test, before, after } from 'node:test';
@@ -101,4 +102,15 @@ test('RL3 a gig form left scrolled down opens at its top the next time, on a pho
     await open(); assert.equal(await y(), 0, 'a second gig starts at its date and name at ' + w); await leave();
   }
   assert.deepEqual(pageErrors.splice(0), []);
+});
+
+test('RL4 an empty Calendar day: the kinds of event can be read, on a phone and a tablet, dark and light', { timeout: 120000 }, async () => {
+  const bad = [];
+  for (const [w, h] of SIZES) {
+    await fresh(w, h); await p.click('#tb-cal'); await p.waitForTimeout(300); await day(22); await p.waitForTimeout(700);
+    const box = w > 700 ? '#cal-drawer .cal-kinds > button' : '#evm #eex > button'; assert.ok(await p.locator(box).count() >= 5, 'the kinds are there at ' + w);
+    for (const l of [false, true]) { await light(l); await shot('kinds-' + w + (l ? '-light' : '-dark')); for (const f of await faint(box)) bad.push(w + (l ? ' light ' : ' dark ') + f); }
+    await light(false); await J.closeOverlays(p);
+  }
+  assert.deepEqual(bad, [], 'every word can be read'); assert.deepEqual(pageErrors.splice(0), []);
 });
