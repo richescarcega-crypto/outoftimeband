@@ -2170,3 +2170,4 @@ it in other places too: sentence structure and word choice.
 - **570. The count-in, heard and seen** (Dec 31 UTC): is there audio? Wants it in wired or wireless headphones. The voice says the bar first: "1 2 3 4, 2 2 3 4, 3 2 3 4, 4 2 3 4", so he knows when the band starts. The last count-in bar, however many are chosen (2, 3, 4 or more), is green as the visual cue.
 - **571. The "First line in" countdown is too big** (Dec 31 UTC): keep it, much smaller, so more lyrics show at the start.
 - **572. Pinch the lyrics, one size for every song** (Dec 31 UTC): pinching makes the words bigger or smaller and that size applies to all songs until the next pinch. Replaces the "All songs / This song only" choice he asked for earlier.
+- **573. Pinching the lyrics lags badly on the Android tablet** (Dec 31 UTC): "it does pinch, but there's so much lag I couldn't tell."
