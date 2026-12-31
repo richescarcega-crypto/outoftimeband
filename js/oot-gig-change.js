@@ -78,6 +78,19 @@
     return (roster || []).filter(function (m) { return String(m.id) !== String(me) && m.role !== 'guest' && (m.status || 'active') === 'active' && m.sample !== true; }).map(function (m) { return String(m.id); });
   }
 
+  /**
+   * SUB-NOT-TOLD (Dec 31): does this person start ticked under Who needs to know? p: { id, guest }.
+   * told: what this gig's latest change says (OOT_PICKERS.lastTold): { recipients, joined: [ids who joined the band after it] }, or null.
+   *  - A sub (guest): only when the latest change on this gig went to them. The gig remembers its sub that way, the
+   *    latest choice wins, and a sub from an old gig never hears about gigs that aren't theirs.
+   *  - A bandmate: always; with `copy` (Change the gig), as the latest change left them, and always when they joined since.
+   */
+  function startsTicked(p, told, copy) {
+    var has = function (list) { return (list || []).map(String).indexOf(String(p.id)) >= 0; };
+    if (p.guest) return !!told && has(told.recipients);
+    return !copy || !told || has(told.recipients) || has(told.joined);
+  }
+
   /** The records for a change. opts: {changeId, gigId, gig:{title,date}, changes, recipients, note, by, now, supersedes, sourceMessageId, kind} */
   function build(opts) {
     var now = opts.now || Date.now();
@@ -209,6 +222,6 @@
     });
   }
 
-  return { FIELDS: FIELDS, ORDER: ORDER, diff: diff, line: line, headline: headline, bodyLines: bodyLines, touchesPublic: touchesPublic, defaultRecipients: defaultRecipients,
+  return { FIELDS: FIELDS, ORDER: ORDER, diff: diff, line: line, headline: headline, bodyLines: bodyLines, touchesPublic: touchesPublic, defaultRecipients: defaultRecipients, startsTicked: startsTicked,
     build: build, state: state, tally: tally, outstanding: outstanding, parseChat: parseChat, normTime: normTime, flyerReasons: flyerReasons, apply: apply, noticeId: noticeId, newId: newId };
 });
