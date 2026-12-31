@@ -2162,4 +2162,11 @@ it in other places too: sentence structure and word choice.
 
 - "Change it from stage mode to gig mode and on the setlist header where it's at stage add gig mode change it to gig mode. … that would be a feature in stage setup or now it's called gig setup."
 - Built, not live: Gig mode and Gig setup everywhere the app says them (the open setlist's button, menus, the show view, tips, Help, Find anything, the song page). Searching the old names still finds them first. File names, ids and saved settings keep the old words. What's new keeps its dated notes as they were sent and says the new names at the top.
-- Three lesson scripts say the old name (Watch the overview, Find your way around, What musicians do); the films are untouched.
+- Two films in the app show the old button and three scripts say it (GIG-MODE-LESSONS in CHECKLIST.md); nothing was filmed.
+
+## 554 — Dec 31: is the click accurate?
+
+- "make sure the beats per minute and the flash … the click the sound and the flash is accurate so can you compare that timing to the timing of a real metronome."
+- Measured against exact arithmetic (a perfect metronome), not a physical one: 50 seconds each at 60, 97, 120 and 183 BPM. The tempo was already right. Single gaps were off by up to 12 ms and the flash came up to 36 ms late.
+- Built, not live: the sound's clock is tied to the app's at one point and every click is counted from there; the flash goes on the nearest screen frame; the words use the same time. A changed phone clock doesn't move it, and after a call the click comes back on the beat.
+- Where the phone says how late its sound comes out, the sound is sent that much earlier. Proof: the click tests in `stage-lyrics.unit.test.mjs` and LYR5. Still to hear on a real phone and Bluetooth headphones (CLICK-BLUETOOTH in CHECKLIST.md).
