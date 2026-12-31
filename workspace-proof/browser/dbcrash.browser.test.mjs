@@ -1,0 +1,186 @@
+// DB-CRASH: the database library dies on a page. The app must notice, reconnect by itself, finish the save without
+// doubling it, keep typed words, and say plainly what happened (js/oot-db-guard.js).
+//
+// SHORTCUT a person can't take: kill() makes the crash happen, by throwing the library's own error inside its own work
+// queue (the same place, message and after-effects as the real one: every later save on that page fails). DBG1 uses no
+// kill: it causes the real crash, by stopping and restarting a refused read, and shows it happens without the guard.
+// Accounts, bands and joining go through the app's own screens. Local emulators and made-up people only.
+import { test, before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { startTestAppServer } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
+import { configureHarness, waitForToast, shot, assertCleanRun, expectDbCrash, pageErrors } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const BAND = 'Harbor Street Band';
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => { if (browser) await browser.close(); if (server) await server.close(); if (testEnv) await testEnv.cleanup(); });
+beforeEach(async () => { await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); });
+
+/** A phone whose crash is meant (the helper fails any other test that has one). Counts its page loads. */
+async function phone(label) {
+  expectDbCrash(label);
+  const s = await J.phone(label);
+  s.loads = 0; s.page.on('load', () => { s.loads++; });
+  return s;
+}
+const KILL = "db._delegate._queue.enqueueAndForget(() => Promise.reject(new Error('FIRESTORE (10.7.1) INTERNAL ASSERTION FAILED: Unexpected state')));";
+const kill = (page, then = '') => page.evaluate(KILL + then);
+const reloaded = async (s, was) => { const t = Date.now(); while (s.loads <= was) { if (Date.now() - t > 15000) throw new Error('the app did not reconnect by itself'); await s.page.waitForTimeout(50); } };
+const say = async (page, text) => { await page.fill('#cin', text); await page.click('#send-btn'); };
+const seesInChat = (page, text) => page.waitForFunction((x) => document.getElementById('cmsgs').innerText.includes(x), text, { timeout: 15000 });
+// Pictures only, in both themes (the light one is switched with body.classList; nothing is asserted from it).
+const both = async (page, name) => { for (const t of ['dark', 'light']) { await page.evaluate((l) => document.body.classList.toggle('light', l), t === 'light'); await page.waitForTimeout(300); await shot(page, name + '-' + t); } await page.evaluate(() => document.body.classList.remove('light')); };
+const bandId = async () => Object.keys(await listDocs(testEnv, 'bands'))[0];
+
+// 30 refused reads, each stopped and started again before the refusal arrives (what a quick screen or band change does).
+// The gaps are timed from how long a refusal takes on this machine just now, so a busy one is tested as hard as an idle one.
+const race = (page) => page.evaluate(async () => {
+  const nap = (ms) => new Promise((r) => setTimeout(r, ms)), id = Math.random().toString(36).slice(2);
+  const listen = (i, no) => db.collection('bands/not-my-band-' + id + i + '/events').onSnapshot(() => {}, no || (() => {}));
+  const t0 = performance.now(); await new Promise((r) => listen('t', r)); const trip = Math.max(4, performance.now() - t0);
+  for (let i = 0; i < 30; i++) { let off = listen(i); await nap(Math.random() * trip); off(); off = listen(i); await nap(Math.random() * trip * 1.5); off(); off = listen(i); await nap(trip * 3); off(); }
+  await nap(300);
+});
+test('DBG1 the real trigger: a refused read stopped and started again kills the library without the guard, and not with it', async () => {
+  const phoneOn = async (label, name, email, band) => {
+    const s = await phone(label); s.died = false;
+    s.page.on('console', (m) => { if (/INTERNAL ASSERTION/.test(m.text())) s.died = true; });
+    await J.startBand(s, name, email, band);
+    return s;
+  };
+  // First with the guard left out: how many rounds until it dies.
+  let rounds = 0;
+  server.useBuild({ files: { '/js/oot-db-guard.js': '' } });
+  try {
+    const c = await phoneOn('DBG1-without', 'Sam Reed', 'sam.dbg1@example.test', 'Copper Moon Band');
+    while (!c.died && rounds < 6) { rounds++; await race(c.page).catch(() => {}); }
+    assert.equal(c.died, true, 'the page without the guard did crash');
+    await c.ctx.close();
+  } finally { server.useBuild(null); }
+  // Then with it, for longer.
+  const s = await phoneOn('DBG1-guarded', 'Pat Lane', 'pat.dbg1@example.test', BAND), loads = s.loads;
+  for (let i = 0; i < rounds + 2; i++) await race(s.page);
+  assert.equal(s.died, false, 'the library never crashed');
+  assert.equal(s.loads, loads, 'so the app had no need to reconnect');
+  await J.openBandChat(s.page); await say(s.page, 'Still here'); await seesInChat(s.page, 'Still here');
+  await s.page.waitForFunction(() => OOT_DB_GUARD._stats().pending === 0);   // the server has it
+  await s.ctx.close();
+});
+
+test('DBG2 Create my band, with the library dead before the tap, at the tap, and just after it: one band each time, opened, no message to act on', async () => {
+  for (const [when, email] of [['before', 'a'], ['tap', 'b'], ['after', 'c']]) {
+    await testEnv.clearFirestore();
+    const s = await phone('DBG2-' + when), p = s.page;
+    await p.goto(J.appUrl());
+    await J.waitOnb(p, 'welcome'); await p.click('#oot-onboard .onb-go-create');
+    await J.waitOnb(p, 'create-account'); await J.createAccount(p, 'Pat Lane', email + '.dbg2@example.test');
+    await J.waitOnb(p, 'create-band');
+    await p.fill('#oot-onboard .onb-band-name', BAND); await p.fill('#oot-onboard .onb-my-name', 'Patty Lane');
+    const was = s.loads;
+    if (when === 'before') {
+      await kill(p); await reloaded(s, was);
+      await J.waitOnb(p, 'create-band');
+      assert.equal(await p.inputValue('#oot-onboard .onb-band-name'), BAND, 'the band name typed is still there');
+      assert.equal(await p.inputValue('#oot-onboard .onb-my-name'), 'Patty Lane');
+      await p.click('#oot-onboard .onb-create-band');
+    } else if (when === 'tap') {
+      await kill(p, "document.querySelector('#oot-onboard .onb-create-band').click();");
+      await reloaded(s, was);
+    } else {
+      // Dead once the band is on its way but not yet answered (the network is held so there is a moment between).
+      await p.evaluate(() => { const real = firebase.firestore.WriteBatch.prototype.commit; firebase.firestore.WriteBatch.prototype.commit = function () { db.disableNetwork(); const r = real.apply(this, arguments); setTimeout(() => { window.__sent = 1; }, 300); return r; }; });
+      await p.click('#oot-onboard .onb-create-band');
+      await p.waitForFunction(() => window.__sent === 1);
+      await kill(p); await reloaded(s, was);
+    }
+    await J.waitOnb(p, 'none', 25000);
+    await J.homeShows(p, BAND);
+    assert.equal(Object.keys(await listDocs(testEnv, 'bands')).length, 1, when + ': one band, never two');
+    assert.equal(s.loads, was + 1, when + ': it reconnected once');
+    await s.ctx.close();
+  }
+});
+
+test('DBG3 a message sent just as the library dies arrives once on the bandmate\'s phone; an idle phone that dies gets new messages again', async () => {
+  const pat = await phone('DBG3-pat'), sam = await phone('DBG3-sam');
+  await J.startBand(pat, 'Pat Lane', 'pat.dbg3@example.test', BAND);
+  await J.join(sam, await J.inviteLink(pat.page), 'Sam Reed', 'sam.dbg3@example.test', BAND);
+  await J.openBandChat(sam.page); await J.openBandChat(pat.page);
+  await say(pat.page, 'Soundcheck at five'); await seesInChat(sam.page, 'Soundcheck at five');
+  // Pat's library dies as Send is tapped.
+  let was = pat.loads;
+  await pat.page.fill('#cin', 'Bring the spare amp');
+  await kill(pat.page, "document.getElementById('send-btn').click();");
+  await reloaded(pat, was);
+  await waitForToast(pat.page, (t) => /Reconnected\. Your last change is saved\./.test(t.text), 20000);
+  await seesInChat(sam.page, 'Bring the spare amp');
+  await pat.page.waitForSelector('#sc-chat.on');   // back on the tab they were on
+  const msgs = Object.values(await listDocs(testEnv, 'bands/' + await bandId() + '/messages')).filter((m) => /spare amp/.test(JSON.stringify(m)));
+  assert.equal(msgs.length, 1, 'sent once, not twice');
+  // Sam's phone is only looking at the calendar when its library dies: it comes back alone, and hears from Pat again.
+  await J.openTab(sam.page, 'cal', '#sc-cal');
+  was = sam.loads; await kill(sam.page); await reloaded(sam, was);
+  await waitForToast(sam.page, (t) => /^Reconnected\.$/.test(t.text), 20000);
+  await sam.page.waitForSelector('#sc-cal.on');
+  await J.openBandChat(pat.page); await say(pat.page, 'Doors at seven');
+  await J.openBandChat(sam.page); await seesInChat(sam.page, 'Doors at seven');
+  await pat.ctx.close(); await sam.ctx.close();
+});
+
+test('DBG4 never under someone typing: a plain notice waits, their words stay, and after Reconnect they are shown to copy; a Save finishes itself', async () => {
+  const s = await phone('DBG4-pat'), p = s.page;
+  await J.startBand(s, 'Pat Lane', 'pat.dbg4@example.test', BAND);
+  const editMe = async () => {
+    await J.openTab(p, 'band', '#band-roster-menu-btn');
+    await p.locator('#ml [data-mid]', { hasText: 'Pat Lane' }).first().locator('.oot-pop-kebab').click();
+    await p.click('.cal-ev-menu .mbr-edit'); await p.waitForSelector('#oot-mbr-edit .me-inst');
+  };
+  await editMe();
+  await p.locator('#oot-mbr-edit .me-inst').pressSequentially('Pedal steel');
+  let was = s.loads;
+  await kill(p);
+  await p.waitForSelector('#oot-dbg button');
+  await p.waitForTimeout(2500);
+  assert.equal(s.loads, was, 'it did not reload under the typing');
+  assert.equal(await p.inputValue('#oot-mbr-edit .me-inst'), 'Pedal steel');
+  assert.match(await p.innerText('#oot-dbg'), /^The app has stopped saving\. Reconnect to carry on\. What you typed is kept\.\s*Reconnect$/);
+  await both(p, 'dbg4-notice');
+  await p.click('#oot-dbg button'); await reloaded(s, was);
+  await p.waitForSelector('#oot-kept .kp-row', { timeout: 20000 });
+  const seen = await p.locator('#oot-kept .kp-row span').boundingBox();
+  assert.ok(seen && seen.width > 60 && seen.height > 10 && seen.height < 60, 'the words can be read, on a line: ' + JSON.stringify(seen));
+  assert.match(await p.innerText('#oot-kept'), /What you typed[\s\S]*Instrument\s*Pedal steel/);
+  await p.waitForSelector('#sc-band.on');
+  await both(p, 'dbg4-what-you-typed');
+  await p.click('#oot-kept .kp-row button');
+  assert.equal(await p.evaluate(() => navigator.clipboard.readText()), 'Pedal steel');
+  await p.click('#oot-kept .kp-close');
+  // Again, but this time they tap Save: that is finished for them, and nothing is left to copy.
+  await editMe();
+  await p.locator('#oot-mbr-edit .me-inst').pressSequentially('Pedal steel');
+  was = s.loads; await kill(p); await p.waitForSelector('#oot-dbg button');
+  await p.click('#oot-mbr-edit .me-save'); await reloaded(s, was);
+  await waitForToast(p, (t) => /Reconnected\. Your last change is saved\./.test(t.text), 20000);
+  assert.equal(Object.values(await listDocs(testEnv, 'bands/' + await bandId() + '/members'))[0].inst, 'Pedal steel');
+  assert.equal(await p.locator('#oot-kept').count(), 0);
+  await s.ctx.close();
+});
+
+test('DBG5 whole run: no production traffic, no unexpected hosts, no page errors', () => {
+  // The thrown errors this file causes on purpose are its own; anything else still fails.
+  pageErrors.splice(0, pageErrors.length, ...pageErrors.filter((e) => !/^\[DBG\d[^\]]*\] (Uncaught )?(Error: )?FIRESTORE \(10\.7\.1\) INTERNAL ASSERTION FAILED/.test(e)));
+  assertCleanRun();
+});

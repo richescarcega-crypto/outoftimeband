@@ -1,0 +1,347 @@
+/**
+ * OOT_DB_GUARD (DB-CRASH, Dec 31): when the database library dies, the app notices, reconnects and finishes the save.
+ *
+ * Firestore's library can hit an "INTERNAL ASSERTION FAILED: Unexpected state" and stop for good: nothing more is saved
+ * or received on that page, and it says so only in the console. Only a fresh page brings it back.
+ *
+ *  1. Avoid (hold): the cause we can reproduce. A read the server is about to refuse is stopped and started again
+ *     before the refusal arrives; the library then counts one answer too many and dies. So a listener stopped before
+ *     its first answer goes quiet at once, but is let go of only when that answer is in.
+ *  2. Notice: the library's own error log (firebase.onLog), confirmed by asking it for something harmless.
+ *  3. Recover: the page loads again by itself, on the same tab. Never over someone typing, an open window or Stage
+ *     mode: then a small notice offers Reconnect, and it waits.
+ *  4. Finish the save: saves with no answer yet are kept across the reload, compared with what the band really has, and
+ *     done again only where they're missing, to the same place, so nothing is doubled. Words typed but not saved are
+ *     shown again to copy. If a save can't be checked, it says so.
+ *
+ * Loaded straight after the Firebase scripts, before anything uses the database. The kept record is in this tab's
+ * sessionStorage, only from the crash until the reconnect, and is used only by the same account.
+ */
+(function (root) {
+  'use strict';
+  var KEY = 'oot_db_resume', TIMES = 'oot_db_reloads';
+  var CRASH = /INTERNAL ASSERTION FAILED|INTERNAL UNHANDLED ERROR/;
+  var HOLD_MS = 20000, FRESH_MS = 10 * 60000, LOOP_MS = 5 * 60000, LOOP_MAX = 3;
+
+  // ── Pure: a save as plain data, and whether it is already there ──
+  function plain(v) { return !!v && typeof v === 'object' && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null); }
+  /** A value as JSON-safe data: { v } plain, { a } list, { m } map, { s, args } a server instruction, { t } a time. Throws if it can't be kept. */
+  function pack(v, sentinel) {
+    if (v === null || typeof v === 'string' || typeof v === 'boolean') return { v: v };
+    if (typeof v === 'number') { if (!isFinite(v)) throw new Error('number'); return { v: v }; }
+    var s = v && typeof v === 'object' && sentinel ? sentinel(v) : null;
+    if (s) return { s: s.name, args: s.args.map(function (x) { return pack(x); }) };
+    if (Array.isArray(v)) return { a: v.map(function (x) { return pack(x, sentinel); }) };
+    if (v instanceof Date) return { t: [Math.floor(v.getTime() / 1000), (v.getTime() - Math.floor(v.getTime() / 1000) * 1000) * 1e6] };
+    if (v && typeof v.toMillis === 'function' && typeof v.seconds === 'number') return { t: [v.seconds, v.nanoseconds] };
+    if (plain(v)) { var m = {}; Object.keys(v).forEach(function (k) { m[k] = pack(v[k], sentinel); }); return { m: m }; }
+    throw new Error('kind');
+  }
+  function unpack(p, fs) {
+    if ('v' in p) return p.v;
+    if (p.a) return p.a.map(function (x) { return unpack(x, fs); });
+    if (p.t) return new fs.Timestamp(p.t[0], p.t[1]);
+    if (p.s) return fs.FieldValue[p.s].apply(fs.FieldValue, p.args.map(function (x) { return unpack(x, fs); }));
+    var o = {}; Object.keys(p.m).forEach(function (k) { o[k] = unpack(p.m[k], fs); }); return o;
+  }
+  var ANY = null;   // "can't tell from the data" (a server time)
+  /** Is packed value p what's there now? true / false / null (can't tell). Maps: what was sent is there; more may be. */
+  function same(p, now) {
+    if (p.s === 'serverTimestamp') return now === undefined ? false : ANY;
+    if (p.s === 'delete') return now === undefined;
+    if (p.s === 'arrayUnion' || p.s === 'arrayRemove') {
+      var list = Array.isArray(now) ? now : [], want = p.s === 'arrayUnion';
+      return p.args.every(function (x) { return list.some(function (y) { return same(x, y) === true; }) === want; });
+    }
+    if (p.s) return ANY;
+    if ('v' in p) return p.v === now;
+    if (p.t) return !!now && now.seconds === p.t[0] && now.nanoseconds === p.t[1];
+    if (p.a) return Array.isArray(now) && now.length === p.a.length && all(p.a.map(function (x, i) { return same(x, now[i]); }));
+    if (!plain(now)) return false;
+    return all(Object.keys(p.m).map(function (k) { return same(p.m[k], now[k]); }));
+  }
+  function all(rs) { return rs.indexOf(false) >= 0 ? false : (!rs.length || rs.indexOf(true) >= 0 ? true : ANY); }
+  function at(data, path) { return path.split('.').reduce(function (o, k) { return o == null ? undefined : o[k]; }, data); }
+  /** One operation { p: path, k: set | update | delete, d: packed } against the document's data now (null: none). */
+  function applied(op, data) {
+    if (op.k === 'delete') return data === null;
+    if (data === null) return false;
+    if (op.k === 'update') return all(Object.keys(op.d.m).map(function (f) { return same(op.d.m[f], at(data, f)); }));
+    return same(op.d, data);
+  }
+  /**
+   * Which saves to do again. states: each save's true (there) / false (not there) / null (can't tell), in the order made.
+   * Not there → again, unless a later save to the same document is there (it replaced this one). Can't tell → never
+   * done again on a guess; it is reported instead.
+   */
+  function plan(writes, states) {
+    var again = [], unsure = [];
+    writes.forEach(function (w, i) {
+      if (states[i] === true) return;
+      if (states[i] === null || w.no || w.old) { unsure.push(i); return; }
+      var later = writes.some(function (x, j) { return j > i && states[j] === true && x.ops.some(function (a) { return w.ops.some(function (b) { return a.p === b.p; }); }); });
+      if (!later) again.push(i);
+    });
+    return { again: again, unsure: unsure };
+  }
+
+  var api = { CRASH: CRASH, pack: pack, unpack: unpack, applied: applied, plan: plan };
+  if (typeof module === 'object' && module.exports) { module.exports = api; return; }
+  root.OOT_DB_GUARD = api;
+
+  // ── In the page ──
+  var fb = root.firebase, fs = fb && fb.firestore, doc = root.document;
+  var pending = [], running = 0, dead = false, leaving = false, asked = false, hooks = [], keepers = {};
+  var touched = [], lastInput = 0, lastTap = 0, held = 0;
+  api._stats = function () { return { dead: dead, pending: pending.length, held: held, leaving: leaving }; };
+  var never = function () { return new Promise(function () {}); };
+  var safely = function (f, d) { try { return f(); } catch (e) { return d; } };
+  function crashed(e) { return CRASH.test(String((e && e.message) || e || '')); }
+  function store(k, v) { return safely(function () { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); return true; }, false); }
+  function uid() { return safely(function () { var u = fb.auth().currentUser; return u ? u.uid : ''; }, ''); }
+  api.ready = Promise.resolve();
+  /** fn() → facts to keep across the reload (or null), handed back by kept(name) afterwards. */
+  api.keep = function (name, fn) { hooks.push([name, fn]); };
+  api.background = function (fn) { return fn(); };
+  api.kept = function (name) { var v = keepers[name]; delete keepers[name]; return v || null; };
+  if (!fs || !fs.DocumentReference) return;
+
+  // 1. Avoid: let go of a listener only once its first answer has arrived.
+  function patchListen(proto) {
+    var real = proto.onSnapshot;
+    proto.onSnapshot = function () {
+      var a = Array.prototype.slice.call(arguments), i = a[0] && typeof a[0] === 'object' && !a[0].next && !a[0].error && !a[0].complete ? 1 : 0;
+      var o = a[i] && typeof a[i] === 'object' ? a[i] : null;
+      var next = o ? o.next && o.next.bind(o) : a[i], fail = o ? o.error && o.error.bind(o) : a[i + 1];
+      var settled = false, stopped = false, off = null, timer = null;
+      var letGo = function () { if (timer) { clearTimeout(timer); timer = null; held--; } if (off) { var f = off; off = null; safely(f); } };
+      var answer = function () { settled = true; if (stopped) setTimeout(letGo, 0); };
+      var args = a.slice(0, i);
+      args.push(function (s) { if (!s.metadata.fromCache) answer(); if (!stopped && next) next(s); },
+        function (e) { answer(); if (stopped) return; if (fail) fail(e); else console.error('Uncaught Error in snapshot listener:', String(e)); });
+      try { off = real.apply(this, args); } catch (e) { if (!crashed(e)) throw e; notice(); return function () {}; }
+      return function () {
+        if (stopped) return;
+        stopped = true;
+        if (settled || dead) return letGo();
+        held++; timer = setTimeout(letGo, HOLD_MS);
+      };
+    };
+  }
+  patchListen(fs.DocumentReference.prototype); patchListen(fs.Query.prototype);
+
+  // 4. Every save is remembered until it is answered.
+  var marks = typeof WeakMap === 'function' ? new WeakMap() : null;
+  ['serverTimestamp', 'delete', 'arrayUnion', 'arrayRemove', 'increment'].forEach(function (n) {
+    var real = fs.FieldValue[n]; if (!real || !marks) return;
+    fs.FieldValue[n] = function () { var v = real.apply(fs.FieldValue, arguments); marks.set(v, { name: n, args: Array.prototype.slice.call(arguments) }); return v; };
+  });
+  var sentinel = function (v) { return marks && marks.get(v) || null; };
+  /** An operation as plain data, or one marked "can't be repeated". */
+  function op(kind, ref, args) {
+    var o = { p: ref.path, k: kind };
+    if (kind === 'delete') return o;
+    try {
+      var d = args[0];
+      if (args.length > 1 && kind === 'update') { d = {}; for (var i = 0; i < args.length; i += 2) { if (typeof args[i] !== 'string') throw new Error('path'); d[args[i]] = args[i + 1]; } }
+      if (args[1] && args[1].mergeFields) throw new Error('mergeFields');
+      o.d = pack(d, sentinel);
+      if (kind === 'set' && args[1] && args[1].merge) o.merge = 1;
+      if (/"s":"increment"/.test(JSON.stringify(o.d))) o.no = 1;   // adding twice would be wrong
+    } catch (e) { o.no = 1; delete o.d; }
+    return o;
+  }
+  function track(ops, run) {
+    var w = { at: Date.now(), ops: ops };
+    if (ops.some(function (o) { return o.no; })) w.no = 1;
+    pending.push(w);
+    var done = function () { var i = pending.indexOf(w); if (i >= 0) pending.splice(i, 1); };
+    if (dead) { notice(true); return never(); }
+    var p;
+    try { p = run(); } catch (e) { if (!crashed(e)) { done(); throw e; } notice(true); return never(); }
+    return p.then(function (r) { done(); return r; }, function (e) { if (crashed(e)) { notice(true); return never(); } done(); throw e; });
+  }
+  var D = fs.DocumentReference.prototype, B = fs.WriteBatch.prototype, C = fs.CollectionReference.prototype;
+  ['set', 'update', 'delete'].forEach(function (k) {
+    var one = D[k], many = B[k];
+    D[k] = function () { var self = this, a = arguments; return track([op(k, this, a)], function () { return one.apply(self, a); }); };
+    B[k] = function (ref) { var r = many.apply(this, arguments); (this._ootOps = this._ootOps || []).push(op(k, ref, Array.prototype.slice.call(arguments, 1))); return r; };
+  });
+  var commit = B.commit;
+  B.commit = function () { var self = this; return track(this._ootOps || [], function () { return commit.call(self); }); };
+  C.add = function (data) { var ref = this.doc(); return ref.set(data).then(function () { return ref; }); };   // as the library does, with its new id known before it's saved
+  /** The app's own housekeeping (screen counters): not a change of the person's, so nothing is said about it. */
+  var quiet = false;
+  api.background = function (fn) { quiet = true; try { return fn(); } finally { quiet = false; } };
+  /** Reads on a dead page wait for the new one instead of failing in the caller's face. */
+  function guardRead(proto, name, counts) {
+    var real = proto[name];
+    proto[name] = function () {
+      var counted = counts && !quiet; if (counted) running++;
+      var end = function () { if (counted) running--; };
+      try { return real.apply(this, arguments).then(function (r) { end(); return r; }, function (e) { if (crashed(e)) { notice(counted); return never(); } end(); throw e; }); }
+      catch (e) { if (!crashed(e)) { end(); throw e; } notice(counted); return never(); }
+    };
+  }
+  guardRead(D, 'get'); guardRead(fs.Query.prototype, 'get'); guardRead(fs.Firestore.prototype, 'runTransaction', true);
+
+  // 2. Notice.
+  /** Asks the library for something harmless: a dead one throws at once. */
+  function gone() { try { fs().waitForPendingWrites().catch(function () {}); return false; } catch (e) { return crashed(e); } }
+  function notice(saving) {
+    if (saving) asked = true;
+    if (dead || leaving) return;
+    if (!gone()) { [50, 500].forEach(function (ms) { setTimeout(function () { if (!dead && gone()) died(); }, ms); }); return; }   // the log line comes just before it stops
+    died();
+  }
+  function died() { dead = true; setTimeout(decide, 400); }   // a moment for a tap's other saves to be added
+  safely(function () { fb.onLog(function (l) { if (CRASH.test(String(l.message)) || (l.args || []).some(crashed)) notice(); }, { level: 'error' }); });
+  root.addEventListener('error', function (e) { if (crashed(e.error || e.message)) notice(); });
+  root.addEventListener('unhandledrejection', function (e) { if (crashed(e.reason)) notice(); });
+
+  // 3. Recover.
+  var TEXT = /^(text|search|email|tel|url|number|date|time|datetime-local|month|week)$/;
+  function shown(el) { return el && el.isConnected && el.getClientRects().length > 0; }
+  doc.addEventListener('input', function (e) {
+    var t = e.target; if (!t || !(t.tagName === 'TEXTAREA' || t.isContentEditable || (t.tagName === 'INPUT' && TEXT.test(t.type)))) return;
+    lastInput = Date.now(); if (touched.indexOf(t) < 0) touched.push(t); if (touched.length > 60) touched.shift();
+  }, true);
+  doc.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('button,a,[role="button"]')) lastTap = Date.now(); }, true);
+  function words(el) { return String(el.isContentEditable ? el.innerText : el.value || '').trim(); }
+  function nameOf(el) {
+    var l = el.closest('label') || (el.labels && el.labels[0]), t = '';
+    if (l) { var c = l.cloneNode(true); Array.prototype.forEach.call(c.querySelectorAll('input,textarea,select,button'), function (x) { x.remove(); }); t = c.textContent; }
+    return String(t || el.getAttribute('aria-label') || el.getAttribute('placeholder') || 'Text').replace(/\s+/g, ' ').trim().slice(0, 60);
+  }
+  /** What was typed and isn't saved. Chat's own box keeps its draft by itself (js/oot-drafts.js); search boxes don't matter; Create my band
+   *  puts its own words back (js/oot-app.js). */
+  function typed() {
+    return touched.filter(function (el) { return shown(el) && el.id !== 'cin' && el.type !== 'search' && words(el) && !el.closest('#oot-onboard[data-onb="create-band"]'); });
+  }
+  function layer() {
+    return Array.prototype.some.call(doc.querySelectorAll('.ov.on, .oot-sheet-ov, #oot-flyer, #oot-media'), shown);
+  }
+  function stage() { return shown(doc.getElementById('oot-stagemode')); }
+  var poll = null;
+  function decide() {
+    if (leaving) return;
+    var again = tooMany(), typing = lastInput > lastTap && typed().length;
+    // A save is waiting and the person has finished typing: go at once. Otherwise never take an open window away.
+    var free = !stage() && !again && ((asked || pending.length || running) && !typing || (!typed().length && !layer()));
+    if (free) return leave();
+    if (stage()) hide(); else show(again);
+    if (!poll) poll = setInterval(function () { if (!leaving) decide(); }, 700);
+  }
+  function times() { return safely(function () { return (JSON.parse(store(TIMES) || '[]') || []).filter(function (t) { return Date.now() - t < LOOP_MS; }); }, []); }
+  function tooMany() { return times().length >= LOOP_MAX; }
+  function hide() { var b = doc.getElementById('oot-dbg'); if (b) b.remove(); }
+  function show(again) {
+    if (doc.getElementById('oot-dbg') || !doc.body) return;
+    css();
+    var b = doc.createElement('div'); b.id = 'oot-dbg'; b.setAttribute('role', 'alert');
+    b.innerHTML = '<span></span><button type="button">' + (again ? 'Try again' : 'Reconnect') + '</button>';
+    b.firstChild.textContent = again ? 'The app still can\'t save. Check your signal, then try again.' : 'The app has stopped saving. Reconnect to carry on. What you typed is kept.';
+    b.lastChild.onclick = leave;
+    doc.body.appendChild(b);
+  }
+  function css() {
+    if (doc.getElementById('oot-dbg-css')) return;
+    var s = doc.createElement('style'); s.id = 'oot-dbg-css';
+    s.textContent = '#oot-dbg{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);margin:0 auto;max-width:460px;box-sizing:border-box;z-index:100002;display:flex;align-items:center;gap:12px;' +
+      'padding:10px 10px 10px 16px;border-radius:14px;background:#3a2a00;color:#ffe08a;border:1px solid #6b5200;font:600 14px/1.35 "Exo 2",system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.45)}' +
+      '#oot-dbg span{flex:1}#oot-dbg button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#f5c518;color:#1a1300;font:700 14px/1 "Exo 2",system-ui,sans-serif;cursor:pointer}' +
+      '#oot-kept .kp-row{margin:14px 0}#oot-kept .kp-row span{display:block;white-space:pre-wrap;overflow-wrap:anywhere;max-height:30vh;overflow:auto;font-size:16px;line-height:1.4}';
+    doc.head.appendChild(s);
+  }
+  function leave() {
+    if (leaving) return;
+    leaving = true; if (poll) clearInterval(poll);
+    pending.forEach(function (w) { if (Date.now() - w.at > FRESH_MS) w.old = 1; });   // compared, never repeated: a bandmate may have changed it since
+    var writes = pending, json = JSON.stringify(writes);
+    var rec = { at: Date.now(), uid: uid(), writes: writes, lost: running > 0, keep: {},
+      tab: (safely(function () { return doc.querySelector('.sc.on').id; }, '') || '').replace(/^sc-/, ''),
+      // words that are part of a save being finished aren't shown again
+      typed: typed().map(function (el) { return { n: nameOf(el), t: words(el) }; }).filter(function (x) { return json.indexOf(JSON.stringify(x.t).slice(1, -1)) < 0; }) };
+    hooks.forEach(function (h) { var v = safely(h[1]); if (v) rec.keep[h[0]] = v; });
+    if (!store(KEY, JSON.stringify(rec))) { rec.writes = []; rec.lost = true; store(KEY, JSON.stringify(rec)); }   // too big to keep: say so afterwards
+    store(TIMES, JSON.stringify(times().concat(Date.now())));
+    safely(function () { root.OOT_BACK.hold(); });   // as an update does: closing windows mustn't cancel the load
+    root.location.reload();
+    setTimeout(function () { root.location.reload(); }, 10000);   // a dropped load is started again
+  }
+
+  // After the reload.
+  function resume(rec) {
+    keepers = rec.keep || {};
+    api.resuming = true;
+    var signedIn = new Promise(function (res) {   // DOMContentLoaded: the app's own setup of Firebase has run by then
+      doc.addEventListener('DOMContentLoaded', function () { if (!rec.uid) return res(''); var off = safely(function () { return fb.auth().onAuthStateChanged(function (u) { setTimeout(function () { off && off(); }, 0); res(u ? u.uid : ''); }); }); if (!off) res(''); });
+    });
+    var finish = signedIn.then(function (u) {
+      if (u !== rec.uid) { keepers = {}; store(KEY, null); return null; }   // another account: nothing of the last one's is used
+      return finishSaves(rec);
+    });
+    // The app's first screen waits for this (a band half made must be there, or not, before it asks), but not for ever.
+    api.ready = Promise.race([finish, new Promise(function (r) { setTimeout(r, 8000); })]).then(function () {}, function () {});
+    finish.then(function (r) { if (r) atHome(function () { back(rec, r); }); }, function () {});
+  }
+  function online() { return navigator.onLine !== false ? Promise.resolve() : new Promise(function (r) { root.addEventListener('online', r, { once: true }); }); }
+  function finishSaves(rec) {
+    var db = fs(), W = rec.writes || [];
+    if (!W.length) { store(KEY, null); return Promise.resolve({ ok: !rec.lost, n: 0 }); }
+    return online().then(function () {
+      return Promise.all(W.map(function (w) {
+        return Promise.all(w.ops.map(function (o) { return o.d || o.k === 'delete' ? db.doc(o.p).get().then(function (s) { return applied(o, s.exists ? s.data() : null); }, function () { return ANY; }) : ANY; })).then(all);
+      }));
+    }).then(function (states) {
+      var todo = plan(W, states), ok = !rec.lost && !todo.unsure.length;
+      store(KEY, null);   // from here each save is the library's own again (and tracked again above)
+      return todo.again.reduce(function (p, i) {
+        return p.then(function () {
+          var b = db.batch();
+          W[i].ops.forEach(function (o) { var ref = db.doc(o.p); if (o.k === 'delete') b.delete(ref); else if (o.k === 'update') b.update(ref, unpack(o.d, fs)); else b.set(ref, unpack(o.d, fs), o.merge ? { merge: true } : {}); });
+          return b.commit().catch(function () { ok = false; });
+        });
+      }, Promise.resolve()).then(function () { return { ok: ok, n: W.length }; });
+    });
+  }
+  /** Once the app is on screen (not still on its opening or sign-in screens). */
+  function atHome(fn) {
+    var t0 = Date.now(), t = setInterval(function () {
+      var onb = doc.getElementById('oot-onboard');
+      if ((!doc.querySelector('.sc.on') || shown(doc.getElementById('oot-splash')) || shown(onb)) && Date.now() - t0 < 60000) return;
+      clearInterval(t); setTimeout(fn, 300);
+    }, 200);
+  }
+  function back(rec, r) {
+    // The tab they were on, unless they have already gone somewhere.
+    var b = doc.getElementById('tb-' + rec.tab);
+    if (rec.tab && rec.tab !== 'home' && b && !lastTap) safely(function () { root.go(rec.tab, b); });
+    var say = root.toast || function () {};
+    if (rec.keep['create-band'] && r.ok) return;   // the band opens with its own welcome
+    if (!r.ok) say('Reconnected. We couldn\'t tell if your last change was saved. Please check it.', { tone: 'error', duration: 8000 });
+    else if (r.n) say('Reconnected. Your last change is saved.', { tone: 'success', duration: 5000 });
+    else say('Reconnected.', { tone: 'success', duration: 3000 });
+    if (rec.typed && rec.typed.length) showTyped(rec.typed);
+    // So we know how often this happens (a plain count, no names: js/oot-error-log.js).
+    safely(function () { root.OOT_ERROR_LOG.record({ message: 'Database library stopped; the app reconnected' + (r.ok ? '' : ' (a save could not be checked)') }); });
+  }
+  function showTyped(list) {
+    css();
+    var ov = doc.createElement('div'); ov.id = 'oot-kept'; ov.className = 'oot-sheet-ov'; ov.style.display = 'flex';
+    ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">What you typed</div>' + (root._ootCloseBtn ? root._ootCloseBtn('kp-close') : '') + '</div>' +
+      '<div class="onb-muted" style="margin:4px 0 8px">The app had to reconnect before this was saved. Copy it, then open that screen again and paste it in.</div><div class="kp-list"></div></div>';
+    list.forEach(function (x) {
+      var row = doc.createElement('div'); row.className = 'kp-row'; row.innerHTML = '<div><b class="onb-label" style="display:block;margin:0"></b><span></span></div><button type="button" class="onb-secondary">Copy</button>';
+      row.querySelector('b').textContent = x.n; row.querySelector('span').textContent = x.t;
+      var c = row.querySelector('button');
+      c.onclick = function () { navigator.clipboard.writeText(x.t).then(function () { c.textContent = 'Copied'; }, function () { root.getSelection().selectAllChildren(row.querySelector('span')); c.textContent = 'Selected'; }); };
+      ov.querySelector('.kp-list').appendChild(row);
+    });
+    var x = ov.querySelector('.kp-close'); if (x) x.onclick = function () { ov.remove(); };
+    doc.body.appendChild(ov);
+  }
+
+  var rec = safely(function () { return JSON.parse(store(KEY) || 'null'); }, null);
+  if (rec && Date.now() - rec.at < FRESH_MS) resume(rec); else if (rec) store(KEY, null);
+})(typeof self !== 'undefined' ? self : this);

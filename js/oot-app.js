@@ -2033,7 +2033,7 @@ function _ootTrackBandActivity(action, target){
     var docRef = _ootBandScopedCollection('activity').doc(String(sess.memberId));
     // A transaction read (not docRef.get()): a one-time get racing the live listener on
     // the same document trips a Firestore 10.7.1 internal assertion. Also safe across tabs.
-    return db.runTransaction(function(tx){ return tx.get(docRef).then(function(snap){
+    var count = function(){ return db.runTransaction(function(tx){ return tx.get(docRef).then(function(snap){
       var data = snap.exists ? (snap.data() || {}) : {};
       var total = data.total || {}, byDay = data.byDay || {}, recent = data.recent || [];
       var ts = Date.now(), dk = _activityDayKey(ts);
@@ -2044,7 +2044,8 @@ function _ootTrackBandActivity(action, target){
       recent.push({action:action, target:target||'', ts:ts});
       if(recent.length > 50) recent = recent.slice(-50);
       tx.set(docRef, { memberId: String(sess.memberId), memberName: sess.displayName || '', total: total, byDay: byDay, recent: recent, lastSeenAt: ts });
-    }); });
+    }); }); };
+    return window.OOT_DB_GUARD ? OOT_DB_GUARD.background(count) : count();   // DB-CRASH: housekeeping, not a change of theirs
   }).catch(function(){});
   return _ootTrackBandQueue;
 }
@@ -12382,7 +12383,11 @@ function _ootFastCheck(r){
   }, function(err){ if(err && err.code === 'permission-denied') again(); });   // no signal: the next opening checks
 }
 function _ootOnbLoadBandsAndGo(){
-  var fast = OOT_ONB.fastTried ? null : _ootFastRecord();
+  // DB-CRASH: after a reconnect, any half-made save is finished first, and a band being created carries on.
+  var G = window.OOT_DB_GUARD;
+  if(G && G.resuming){ G.resuming = false; return G.ready.then(function(){ OOT_ONB.again = G.kept('create-band'); return _ootOnbLoadBandsAndGo(); }); }
+  var again = OOT_ONB.again; OOT_ONB.again = null;
+  var fast = OOT_ONB.fastTried || again ? null : _ootFastRecord();
   OOT_ONB.fastTried = true;
   if(fast){
     OOT_BETA_GATE.cleared[fast.bandId] = true;
@@ -12394,6 +12399,11 @@ function _ootOnbLoadBandsAndGo(){
   _ootOnbScreen('loading', 'Loading your bands…', '<div class="onb-muted">One moment.</div>');
   return window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){
     OOT_ONB.bands = bands;
+    if(again && (again.started || !bands.length)){
+      var made = again.bandId && bands.find(function(b){ return b.bandId === again.bandId; });
+      if(!made) return _ootOnbCreate(again);
+      return window.OOT_BAND_SETUP.getMembership(db, made.bandId, OOT_ONB.user.uid).then(function(m){ _ootOnbEnterBand(made.bandId, m, made.name, { created: true }); });
+    }
     try { if(window.OOT_LEAVE_BAND) setTimeout(function(){ window.OOT_LEAVE_BAND.noteAfterReload(toast); }, 900); } catch(e){}   // LEAVE-BAND-SELF: "You left …"
     try { _ootBandGoneNote(bands); } catch(e){}   // LEAVE-DELETE-ERRORS: "<band> was deleted" / "You're no longer in <band>"
     if(OOT_ONB.wantBand){
@@ -12620,8 +12630,9 @@ function _ootOnbAwaitInvite(){
   card.querySelector('.onb-signout').onclick = _ootAccountSignOut;
   card.querySelector('.onb-new-band').onclick = function(){ OOT_ONB.wantCreate = true; _ootOnbCreate(); };
 }
-function _ootOnbCreate(){
+function _ootOnbCreate(again){
   var u = OOT_ONB.user;
+  if(again) OOT_ONB.draftBandName = again.bandName;
   var card = _ootOnbScreen('create-band', 'Create my band',
     // CREATE-KEEP: after an error, or Back from another screen, the name typed is still here.
     '<label class="onb-label">Band name<input class="onb-input onb-band-name" maxlength="60" placeholder="e.g. The Night Owls" value="' + _ootOnbEsc(OOT_ONB.draftBandName || '') + '"></label>' +
@@ -12640,7 +12651,10 @@ function _ootOnbCreate(){
     btn.disabled = true; _ootOnbErr(card, ''); _ootOnbSlow(btn);
     OOT_ONB.draftBandName = card.querySelector('.onb-band-name').value;
     var payOpen = window.OOT_PAY_OPEN ? OOT_PAY_OPEN.setupValue(card) : false;
-    window.OOT_BAND_SETUP.createBand(db, { uid: u.uid, bandName: card.querySelector('.onb-band-name').value, displayName: card.querySelector('.onb-my-name').value || u.displayName || '', payOpen: payOpen })
+    var bandId = again && again.bandId; again = null;
+    try { bandId = bandId || window.OOT_BAND_SETUP.newBandId(OOT_ONB.draftBandName); } catch(e){}
+    btn.setAttribute('data-band', bandId || '');
+    window.OOT_BAND_SETUP.createBand(db, { bandId: bandId, uid: u.uid, bandName: card.querySelector('.onb-band-name').value, displayName: card.querySelector('.onb-my-name').value || u.displayName || '', payOpen: payOpen })
       .then(function(res){
         OOT_ONB.draftBandName = '';
         try { if(window.OOT_PAY_OPEN) OOT_PAY_OPEN.toldFor(res.bandId); } catch(e){}   // they chose just now: no Home card about it
@@ -12652,7 +12666,18 @@ function _ootOnbCreate(){
         _ootOnbErr(card, _ootOnbSetupErrText(err));
       });
   };
+  // DB-CRASH: the app had to reconnect here. What was typed is back; a creation already asked for carries on by itself.
+  if(again){
+    card.querySelector('.onb-my-name').value = again.myName;
+    try { if(again.payOpen) card.querySelector('.onb-pay-open').click(); } catch(e){}
+    if(again.started) btn.click();
+  }
 }
+try { if(window.OOT_DB_GUARD) OOT_DB_GUARD.keep('create-band', function(){
+  var o = document.getElementById('oot-onboard'); if(!o || o.style.display === 'none' || o.getAttribute('data-onb') !== 'create-band') return null;
+  var b = o.querySelector('.onb-create-band');
+  return { started: b.disabled, bandId: b.getAttribute('data-band') || '', bandName: o.querySelector('.onb-band-name').value, myName: o.querySelector('.onb-my-name').value, payOpen: window.OOT_PAY_OPEN ? OOT_PAY_OPEN.setupValue(o.querySelector('.onb-card')) : false };
+}); } catch(e){}
 /** The account has started its 3 bands (js/oot-band-setup.js 'band-cap'). Nothing was created. */
 function _ootOnbBandCap(){
   var u = OOT_ONB.user;
