@@ -32,7 +32,7 @@
  *    before anything underneath, so Back never changes the screen under Stage mode while it stays open.
  *  - The click's two boxes sit apart: one in the top-left corner, one beside the close button in the top-right.
  *  - ‹ Previous (it said ‹ Back, which read as a way out) goes to the song before.
- * STAGE-FULL (request 551, Rich Dec 30: "there should be a button ... that allows you to go full screen with the lyrics and
+ * STAGE-FULL (request 551, the bandleader, Dec 30: "there should be a button ... that allows you to go full screen with the lyrics and
  * get all the other [clutter] off the screen except maybe a next button or a back button"):
  *  - One button beside ⋮ (four corners). On: only the words, larger sideways, the click's two boxes, a thin line along the
  *    bottom for how far through the song, and the same button to come back, beside the right-hand box. For half a second after
@@ -124,7 +124,6 @@
       '#oot-stagemode .sm-fs span{display:none;font-size:17px;font-weight:700;white-space:nowrap}',
       '#oot-stagemode.sm-full .sm-draft,#oot-stagemode.sm-full .sm-tip,#oot-stagemode.sm-full .sm-saved,#oot-stagemode.sm-full .sl-even,#oot-stagemode.sm-full .sl-evenrun,#oot-stagemode.sm-full .sl-hint,#oot-stagemode.sm-full .st-notempo{display:none!important}',
       '#oot-stagemode.sm-full .sm-top{border-bottom-color:transparent}',
-      '#oot-stagemode.sm-full .sm-top .sm-x,#oot-stagemode.sm-full .sm-top .sm-menu{display:none!important}',
       '#oot-stagemode.sm-full.sm-running .sm-where{visibility:hidden}',
       '#oot-stagemode.sm-full:not(.sm-running) .sm-top .sm-cue-l{display:none}',   // the click's boxes, idle before the song
       '#oot-stagemode.sm-full:not(.sm-running) .sm-top .sm-cue-r{visibility:hidden}',
@@ -249,6 +248,8 @@
     st.ov.classList.toggle('sm-full', on);
     b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + ICO[on ? 'off' : 'on'] + '"/></svg><span aria-hidden="true">' + t + '</span>';
     b.setAttribute('aria-label', t);
+    // Inline, because the shared close button's own rules outrank a stylesheet here.
+    ['.sm-x', '.sm-menu'].forEach(function (q) { var e = st.ov.querySelector(q); if (e) { if (on) e.style.setProperty('display', 'none', 'important'); else e.style.removeProperty('display'); } });
   }
   /** On or off. Only what's around the words changes: the song, the line and the click carry on. */
   function setFull(on) {
