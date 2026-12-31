@@ -295,8 +295,9 @@ test('TS6 a band busy behind a song: its changes are not drawn until Gig mode cl
   await J.openTab(p, 'sets', '#sll .slc:visible'); const card = p.locator('#sll .slc', { hasText: 'Forty at the Pier' }).first();
   if (!(await card.evaluate((e) => e.classList.contains('expanded-setlist-header')))) await card.click();
   await p.locator('#sll >> text=Pier Song 25').first().scrollIntoViewIfNeeded(); await p.waitForTimeout(500);
-  const place = () => p.evaluate(() => { const e = [...document.querySelectorAll('#app *')].filter((x) => x.scrollTop > 0).map((x) => (x.id || x.className) + ' ' + Math.round(x.scrollTop)); return { page: Math.round(window.scrollY), inside: e, open: !!document.querySelector('#sll .expanded-setlist-header') }; });
-  const was = await place(); assert.ok(was.page > 0 || was.inside.length, 'scrolled down: ' + JSON.stringify(was));
+  // Where song 25 is on the screen, not the scroll number: a line can come or go above it (34 px) and the song stays put.
+  const song25 = p.locator('#sll >> text=Pier Song 25').first(), place = async () => ({ y: Math.round((await song25.boundingBox()).y), scrolled: await p.evaluate(() => [...document.querySelectorAll('#app *')].some((x) => x.scrollTop > 0)), open: await p.evaluate(() => !!document.querySelector('#sll .expanded-setlist-header')) });
+  const was = await place(); assert.ok(was.scrolled, 'scrolled down: ' + JSON.stringify(was));
   await p.evaluate(() => document.querySelector('#sll .sl-stage-go').click()); await p.waitForSelector(SM); await p.click(SM + ' .sl-start');
   await p.waitForFunction(() => document.querySelector('#oot-stagemode .sl-line.cur'), null, { timeout: 30000 });
   const rename = (tag) => testEnv.withSecurityRulesDisabled(async (c) => { const lib = c.firestore().doc('bands/' + bandId).collection('library'); for (let i = 1; i <= 12; i++) { await lib.doc(String(990000 + i)).update({ artist: tag + ' ' + i }); await new Promise((r) => setTimeout(r, 120)); } });
@@ -307,7 +308,7 @@ test('TS6 a band busy behind a song: its changes are not drawn until Gig mode cl
   assert.ok(skipped, 'the app behind is not drawn'); assert.ok(now < drawn, now + ' ms, less than ' + drawn);
   await p.waitForTimeout(3000);   // the last changes are in: one that lands after closing draws the list again from its top, as ever (SETLIST-REDRAW-TOP)
   await p.click(SM + ' .sm-x'); await p.waitForSelector(SM, { state: 'detached' }); await p.waitForTimeout(300);
-  const back = await place(); assert.equal(back.open, true); assert.deepEqual(back, was, 'the same place'); assert.ok(await p.locator('#sll >> text=Pier Song 25').first().isVisible());
+  const back = await place(); assert.equal(back.open, true); assert.ok(Math.abs(back.y - was.y) <= 2, 'song 25 in the same place: ' + was.y + ' then ' + back.y); assert.ok(await p.locator('#sll >> text=Pier Song 25').first().isVisible());
   assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('#app')).contentVisibility), 'visible');
   await J.openTab(p, 'songs', '#library-list'); await p.waitForFunction(() => /The Newer Name 1\b/.test(document.querySelector('#library-list').innerText), null, { timeout: 10000 });
   assert.deepEqual(pageErrors, []);
