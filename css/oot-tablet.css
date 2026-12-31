@@ -239,6 +239,7 @@ html.oot-tablet body.oot-band-mode #chat-threads>.oot-gold-word{margin:6px 0 14p
 /* ── Chat: the conversation ─────────────────────────────────────────────────────────────────────────────────────── */
 html.oot-tablet #chat-thread-screen{flex-direction:column !important;}
 html.oot-tablet #chat-thread-screen .chat-thread-header{position:relative !important;box-sizing:border-box !important;min-height:95px !important;padding:8px 18px !important;gap:14px !important;}
+html.oot-tablet:not(.oot-side) #chat-thread-screen #thread-name{display:-webkit-box !important;-webkit-box-orient:vertical !important;-webkit-line-clamp:2 !important;white-space:normal !important;overflow-wrap:anywhere !important;font-size:21px !important;line-height:25px !important;}
 html.oot-tablet #chat-thread-screen :is(.chat-back-btn,#thread-more){display:none !important;}   /* the list is beside it, with its ⋮ */
 html.oot-tablet #thread-av{width:56px !important;height:56px !important;border-radius:14px !important;}
 html.oot-tablet #thread-av :is(img,.chat-photo-avatar){border-radius:12px !important;}
@@ -879,7 +880,7 @@ html.oot-tablet #oot-onboard .onb-card>.onb-or{margin:8px 0 0 !important;}
 }
 
 /* ── Windows over a tab: a song opened from a setlist, Add new song, the gig form, a contact ───────────────────── */
-html.oot-tablet :is(#song-info-modal:not(.oot-docked),#gig-detail-modal:has(#gd-name),#contact-modal){box-sizing:border-box !important;align-items:center !important;justify-content:center !important;padding:16px 24px !important;background:rgba(3,9,22,.68) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;overflow:hidden !important;}
+html.oot-tablet :is(#song-info-modal:not(.oot-docked,.song-page),#gig-detail-modal:has(#gd-name),#contact-modal){box-sizing:border-box !important;align-items:center !important;justify-content:center !important;padding:16px 24px !important;background:rgba(3,9,22,.68) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;overflow:hidden !important;}
 html.oot-tablet #song-info-modal:not(.oot-docked,.song-page)>.mo{box-sizing:border-box !important;width:min(760px,100%) !important;max-width:none !important;max-height:calc(100dvh - 32px) !important;margin:auto !important;padding-bottom:0 !important;border-radius:22px !important;}
 html.oot-tablet #song-info-modal:not(.oot-docked,.song-page)>.mo>.moh{box-sizing:border-box !important;min-height:76px !important;padding:12px 14px 12px 22px !important;gap:10px !important;align-items:center !important;}
 html.oot-tablet #song-info-modal:not(.oot-docked,.song-page) .moh [aria-label="Close song details"]{width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;flex:0 0 44px !important;}
@@ -1024,7 +1025,7 @@ html.oot-tablet:not(.oot-side) :is(#contacts-pane>.cp-head,#mate-pane>.mp-head){
 html.oot-tablet:not(.oot-side) #sc-band.contacts-open #contacts-pane>#contacts-list{flex:0 1 auto !important;padding-bottom:14px !important;}
 html.oot-tablet:not(.oot-side) #mate-pane>.mp-body{flex:0 1 auto !important;}
 html.oot-tablet:not(.oot-side) #mate-pane .mp-photo:not(.none){flex:0 0 auto !important;height:clamp(260px,42dvh,560px) !important;}
-html.oot-tablet :is(.cp-head,.mp-head)>.mates-x{box-sizing:border-box !important;position:static !important;flex:0 0 44px !important;width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;margin:0 !important;}
+html.oot-tablet :is(.cp-head,.mp-head)>.mates-x{order:9 !important;box-sizing:border-box !important;position:static !important;flex:0 0 44px !important;width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;margin:0 !important;}
 html.oot-tablet :is(.cp-head,.mp-head) h2{flex:1 1 0 !important;min-width:0 !important;margin:0 !important;font:400 26px/30px 'Russo One',sans-serif !important;color:var(--tab-gold) !important;overflow-wrap:anywhere !important;display:-webkit-box !important;-webkit-box-orient:vertical !important;-webkit-line-clamp:2 !important;overflow:hidden !important;}
 html.oot-tablet #ml>.mc.sel{background:var(--tab-sel) !important;border-color:var(--tab-ring) !important;box-shadow:0 0 0 3px var(--tab-ring),0 4px 14px rgba(0,0,0,.3) !important;}
 html.oot-tablet #sc-band #band-body{padding-left:4px !important;padding-right:4px !important;margin-left:-4px !important;width:calc(var(--tab-col) + 8px) !important;}   /* room for the ring */
