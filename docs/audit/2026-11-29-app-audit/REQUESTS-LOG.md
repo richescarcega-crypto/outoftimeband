@@ -2171,3 +2171,4 @@ it in other places too: sentence structure and word choice.
 - **571. The "First line in" countdown is too big** (Dec 31 UTC): keep it, much smaller, so more lyrics show at the start.
 - **572. Pinch the lyrics, one size for every song** (Dec 31 UTC): pinching makes the words bigger or smaller and that size applies to all songs until the next pinch. Replaces the "All songs / This song only" choice he asked for earlier.
 - **573. Pinching the lyrics lags badly on the Android tablet** (Dec 31 UTC): "it does pinch, but there's so much lag I couldn't tell."
+- **Yes to going live, 569 to 573 together** (Dec 31 UTC, "Publish Stage fixes"): the flash, the count-in, the first-line countdown, pinch for all songs and the pinch lag, after a fresh review and a green full test. Not the Gig mode name or full screen.
