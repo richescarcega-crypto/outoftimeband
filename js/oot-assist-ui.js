@@ -434,6 +434,8 @@
   // Drafts are kept per band (never shown in another band): { 'bandId|form': { text, chip } }.
   // One for Home and one for each form (its link's page), in each band: opening a form never touches Home's.
   var drafts = {};
+  /** Words already used for a band's form that was then closed, by draft: unchanged, they are as good for the next band form. */
+  var used = {};
   function draftKey(b, from) { return b + '|' + (!from ? '' : from.chooser ? 'chooser' : from.action); }
   function FORMS() { return W.OOT_ASSIST_FORMS; }   // js/oot-assist-forms.js: each form's link, and its words back into it
   function isNewForm(a) { return (PARSE().NEW_ACTIONS || []).indexOf(a) >= 0; }
@@ -692,7 +694,7 @@
     var count = function () { var n = ta.value.length; cnt.textContent = n > 3000 ? n + ' / 4000' : ''; drafts[dk] = { text: ta.value, chip: S && S.chip || '', own: !!(S && S.own) }; safe(); ready(); };
     var safe = function () { ov.querySelector('.as-safe').textContent = S && (S.own || S.chip && S.chip !== 'question' && !SCHEMA().sendable(S.chip)) ? 'I fill this one in on your phone. Your words aren\u2019t sent to the AI.' : 'I fill in the app\u2019s own form. Nothing goes to the band until you post it.'; };
     // The newest words typed are the ones that count: words left in the bar don't come back over them. An emptied box is a fresh start.
-    ta.addEventListener('input', function () { if (S) { S.barWords = null; if (!ta.value.trim()) S.own = false; } count(); });
+    ta.addEventListener('input', function () { if (S) { S.barWords = null; if (!ta.value.trim()) { S.own = false; delete used[dk]; } } count(); });
     // RIFFLEY-LISTEN: this page has the app's own mic too, so a pause doesn't end it as the keyboard's mic does.
     var sayMic = ov.querySelector('.as-talk-say');
     S.words = talker({ box: ta, btn: ov.querySelector('.as-step-say .as-talk-b'), first: 'Tap to talk', say: function (t) { sayMic.textContent = t; },
@@ -749,7 +751,7 @@
         // sent; said before any form was chosen, or for one that's filled on the phone only, they stay on the phone.
         S.asked = (S.asked || 0) + 1; busy(false);   // an answer still on its way was for the form before
         if (S.barWords != null) { ta.value = S.barWords; S.barWords = null; S.keepWords = false; }
-        if (!ta.value.trim()) S.own = false; else if (S.chip ? !SCHEMA().sendable(S.chip) : !S.keepWords) S.own = true;
+        if (!ta.value.trim()) S.own = false; else if (S.chip ? !SCHEMA().sendable(S.chip) : !S.keepWords && used[dk] !== ta.value) S.own = true;
         S.chip = c.getAttribute('data-a'); S.keepWords = false;
         drafts[dk] = { text: ta.value, chip: S.chip, own: S.own };
         // The tap shows at once (pressed), then the next step.
@@ -990,7 +992,7 @@
       if (!list.length && settled && words.trim() && !chat && S.allowed.indexOf('question') >= 0) list = [{ action: 'question', score: 0.5 }];   // a sub, who has only questions
       show(list, settled, null, !placed);
     };
-    bar.addEventListener('input', function () { if (!bar.value.trim()) S.own = false; drafts[dk] = { text: bar.value, chip: '', own: S.own }; grow(); state(); clearTimeout(timer); if (!T1.on()) timer = setTimeout(function () { search(false); }, 220); });
+    bar.addEventListener('input', function () { if (!bar.value.trim()) { S.own = false; delete used[dk]; } drafts[dk] = { text: bar.value, chip: '', own: S.own }; grow(); state(); clearTimeout(timer); if (!T1.on()) timer = setTimeout(function () { search(false); }, 220); });
     bar.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (T1.on()) { T1.finish(); return; } clearTimeout(timer); search(true); } });
     ov.querySelectorAll('.as-ex').forEach(function (x) { x.onclick = function () { if (T1.on()) return; S.own = false; bar.value = x.textContent; grow(); clearTimeout(timer); search(true); }; });
     ov.querySelector('.as-all').onclick = function () { if (T1.on()) { T1.finish(function () { ov.querySelector('.as-all').click(); }); return; } S.fromFind = false; S.barWords = bar.value; pickStep(); };
@@ -1157,6 +1159,7 @@
       }
       S.settle(raw); return;
     }
+    if (!SCHEMA().sendable(S.chip)) S.own = true;   // said for Personal or a blackout: the person's own from here on, whatever is tapped next
     var red = PARSE().redact(raw.slice(0, 4000));
     var ctx = { today: today(), venues: venues(), action: S.chip || '', members: mates() };
     if (S.from) ctx.form = true;
@@ -1311,8 +1314,8 @@
         if (closed) {
           var k = keys[0], x = drafts[keys[1]], t = words;
           if (x && k !== keys[1] && x.text.indexOf(words) === 0) { t = x.text; delete drafts[keys[1]]; }   // more was said, not used yet
-          if (!drafts[k] || !drafts[k].text) drafts[k] = { text: t, chip: k === b + '|' ? '' : action, own: own };
-        } else keys.forEach(function (x) { if (drafts[x] && drafts[x].text.indexOf(words) === 0) delete drafts[x]; });
+          if (!drafts[k] || !drafts[k].text) { drafts[k] = { text: t, chip: k === b + '|' ? '' : action, own: own }; if (!own && t === words) used[k] = t; else delete used[k]; }
+        } else keys.forEach(function (x) { delete used[x]; if (drafts[x] && drafts[x].text.indexOf(words) === 0) delete drafts[x]; });
       }
     };
     return said;
@@ -1354,7 +1357,7 @@
       if (own) { box.hidden = true; back(); var sh = box.closest('.oot-action-sheet'); if (sh) { sh.style.removeProperty('padding-bottom'); sh.scrollTo({ top: 0 }); } ta.focus({ preventScroll: true }); return; }
       var opts = P.likely(S.red, S.ctx, S.ai, res.action, S.allowed).map(function (a) { return { label: labelOf(a), value: a }; });
       choose('Which form is it?', opts.concat([{ label: 'None of these', value: '' }]), function (v) {
-        if (!v) { back(); S.keepWords = SCHEMA().sendable(S.chip); S.chip = ''; S.sayStep(false); cannot(S.raw, '', ''); return; }   // none of them: no form is chosen any more
+        if (!v) { back(); S.keepWords = SCHEMA().sendable(S.chip); if (!S.keepWords) S.own = true; S.chip = ''; S.sayStep(false); cannot(S.raw, '', ''); return; }   // none of them: no form is chosen any more
         // PRIVATE-WORDS: the form picked here is the form now: words changed after this are that form's (for Personal or a
         // blackout they aren't sent), and the button and the draft name it.
         if (S.chip && !SCHEMA().sendable(S.chip)) S.own = true;

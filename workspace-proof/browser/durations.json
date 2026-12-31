@@ -1,4 +1,5 @@
 {
+ "browser/riffley-private.browser.test.mjs": 60,
  "browser/guide-who.browser.test.mjs": 90,
  "browser/setlists.browser.test.mjs": 43,
  "browser/gigs.browser.test.mjs": 49,
