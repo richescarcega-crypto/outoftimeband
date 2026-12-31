@@ -2157,3 +2157,9 @@ it in other places too: sentence structure and word choice.
 - Built: a Full screen button beside ⋮. Only the words stay, larger when a tablet or phone is sideways (an upright phone's width limits it, so there the size is the same), with the click's two boxes, a thin progress line and the same button to come back. While a song plays, a tap only shows the buttons for 5 seconds and the next puts them away; the line never moves. They read "Hold for next song" and have to be held; between songs one tap is enough. The choice is kept for the next song and the next gig. Back leaves full screen first, then Stage mode.
 - The browser's own full screen is used on Android and computers. Not on an iPad: a downward drag ends it there and the browser puts its own button over the words (published browser compatibility notes, read Dec 30). On an iPad the browser's bars go when the app is opened from the Home Screen; Stage settings say so.
 - Proof: `stagefull.browser.test.mjs` SF1 to SF6 and unit tests. Not live. A real iPad still to try (STAGE-FULL in CHECKLIST.md).
+
+## 553 — Dec 31: Stage mode becomes Gig mode
+
+- "Change it from stage mode to gig mode and on the setlist header where it's at stage add gig mode change it to gig mode. … that would be a feature in stage setup or now it's called gig setup."
+- Built, not live: Gig mode and Gig setup everywhere the app says them (the open setlist's button, menus, the show view, tips, Help, Find anything, the song page). Searching the old names still finds them first. File names, ids and saved settings keep the old words. What's new keeps its dated notes as they were sent and says the new names at the top.
+- Three lesson scripts say the old name (Watch the overview, Find your way around, What musicians do); the films are untouched.

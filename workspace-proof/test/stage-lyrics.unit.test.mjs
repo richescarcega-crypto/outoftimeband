@@ -105,13 +105,13 @@ test('one clock: taps become beats from the song\'s start; tonight\'s BPM turns 
   assert.deepEqual(L.countIn({}, 500, 4), { bars: 3, clicks: 4, beatMs: 500, cueMs: 2000, ms: 6000 }, 'a cue bar (2 s) and 3 bars of count-in (6 s) at 120 BPM');
   assert.deepEqual(L.countIn({ countBars: 1 }, 500, 4).bars, 3, 'a song saved with the timing screen\'s old default (1) takes the new default');
   assert.deepEqual(L.countIn({ countBars: 2 }, 625, 3, 1), { bars: 2, clicks: 3, beatMs: 625, cueMs: 1875, ms: 3750 }, '2 bars of 3/4 at 96: the song\'s 2 is a floor under a device set to 1');
-  assert.deepEqual(L.countIn({}, 500, 4, 1).bars, 1, 'Stage settings → Count-in 1 bar');
+  assert.deepEqual(L.countIn({}, 500, 4, 1).bars, 1, 'Gig setup → Count-in 1 bar');
   assert.deepEqual(L.countIn({}, 500, 4, 4).ms, 8000, 'at most 4 bars');
   assert.deepEqual(L.countIn({}, 500, 4, 9).bars, 4);
   assert.deepEqual(L.countIn({ countSec: 5 }, 0, 0), { bars: 0, clicks: 0, beatMs: 1000, cueMs: 0, ms: 5000, secs: 5 }, 'no BPM: a countdown in seconds');
 });
 
-test('Stage mode cards carry a song\'s lyrics only when there are parts', () => {
+test('Gig mode cards carry a song\'s lyrics only when there are parts', () => {
   const doc = { parts: L.parse('a\nb') };
   const it = S.items([{ t: 'A', libId: 1 }, { t: 'B', libId: 2 }], (s) => ({ lyrics: s.libId === 1 ? doc : { parts: [] } }), () => false);
   assert.equal(it[0].lyrics, doc);

@@ -62,7 +62,7 @@
     'build-setlist': 'set list order running time sets break',
     'publish-setlist': 'send setlist share band publish',
     'republish-setlist': 'update setlist changed resend revision',
-    'stage-setlist': 'print pdf stage mode big text pedal page turner airturn bluetooth screen on share text email',
+    'stage-setlist': 'print pdf gig mode stage mode big text pedal page turner airturn bluetooth screen on share text email',
     chat: 'message dm text talk group search',
     flyer: 'poster promo social instagram facebook advert graphic',
     announcement: 'news notice pin message band',
@@ -90,7 +90,7 @@
     'vote-song': 'vote song suggestion thumbs yes no',
     'find-your-way': 'find way around tabs menu three dots red mark badge bell notices start new basics help',
     musicians: 'musician member player bandmate what do i do offer answer practice gig pay basics new',
-    'stage-mode': 'stage mode full screen fullscreen lyrics scroll scrolling teleprompter count in click metronome pedal stomp box airturn bluetooth big text',
+    'stage-mode': 'gig mode gig setup stage mode full screen fullscreen lyrics scroll scrolling teleprompter count in click metronome pedal stomp box airturn bluetooth big text',
     'play-along': 'play along practice practise home scrolling lyrics teleprompter karaoke words',
     'offline-show': 'offline no signal wifi venue no internet airplane',
     'leave-band': 'leave band quit delete account remove me close account'
@@ -188,7 +188,7 @@
       ] },
       // STAGE-FIRST (request 504, Rich Dec 28: "one of the better features of this app … it needs to be promoted and
       // highlighted"): everything about lyrics that scroll, in one heading right under Your first steps.
-      { id: 'stage', title: 'Stage mode & scrolling lyrics', lessons: [   // the whole road ('stage-mode') is in Videos to get started
+      { id: 'stage', title: 'Gig mode & scrolling lyrics', lessons: [   // the whole road ('stage-mode') is in Videos to get started
         { id: 'lyrics-import', title: 'Import your lyrics files', aud: ALL },   // LYR-FOLDER
         { id: 'lyrics-timing', title: 'Set lyrics to scroll', aud: ALL },
         { id: 'play-along', title: 'Practice a song with scrolling lyrics', aud: ALL }
@@ -316,7 +316,7 @@
     { id: 'first', title: 'Videos to get started', sub: 'Watch these first', ico: '▶', c: '#2f80ed', d: '#1c4d8f', feat: true },
     // Set up your band leads Your first steps for a band's owners and admins only (it's under Your band & members for all).
     { id: 'start', title: 'Your first steps', sub: 'Get set up', ico: '🚀', c: '#e866b4', d: '#9c2f74', lead: ['quick-start'] },
-    { id: 'stage', title: 'Stage mode & scrolling lyrics', sub: 'Never lose your place', ico: '📜', c: '#b07f00', d: '#5e4300', feat: true },
+    { id: 'stage', title: 'Gig mode & scrolling lyrics', sub: 'Never lose your place', ico: '📜', c: '#b07f00', d: '#5e4300', feat: true },
     { id: 'band', title: 'Your band & members', ico: '🎸', c: '#f5a623', d: '#936415' },
     { id: 'cal', title: 'Calendar & rehearsals', ico: '📅', c: '#4f7bff', d: '#2f4a99' },
     { id: 'gigs', title: 'Gigs', ico: '🎤', c: '#7a5cff', d: '#45339b' },

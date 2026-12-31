@@ -122,7 +122,7 @@ async function setlistMenu(page, name, label) {
   await J.openTab(page, 'sets', '#sll .slc');
   const card = page.locator('#sll .slc', { hasText: name }).first();
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
-  if (label === 'Stage mode') return page.locator('#sc-sets .sl-stage-go').first().click();   // its own button, under the setlist's title
+  if (label === 'Gig mode') return page.locator('#sc-sets .sl-stage-go').first().click();   // its own button, under the setlist's title
   await page.locator('.setlist-expanded-kebab').first().click();
   await page.locator('button.songs-sheet-btn', { hasText: label }).first().click();
 }
@@ -323,7 +323,7 @@ test('LYR1 setup from nothing: paste and split lyrics, tap-along timing from the
 test('LYR2 all keyboard (the pedal) on a tablet: Start starts the click, 1 bar to get ready, the cue bar and count-in on the beat, only the words and the click while playing, hold for the next part or back to its start, next song only when stopped', async () => {
   assert.ok(rue, 'LYR1 ran');
   const r = rue.page;
-  await setlistMenu(r, 'Dockside Set', 'Stage mode');
+  await setlistMenu(r, 'Dockside Set', 'Gig mode');
   await r.waitForSelector(SM + ' .sl');
   assert.equal(await where(r), 'Harbor Lights\nSong 1 of 5');
   assert.equal(await r.innerText(SM + ' .sm-fwd'), 'Next song ›\nNorthbound Train', 'the next song\'s name is in the button');
@@ -463,7 +463,7 @@ test('LYR2 all keyboard (the pedal) on a tablet: Start starts the click, 1 bar t
   await shot(r, 'tablet-portrait-5-song-without-lyrics', ['dark']);
   await r.keyboard.press('ArrowRight');
   assert.match(await where(r), /^Salt and Rain\n/);
-  assert.doesNotMatch(await r.innerText(SM), /pedal/i, 'pedal help lives in Stage settings, not on the stage');
+  assert.doesNotMatch(await r.innerText(SM), /pedal/i, 'pedal help lives in Gig setup, not on the stage');
   await r.keyboard.press('ArrowLeft');    // stopped: back a song
   assert.equal(await r.innerText(SM + ' .sm-title'), 'Northbound Train');
   await r.keyboard.press('ArrowRight');
@@ -495,7 +495,7 @@ test('LYR2 all keyboard (the pedal) on a tablet: Start starts the click, 1 bar t
 test('LYR3 all touch on a phone: Start, tap your line, drag to look, a brush never jumps back, swipes, End to stop, nothing mid-song ends or skips the song', async () => {
   assert.ok(jo, 'LYR1 ran');
   const p = jo.page;
-  await setlistMenu(p, 'Dockside Set', 'Stage mode');
+  await setlistMenu(p, 'Dockside Set', 'Gig mode');
   await p.waitForSelector(SM + ' .sl');
   assert.doesNotMatch(await p.innerText(SM), /pedal/i, 'the screen makes sense with no pedal');
   // Targets a hand needs: Start, Previous and Next song big; ⋮ at least 48 px; the close is the app's 40 px circle with
@@ -735,7 +735,7 @@ test('LYR4 ChordPro: import a Songbook file from the lyrics card with a preview;
 async function stageAt(p, title) {
   if ((await p.locator(SM).count()) && !/ of 5\b/.test(await where(p))) { await p.click(SM + ' .sm-x'); await J.closeOverlays(p); }
   if (await p.isVisible('#song-info-modal [aria-label="Close song details"]')) { await closeSongPage(p); await p.waitForSelector('#song-info-modal.on', { state: 'hidden' }); }
-  if (!(await p.locator(SM).count())) { await setlistMenu(p, 'Dockside Set', 'Stage mode'); await p.waitForSelector(SM + ' .sm-body'); }
+  if (!(await p.locator(SM).count())) { await setlistMenu(p, 'Dockside Set', 'Gig mode'); await p.waitForSelector(SM + ' .sm-body'); }
   for (let i = 0; i < 10; i++) {
     const w = await where(p);
     if (w.split('\n')[0] === title) return;
@@ -770,7 +770,7 @@ async function pinch(p, cdp, factor) {
 }
 const lineSize = (p) => p.$eval(SM + ' .sl-line[data-i="1"]', (e) => parseFloat(getComputedStyle(e).fontSize));
 
-test('LYR5 Stage settings on a phone: the click Visual / Audio / Both / Off with the cue and count spoken on the beat (60 and 180 BPM, 4/4 and 3/4), pinch to resize with All songs or This song only, custom pedal buttons, line buttons and song info', async () => {
+test('LYR5 Gig setup on a phone: the click Visual / Audio / Both / Off with the cue and count spoken on the beat (60 and 180 BPM, 4/4 and 3/4), pinch to resize with All songs or This song only, custom pedal buttons, line buttons and song info', async () => {
   assert.ok(jo, 'LYR1 ran');
   const p = jo.page;
   await J.closeOverlays(p);
@@ -884,7 +884,7 @@ test('LYR5 Stage settings on a phone: the click Visual / Audio / Both / Off with
     assert.equal(await p.innerText('#oot-stageset .ss-pd[data-job="' + job + '"] .ss-pd-key'), 'Button: ' + keyName);
   }
   await p.keyboard.press('x');
-  assert.equal(await p.innerText('#oot-stageset .ss-pedal'), 'x does nothing in Stage mode.', 'the test line says what a button does');
+  assert.equal(await p.innerText('#oot-stageset .ss-pedal'), 'x does nothing in Gig mode.', 'the test line says what a button does');
   await p.keyboard.press('p');
   assert.equal(await p.innerText('#oot-stageset .ss-pedal'), 'p works: Next part.');
   await shot(p, 'phone-16-pedal-buttons', ['dark']);

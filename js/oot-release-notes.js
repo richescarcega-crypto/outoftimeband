@@ -19,7 +19,8 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
-      'Stage mode has a Full screen button: only your lyrics, larger when your phone or tablet is sideways. While a song plays, tap the words, then hold Next song to change songs.',
+      'Stage mode is now called Gig mode, and Stage settings is Gig setup. On an open setlist, tap Gig mode.',
+      'Gig mode has a Full screen button: only your lyrics, larger when your phone or tablet is sideways. While a song plays, tap the words, then hold Next song to change songs.',
       'In Help, the lesson Add a song with its recording and lyrics is made again: it shows where Riffley can fill in the form for you.',
       'In Help, the lesson Ask Riffley to fill in a form is made again.'] },
     { date: '2026-12-31', notes: [

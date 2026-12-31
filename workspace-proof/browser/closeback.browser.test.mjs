@@ -495,9 +495,9 @@ test('CB4 screens from cards, lists and Help (gig details, the day panel, a song
     await page.waitForTimeout(1700);   // past the menu's hand-off (MENU-DIM-FLASH, at most 1.5 s)
     if (how === 'x') await page.click('#oot-stagemode .sm-x'); else await phoneBack(page, 900);
     await page.waitForTimeout(700);
-    assert.equal(await page.locator('#oot-stagemode').count(), 0, 'Stage mode closed (' + how + ')');
-    assert.equal(await page.locator('.oot-action-backdrop').count(), 0, 'Stage mode closes onto the setlist, not the ⋮ (' + how + ')');
-    assert.deepEqual(await leftovers(page), [], 'nothing left in the page after Stage mode closed (' + how + ')');
+    assert.equal(await page.locator('#oot-stagemode').count(), 0, 'Gig mode closed (' + how + ')');
+    assert.equal(await page.locator('.oot-action-backdrop').count(), 0, 'Gig mode closes onto the setlist, not the ⋮ (' + how + ')');
+    assert.deepEqual(await leftovers(page), [], 'nothing left in the page after Gig mode closed (' + how + ')');
     assert.ok(stillInApp(page));
   }
   await toTab(page, 'chat');

@@ -212,8 +212,8 @@
     var l = lesson(), seen = store(TIP);
     if (!l || !tipDue(seen)) return;
     store(TIP, String((Number(seen) || 0) + 1));
-    var b = document.createElement('div'); b.className = 'sm-tip'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', 'Stage mode lesson');
-    b.innerHTML = '<div class="sm-tip-t"><b>New to Stage mode?</b> See how to get your lyrics scrolling on stage. The lesson is always in \u22ee above.</div>' +
+    var b = document.createElement('div'); b.className = 'sm-tip'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', 'Gig mode lesson');
+    b.innerHTML = '<div class="sm-tip-t"><b>New to Gig mode?</b> See how to get your lyrics scrolling on stage. The lesson is always in \u22ee above.</div>' +
       '<div class="sm-tip-b"><button type="button" class="sm-tip-watch">\u25b6 Watch the tutorial' + (l.len ? ' \u00b7 ' + esc(l.len) : '') + '</button><button type="button" class="sm-tip-no">Not now</button></div>';
     ov.insertBefore(b, ov.querySelector('.sm-body'));
     b.querySelector('.sm-tip-watch').onclick = function (e) { e.stopPropagation(); watch(); };
@@ -469,11 +469,11 @@
     var list = items(opts.songs, opts.lookup, opts.isDivider || function (s) { return !!(s && s.divider); });
     if (!list.some(function (x) { return x.kind === 'song'; })) return false;
     css();
-    var ov = document.createElement('div'); ov.id = 'oot-stagemode'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Stage mode');
+    var ov = document.createElement('div'); ov.id = 'oot-stagemode'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Gig mode');
     ov.innerHTML = (opts.revLabel && /draft/i.test(opts.revLabel) ? '<div class="sm-draft">' + esc(opts.revLabel) + '</div>' : '') +
       '<div class="sm-top"><div class="sm-cue sm-cue-l" aria-hidden="true"></div><div class="sm-where" aria-live="polite"></div><button type="button" class="sm-fs"></button>' +
-      '<button type="button" class="sm-menu" aria-label="Stage settings">⋮</button><div class="sm-cue sm-cue-r" aria-hidden="true"></div>' +
-      '<button type="button" class="sm-x oot-close" aria-label="Close Stage mode">' + (root._ootCloseSvg || '×') + '</button></div>' +
+      '<button type="button" class="sm-menu" aria-label="Gig setup">⋮</button><div class="sm-cue sm-cue-r" aria-hidden="true"></div>' +
+      '<button type="button" class="sm-x oot-close" aria-label="Close Gig mode">' + (root._ootCloseSvg || '×') + '</button></div>' +
       '<div class="sm-body"></div><div class="sm-next"></div>' +
       '<div class="sm-nav"><button type="button" class="sm-back">‹ Previous</button><button type="button" class="sm-fwd">Next ›</button></div><div class="sm-saved" style="display:none"></div>' +
       '<div class="sm-toast" hidden aria-live="polite"></div><div class="sm-keep" hidden role="group" aria-label="Keep this size"></div><div class="sm-prog" aria-hidden="true"><i></i></div>';

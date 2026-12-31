@@ -318,11 +318,11 @@ test('FR3 a musician\'s walk: what she opens from Find comes back to the same re
   await search(p, 'setlist');
   await noDuplicates(p, 'setlist');
   // No setlist yet: Stage mode lands on Setlists with a plain note (not "Which setlist?"); Back → Find.
-  await card(p, 'Stage mode').locator('.fnd-go').click();
+  await card(p, 'Gig mode').locator('.fnd-go').click();
   await waitForToast(p, (t) => t.text === 'No setlists yet. They show here once the band adds one.');
   await p.waitForSelector('#sc-sets.on');
   await p.goBack({ waitUntil: 'commit' }).catch(() => {});
-  await backOnFind(p, 'setlist', 'musician: Stage mode with no setlist, Back');
+  await backOnFind(p, 'setlist', 'musician: Gig mode with no setlist, Back');
 
   await search(p, 'pay');
   await noDuplicates(p, 'pay');

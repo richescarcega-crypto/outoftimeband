@@ -256,7 +256,7 @@ test('TUT-OVERVIEW Watch the overview: one gig on Pat\'s and Sam\'s phones, from
   R.say(pat, 'start');
   await W.tapAt(pat, 'start', p.locator(SM + ' .sl-start'), 'taps Start', up(p, SM + ' .sl-get'), 0); await look(p, 'count');
   // The count-in's black panel is ringed, not its words (they change on every beat); the scene runs into the count.
-  if (RECORD) { await R.until(W.start('start', 'Stage mode') / L.dur('start'), 0); await R.spot(pat, p.locator(SM + ' .sl-over')); await R.until(1, 0); }
+  if (RECORD) { await R.until(W.start('start', 'Gig mode') / L.dur('start'), 0); await R.spot(pat, p.locator(SM + ' .sl-over')); await R.until(1, 0); }
   await p.waitForSelector(SM + ' .sl-count.cue.num', { state: 'visible', timeout: 15000 }).catch(fail); await look(p, 'countin');
   if (RECORD) { await p.waitForTimeout(450); await R.unspot(pat); }
   await end(pat);

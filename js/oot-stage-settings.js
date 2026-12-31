@@ -155,13 +155,13 @@
     opts = opts || {};
     close(); css();
     var C = root.OOT_STAGE_CLICK;
-    var ov = el('div'); ov.id = 'oot-stageset'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Stage settings');
+    var ov = el('div'); ov.id = 'oot-stageset'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Gig setup');
     var card = el('div', 'ss-card'); ov.appendChild(card);
-    var head = el('div', 'ss-head'); head.appendChild(el('b', '', 'Stage settings'));
+    var head = el('div', 'ss-head'); head.appendChild(el('b', '', 'Gig setup'));
     var done = button('ss-done', 'Done'); head.appendChild(done); card.appendChild(head);
     card.appendChild(el('div', 'ss-help', 'For this phone or tablet only. Each song\u2019s scrolling and count-in are in its Set lyrics to scroll.'));
     if (opts.lesson && opts.onLesson) {   // STAGE-TIP: the lesson, always here
-      var lb = button('ss-lesson', '\u25b6 Watch the Stage mode lesson' + (opts.lesson.len ? ' \u00b7 ' + opts.lesson.len : ''));
+      var lb = button('ss-lesson', '\u25b6 Watch the Gig mode lesson' + (opts.lesson.len ? ' \u00b7 ' + opts.lesson.len : ''));
       lb.onclick = opts.onLesson; card.appendChild(lb);
     }
     var changed = function () { try { if (opts.onChange) opts.onChange(); } catch (e) {} };
@@ -233,7 +233,7 @@
     var prev = el('div', 'ss-prev'); prev.setAttribute('aria-hidden', 'true');
     prev.appendChild(el('div', 'c', 'Hold on, the tide is turning')); prev.appendChild(el('div', 'n', 'Northbound, homeward, slow'));
     card.appendChild(prev);
-    card.appendChild(el('div', 'ss-help', 'In Stage mode, pinch the words with two fingers to change the size; you can keep it for all songs or one song.'));
+    card.appendChild(el('div', 'ss-help', 'In Gig mode, pinch the words with two fingers to change the size; you can keep it for all songs or one song.'));
     var reset = button('ss-reset', ''); card.appendChild(reset);
     function base() { var w = root.innerWidth || 412, h = root.innerHeight || 915; return Math.max(24, Math.min(54, Math.min(w * 0.059, h * 0.046))); }
     function paintSize() {
@@ -291,7 +291,7 @@
       if ((e.key === ' ' || e.key === 'Enter') && e.target && /^(BUTTON|INPUT)$/.test(e.target.tagName)) return;   // a focused control keeps its keys
       var job = pedal.action(e.key);
       e.preventDefault(); e.stopPropagation();   // nothing reaches the stage behind this screen
-      if (!job || e.repeat) { if (!job) { tested.className = 'ss-pedal'; tested.textContent = pedal.name(e.key) + ' does nothing in Stage mode.'; } return; }
+      if (!job || e.repeat) { if (!job) { tested.className = 'ss-pedal'; tested.textContent = pedal.name(e.key) + ' does nothing in Gig mode.'; } return; }
       try { localStorage.setItem('oot_pedal_seen', '1'); } catch (x) {}
       tested.className = 'ss-pedal ok';
       tested.textContent = pedal.name(e.key) + ' works: ' + PJ[job][0] + '.';
@@ -301,9 +301,9 @@
     // Screen
     card.appendChild(el('h3', '', 'Screen'));
     var awRow = el('label', 'ss-row'), aw = el('input', 'ss-awake-on'); aw.type = 'checkbox'; aw.checked = prefs().awake;
-    awRow.appendChild(aw); awRow.appendChild(el('span', '', 'Keep the screen awake in Stage mode')); card.appendChild(awRow);
+    awRow.appendChild(aw); awRow.appendChild(el('span', '', 'Keep the screen awake in Gig mode')); card.appendChild(awRow);
     var canWake = !!(navigator.wakeLock && navigator.wakeLock.request);
-    var awNote = el('div', 'ss-awake', canWake ? 'This device keeps the screen on while Stage mode is open.' : 'The screen may sleep: set it to stay on for the show.');
+    var awNote = el('div', 'ss-awake', canWake ? 'This device keeps the screen on while Gig mode is open.' : 'The screen may sleep: set it to stay on for the show.');
     awNote.setAttribute('data-ok', String(canWake));
     card.appendChild(awNote);
     aw.onchange = function () { setPrefs({ awake: aw.checked }); changed(); };
@@ -311,7 +311,7 @@
     if (root.OOT_STAGE_MODE && root.OOT_STAGE_MODE.barsStay()) card.appendChild(el('div', 'ss-help ss-bars', 'The browser\u2019s bars stay on screen in a browser tab. To lose them, tap Share, then Add to Home Screen, and open the app from its icon.'));
 
     // More on the stage screen
-    card.appendChild(el('h3', '', 'On the stage screen'));
+    card.appendChild(el('h3', '', 'On the Gig mode screen'));
     var row = function (cls, label, sub, on, key) {
       var l = el('label', 'ss-row'), i = el('input', cls); i.type = 'checkbox'; i.checked = on;
       var sp = el('span', '', label); if (sub) sp.appendChild(el('small', '', sub));

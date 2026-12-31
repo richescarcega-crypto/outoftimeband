@@ -132,7 +132,7 @@ function check(m, where, { note, long }) {
   assert.equal(m.nameSize, long ? '20px' : '22px');
   assert.ok(m.svg.w === 22 && m.kb.w === 36 && Math.abs(m.kb.r - 11) <= 1.5, 'arrow and ⋮ ' + say);
   for (const x of [m.gig, m.time, m.say].filter(Boolean)) assert.ok(Math.abs(x.x - 14) <= 1, 'every line starts at 14 ' + say);
-  assert.ok(m.go.h === 24 && m.go.w >= 58 && m.go.w <= 72 && Math.abs(m.go.r - 11) <= 1.5, 'Stage is small, at the right ' + say);
+  assert.ok(m.go.h === 24 && m.go.w >= 80 && m.go.w <= 98 && Math.abs(m.go.r - 11) <= 1.5, 'Gig mode is small, at the right ' + say);
   const last = note ? m.say : m.time;
   assert.ok(Math.abs((last.y + last.b) - (m.go.y + m.go.b)) <= 5 || m.timeLines > 1, 'level with the last line ' + say);
   assert.equal(!!m.say, !!note);
@@ -169,12 +169,12 @@ test('SLH2 the look: 412 and 360, dark and light, with the note, without it, a l
   // Read aloud, and the arrow.
   await open(k, SET); await noted(k, '1 song not set to scroll yet');
   assert.equal(await k.getAttribute(HEAD + ' .setlist-back-pill-r888', 'aria-label'), 'Back to setlists');
-  assert.equal(await k.getAttribute('#sll .sl-stage-go', 'aria-label'), 'Stage mode');
+  assert.equal(await k.getAttribute('#sll .sl-stage-go', 'aria-label'), 'Gig mode');
   assert.doesNotMatch(await k.innerText(HEAD), /‹|Setlists/);
   // The edge of Stage's tap area opens Stage mode; it doesn't close the setlist.
   const b = await k.locator('#sll .sl-stage-go').boundingBox();
   await k.mouse.click(b.x + b.width / 2, b.y - 10); await k.waitForSelector('#oot-stagemode'); await k.click('#oot-stagemode .sm-x'); await k.waitForSelector('#oot-stagemode', { state: 'detached' });
-  assert.equal(await k.locator(HEAD).count(), 1, 'Stage mode closes onto the open setlist');
+  assert.equal(await k.locator(HEAD).count(), 1, 'Gig mode closes onto the open setlist');
   // Farther off, it's the header: a tap there closes the setlist, as before.
   await k.mouse.click(b.x - 30, b.y + 10); await k.waitForSelector(HEAD, { state: 'detached' });
   await open(k, SET); await k.click(HEAD + ' .setlist-back-pill-r888'); await k.waitForSelector(HEAD, { state: 'detached' });

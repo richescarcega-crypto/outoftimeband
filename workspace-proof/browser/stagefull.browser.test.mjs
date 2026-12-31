@@ -152,7 +152,7 @@ async function walk(p) {
 }
 
 if (!BEFORE) {
-  test('SF2 one tap leaves only the words, larger sideways; the button brings it all back and a double tap closes nothing; Back leaves full screen, then Stage mode; kept for next time', { timeout: 300000 }, async () => {
+  test('SF2 one tap leaves only the words, larger sideways; the button brings it all back and a double tap closes nothing; Back leaves full screen, then Gig mode; kept for next time', { timeout: 300000 }, async () => {
     const p = kit.page; await openStage(p); await toCard(p, 0);
     const size = () => p.$eval(SM + ' .sl-line.ready', (e) => parseFloat(getComputedStyle(e).fontSize)), was = await size();
     assert.equal(await p.innerText(FS), 'Full screen'); assert.match(await p.$eval(FS, (e) => getComputedStyle(e).fontFamily), /^"?Exo 2/, 'in the app\'s own type');
@@ -166,7 +166,7 @@ if (!BEFORE) {
     await p.tap(FS); assert.ok(await p.isVisible(SM + ' .sm-x')); assert.equal(await size(), was);
     // Close and the dots come back under a finger tapping twice: the second tap does nothing; half a second later they work.
     const x = await box(p, SM + ' .sm-x'), m = await box(p, SM + ' .sm-menu');
-    for (const q of [x, m]) { await p.tap(FS); await p.tap(FS); await p.touchscreen.tap(q.cx, q.cy); assert.ok(await p.isVisible(SM), 'a double tap never closes Stage mode'); assert.equal(await p.locator('#oot-stageset').count(), 0, 'nor opens its settings'); }
+    for (const q of [x, m]) { await p.tap(FS); await p.tap(FS); await p.touchscreen.tap(q.cx, q.cy); assert.ok(await p.isVisible(SM), 'a double tap never closes Gig mode'); assert.equal(await p.locator('#oot-stageset').count(), 0, 'nor opens its settings'); }
     await p.waitForTimeout(600); await p.touchscreen.tap(m.cx, m.cy); await p.click('#oot-stageset .ss-done');
     await p.tap(FS);
     // Back: full screen first, then Stage mode, and Setlists underneath.
@@ -254,7 +254,7 @@ if (!BEFORE) {
     await toCard(p, 0); assert.deepEqual(pageErrors, []);
   });
 
-  test('SF5 the browser\'s own full screen: used and closed again on Android; never asked for on an iPad, whose Stage settings say how to lose the browser\'s bars; a refusal changes nothing', { timeout: 300000 }, async () => {
+  test('SF5 the browser\'s own full screen: used and closed again on Android; never asked for on an iPad, whose Gig setup say how to lose the browser\'s bars; a refusal changes nothing', { timeout: 300000 }, async () => {
     const real = () => { window.__asked = 0; const E = Element.prototype, was = E.requestFullscreen; E.requestFullscreen = function () { window.__asked++; return was.apply(this, arguments); }; };
     const an = await sign('SF-android', { viewport: { width: 800, height: 1280 }, userAgent: 'Mozilla/5.0 (Linux; Android 15; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' }, real), a = an.page;
     await a.tap(FS); await a.waitForFunction(() => !!document.fullscreenElement); assert.ok(await a.isVisible(SM + ' .sl-start')); assert.match(await a.innerText(SM + ' .sm-toast'), /^While a song plays, tap the words, then hold Next song\.$/);
@@ -265,7 +265,7 @@ if (!BEFORE) {
     await an.ctx.close();
     const ipad = await sign('SF-ipad', { viewport: UP, userAgent: IPAD },
       ipadPage), i = ipad.page;
-    await i.tap(FS); assert.match(await i.innerText(SM + ' .sm-toast'), /^While a song plays, tap the words, then hold Next song\.$/, 'the Home Screen is for Stage settings'); await pic(i, 'x-first-time-ipad-upright');
+    await i.tap(FS); assert.match(await i.innerText(SM + ' .sm-toast'), /^While a song plays, tap the words, then hold Next song\.$/, 'the Home Screen is for Gig setup'); await pic(i, 'x-first-time-ipad-upright');
     assert.equal(await i.evaluate(() => window.__asked), 0); await i.waitForSelector(SM + ' .sm-toast', { state: 'hidden', timeout: 9000 });
     await i.tap(FS); await i.tap(FS); assert.ok(await i.isHidden(SM + ' .sm-toast'), 'once'); await i.tap(FS);
     await i.waitForTimeout(600); await i.tap(SM + ' .sm-menu');   // past the half second that ignores a double tap

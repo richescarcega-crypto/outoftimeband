@@ -111,7 +111,7 @@ async function setlistMenu(page, name, label) {
   await J.openTab(page, 'sets', '#sll .slc');
   const card = page.locator('#sll .slc', { hasText: name }).first();
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
-  if (label === 'Stage mode') return page.locator('#sll .sl-stage-go').first().click();   // its own button, under the setlist's title
+  if (label === 'Gig mode') return page.locator('#sll .sl-stage-go').first().click();   // its own button, under the setlist's title
   await page.locator('.setlist-expanded-kebab').first().click();
   await page.locator('button.songs-sheet-btn', { hasText: label }).first().click();
 }
@@ -135,7 +135,7 @@ async function fresh(p) {
   await p.waitForSelector(SM + ' .sl-start');
 }
 async function stageAt(p, title) {
-  if (!(await p.locator(SM).count())) { await setlistMenu(p, 'Harbor Set', 'Stage mode'); await p.waitForSelector(SM + ' .sm-body'); }
+  if (!(await p.locator(SM).count())) { await setlistMenu(p, 'Harbor Set', 'Gig mode'); await p.waitForSelector(SM + ' .sm-body'); }
   for (let i = 0; i < 4 && (await where(p)).split('\n')[0] !== title; i++) await p.click(SM + ' .sm-fwd');
   assert.equal((await where(p)).split('\n')[0], title);
 }
@@ -221,7 +221,7 @@ if (BEFORE) {
     // The close: the app's one close button (js/oot-close.js), the same X as every page's, last on the top bar.
     const x = await p.$eval(SM + ' .sm-x', (b) => ({ cls: b.className, svg: (() => { const t = document.createElement('div'); t.innerHTML = window._ootCloseSvg; return b.innerHTML === t.innerHTML; })(), label: b.getAttribute('aria-label'), w: b.getBoundingClientRect().width, radius: getComputedStyle(b).borderRadius, last: b === b.parentElement.lastElementChild }));
     assert.ok(/\boot-close\b/.test(x.cls) && x.svg, 'the shared close component and its X: ' + JSON.stringify(x));
-    assert.equal(x.label, 'Close Stage mode');
+    assert.equal(x.label, 'Close Gig mode');
     assert.ok(x.last && x.w === 40 && x.radius === '50%', 'top right, the standard 40 px circle: ' + JSON.stringify(x));
     // …the same size and shape as the close on Song details, and on the right edge of the phone.
     const xb = await box(p, SM + ' .sm-x');
@@ -254,7 +254,7 @@ if (BEFORE) {
     assert.equal(await p.locator(SM).count(), 0, 'one tap closed it, mid-song, with no hold');
     assert.ok(await p.isVisible('#sc-sets'), 'back on the setlist it came from');
     // Reopen: the same song, at Ready (closing stopped the song and its click).
-    await setlistMenu(p, 'Harbor Set', 'Stage mode');
+    await setlistMenu(p, 'Harbor Set', 'Gig mode');
     await p.waitForSelector(SM + ' .sl-start');
     assert.equal((await where(p)).split('\n')[0], 'Harbor Lights');
     assert.equal((await lyr(p)).phase, 'ready');
@@ -264,21 +264,21 @@ if (BEFORE) {
     await p.click(SM + ' .sm-menu');
     await p.waitForSelector('#oot-stageset');
     await p.goBack({ waitUntil: 'commit' }).catch(() => {}); await p.waitForTimeout(500);
-    assert.equal(await p.locator('#oot-stageset').count(), 0, 'Back closed Stage settings');
+    assert.equal(await p.locator('#oot-stageset').count(), 0, 'Back closed Gig setup');
     assert.equal(await p.locator(SM).count(), 1, '…and only that');
     await p.goBack({ waitUntil: 'commit' }).catch(() => {}); await p.waitForTimeout(500);
-    assert.equal(await p.locator(SM).count(), 0, 'Back closed Stage mode');
+    assert.equal(await p.locator(SM).count(), 0, 'Back closed Gig mode');
     assert.equal(await p.evaluate(() => window.__ootLastBack), 'stage-mode');
     assert.ok(await p.isVisible('#sc-sets'), 'the setlist is still there: one Back, one step');
     // Mid-song too.
-    await setlistMenu(p, 'Harbor Set', 'Stage mode');
+    await setlistMenu(p, 'Harbor Set', 'Gig mode');
     await p.waitForSelector(SM + ' .sl-start, ' + SM + ' .sl-again');
     await p.click(SM + ' .sl-start, ' + SM + ' .sl-again');
     await p.goBack({ waitUntil: 'commit' }).catch(() => {}); await p.waitForTimeout(500);
     assert.equal(await p.locator(SM).count(), 0, 'Back closes it mid-song');
     assert.ok(await p.isVisible('#sc-sets'));
     // Escape (a keyboard's Back) closes it the same way.
-    await setlistMenu(p, 'Harbor Set', 'Stage mode');
+    await setlistMenu(p, 'Harbor Set', 'Gig mode');
     await p.waitForSelector(SM);
     await p.keyboard.press('Escape');
     assert.equal(await p.locator(SM).count(), 0);
