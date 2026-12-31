@@ -204,7 +204,7 @@ In the beta, watch which lessons are opened, finished and searched for, and what
 
 ## The bandleader's choices
 1. **This lesson list and its order.** Approved Dec 31. It can still change after the five musicians try it.
-2. **How the overview ends.** Today it says "built for bandleaders like you", but musicians and subs watch it too. It also says every task has its own video, which isn't true now. *Recommended:* "Welcome to GigLine, built for bandleaders and the musicians they play with. To begin, tap Your first steps in Help & tutorials." *No* means you give us the words you'd like.
+2. **How the overview ends.** Approved Dec 31: "Welcome to GigLine, built for bandleaders and the musicians they play with. To begin, tap Your first steps in Help & tutorials."
 3. **A real recording.** Practice needs a real song to play on film. *Recommended:* you or a musician you know records Harbor Lights, our made-up song, and everyone who wrote, played, sang or recorded it agrees in writing that we can use it. Without it, we film everything except the practice scenes.
 4. **A Gig mode button on tonight's gig page.** *Recommended:* yes, once you've seen a picture. *No* means people keep opening Gig mode from the setlist, and three of the first films change to show that.
 5. **Five musicians for one evening.** They try the first two films and show us where they get lost. *Recommended:* yes, before we film the rest. You'd help find five who have never seen the app. *No* means we learn it from the beta bands instead.
