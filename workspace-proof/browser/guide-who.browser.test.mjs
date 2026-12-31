@@ -31,6 +31,7 @@ import { CTX, guideSteps, openShowMe, onStep } from './guide-walk.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 globalThis.window = globalThis.window || globalThis;
+globalThis.window.addEventListener = globalThis.window.addEventListener || (() => {});   // js/oot-help.js listens for the page's load; Node has none
 globalThis.window.OOT_BAND_ACCESS = require('../../js/oot-band-access.js');   // Help's permission table, as the app loads it
 const H = require('../../js/oot-help.js');
 let testEnv, server, browser;
