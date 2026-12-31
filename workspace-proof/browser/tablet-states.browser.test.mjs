@@ -122,6 +122,13 @@ test('TB6 the rarer windows: money back and tips, an invite, the band logo, the 
   await tab(p, 'cal'); await p.locator('#cal-viewseg button[data-v="month"]').click(); await day(p, 31); await p.locator('#cal-drawer .r366-gig-hero .oot-detail-kebab').first().click(); await pause(p); await p.locator('.songs-sheet-btn:visible, .cal-ev-menu button:visible', { hasText: 'Cancel gig' }).first().click(); await p.waitForSelector('#oot-gc .gc-save'); await p.fill('#oot-gc .gc-note', LONG + '. The venue has no power until the new year.'); await look(p, 'Cancel gig', true);
   await p.click('#oot-gc .gc-save'); await pause(p, 700); if (await p.locator('#app-confirm').isVisible()) { await look(p, 'Cancel gig, are you sure'); await p.click('#app-confirm-ok'); } await p.waitForSelector('#oot-gc', { state: 'detached', timeout: 15000 }); await pause(p, 900); await J.closeOverlays(p); await look(p, 'a canceled gig');
   await jo.waitForTimeout(800); await tab(jo, 'home'); await look(jo, 'Home, a gig was canceled'); await tab(jo, 'cal'); await day(jo, 31); await look(jo, 'a canceled gig, a musician'); clean('the rarer windows');
+  // Beside its name it says Canceled, never Confirmed: on a tablet for both of them, and on a phone.
+  const label = (q, box) => q.evaluate((box) => { const e = document.querySelector(box + ' .r366-gig-booking'); return e && e.getClientRects().length ? e.innerText.trim() : 'nothing'; }, box);
+  const said = [await label(p, '#cal-drawer'), await label(jo, '#cal-drawer')];
+  await size(jo, 390, 844); await jo.reload(); await reopened(J, jo, 'Harbor Street Band'); await jo.waitForFunction(() => !document.getElementById('oot-splash'), null, { timeout: 15000 }); await pause(jo, 800);
+  await tab(jo, 'cal'); await day(jo, 31); await jo.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click(); await jo.waitForSelector('#gig-detail-modal.on .r366-gig-hero'); await pause(jo, 700);
+  for (const l of [false, true]) { await jo.evaluate((l) => document.body.classList.toggle('light', l), l); await pause(jo, 200); await shot(jo, 'canceled-phone' + (l ? '-light' : '')); } await jo.evaluate(() => document.body.classList.remove('light'));
+  said.push(await label(jo, '#gig-detail-modal')); await J.closeOverlays(jo); await size(jo, 1194, 834); assert.deepEqual(said, ['Canceled', 'Canceled', 'Canceled'], 'the leader\'s tablet, a musician\'s tablet, a phone');
 });
 
 test('TB5 before a band is open: what each screen says when it can\'t go on', { timeout: 300000 }, async () => {

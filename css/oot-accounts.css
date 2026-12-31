@@ -1925,8 +1925,10 @@ body.light #oot-onboard .onb-or::before,body.light #oot-onboard .onb-or::after{b
 .oot-booking-pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.3px;border:1px solid #06d6a0;color:#5ff0c4;background:rgba(6,214,160,.1);}
 .oot-booking-pill[data-v="hold"]{border-color:#ffb020;color:#ffc45c;background:rgba(255,176,32,.12);}
 .oot-booking-pill[data-v="paid"]{border-color:#06d6a0;background:#06a77d;color:#fff;}
+.oot-booking-pill[data-v="canceled"]{border-color:#ff6b78;color:#ffd0d6;background:rgba(255,71,87,.2);}
 body.light .oot-booking-pill{color:#066b52;background:#e3f8f1;border-color:#0a9a74;}
 body.light .oot-booking-pill[data-v="hold"]{color:#7a4a00;background:#fff3dc;border-color:#c98a00;}
+body.light .oot-booking-pill[data-v="canceled"]{color:#a81228;background:#fff;border-color:#c2182f;}
 body.light .oot-booking-pill[data-v="paid"]{color:#fff;background:#0a8a68;border-color:#0a8a68;}
 #cal-agenda .ag-hold{flex:0 0 auto;display:inline-block;font-size:10px;letter-spacing:.6px;border:1px solid #ffb020;color:#ffc45c;border-radius:8px;padding:1px 6px;margin-left:4px;}
 body.light #cal-agenda .ag-hold{color:#7a4a00;border-color:#c98a00;background:#fff3dc;}

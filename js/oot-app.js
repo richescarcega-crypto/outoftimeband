@@ -15488,6 +15488,7 @@ function _ootGigChangeDecorate(ev, into){
   var box = body.querySelector('#oot-gc-box');
   if(!box){ box = document.createElement('div'); box.id = 'oot-gc-box'; var hero = body.querySelector('.r366-gig-hero'); if(hero && hero.nextSibling) body.insertBefore(box, hero.nextSibling); else body.appendChild(box); }
   var html = '';
+  var bk = det.canceled && body.querySelector('.r366-gig-booking'); if(bk && !bk.querySelector('[data-v="canceled"]')) bk.innerHTML = OOT_CANCELED_PILL;   // canceled while this gig is open
   if(det.canceled) html += '<div class="gc-canceled"><b>CANCELED</b> by ' + _ootE(_ootRehName(det.canceledBy)) + (det.canceledAt ? ' · ' + _ootE(new Date(det.canceledAt).toLocaleString()) : '') + (det.cancelNote ? '<br>“' + _ootE(det.cancelNote) + '”' : '') + '</div>';
   // My notices for this gig: the latest, and any earlier one still waiting for my Got it (GOT-IT-STUCK).
   var bandId = _ootBandIdNow();
@@ -24434,6 +24435,7 @@ function _ootBookingWire(root){
   Array.prototype.forEach.call(btns, function(btn){ btn.onclick = function(){ Array.prototype.forEach.call(btns, function(o){ o.setAttribute('aria-pressed', String(o === btn)); }); }; });
 }
 function _ootBookingRead(){ var b = document.querySelector('#gd-body .oot-booking button[aria-pressed="true"]'); return b ? b.getAttribute('data-v') : null; }
+var OOT_CANCELED_PILL = '<span class="oot-booking-pill" data-v="canceled">Canceled</span>';
 function _ootBookingPillHtml(v){ return v ? '<span class="oot-booking-pill" data-v="' + v + '">' + (v === 'paid' ? '✓ ' : '') + _ootE(_ootBookingLabel(v)) + '</span>' : ''; }
 function _r366GigDet(ev){
   var id = ev && ev.id != null ? String(ev.id) : '';
@@ -24700,7 +24702,8 @@ function _r366OpenGigReadOnly(ev, into){
   if(String(d.title || '').trim().toLowerCase() !== 'gig') html += '<div class="r366-gig-kicker">Gig</div>';
   html += '<div class="r366-gig-title">' + _r366Esc(d.title || 'Untitled Gig') + '</div>';
   html += '<div class="r366-gig-sub">' + _r366Esc([datePretty, d.venue].filter(Boolean).join(' · ')) + '</div>';
-  if(_ootIsBandMode() && _ootBookingOf(ev.id)) html += '<div class="r366-gig-booking">' + _ootBookingPillHtml(_ootBookingOf(ev.id)) + '</div>';   // GIG-STATUS
+  var off = ev.canceled || (gigDetails[String(ev.id)] || {}).canceled;   // a canceled gig says so, never Confirmed
+  if(_ootIsBandMode() && (off || _ootBookingOf(ev.id))) html += '<div class="r366-gig-booking">' + (off ? OOT_CANCELED_PILL : _ootBookingPillHtml(_ootBookingOf(ev.id))) + '</div>';   // GIG-STATUS
   html += '</div>';
   if(_ootIsBandMode()) html += _ootGigQuickHtml(ev, d);
   html += '<div class="r366-gig-grid">';
