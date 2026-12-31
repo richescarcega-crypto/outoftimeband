@@ -179,7 +179,148 @@ test('DBG4 never under someone typing: a plain notice waits, their words stay, a
   await s.ctx.close();
 });
 
-test('DBG5 whole run: no production traffic, no unexpected hosts, no page errors', () => {
+test('DBG6 the library dies as the account is made (what the server test hit): the person still lands on Create my band, their name kept, and gets one band', async () => {
+  for (const [ms, email] of [[0, 'a'], [150, 'b'], [400, 'c']]) {
+    await testEnv.clearFirestore();
+    const s = await phone('DBG6-' + ms), p = s.page;
+    await p.goto(J.appUrl());
+    await J.waitOnb(p, 'welcome'); await p.click('#oot-onboard .onb-go-create'); await J.waitOnb(p, 'create-account');
+    // A slow answer to "set the account's name" is still on its way when the library dies: the reload must wait for it.
+    await p.route(/accounts:update/, async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue(); });
+    await p.evaluate(`(() => { const off = firebase.auth().onAuthStateChanged((u) => { if (u) { setTimeout(off, 0); setTimeout(() => { ${KILL} }, ${ms}); } }); })()`);
+    const was = s.loads;
+    await J.createAccount(p, 'Pat Lane', email + '.dbg6@example.test');
+    await reloaded(s, was);
+    await J.waitOnb(p, 'create-band');
+    assert.equal(await p.inputValue('#oot-onboard .onb-my-name'), 'Pat Lane', 'the name given at sign-up is on the account');
+    await p.fill('#oot-onboard .onb-band-name', BAND); await p.click('#oot-onboard .onb-create-band');
+    await J.waitOnb(p, 'none'); await J.homeShows(p, BAND);
+    assert.equal(Object.keys(await listDocs(testEnv, 'bands')).length, 1, 'one band');
+    assert.ok(Object.values(await listDocs(testEnv, 'users'))[0].termsV, 'their agreement to the terms is stored');
+    await p.waitForTimeout(1500);
+    assert.equal(await p.locator('#oot-kept').count(), 0, 'their name and email are not shown back as unsaved');
+    assert.equal(s.loads, was + 1);
+    await s.ctx.close();
+  }
+});
+
+test('DBG7 dying again after every reload: it stops after three, says so, keeps the message through all of them, and sends it once when things work again', async () => {
+  expectDbCrash('DBG7-pat');
+  // SHORTCUT: while localStorage has 'kill', every load of the page kills the library as soon as the person is signed in.
+  const s = await J.phone('DBG7-pat', [], `(() => { if (!localStorage.getItem('kill')) return; const t = setInterval(() => { try { if (!firebase.auth().currentUser || !window.db) return; clearInterval(t); ${KILL} } catch (e) {} }, 5); })()`);
+  s.loads = 0; s.page.on('load', () => { s.loads++; });
+  const p = s.page;
+  await J.startBand(s, 'Pat Lane', 'pat.dbg7@example.test', BAND);
+  await J.openBandChat(p);
+  await p.fill('#cin', 'Van leaves at noon');
+  const was = s.loads;
+  await kill(p, "localStorage.setItem('kill', '1'); document.getElementById('send-btn').click();");
+  await p.waitForFunction(() => /Try again/.test((document.getElementById('oot-dbg') || {}).innerText || ''), null, { timeout: 60000 });
+  const stopped = s.loads;
+  assert.equal(stopped, was + 3, 'three tries, then it stops');
+  assert.match(await p.innerText('#oot-dbg'), /^The app still can't save\. Your last change isn't saved yet\. Check your signal, then try again\.\s*Try again$/);
+  await p.waitForTimeout(6000);
+  assert.equal(s.loads, stopped, 'no more by itself');
+  await both(p, 'dbg7-stopped');
+  await p.evaluate(() => localStorage.removeItem('kill'));
+  await p.click('#oot-dbg button'); await reloaded(s, stopped);
+  await waitForToast(p, (t) => /Reconnected\. Your last change is saved\./.test(t.text), 25000);
+  const msgs = Object.values(await listDocs(testEnv, 'bands/' + await bandId() + '/messages')).filter((m) => /Van leaves/.test(JSON.stringify(m)));
+  assert.equal(msgs.length, 1, 'the message survived four reloads and was sent once');
+  await s.ctx.close();
+});
+
+test('DBG8 Stage mode is never interrupted, even with a save waiting; closing it reconnects and finishes the save', async () => {
+  const s = await phone('DBG8-pat'), p = s.page;
+  await J.startBand(s, 'Pat Lane', 'pat.dbg8@example.test', BAND);
+  await J.openBandChat(p);   // the conversation the message below is for
+  await J.openTab(p, 'songs', '#library-list');
+  for (const t of ['Harbor Lights', 'Northbound Train']) {
+    await p.locator('#songs-menu-btn:visible, #song-search-filter-btn:visible').first().click();
+    await p.locator('.songs-sheet-btn', { hasText: 'Add new song' }).first().click();
+    await p.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
+    await p.fill('#si-title-edit', t); await p.fill('#si-artist-edit', 'Mira Holt'); await p.click('#si-save-btn');
+    await p.waitForFunction((x) => Array.from(document.querySelectorAll('#library-list .song-lib-card')).some((r) => r.innerText.includes(x)), t);
+  }
+  await J.openTab(p, 'sets', '#setlists-menu-btn');
+  await p.click('#setlists-menu-btn'); await p.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
+  await p.fill('#r636-setlist-name', 'Pier Set'); await p.click('#r636-create-save');
+  await p.click('#r639-empty-add-songs'); await p.waitForSelector('#song-picker', { state: 'visible' });
+  for (const t of ['Harbor Lights', 'Northbound Train']) await p.locator('#picker-list > div', { hasText: t }).first().click();
+  await p.click('#song-picker button[onclick="addPickedSongs()"]');
+  await p.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 2);
+  await p.click('.setlist-edit-x-r886');
+  const card = p.locator('#sll .slc', { hasText: 'Pier Set' }).first();
+  if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
+  await p.locator('#sc-sets .sl-stage-go').first().click(); await p.waitForSelector('#oot-stagemode');
+  const was = s.loads;
+  // SHORTCUT: a chat message sent from under Stage mode (page.evaluate), so a save is waiting while the song is up.
+  await kill(p, "document.getElementById('cin').value = 'Two more songs'; document.getElementById('send-btn').click();");
+  await p.waitForTimeout(5000);
+  assert.ok(await p.evaluate(() => OOT_DB_GUARD._stats().pending) > 0, 'a save is waiting');
+  assert.equal(s.loads, was, 'no reload in Stage mode');
+  assert.equal(await p.locator('#oot-dbg').count(), 0, 'and no notice over the song');
+  await p.click('#oot-stagemode .sm-fwd');
+  assert.match(await p.innerText('#oot-stagemode'), /Northbound Train/, 'the setlist still turns');
+  await p.click('#oot-stagemode .sm-x');
+  await reloaded(s, was);
+  await waitForToast(p, (t) => /Reconnected\. Your last change is saved\./.test(t.text), 25000);
+  assert.equal(Object.values(await listDocs(testEnv, 'bands/' + await bandId() + '/messages')).filter((m) => /Two more songs/.test(JSON.stringify(m))).length, 1);
+  await s.ctx.close();
+});
+
+test('DBG9 no signal: with the app kept on the phone it opens again offline and the save goes when the signal is back; without that copy it waits instead of showing an error page', async () => {
+  // SHORTCUT: "no signal" is Playwright's setOffline. The app's service worker runs without the push part.
+  expectDbCrash('DBG9-kept');
+  const s = await J.phone('DBG9-kept', [], null, { serviceWorkers: 'allow' }), p = s.page;
+  s.loads = 0; p.on('load', () => { s.loads++; });
+  await J.startBand(s, 'Pat Lane', 'pat.dbg9@example.test', BAND);
+  await p.reload(); await J.homeShows(p, BAND);
+  await p.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller), null, { timeout: 20000 });
+  await J.openBandChat(p);
+  await s.ctx.setOffline(true);
+  await say(p, 'Running ten late'); await p.waitForTimeout(500);
+  let was = s.loads; await kill(p); await reloaded(s, was);
+  await J.homeShows(p, BAND);
+  await p.waitForFunction(() => OOT_DB_GUARD._stats().dead === false);
+  await s.ctx.setOffline(false);
+  await waitForToast(p, (t) => /Reconnected\. Your last change is saved\./.test(t.text), 40000);
+  assert.equal(Object.values(await listDocs(testEnv, 'bands/' + await bandId() + '/messages')).filter((m) => /ten late/.test(JSON.stringify(m))).length, 1);
+  await s.ctx.close();
+
+  const c = await phone('DBG9-nocopy');   // the helper's usual phone: no service worker
+  await J.startBand(c, 'Sam Reed', 'sam.dbg9@example.test', 'Copper Moon Band');
+  await c.ctx.setOffline(true);
+  was = c.loads; await kill(c.page);
+  await c.page.waitForFunction(() => /It reconnects when your signal is back\. Keep it open\./.test((document.getElementById('oot-dbg') || {}).innerText || ''), null, { timeout: 15000 });
+  await c.page.waitForTimeout(5000);
+  assert.equal(c.loads, was, 'no reload into an error page');
+  assert.match(await c.page.innerText('#sc-home .hero-tagline'), /Copper Moon Band/, 'what was on screen is still there');
+  await c.ctx.setOffline(false);
+  await reloaded(c, was); await J.homeShows(c.page, 'Copper Moon Band');
+  await c.ctx.close();
+});
+
+test('DBG10 two tabs of the app: one dying reloads only itself; both dying reload once each', async () => {
+  const s = await phone('DBG10-pat');
+  await J.startBand(s, 'Pat Lane', 'pat.dbg10@example.test', BAND);
+  const two = { page: await s.ctx.newPage(), loads: 0 };
+  two.page.on('load', () => { two.loads++; });
+  await two.page.goto(J.appUrl()); await J.homeShows(two.page, BAND);
+  let a = s.loads, b = two.loads;
+  await kill(s.page); await reloaded(s, a); await J.homeShows(s.page, BAND); await s.page.waitForTimeout(4000);
+  assert.deepEqual([s.loads, two.loads], [a + 1, b], 'only the one that died');
+  a = s.loads; b = two.loads;
+  await Promise.all([kill(s.page), kill(two.page)]);
+  await Promise.all([reloaded(s, a), reloaded(two, b)]);
+  await J.homeShows(s.page, BAND); await J.homeShows(two.page, BAND); await s.page.waitForTimeout(5000);
+  assert.deepEqual([s.loads, two.loads], [a + 1, b + 1], 'once each, and neither sets the other off');
+  await J.openBandChat(s.page); await J.openBandChat(two.page);
+  await say(s.page, 'From tab one'); await seesInChat(two.page, 'From tab one');
+  await s.ctx.close();
+});
+
+test('DBG11 whole run: no production traffic, no unexpected hosts, no page errors', () => {
   // The thrown errors this file causes on purpose are its own; anything else still fails.
   pageErrors.splice(0, pageErrors.length, ...pageErrors.filter((e) => !/^\[DBG\d[^\]]*\] (Uncaught )?(Error: )?FIRESTORE \(10\.7\.1\) INTERNAL ASSERTION FAILED/.test(e)));
   assertCleanRun();

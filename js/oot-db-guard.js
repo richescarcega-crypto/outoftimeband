@@ -92,6 +92,7 @@
   // ── In the page ──
   var fb = root.firebase, fs = fb && fb.firestore, doc = root.document;
   var pending = [], running = 0, dead = false, leaving = false, asked = false, hooks = [], keepers = {};
+  var open = null;   // a kept record not finished yet: carried on if the library dies again
   var touched = [], lastInput = 0, lastTap = 0, held = 0;
   api._stats = function () { return { dead: dead, pending: pending.length, held: held, leaving: leaving }; };
   var never = function () { return new Promise(function () {}); };
@@ -185,6 +186,18 @@
   }
   guardRead(D, 'get'); guardRead(fs.Query.prototype, 'get'); guardRead(fs.Firestore.prototype, 'runTransaction', true);
 
+  // Calls that change something outside the database (making the account, its name, a push): never cut off by the reload.
+  var calls = 0, lastCall = 0, realFetch = root.fetch;
+  if (realFetch) root.fetch = function (u, o) {
+    var how = String((o && o.method) || (u && u.method) || 'GET').toUpperCase(), to = String((u && u.url) || u);
+    var p = realFetch.apply(root, arguments);
+    if (how === 'GET' || how === 'HEAD' || /google\.firestore/.test(to)) return p;
+    calls++; var end = function () { calls--; lastCall = Date.now(); }; p.then(end, end);
+    return p;
+  };
+  /** One is under way, or just answered (its next step follows). Waited for up to 12 s after the library died. */
+  function calling() { return Date.now() - diedAt < 12000 && (calls > 0 || Date.now() - lastCall < 400); }
+
   // 2. Notice.
   /** Asks the library for something harmless: a dead one throws at once. */
   function gone() { try { fs().waitForPendingWrites().catch(function () {}); return false; } catch (e) { return crashed(e); } }
@@ -194,7 +207,8 @@
     if (!gone()) { [50, 500].forEach(function (ms) { setTimeout(function () { if (!dead && gone()) died(); }, ms); }); return; }   // the log line comes just before it stops
     died();
   }
-  function died() { dead = true; setTimeout(decide, 400); }   // a moment for a tap's other saves to be added
+  var diedAt = 0;
+  function died() { dead = true; diedAt = Date.now(); setTimeout(decide, 400); }   // a moment for a tap's other saves to be added
   safely(function () { fb.onLog(function (l) { if (CRASH.test(String(l.message)) || (l.args || []).some(crashed)) notice(); }, { level: 'error' }); });
   root.addEventListener('error', function (e) { if (crashed(e.error || e.message)) notice(); });
   root.addEventListener('unhandledrejection', function (e) { if (crashed(e.reason)) notice(); });
@@ -216,52 +230,86 @@
   /** What was typed and isn't saved. Chat's own box keeps its draft by itself (js/oot-drafts.js); search boxes don't matter; Create my band
    *  puts its own words back (js/oot-app.js). */
   function typed() {
-    return touched.filter(function (el) { return shown(el) && el.id !== 'cin' && el.type !== 'search' && words(el) && !el.closest('#oot-onboard[data-onb="create-band"]'); });
+    return touched.filter(function (el) {
+      if (!shown(el) || el.id === 'cin' || el.type === 'search' || !words(el)) return false;
+      var o = el.closest('#oot-onboard'), at = o ? o.getAttribute('data-onb') : '';
+      return at !== 'create-band' && !(at === 'create-account' && uid());   // the account is made: its name and email are in it
+    });
   }
   function layer() {
-    return Array.prototype.some.call(doc.querySelectorAll('.ov.on, .oot-sheet-ov, #oot-flyer, #oot-media'), shown);
+    return Array.prototype.some.call(doc.querySelectorAll('.ov.on, .oot-sheet-ov, #oot-flyer, #oot-media, #oot-lyrtime, #oot-show, #oot-help'), shown);
   }
-  function stage() { return shown(doc.getElementById('oot-stagemode')); }
-  var poll = null;
+  /** Stage mode, or playing along to a song: nothing is shown or reloaded over it; closing it carries on. */
+  function stage() { return shown(doc.getElementById('oot-stagemode')) || shown(doc.getElementById('oot-playalong')); }
+  var poll = null, checking = false, noSignal = false, wanted = false;   // wanted: they tapped Reconnect
+  /** May the page be loaded again now? A save waiting and the person finished typing: yes. Otherwise never over an open window. */
+  function free() {
+    if (stage() || calling()) return false;
+    if (wanted) return true;
+    var typing = lastInput > lastTap && typed().length;
+    return !tooMany() && ((asked || pending.length || running) && !typing || (!typed().length && !layer()));
+  }
   function decide() {
-    if (leaving) return;
-    var again = tooMany(), typing = lastInput > lastTap && typed().length;
-    // A save is waiting and the person has finished typing: go at once. Otherwise never take an open window away.
-    var free = !stage() && !again && ((asked || pending.length || running) && !typing || (!typed().length && !layer()));
-    if (free) return leave();
-    if (stage()) hide(); else show(again);
-    if (!poll) poll = setInterval(function () { if (!leaving) decide(); }, 700);
+    if (!poll) poll = setInterval(decide, 700);
+    if (leaving || checking) return;
+    if (free()) leave();
+    if (stage()) hide(); else if (noSignal || (!checking && !calling())) show();
   }
   function times() { return safely(function () { return (JSON.parse(store(TIMES) || '[]') || []).filter(function (t) { return Date.now() - t < LOOP_MS; }); }, []); }
   function tooMany() { return times().length >= LOOP_MAX; }
+  function reconnect() { wanted = true; decide(); }
   function hide() { var b = doc.getElementById('oot-dbg'); if (b) b.remove(); }
-  function show(again) {
-    if (doc.getElementById('oot-dbg') || !doc.body) return;
+  function show() {
+    if (!doc.body) return;
+    var again = tooMany(), says = noSignal ? 'The app has stopped saving. It reconnects when your signal is back. Keep it open.'
+      : again ? 'The app still can\'t save. ' + (asked || pending.length || (open && open.writes.length) ? 'Your last change isn\'t saved yet. ' : '') + 'Check your signal, then try again.'
+        : 'The app has stopped saving. Reconnect to carry on. What you typed is kept.';
+    var had = doc.getElementById('oot-dbg'); if (had) { if (had.firstChild.textContent !== says) had.firstChild.textContent = says; return; }
     css();
     var b = doc.createElement('div'); b.id = 'oot-dbg'; b.setAttribute('role', 'alert');
     b.innerHTML = '<span></span><button type="button">' + (again ? 'Try again' : 'Reconnect') + '</button>';
-    b.firstChild.textContent = again ? 'The app still can\'t save. Check your signal, then try again.' : 'The app has stopped saving. Reconnect to carry on. What you typed is kept.';
-    b.lastChild.onclick = leave;
+    b.firstChild.textContent = says;
+    b.lastChild.onclick = reconnect;
     doc.body.appendChild(b);
   }
   function css() {
     if (doc.getElementById('oot-dbg-css')) return;
     var s = doc.createElement('style'); s.id = 'oot-dbg-css';
-    s.textContent = '#oot-dbg{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);margin:0 auto;max-width:460px;box-sizing:border-box;z-index:100002;display:flex;align-items:center;gap:12px;' +
+    s.textContent = '#oot-dbg{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);margin:0 auto;max-width:460px;box-sizing:border-box;z-index:100020;display:flex;align-items:center;gap:12px;' +
       'padding:10px 10px 10px 16px;border-radius:14px;background:#3a2a00;color:#ffe08a;border:1px solid #6b5200;font:600 14px/1.35 "Exo 2",system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.45)}' +
       '#oot-dbg span{flex:1}#oot-dbg button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#f5c518;color:#1a1300;font:700 14px/1 "Exo 2",system-ui,sans-serif;cursor:pointer}' +
       '#oot-kept .kp-row{margin:14px 0}#oot-kept .kp-row span{display:block;white-space:pre-wrap;overflow-wrap:anywhere;max-height:30vh;overflow:auto;font-size:16px;line-height:1.4}';
     doc.head.appendChild(s);
   }
+  /** Would the app open again now? Yes with its own files kept on this device (oot-offline-sw.js), or an answer from its server. */
+  function canOpen() {
+    var kept = root.caches && navigator.serviceWorker && navigator.serviceWorker.controller
+      ? root.caches.open('oot-shell-v1').then(function (c) { return c.match(new URL('./', root.location.href).href); }).catch(function () { return null; }) : Promise.resolve(null);
+    return kept.then(function (hit) {
+      return hit ? true : Promise.race([realFetch.call(root, root.location.href, { method: 'HEAD', cache: 'no-store' }).then(function (r) { return r.ok; }, function () { return false; }),
+        new Promise(function (r) { setTimeout(function () { r(false); }, 8000); })]);
+    });
+  }
   function leave() {
+    checking = true;
+    canOpen().then(function (ok) {
+      if (ok) { checking = noSignal = false; if (free()) go(); return; }
+      // No signal and no copy of the app here: a reload would open the browser's error page. Stay, and ask again soon.
+      noSignal = true; if (!stage()) show();
+      setTimeout(function () { checking = false; }, 2500);
+    });
+  }
+  function go() {
     if (leaving) return;
     leaving = true; if (poll) clearInterval(poll);
-    pending.forEach(function (w) { if (Date.now() - w.at > FRESH_MS) w.old = 1; });   // compared, never repeated: a bandmate may have changed it since
-    var writes = pending, json = JSON.stringify(writes);
-    var rec = { at: Date.now(), uid: uid(), writes: writes, lost: running > 0, keep: {},
-      tab: (safely(function () { return doc.querySelector('.sc.on').id; }, '') || '').replace(/^sc-/, ''),
+    var me = uid(), left = open && (!me || me === open.uid) ? open : null;   // died again before the last reconnect had finished: carry its saves on
+    var writes = (left ? left.writes : []).concat(pending), json = JSON.stringify(writes);
+    writes.forEach(function (w) { if (Date.now() - w.at > FRESH_MS) w.old = 1; });   // compared, never repeated: a bandmate may have changed it since
+    var rec = { at: Date.now(), uid: me || (left ? left.uid : ''), writes: writes, lost: running > 0 || !!(left && left.lost), keep: {},
+      tab: (left && left.tab) || (safely(function () { return doc.querySelector('.sc.on').id; }, '') || '').replace(/^sc-/, ''),
       // words that are part of a save being finished aren't shown again
-      typed: typed().map(function (el) { return { n: nameOf(el), t: words(el) }; }).filter(function (x) { return json.indexOf(JSON.stringify(x.t).slice(1, -1)) < 0; }) };
+      typed: (left && left.typed || []).concat(typed().map(function (el) { return { n: nameOf(el), t: words(el) }; }).filter(function (x) { return json.indexOf(JSON.stringify(x.t).slice(1, -1)) < 0; })) };
+    if (left) Object.keys(keepers).forEach(function (k) { rec.keep[k] = keepers[k]; });
     hooks.forEach(function (h) { var v = safely(h[1]); if (v) rec.keep[h[0]] = v; });
     if (!store(KEY, JSON.stringify(rec))) { rec.writes = []; rec.lost = true; store(KEY, JSON.stringify(rec)); }   // too big to keep: say so afterwards
     store(TIMES, JSON.stringify(times().concat(Date.now())));
@@ -272,32 +320,33 @@
 
   // After the reload.
   function resume(rec) {
-    keepers = rec.keep || {};
+    keepers = rec.keep || {}; open = rec;
     api.resuming = true;
     var signedIn = new Promise(function (res) {   // DOMContentLoaded: the app's own setup of Firebase has run by then
       doc.addEventListener('DOMContentLoaded', function () { if (!rec.uid) return res(''); var off = safely(function () { return fb.auth().onAuthStateChanged(function (u) { setTimeout(function () { off && off(); }, 0); res(u ? u.uid : ''); }); }); if (!off) res(''); });
     });
     var finish = signedIn.then(function (u) {
-      if (u !== rec.uid) { keepers = {}; store(KEY, null); return null; }   // another account: nothing of the last one's is used
+      if (u !== rec.uid) { keepers = {}; open = null; store(KEY, null); return null; }   // another account: nothing of the last one's is used
       return finishSaves(rec);
     });
     // The app's first screen waits for this (a band half made must be there, or not, before it asks), but not for ever.
-    api.ready = Promise.race([finish, new Promise(function (r) { setTimeout(r, 8000); })]).then(function () {}, function () {});
+    api.ready = Promise.race([finish, new Promise(function (r) { setTimeout(r, navigator.onLine === false ? 0 : 8000); })]).then(function () {}, function () {});
     finish.then(function (r) { if (r) atHome(function () { back(rec, r); }); }, function () {});
   }
   function online() { return navigator.onLine !== false ? Promise.resolve() : new Promise(function (r) { root.addEventListener('online', r, { once: true }); }); }
   function finishSaves(rec) {
     var db = fs(), W = rec.writes || [];
-    if (!W.length) { store(KEY, null); return Promise.resolve({ ok: !rec.lost, n: 0 }); }
+    if (!W.length) return Promise.resolve({ ok: !rec.lost, n: 0 });
     return online().then(function () {
       return Promise.all(W.map(function (w) {
         return Promise.all(w.ops.map(function (o) { return o.d || o.k === 'delete' ? db.doc(o.p).get().then(function (s) { return applied(o, s.exists ? s.data() : null); }, function () { return ANY; }) : ANY; })).then(all);
       }));
     }).then(function (states) {
       var todo = plan(W, states), ok = !rec.lost && !todo.unsure.length;
-      store(KEY, null);   // from here each save is the library's own again (and tracked again above)
+      rec.writes = todo.again.map(function (i) { return W[i]; }); if (!ok) rec.lost = true;
       return todo.again.reduce(function (p, i) {
         return p.then(function () {
+          rec.writes = rec.writes.filter(function (w) { return w !== W[i]; });   // from here it is the library's own again (and tracked again above)
           var b = db.batch();
           W[i].ops.forEach(function (o) { var ref = db.doc(o.p); if (o.k === 'delete') b.delete(ref); else if (o.k === 'update') b.update(ref, unpack(o.d, fs)); else b.set(ref, unpack(o.d, fs), o.merge ? { merge: true } : {}); });
           return b.commit().catch(function () { ok = false; });
@@ -314,6 +363,7 @@
     }, 200);
   }
   function back(rec, r) {
+    open = null; store(KEY, null);   // all of it is in, and said
     // The tab they were on, unless they have already gone somewhere.
     var b = doc.getElementById('tb-' + rec.tab);
     if (rec.tab && rec.tab !== 'home' && b && !lastTap) safely(function () { root.go(rec.tab, b); });
