@@ -354,16 +354,16 @@ test('the click keeps its beat: gaps under 1 ms through a changed clock and late
 });
 
 // CLICK-LATE-NOT-SILENT (Dec 31): sounds are sent early by the delay the headphones report, so slow ones need them booked further ahead.
-test('slow headphones: every click and count word sounds, once, at any reported delay; a delay that changes mid-song; Stop and new words leave nothing late behind', () => {
+test('slow headphones: every click and count word sounds, once, at any reported delay; a delay that changes mid-song; Stop and new words leave nothing late behind; after a call, only what is still to come', () => {
   fakeStore();
-  let mono, made, timers, lat, audio;
+  let mono, made, timers, lat, audio, cut, held, block = 0.0107;   // cut: the sound is stopped, as by a call; held: for how long in all, ms
   const realNow = Date.now, si = global.setInterval, ci = global.clearInterval, perf = Object.getOwnPropertyDescriptor(global, 'performance'), path = require.resolve('../../js/oot-stage-click.js');
   class Node { connect() {} disconnect() {} stop(w) { if (w === 0) this.cut = true; } }
-  const run = (ms) => { for (let e = 0; e < ms; e++) { mono++; timers.forEach((x) => { if (x.f && mono >= x.due) { x.due = mono + x.ms + mono % 9; x.f(); } }); } };
+  const run = (ms) => { for (let e = 0; e < ms; e++) { mono++; if (cut) held++; if (cut !== 'locked') timers.forEach((x) => { if (x.f && mono >= x.due) { x.due = mono + x.ms + mono % 9; x.f(); } }); } };
   const fresh = (delay) => {
-    mono = 1000; made = []; timers = []; lat = delay;
-    global.AudioContext = class { constructor() { audio = this; this.destination = {}; this.state = 'running'; }
-      get outputLatency() { return lat; } resume() {} get currentTime() { return Math.floor((mono - 400) / 1000 / 0.0107) * 0.0107; }
+    mono = 1000; made = []; timers = []; lat = delay; cut = false; held = 0;
+    global.AudioContext = class { constructor() { audio = this; this.destination = {}; }
+      get state() { return cut === 'said' || cut === 'locked' ? 'interrupted' : 'running'; } get outputLatency() { return lat; } resume() {} get currentTime() { return Math.floor((mono - 400 - held) / 1000 / block) * block; }
       createOscillator() { const o = new Node(); o.frequency = {}; o.start = (w) => { o.w = w; made.push(o); }; return o; }
       createGain() { const g = new Node(); g.gain = { setValueAtTime() {}, exponentialRampToValueAtTime() {} }; return g; } };
     delete require.cache[path]; delete global.OOT_STAGE_CLICK; require(path);
@@ -371,6 +371,7 @@ test('slow headphones: every click and count word sounds, once, at any reported 
   };
   const sentAt = (e) => e.when * 1000 + 400;   // when it's sent to the headphones, on the page's clock
   const clear = (name) => assert.ok(made.every((x) => x.cut || x.w * 1000 + 400 <= mono + 31), name + 'nothing sounds after Stop');
+  const clearAfter = (name) => assert.ok(made.every((x) => x.cut || x.w <= audio.currentTime + 0.042), name + 'nothing sounds after Stop');
   const count = (o, B) => ['READY', 'SET', '1', '2', '3', '4'].map((word, i) => ({ at: o + (i < 2 ? i * 2 : i + 2) * B, word, kind: i < 2 ? 'cue' : 'count', down: !i }));
   global.self = global; Date.now = () => 5e8 + mono; Object.defineProperty(global, 'performance', { value: { now: () => mono }, configurable: true, writable: true });
   global.setInterval = (f, ms) => timers.push({ f, ms, due: mono + ms }); global.clearInterval = (i) => { if (timers[i - 1]) timers[i - 1].f = null; };
@@ -403,6 +404,27 @@ test('slow headphones: every click and count word sounds, once, at any reported 
     assert.equal(C.log.filter((e) => e.word).length, words, 'no word after the count is skipped');
     const beats = C.log.filter((e) => e.type === 'click').map((e) => Math.round((e.at - o) / B) + 0); assert.deepEqual(beats, [...Array(beats.length).keys()], 'each beat once, in order');
     k.stop(); clear('');
+    // CLICK-AFTER-CUT: the sound stops for a while (a call), whether the phone says so or not, or is locked and stops the page's timers too. What was missed stays silent; what is still to come is there once.
+    for (const bpm of [60, 114, 240]) for (const d of [0, 0.2, 0.4]) for (const gap of [900, 1500, 3000, 12000]) for (const how of ['said', 'unsaid', 'locked']) for (const at of [1, 11]) {   // in the count, or mid-song
+      const C = fresh(d), k = C.create({ bpm, meter: C.meter('4/4') }), B = 60000 / bpm, name = [bpm, d, gap, how, at].join(' ') + ': '; k.start(); const o = k.origin(); k.say(count(o, B));
+      run(Math.round(o - C.now() + at * B + 90)); const c0 = audio.currentTime; cut = how; run(gap); cut = false; const back = C.now(); run(Math.round(2000 + 6 * B));
+      const page = mono - C.now(), heard = made.filter((x) => !x.cut && x.w > c0 + 0.012).map((x) => x.w * 1000 + 400 + held + d * 1000 - page), late = [];
+      heard.forEach((h) => { const n = Math.round((h - o) / B), off = h - o - n * B; if (Math.abs(off) > 15) late.push([Math.round(h - back), Math.round(off)]); });
+      assert.ok(late.every(([x, off]) => x <= 2 * d * 1000 + 80 && Math.abs(off) <= 60 + d * 1000), name + 'off its beat only at first, slow headphones by their own delay [ms after the sound is back, ms off]: ' + JSON.stringify(late));
+      const L = C.log.filter((e) => e.type === 'click' && e.at >= back - 1 && e.at < back + 6 * B).map((e) => Math.round((e.at - o) / B)).sort((x, y) => x - y); assert.deepEqual(L, L.map((_, i) => L[0] + i), name + 'each beat to come, once');
+      assert.ok(o + L[0] * B - back < B + 100, name + 'from the next beat on (telling a cut takes two looks: a beat in the first 0.1 s can be missed)'); k.stop(); clearAfter(name);
+    }
+    // A sound clock that moves in 43 ms steps: a second after a cut the click is on its beat again, not a step off for minutes.
+    block = 0.043; for (const gap of [1500, 2210, 3330, 4040]) {
+      const C = fresh(0), k = C.create({ bpm: 114, meter: C.meter('4/4') }); k.start(); run(3000); const was = C.log.at(-1); cut = 'said'; run(gap); cut = false; run(6000);
+      const e = C.log.at(-1), shift = (e.when * 1000 + held - e.at) - (was.when * 1000 - was.at); assert.ok(Math.abs(shift) < 12, gap + ' ms cut: ' + shift + ' ms off'); k.stop();
+    }
+    block = 0.0107;
+    // Clocks that never agree (a delay that keeps changing): it can wander, but it never goes silent for good.
+    for (const wobble of [[0, 0.3], [0, 0.1, 0.2, 0.3, 0.4], [0.05, 0.35, 0.35, 0]]) {
+      const C = fresh(0), k = C.create({ bpm: 114, meter: C.meter('4/4') }); k.start(); for (let i = 0; i < 800; i++) { lat = wobble[i % wobble.length]; run(25); }
+      const ns = new Set(C.log.filter((e) => e.type === 'click').map((e) => e.n)); for (let n = 0; n < 36; n++) assert.ok(ns.has(n), wobble + ': click ' + n + ' sounds'); k.stop();
+    }
   } finally { Date.now = realNow; global.setInterval = si; global.clearInterval = ci; Object.defineProperty(global, 'performance', perf); for (const g of ['AudioContext', 'OOT_STAGE_CLICK', 'self', 'localStorage']) delete global[g]; delete require.cache[path]; }
 });
 
