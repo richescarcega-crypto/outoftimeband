@@ -150,6 +150,8 @@ This is the only list of what a lesson waits for. Every film also needs its scri
 Any other lesson waits for nothing.
 
 ### The recording (FILM-RECORDING)
+**Decided Dec 31 (request 597): Valley Porch**, music only, made by the bandleader with an AI tool. The scene is a musician at home singing along to a backing track, so points 1 and 6 below change: no sung voice is needed, the words on screen must fit the music, and no line says anyone sings on the recording. Point 2 becomes: marked AI-made on YouTube, and never described as written or played by a person.
+
 Practice plays a song's YouTube link, in YouTube's own player, beside its lyrics. Our songs are made up and the filming phones can't reach YouTube, so there's nothing honest to film yet. A pretend player would break HARD RULE 4. It needs all of these:
 1. **One of the band's made-up songs**, Harbor Lights by choice, really sung and played. The words sung are the words on screen, line for line.
 2. **Rights in writing** from whoever wrote, played, sang and recorded it: yes to YouTube, to our lessons and to the store and sales pages. No cover songs.
@@ -205,6 +207,6 @@ In the beta, watch which lessons are opened, finished and searched for, and what
 ## The bandleader's choices
 1. **This lesson list and its order.** Approved Dec 31. It can still change after the five musicians try it.
 2. **How the overview ends.** Approved Dec 31: "Welcome to GigLine, built for bandleaders and the musicians they play with. To begin, tap Your first steps in Help & tutorials."
-3. **A real recording.** Practice needs a real song to play on film. *Recommended:* you or a musician you know records Harbor Lights, our made-up song, and everyone who wrote, played, sang or recorded it agrees in writing that we can use it. Without it, we film everything except the practice scenes.
+3. **A real recording.** Decided Dec 31: Valley Porch, as a backing track.
 4. **A Gig mode button on tonight's gig page.** *Recommended:* yes, once you've seen a picture. *No* means people keep opening Gig mode from the setlist, and three of the first films change to show that.
 5. **Five musicians for one evening.** They try the first two films and show us where they get lost. *Recommended:* yes, before we film the rest. You'd help find five who have never seen the app. *No* means we learn it from the beta bands instead.
