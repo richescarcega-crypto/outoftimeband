@@ -478,16 +478,17 @@
     css();
     var ov = document.createElement('div'); ov.id = 'oot-stagemode'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Gig mode');
     ov.innerHTML = (opts.revLabel && /draft/i.test(opts.revLabel) ? '<div class="sm-draft">' + esc(opts.revLabel) + '</div>' : '') +
-      '<div class="sm-top"><div class="sm-cue sm-cue-l" aria-hidden="true"></div><div class="sm-where" aria-live="polite"></div><button type="button" class="sm-fs"></button>' +
+      '<div class="sm-top"><div class="sm-cue sm-cue-l" aria-hidden="true"></div><div class="sm-where" aria-live="polite"></div><div class="sm-toast" hidden aria-hidden="true">Text<small>all songs</small></div><button type="button" class="sm-fs"></button>' +
       '<button type="button" class="sm-menu" aria-label="Gig setup">⋮</button><div class="sm-cue sm-cue-r" aria-hidden="true"></div>' +
-      '<button type="button" class="sm-x oot-close" aria-label="Close Gig mode">' + (root._ootCloseSvg || '×') + '</button><div class="sm-toast" hidden aria-hidden="true">Text<small>all songs</small></div></div>' +
+      '<button type="button" class="sm-x oot-close" aria-label="Close Gig mode">' + (root._ootCloseSvg || '×') + '</button></div>' +
       '<div class="sm-body"></div><div class="sm-next"></div>' +
       '<div class="sm-nav"><button type="button" class="sm-back">‹ Previous</button><button type="button" class="sm-fwd">Next ›</button></div><div class="sm-saved" style="display:none"></div>' +
       '<div class="sm-say" aria-live="polite"></div><div class="sm-long" hidden aria-live="polite"></div><div class="sm-prog" aria-hidden="true"><i></i></div>';
+    var spots = placesNow();   // before the app behind stops being laid out
     document.body.appendChild(ov); document.body.classList.add('oot-onstage');
     var posKey = 'oot_stage_pos_' + str(opts.key), saved = Number(store(posKey));
     st = { ov: ov, items: list, i: saved >= 0 && saved < list.length ? saved : 0, posKey: posKey, scale: 1, clocks: {}, awake: '', status: opts.status, onClose: opts.onClose, live: !!opts.live, touch: false,
-      full: !!(SET() && SET().prefs().full), native: false };
+      full: !!(SET() && SET().prefs().full), native: false, spots: spots };
     // One tap closes, mid-song too.
     ov.querySelector('.sm-x').onclick = function (e) { e.stopPropagation(); close(); };
     ov.querySelector('.sm-menu').onclick = function (e) {
@@ -586,6 +587,15 @@
     close();
     return true;
   }
+  /** Where the app behind is scrolled to: it may be drawn again while Gig mode covers it, and is put back on close. */
+  function placesNow() {
+    return Array.prototype.filter.call(document.querySelectorAll('#app *'), function (e) { return e.scrollTop > 0; }).map(function (e) {
+      return { el: e, top: e.scrollTop, find: e.id ? '#' + e.id : typeof e.className === 'string' && e.className.trim() ? '#app .' + e.className.trim().split(/\s+/)[0] : '' };
+    });
+  }
+  function putBack(spots) {
+    spots.forEach(function (s) { var e = s.el.isConnected ? s.el : s.find && document.querySelector(s.find); if (e && e.scrollTop !== s.top) e.scrollTop = s.top; });
+  }
   function close() {
     if (!st) return;
     clearTimeout(ctlsT); leaveNative(st.native);
@@ -598,12 +608,13 @@
     document.removeEventListener('keydown', onKey, true);
     document.removeEventListener('visibilitychange', onVis);
     root.removeEventListener('online', paintSaved); root.removeEventListener('offline', paintSaved);
-    var ov = st.ov;
+    var ov = st.ov, spots = st.spots;
     st = null;
     // STAGE-GIG-FIXES: the screen underneath redraws while Stage mode still covers it, then Stage mode goes in one
     // step (it used to go first and the setlist redrew in view a moment later: the "choppy" close).
     document.body.classList.remove('oot-onstage');
     try { if (after) after(); } catch (e) {}
+    putBack(spots);
     if (ov) ov.remove();
   }
 

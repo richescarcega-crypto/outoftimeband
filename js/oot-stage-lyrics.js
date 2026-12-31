@@ -193,8 +193,8 @@
       '#oot-stagemode .sl-beats em.on{color:#ffd84a}',
       // The way to the first line: one slim line, its number in gold.
       '#oot-stagemode .sl-over.slim{container-type:normal;justify-content:flex-end;background:none}',
-      '#oot-stagemode .sl-slim{font-size:max(13px,calc(var(--sl-base)*.6));line-height:1.1;font-weight:600;color:#9fb3d9;white-space:nowrap}',
-      '#oot-stagemode .sl-slim b{font:900 var(--sl-base)/1.1 "Russo One","Exo 2",system-ui,sans-serif;font-synthesis:none;color:#ffd84a;margin-left:.25em}',
+      '#oot-stagemode .sl-slim{font-size:max(13px,min(36px,calc(var(--sl-base)*.6)));line-height:1.1;font-weight:600;color:#9fb3d9;white-space:nowrap}',
+      '#oot-stagemode .sl-slim b{font:900 min(60px,var(--sl-base))/1.1 "Russo One","Exo 2",system-ui,sans-serif;font-synthesis:none;color:#ffd84a;margin-left:.25em}',
       '#oot-stagemode .sl-slim.play b{color:#7fe3bd;margin:0}',
       '#oot-stagemode .sl-ctl{display:flex;gap:clamp(6px,1.6vw,12px);padding:8px 0 clamp(8px,1.4vh,14px);justify-content:center}',
       '#oot-stagemode .sl-ctl[hidden],#oot-stagemode .sl-ctl button[hidden]{display:none}',
