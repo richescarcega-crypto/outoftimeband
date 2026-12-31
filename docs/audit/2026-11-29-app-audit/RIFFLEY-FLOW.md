@@ -39,3 +39,16 @@ form: dropped, to be judged on the pictures); choosing the type on its own page 
 
 **Only a real phone can prove:** long pauses on Android, lost or doubled words, a beep at each restart, a loud room, Bluetooth, a call
 or lock mid-sentence, the gold button above the keyboard with large text.
+
+## Riffley asks for what's missing: a back-and-forth (request 565, Dec 31 UTC)
+
+The bandleader: once the person finishes, Riffley compares what it caught with the form's boxes and asks for the missing ones: "Do you have a contact?",
+"Contact phone number?", "Load-in time?", "Date we must respond by?". The person speaks or types each answer. "That would be a back and forth dialogue with
+Riffley." This replaces step 5 above. Design in progress; not built, not live.
+
+Fixed points for the design:
+- The phone works out what's missing from the form's own boxes: no AI request to choose a question, so it costs nothing. Answers are read by the phone's
+  rules first. The free allowance (25 requests a person, 60 a band, 250 for everyone, per day) must not be spent on small answers.
+- A contact's phone number or email is kept on the phone and put straight in its box: never sent to the AI. Personal events and blackouts never leave the phone.
+- Only boxes this form has and this person may fill (a musician's gig offer has no pay). Never ask what was already said, or what can be worked out.
+- Skip any question, or go straight to the form, at any moment, with every word and answer kept. The person still sends or saves it themselves.
