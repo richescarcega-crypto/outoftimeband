@@ -305,6 +305,7 @@ test('TS6 a band busy behind a song: its changes are not drawn until Gig mode cl
   await p.evaluate(() => document.body.classList.remove('oot-onstage')); const drawn = await cost('The Newer Name'); await p.evaluate(() => document.body.classList.add('oot-onstage'));
   console.log('STYLE AND LAYOUT while 12 changes arrive mid-song, slowed 4 times: ' + now + ' ms; with the app behind drawn as before: ' + drawn + ' ms');
   assert.ok(skipped, 'the app behind is not drawn'); assert.ok(now < drawn, now + ' ms, less than ' + drawn);
+  await p.waitForTimeout(3000);   // the last changes are in: one that lands after closing draws the list again from its top, as ever (SETLIST-REDRAW-TOP)
   await p.click(SM + ' .sm-x'); await p.waitForSelector(SM, { state: 'detached' }); await p.waitForTimeout(300);
   const back = await place(); assert.equal(back.open, true); assert.deepEqual(back, was, 'the same place'); assert.ok(await p.locator('#sll >> text=Pier Song 25').first().isVisible());
   assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('#app')).contentVisibility), 'visible');
