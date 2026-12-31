@@ -54,6 +54,8 @@ const race = (page) => page.evaluate(async () => {
   for (let i = 0; i < 30; i++) { let off = listen(i); await nap(Math.random() * trip); off(); off = listen(i); await nap(Math.random() * trip * 1.5); off(); off = listen(i); await nap(trip * 3); off(); }
   await nap(300);
 });
+/** The words said after the reload; when they are others, why the guard asked. */
+const toastLike = (p, re) => waitForToast(p, (t) => re.test(t.text), 25000).catch(async (e) => { throw new Error(e.message + ' because: ' + await p.evaluate(() => OOT_DB_GUARD.asked)); });
 test('DBG1 the real trigger: a refused read stopped and started again kills the library without the guard, and not with it', async () => {
   const phoneOn = async (label, name, email, band) => {
     const s = await phone(label); s.died = false;
@@ -174,7 +176,7 @@ test('DBG4 never under someone typing: a plain notice waits, their words stay, a
   await p.locator('#oot-mbr-edit .me-inst').pressSequentially('Pedal steel');
   was = s.loads; await kill(p); await p.waitForSelector('#oot-dbg button');
   await p.click('#oot-mbr-edit .me-save'); await reloaded(s, was);
-  await waitForToast(p, (t) => /Reconnected\. Please check your last change\./.test(t.text), 20000);
+  await toastLike(p, /Reconnected\. Please check your last change\./);
   assert.equal(Object.values(await listDocs(testEnv, 'bands/' + await bandId() + '/members'))[0].inst, 'Pedal steel');
   assert.equal(await p.locator('#oot-kept').count(), 0);
   await s.ctx.close();
@@ -225,7 +227,7 @@ test('DBG7 dying again after every reload: it stops after three, says so, keeps 
   await both(p, 'dbg7-stopped');
   await p.evaluate(() => localStorage.removeItem('kill'));
   await p.click('#oot-dbg button'); await reloaded(s, stopped);
-  await waitForToast(p, (t) => /^Reconnected\. Your last change is saved\.$/.test(t.text), 25000);
+  await toastLike(p, /^Reconnected\. Your last change is saved\.$/);
   const msgs = Object.values(await listDocs(testEnv, 'bands/' + await bandId() + '/messages')).filter((m) => /Van leaves/.test(JSON.stringify(m)));
   assert.equal(msgs.length, 1, 'the message survived four reloads and was sent once');
   await s.ctx.close();
@@ -266,7 +268,7 @@ test('DBG8 Stage mode is never interrupted, even with a save waiting; closing it
   assert.match(await p.innerText('#oot-stagemode'), /Northbound Train/, 'the setlist still turns');
   await p.click('#oot-stagemode .sm-x');
   await reloaded(s, was);
-  await waitForToast(p, (t) => /^Reconnected\. Your last change is saved\.$/.test(t.text), 25000);
+  await toastLike(p, /^Reconnected\. Your last change is saved\.$/);
   assert.equal(Object.values(await listDocs(testEnv, 'bands/' + await bandId() + '/messages')).filter((m) => /Two more songs/.test(JSON.stringify(m))).length, 1);
   await s.ctx.close();
 });
@@ -322,7 +324,6 @@ test('DBG10 two tabs of the app: one dying reloads only itself; both dying reloa
   await s.ctx.close();
 });
 
-const toastLike = (p, re) => waitForToast(p, (t) => re.test(t.text), 25000);
 test('DBG12 taking something away is finished too: a reaction taken back is gone; pay taken off a player is gone, and the person is asked to check it', async () => {
   const s = await phone('DBG12-pat'), p = s.page;
   await J.startBand(s, 'Pat Lane', 'pat.dbg12@example.test', BAND);

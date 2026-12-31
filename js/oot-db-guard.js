@@ -185,7 +185,7 @@
   });
   /** Just after a tap: what is being done is what the person asked for. */
   function tapped() { return Date.now() - lastTap < 3000; }
-  var lastStep = 0;   // when a save the person tapped for, and that may have a next step, was last answered
+  var stepAt = '', lastStep = 0;   // when a save the person tapped for, and that may have a next step, was last answered
   var sentinel = function (v) { return marks && marks.get(v) || null; };
   /** An operation as plain data, or one marked "can't be repeated". */
   function op(kind, ref, args) {
@@ -210,7 +210,7 @@
     if (tapped()) w.tap = 1;
     if (ops.some(function (o) { return o.no; })) w.no = 1;
     pending.push(w);
-    var done = function () { var i = pending.indexOf(w); if (i >= 0) pending.splice(i, 1); if (w.tap && !whole(w)) lastStep = Date.now(); };
+    var done = function () { var i = pending.indexOf(w); if (i >= 0) pending.splice(i, 1); if (w.tap && !whole(w)) { lastStep = Date.now(); stepAt = ops.map(function (o) { return o.p; }).join(' '); } };
     if (dead) { notice(true); return never(); }
     var p;
     try { p = run(); } catch (e) { if (!crashed(e)) { done(); throw e; } notice(true); return never(); }
@@ -228,15 +228,15 @@
   /** The app's own housekeeping (screen counters, usage records, read receipts): not a change of the person's, so nothing is said about it. */
   var quiet = false;
   api.background = function (fn) { quiet = true; try { return fn(); } finally { quiet = false; } };
-  var cut = false;   // a read right after a tap never came back: what it was for may be undone
+  var cut = '';   // why the person is asked to check: a read right after a tap never came back, or a step just before had perhaps a next one
   /** Reads on a dead page wait for the new one instead of failing in the caller's face. */
   function guardRead(proto, name, counts) {
     var real = proto[name];
     proto[name] = function () {
       var counted = counts && !quiet, mine = !quiet && tapped(); if (counted) running++;
       var end = function () { if (counted) running--; };
-      try { return real.apply(this, arguments).then(function (r) { end(); return r; }, function (e) { if (crashed(e)) { if (mine) cut = true; notice(counted); return never(); } end(); throw e; }); }
-      catch (e) { if (!crashed(e)) { end(); throw e; } if (mine) cut = true; notice(counted); return never(); }
+      try { return real.apply(this, arguments).then(function (r) { end(); return r; }, function (e) { if (crashed(e)) { if (mine) cut = cut || 'read ' + (this.path || 'list'); notice(counted); return never(); } end(); throw e; }); }
+      catch (e) { if (!crashed(e)) { end(); throw e; } if (mine) cut = cut || 'read ' + (this.path || 'list'); notice(counted); return never(); }
     };
   }
   guardRead(D, 'get'); guardRead(fs.Query.prototype, 'get'); guardRead(fs.Firestore.prototype, 'runTransaction', true);
@@ -263,7 +263,7 @@
     died();
   }
   var diedAt = 0;
-  function died() { dead = true; diedAt = Date.now(); if (diedAt - lastStep < 3000) cut = true; setTimeout(decide, 400); }   // a moment for a tap's other saves to be added
+  function died() { dead = true; diedAt = Date.now(); if (diedAt - lastStep < 3000) cut = cut || 'step ' + stepAt; setTimeout(decide, 400); }   // a moment for a tap's other saves to be added
   safely(function () { fb.onLog(function (l) { if (CRASH.test(String(l.message)) || (l.args || []).some(crashed)) notice(); }, { level: 'error' }); });
   root.addEventListener('error', function (e) { if (crashed(e.error || e.message)) notice(); });
   root.addEventListener('unhandledrejection', function (e) { if (crashed(e.reason)) notice(); });
@@ -372,7 +372,7 @@
     var me = uid(), left = open && (!me || me === open.uid) ? open : null;   // died again before the last reconnect had finished: carry its saves on
     var writes = (left ? left.writes : []).concat(pending);
     writes.forEach(function (w) { if (Date.now() - w.at > FRESH_MS) w.old = 1; });   // compared, never repeated: a bandmate may have changed it since
-    var rec = { at: Date.now(), uid: me || (left ? left.uid : ''), writes: writes, lost: running > 0 || !!(left && left.lost), check: cut || !!(left && left.check), chat: inChat(), onb: !left && lastTap > 0 && shown(doc.getElementById('oot-onboard')), keep: {},
+    var rec = { at: Date.now(), uid: me || (left ? left.uid : ''), writes: writes, lost: running > 0 || !!(left && left.lost), check: (left && left.check) || cut, chat: inChat(), onb: !left && lastTap > 0 && shown(doc.getElementById('oot-onboard')), keep: {},
       tab: (left && left.tab) || (safely(function () { return doc.querySelector('.sc.on').id; }, '') || '').replace(/^sc-/, ''),
       // words that are part of a save being finished aren't shown again
       typed: (left && left.typed || []).concat(unsaved().filter(function (el) { return el.id !== 'cin'; }).map(function (el) { return { n: nameOf(el), t: words(el) }; })) };   // chat's own box keeps its draft by itself (js/oot-drafts.js)
@@ -418,7 +418,7 @@
     var db = fs(), W = rec.writes || [];
     rec.personal = W.some(function (w) { return w.ops.some(function (o) { return /\/personal\/|\/busy\//.test(o.p); }); });
     if (!W.length) return Promise.resolve({ ok: !rec.lost, n: 0, whole: true });
-    var one = W.every(whole);
+    var one = W.every(whole); rec.steps = W.filter(function (w) { return !whole(w); }).map(function (w) { return (w.tap ? 'tapped ' : 'own ') + w.ops.map(function (o) { return o.p; }).join(' '); });
     return online().then(function () {
       return Promise.all(W.map(function (w) {
         return Promise.all(w.ops.map(function (o) { return o.d || o.k === 'delete' ? look(db.doc(o.p), o, 20) : ANY; })).then(all);
@@ -445,6 +445,7 @@
     }, 200);
   }
   function back(rec, r) {
+    api.asked = rec.check || (r.whole ? '' : 'saves ' + (rec.steps || []).join(' '));   // for the tests: why it asks
     open = null; store(KEY, null);   // all of it is in, and said
     // The tab they were on, unless they have already gone somewhere.
     var b = doc.getElementById('tb-' + rec.tab);
