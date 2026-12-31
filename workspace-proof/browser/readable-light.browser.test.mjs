@@ -57,7 +57,7 @@ test('RL1 the "Latest change" box on a gig can be read, on a phone and a tablet,
   const bad = [];
   for (const [w, h] of SIZES) {
     await fresh(w, h); await p.click('#tb-cal'); await p.waitForTimeout(300); await day(19); await p.waitForTimeout(500);
-    const card = p.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: 'Pier Street' }).first(), read = async (box, name) => { await p.waitForSelector(box, { timeout: 15000 }); await p.waitForTimeout(400); for (const l of [false, true]) { await light(l); await p.locator(box).first().scrollIntoViewIfNeeded(); await shot('latest-' + name + (l ? '-light' : '-dark')); for (const f of await faint(box)) bad.push(name + (l ? ' light: ' : ' dark: ') + f); } await light(false); };
+    const card = p.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: 'Pier Street' }).first(), read = async (box, name) => { await p.waitForSelector(box, { timeout: 15000 }); await p.waitForTimeout(400); for (const l of [false, true]) { await light(l); await p.locator(box).first().scrollIntoViewIfNeeded(); await shot('latest-' + name + (l ? '-light' : '-dark')); for (const f of await faint(box + ' > :not(.evt-pick-i)')) bad   /* the words; the icon is a drawing */.push(name + (l ? ' light: ' : ' dark: ') + f); } await light(false); };
     if (w < 700) { await card.click(); await read('#gig-detail-modal.on .gc-status', 'phone'); }
     else {   // beside the month, and the same gig opened from another tab as its own window (asked for directly here: a shortcut)
       await read('#cal-drawer .gc-status', 'tablet-day'); await p.click('#tb-home'); await p.waitForTimeout(400);
@@ -109,7 +109,7 @@ test('RL4 an empty Calendar day: the kinds of event can be read, on a phone and 
   for (const [w, h] of SIZES) {
     await fresh(w, h); await p.click('#tb-cal'); await p.waitForTimeout(300); await day(22); await p.waitForTimeout(700);
     const box = w > 700 ? '#cal-drawer .cal-kinds > button' : '#evm #eex > button'; assert.ok(await p.locator(box).count() >= 5, 'the kinds are there at ' + w);
-    for (const l of [false, true]) { await light(l); await shot('kinds-' + w + (l ? '-light' : '-dark')); for (const f of await faint(box)) bad.push(w + (l ? ' light ' : ' dark ') + f); }
+    for (const l of [false, true]) { await light(l); await shot('kinds-' + w + (l ? '-light' : '-dark')); for (const f of await faint(box + ' > :not(.evt-pick-i)')) bad.push(w + (l ? ' light ' : ' dark ') + f);   /* the words; the icon is a drawing */ }
     await light(false); await J.closeOverlays(p);
   }
   assert.deepEqual(bad, [], 'every word can be read'); assert.deepEqual(pageErrors.splice(0), []);
