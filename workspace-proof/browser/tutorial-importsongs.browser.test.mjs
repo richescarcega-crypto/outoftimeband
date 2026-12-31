@@ -181,6 +181,10 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   // Each detail's source, rung as it's named (review r1: the sources, not the details, are what's said).
   await RR.along(pat, 'source', [['dur', 'Each detail'], ['bpm', 'website'], ['lyrics', 'came from']].map(([f, w]) => [lr.locator(`.lk-row[data-f="${f}"] .lk-why`), w]), 200);
   R.say(pat, 'review');
+  // Full test of 0b965ad1 (browser-8): with the helper answering all four songs at once, the saves finish together,
+  // and a plain run tapped See what's left before the phone's copy of the library had them (three songs "Not looked up
+  // yet"). The Songs page's own count behind the sheet says when it has: the tap waits for it, as a person's would.
+  await p.waitForFunction(() => ((document.getElementById('songs-find-missing') || {}).textContent || '').trim() === 'Find missing details (1)', null, { timeout: 20000 });
   await P.tap(pat, '#oot-bulk .bk-still', "See what's left");
   // REQUEST 214 (Rich, Dec 14): one detail isn't found, so the Find missing details lesson has a real place to start.
   await p.waitForSelector('#oot-still .sm-head');
