@@ -7,7 +7,7 @@
     title: 'Mark a date you can’t make',
     steps: [
       { tab: 'cal', target: '#cgrid-wrap, #cal-viewseg button[data-v="month"][aria-pressed="false"]', text: 'On the Month calendar, tap the date you can’t make.',
-        // A tablet: a day is always open beside the month, so only one that was tapped counts.
+        // A tablet: a day that was tapped is open beside the month.
         enter: function () { if (window._ootCalPane && _ootCalPane()) OOT_TABLET_PANES.unpick(); },
         alt: { target: '#sc-cal:has(#cal-drawer[data-tapped] .cal-drawer-add-head)', text: 'That date already has something on it. Tap + Add event, or another date.' } },
       { target: '#evm button[data-type="blackout"], #cal-drawer[data-tapped] button[data-type="blackout"]', text: 'Tap Blackout.' },

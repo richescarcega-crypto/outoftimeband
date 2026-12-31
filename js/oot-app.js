@@ -5034,7 +5034,7 @@ var _ootDrawerNow = null; // the Event Details drawer that is open: {CY, CM, day
 function _ootTab(){ return !!(window.OOT_TABLET && OOT_TABLET.on() && window.OOT_TABLET_PANES); }
 /** The tabs run down the left edge (a tablet held sideways), not along the bottom. */
 function _ootSideTabs(){ return !!(window.OOT_TABLET && OOT_TABLET.side()); }
-/** A tablet's Calendar: the day that is chosen is always open beside the month (or under it), in #cal-drawer. */
+/** A tablet's Calendar: the day that is tapped opens beside the month (or under it), in #cal-drawer. */
 function _ootCalPane(){ return _ootTab() && _ootTrailOn(); }
 function _ootTrailOn(){ try { return _ootIsBandMode(); } catch(e){ return false; } }
 function _ootTrailTop(){ return _ootTrail.length ? _ootTrail[_ootTrail.length - 1] : null; }
@@ -5158,7 +5158,8 @@ function _ootBackLevels(){
   var props = document.getElementById('proposals-list');
   if(props && props.style.display === 'block' && typeof closeRehearsalProposalsWorkspace === 'function') n++;
   var trail = _ootTrail.length;
-  if(!_ootCalPane() && vis(document.getElementById('cal-drawer')) && _ootDrawerNow){ var t = _ootTrailTop(); if(!t || t.tab === 'cal') n++; }   // from another tab, closing it goes back there in the same press
+  try { if(_ootTab() && (OOT_TABLET_PANES.payIsOpen() || OOT_TABLET_PANES.matesIsOpen())) n++; } catch(e){}   // a payout, or Mates' pane held upright, has a ✕, so Back closes it
+  if(vis(document.getElementById('cal-drawer')) && _ootDrawerNow){ var t = _ootTrailTop(); if(!t || t.tab === 'cal') n++; }   // from another tab, closing it goes back there in the same press
   n += trail;
   if(!trail){
     if(!_ootTab() && vis(document.getElementById('chat-thread-screen'))) n++;   // tablets: the conversation is beside its list, not over it
@@ -5217,7 +5218,9 @@ function _ootBackOne(){
   }
   var props = document.getElementById('proposals-list');
   if(props && props.style.display === 'block' && typeof closeRehearsalProposalsWorkspace === 'function'){ closeRehearsalProposalsWorkspace(); return 'proposals'; }
-  if(!_ootCalPane() && vis(document.getElementById('cal-drawer')) && _ootDrawerNow){ _ootCloseDrawerByPerson(); return 'drawer'; }   // tablets: the day is beside the month, not over it
+  if(_ootTab() && OOT_TABLET_PANES.payIsOpen()){ OOT_TABLET_PANES.payShut(); return 'payout'; }
+  if(_ootTab() && OOT_TABLET_PANES.matesIsOpen()){ OOT_TABLET_PANES.matesShut(); return 'mates-pane'; }
+  if(vis(document.getElementById('cal-drawer')) && _ootDrawerNow){ _ootCloseDrawerByPerson(); return 'drawer'; }
   if(_ootTrail.length && _ootTrailBack()) return 'trail';
   if(!_ootTab() && vis(document.getElementById('chat-thread-screen')) && typeof showChatList === 'function'){ showChatList(); return 'chat-thread'; }
   if(typeof setsViewState !== 'undefined' && setsViewState === 'edit' && vis(document.getElementById('se')) && typeof clEd === 'function'){ if(_ootIsBandMode()) _ootSetlistEditorClose(); else clEd(); return 'setlist-editor'; }
@@ -6977,7 +6980,9 @@ function go(id, btn) {
   // r260: never let the Calendar legend persist into another tab.
   if(id !== 'cal'){ try { closeCalLegend(); } catch(e){} }
   // r443: Contacts should not remain expanded behind another tab.
-  if(id !== 'band'){ try { _collapseBandContactsForReset('tab-leave-band'); } catch(e){} }
+  if(id !== 'band'){ try { _collapseBandContactsForReset('tab-leave-band'); if(_ootTab()) OOT_TABLET_PANES.matesLeft(); } catch(e){} }
+  // PAY-LOG-SHUT: nor a tablet's Pay log.
+  if(id !== 'pay' && _ootTab()){ try { OOT_TABLET_PANES.payLeft(); } catch(e){} }
   document.querySelectorAll('.sc').forEach(function(s) { s.classList.remove('on'); });
   document.querySelectorAll('.tb').forEach(function(b) { b.classList.remove('on'); });
   var sc = document.getElementById('sc-' + id);
@@ -15247,7 +15252,7 @@ function _ootFollowDeepLink(tries){
   if(d.open === 'pay'){
     _ootDeepLinkDone = true; _ootClearDeepLink();
     window._ootUserNavAt = Date.now(); try { _cancelForceHomeDefaultTimers(); } catch(e){}
-    try { go('pay', document.getElementById('tb-pay')); } catch(e){}
+    try { go('pay', document.getElementById('tb-pay')); if(_ootTab()) OOT_TABLET_PANES.payLog(); } catch(e){}   // a tablet: with the Pay log open
     return;
   }
   if(d.open === 'suggestion'){
@@ -23420,7 +23425,6 @@ function _ootRenderPropBtn(){
   if(act.confirm.length){ m.setAttribute('data-due', String(act.confirm.length)); m.setAttribute('aria-label', 'Calendar options: ' + (act.confirm.length === 1 ? 'a rehearsal proposal is ready to confirm' : act.confirm.length + ' rehearsal proposals are ready to confirm')); }
   else { m.removeAttribute('data-due'); m.setAttribute('aria-label', 'Calendar options'); }
   bar.appendChild(m); // always last
-  if(_ootCalPane()) OOT_TABLET_PANES.keyButton(true);
 }
 function _ootTapPropAction(){
   var act = _ootProposalActions();
@@ -23969,7 +23973,7 @@ function collapseCalendarLowerAccordionsForReset(reason){
 function closeDayDrawer(){
   _drawerDay = null;
   _ootDrawerNow = null;
-  if(window.OOT_TABLET_PANES) OOT_TABLET_PANES.dropGigs();
+  if(window.OOT_TABLET_PANES) OOT_TABLET_PANES.dayShut();
   try { _ootCloseEventMenus(); } catch(e){}
   if(_calHeaderNextGigStandaloneDrawer && typeof _setHeaderNextGigStandaloneMode === 'function') _setHeaderNextGigStandaloneMode(false);
   var d = document.getElementById('cal-drawer');
@@ -24002,7 +24006,7 @@ function openDayDrawer(day, de, opts){
   var d = document.getElementById('cal-drawer');
   if(!d) return;
   var ds = fD(CY,CM,day);
-  // Tablets: the whole day, always, in the pane beside the month; it has no way to close because nothing is behind it.
+  // Tablets: the whole day, in the pane beside the month.
   var pane = _ootCalPane() ? OOT_TABLET_PANES.dayOpen(ds, opts) : null;
   if(pane){ de = pane.items; opts = { skipScroll: true }; }
   d.innerHTML = '';
@@ -24044,7 +24048,7 @@ function openDayDrawer(day, de, opts){
     _back.textContent = _toOther ? ('\u2039 ' + _ootTrailLabel(_tTop)) : '\u2715';
     _back.setAttribute('aria-label', _toOther ? ('Back to ' + _ootTrailLabel(_tTop)) : 'Close event details');
     _back.onclick = function(e){ e.stopPropagation(); _ootCloseDrawerByPerson(); };
-    if(!pane || _toOther) head.appendChild(_back);
+    head.appendChild(_back);
     var _ids = (de || []).map(function(x){ return String(x.id); });
     _ootDrawerNow = { CY: CY, CM: CM, day: day, ids: _ids, standalone: !!(opts.headerNextGigStandalone || opts.standaloneEventDetail),
       label: (de && de.length === 1 && de[0].title) ? String(de[0].title) : (MO[CM] + ' ' + day) };
@@ -32860,7 +32864,7 @@ function songsFilterTap(label){
 
 function rLib() {
   _ootDrawLib();
-  if(_ootTab()) OOT_TABLET_PANES.songFill();   // tablets: a song is always open beside the list
+  if(_ootTab()) OOT_TABLET_PANES.songFill();   // a tablet held sideways: a song is always open beside the list
 }
 function _ootDrawLib() {
   try { if(window.OOT_SONG_FIXES && OOT_SONG_FIXES.autoFix) OOT_SONG_FIXES.autoFix(); } catch(e){}   // CAPS-AUTO: old "Don'T" capitals fixed by themselves
@@ -35365,7 +35369,7 @@ function showSongInfo(id) {
   try { _ootSiMetaReset(det); } catch(e){}
   try { if(_ootIsBandMode()){ _ootSiLenReset(); var _yid = _ootYtIdOf(document.getElementById('si-yt').value); if(_yid) _ootSiLenLookup(_yid); } } catch(e){}
   _ootSongSaveWatch(false);
-  if(_ootTab()) OOT_TABLET_PANES.songShown(id);
+  if(window.OOT_TABLET_PANES) OOT_TABLET_PANES.songShown(id);   // also in a phone's window, which may grow into a tablet's
 }
 /** Song details' Save: dimmed until a field differs from the song as opened; closing with changes asks Discard changes?
  *  (js/oot-close.js _ootSaveWatch). Both notes tabs and the Keyboards switch count. Add song keeps its Save as it was. */
@@ -35423,7 +35427,7 @@ function _ootPayBreakdown(row, roster){
   // PAY-SHARES: a payout logged with who played has its own sheet (shares, paid back, paid or owed): js/oot-pay.js.
   if(row.basis === 'lineup' && window.OOT_PAY_UI) return window.OOT_PAY_UI.breakdown(row, roster);
   var M = window.OOT_MONEY, g = row.entry;
-  var beside = _ootTab() && OOT_TABLET_PANES.payHere();   // a tablet: beside the Pay log
+  var beside = _ootTab() && OOT_TABLET_PANES.payHere();   // a tablet: beside the Pay log, or over it held upright
   var ov = document.getElementById('oot-pay-split'); if(ov && beside){ ov.remove(); ov = null; } if(!ov){ ov = document.createElement('div'); ov.id = 'oot-pay-split'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
   var basis = {
     kept: 'Split as r968 showed it when the band moved' + (g.split && g.split.count ? ' (' + g.split.count + ' ways)' : '') + '. It stays this way when someone joins, leaves or is renamed.',

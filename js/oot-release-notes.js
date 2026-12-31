@@ -19,6 +19,13 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'On a tablet, your lists get more of the screen. Held sideways, Songs, Mates, Pay and Chat give the list more room than before.',
+      'Held upright, the songs, your bandmates and the Pay log have the whole page. Tap one to open it over the list, and tap \u2715, Back or outside it to close it.',
+      'On a tablet, Pay and the Calendar open nothing until you tap a payout or a date.',
+      'On a tablet, the Pay log is closed until you tap its heading. What is still owed shows above it.',
+      'On a tablet, the calendar key is in the Calendar\u2019s heading again.',
+      'Turning a tablet keeps the song, contact or payout you have open, and the words you were typing.'] },
+    { date: '2026-12-31-3', notes: [
       'Stage mode is now called Gig mode, and Stage settings is Gig setup. On an open setlist, tap Gig mode.',
       'Gig mode has a Full screen button: only your lyrics, larger when your phone or tablet is sideways. While a song plays, tap the words, then hold Next song to change songs.',
       'The click is steadier: every gap is even, and the flash and the words land with the sound you hear, on headphones that are slow too when the phone says so.',

@@ -1,7 +1,7 @@
 /** "Show me": Put a gig or rehearsal in your phone's calendar app (Help lesson phone-calendar). Every member can. Ends on the gig. */
 (function () {
   var G = window.OOT_GUIDE; if (!G) return;
-  var pane = function () { return !!(window._ootCalPane && _ootCalPane()); };   // a tablet: the day is always open beside the month
+  var pane = function () { return !!(window._ootCalPane && _ootCalPane()); };   // a tablet: a day opens beside the month
   G.add('phone-calendar', {
     title: 'Gig in your phone’s calendar app',
     steps: [

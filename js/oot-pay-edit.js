@@ -589,7 +589,7 @@
     corr.list.forEach(function (c) {
       if (admin() && c.status === 'waiting') {
         out.push({ id: 'paycorr-' + c.id, payId: String(c.payId), decide: true, bandName: band || '', title: (c.toName || 'A bandmate') + ' says the ' + (c.venue || 'gig') + ' payout is wrong', gigTitle: '“' + (c.note || '') + '”', gigDate: '', button: 'Review it', at: c.createdAt || 0,
-          open: function () { goPay(); setTimeout(function () { correctionSheet(c.id); }, 150); } });
+          open: function () { goPay(); if (_ootTab()) U().reopenBreakdown(c.payId); setTimeout(function () { correctionSheet(c.id); }, 150); } });   // a tablet: with that payout beside the log
       } else if (String(c.to) === mine && c.status !== 'waiting') {
         var nid = 'paycorr-' + c.id + '-' + c.status;
         out.push({ id: nid, payId: String(c.payId), bandName: band || '', title: 'Your report on ' + (c.venue || 'the payout') + ': ' + (c.status === 'declined' ? 'not a mistake' : 'fixed'), gigTitle: c.status === 'declined' ? '“' + (c.reply || '') + '” · ' + (c.decidedByName || 'the bandleader') : 'The payout was edited', gigDate: '', button: 'Open the payout', at: c.decidedAt || 0,
