@@ -1,7 +1,8 @@
-// TWO THINGS A LEADER COULDN'T READ OR HIT (found on the tablet drawings, Dec 30), on a phone and a tablet, dark and light:
+// THREE THINGS A LEADER COULDN'T READ OR HIT (found on the tablet drawings, Dec 30), on a phone and a tablet, dark and light:
 //   RL1 GIG-LATEST-LIGHT: "Latest change" on a gig (who has seen it) can be read: every word at least 4.5 to 1 against what it lies on.
 //   RL2 REH-SONGS-SMALL: a rehearsal's songs to work on have up, down and remove buttons of at least 44 px, words that can be read, and
 //       the buttons do what they say.
+//   RL3 FORM-OPENS-SCROLLED: a form left scrolled down opens at its top the next time, and stays put when it is drawn again.
 // Shortcuts a customer can't take: the seeded band and its history, made-up accounts in the emulator, a set clock; light is switched in the page;
 // a tablet and a phone are window sizes in desktop Chromium. Read-only page.evaluate measures the words and boxes.
 import { test, before, after } from 'node:test';
@@ -13,7 +14,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { lessonBand, CLOCK } from './lesson-band.mjs';
+import { lessonBand, CLOCK, reopened } from './lesson-band.mjs';
 import { clockScript } from './tutorial-kit.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -31,7 +32,9 @@ before(async () => {
 });
 after(async () => { if (browser) await browser.close(); if (server) await server.close(); if (testEnv) await testEnv.cleanup(); });
 
+const fresh = async (w, h) => { await p.setViewportSize({ width: w, height: h }); await p.reload(); await reopened(J, p, 'Harbor Street Band'); await p.waitForFunction(() => !document.getElementById('oot-splash'), null, { timeout: 15000 }); await p.waitForTimeout(700); };
 const day = (d) => p.locator('#cgrid .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + d + '$') }) }).first().click();
+const kind = (words) => p.locator('#evm button:visible, #cal-drawer button:visible', { hasText: words }).first().click();
 const shot = async (n) => { if (OUT) await p.screenshot({ path: path.join(OUT, n + '.png') }); };
 const light = async (on) => { await p.evaluate((l) => document.body.classList.toggle('light', l), on); await p.waitForTimeout(300); };
 /** Words in `sel` below 4.5 to 1 against the colours painted behind them (a gradient counts as its hardest colour). */
@@ -52,18 +55,13 @@ const faint = (sel) => p.evaluate((sel) => {
 test('RL1 the "Latest change" box on a gig can be read, on a phone and a tablet, dark and light', { timeout: 240000 }, async () => {
   const bad = [];
   for (const [w, h] of SIZES) {
-    await p.setViewportSize({ width: w, height: h }); await p.click('#tb-home'); await p.waitForTimeout(500);
-    await p.click('.oot-pill-gig'); await p.waitForSelector('#oot-show .gc-status, #gig-detail-modal.on .gc-status', { timeout: 15000 }); await p.waitForTimeout(500);
-    const at = await p.evaluate(() => (document.querySelector('#oot-show .gc-status') ? '#oot-show' : '#gig-detail-modal') + ' .gc-status');
-    for (const l of [false, true]) { await light(l); await p.locator(at).first().scrollIntoViewIfNeeded(); await shot('latest-' + w + (l ? '-light' : '-dark')); for (const f of await faint(at)) bad.push(w + (l ? ' light ' : ' dark ') + at + ': ' + f); }
-    await light(false); for (let i = 0; i < 4 && await p.locator('#oot-show, #gig-detail-modal.on').count(); i++) { await p.goBack(); await p.waitForTimeout(500); } await J.closeOverlays(p);
-    // The same box in Gig details, opened from the Calendar's day (on a tablet the day is beside the month).
-    await p.click('#tb-cal'); await p.waitForTimeout(300); await day(19); await p.waitForTimeout(500);
-    const card = p.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: 'Pier Street' }).first(); if (await card.isVisible()) { await card.click(); await p.waitForTimeout(700); }
-    const box = await p.evaluate(() => ['#gig-detail-modal.on .gc-status', '#oot-show .gc-status', '#cal-drawer .gc-status'].find((s) => { const e = document.querySelector(s); return e && e.getClientRects().length; }) || '');
-    assert.notEqual(box, '', 'the box is on the gig opened from the Calendar at ' + w);
-    for (const l of [false, true]) { await light(l); await p.locator(box).first().scrollIntoViewIfNeeded(); await shot('latest-calendar-' + w + (l ? '-light' : '-dark')); for (const f of await faint(box)) bad.push(w + (l ? ' light ' : ' dark ') + box + ': ' + f); }
-    await light(false); for (let i = 0; i < 4 && await p.locator('#oot-show, #gig-detail-modal.on').count(); i++) { await p.goBack(); await p.waitForTimeout(500); } await J.closeOverlays(p);
+    await fresh(w, h); await p.click('#tb-cal'); await p.waitForTimeout(300); await day(19); await p.waitForTimeout(500);
+    const card = p.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: 'Pier Street' }).first(), read = async (box, name) => { await p.waitForSelector(box, { timeout: 15000 }); await p.waitForTimeout(400); for (const l of [false, true]) { await light(l); await p.locator(box).first().scrollIntoViewIfNeeded(); await shot('latest-' + name + (l ? '-light' : '-dark')); for (const f of await faint(box)) bad.push(name + (l ? ' light: ' : ' dark: ') + f); } await light(false); };
+    if (w < 700) { await card.click(); await read('#gig-detail-modal.on .gc-status', 'phone'); }
+    else {   // beside the month, and the same gig opened from another tab as its own window (asked for directly here: a shortcut)
+      await read('#cal-drawer .gc-status', 'tablet-day'); await p.click('#tb-home'); await p.waitForTimeout(400);
+      await p.evaluate(() => _r366OpenGigReadOnly(events.find((e) => /Pier Street Social/.test(e.title)))); await read('#gig-detail-modal.on .gc-status', 'tablet-window');
+    }
   }
   assert.deepEqual(bad, [], 'every word can be read'); assert.deepEqual(pageErrors.splice(0), []);
 });
@@ -71,8 +69,8 @@ test('RL1 the "Latest change" box on a gig can be read, on a phone and a tablet,
 test('RL2 the songs to work on: buttons a finger can hit, words that can be read, and they reorder and remove', { timeout: 240000 }, async () => {
   const bad = [];
   for (const [w, h] of SIZES) {
-    await p.setViewportSize({ width: w, height: h }); await p.click('#tb-cal'); await p.waitForTimeout(300); await day(22); await p.waitForTimeout(400);
-    await p.click('#cal-drawer button[data-type="rehearsal"]'); await p.waitForSelector('#gig-detail-modal.on #rh-date');
+    await fresh(w, h); await p.click('#tb-cal'); await p.waitForTimeout(300); await day(22); await p.waitForTimeout(400);
+    await kind('Practice, run-through'); await p.waitForSelector('#gig-detail-modal.on #rh-date');
     for (const n of ['Africa', 'Brown Eyed Girl', 'Get Lucky']) { await p.locator('#gd-body button', { hasText: /^Add$/ }).click(); await p.locator('#r384-rh-song-picker button', { hasText: n }).first().click(); await p.waitForTimeout(300); if (await p.locator('#r384-rh-song-picker').count()) { await p.goBack(); await p.waitForTimeout(400); } }
     const songs = () => p.locator('#rh-agenda-list > div').evaluateAll((r) => r.map((x) => x.textContent.replace(/[▲▼✕]/g, '').trim()));
     assert.deepEqual((await songs()).map((s) => s.slice(0, 6)), ['1.Afri', '2.Brow', '3.Get ']);
@@ -90,4 +88,17 @@ test('RL2 the songs to work on: buttons a finger can hit, words that can be read
     for (let i = 0; i < 4 && await p.locator('#gig-detail-modal.on').count(); i++) { await p.goBack(); await p.waitForTimeout(500); if (await p.locator('#app-confirm').isVisible()) { await p.click('#app-confirm-ok'); await p.waitForTimeout(500); } } await J.closeOverlays(p);
   }
   assert.deepEqual(bad, [], 'the songs to work on'); assert.deepEqual(pageErrors.splice(0), []);
+});
+
+test('RL3 a gig form left scrolled down opens at its top the next time, on a phone and a tablet', { timeout: 120000 }, async () => {
+  const y = () => p.locator('#gig-detail-modal .mo').evaluate((e) => e.scrollTop);
+  for (const [w, h] of [[390, 844], [1194, 700]]) {
+    await fresh(w, h);
+    const open = async () => { await p.click('#tb-cal'); await p.waitForTimeout(400); if (await p.locator('#cal-drawer .cal-drawer-back').isVisible()) { await p.click('#cal-drawer .cal-drawer-back'); await p.waitForTimeout(500); } await day(22); await p.waitForTimeout(400); await kind('Show, performance'); await p.waitForSelector('#gig-detail-modal.on #gd-name'); await p.waitForTimeout(400); };
+    const leave = async () => { for (let i = 0; i < 4 && await p.locator('#gig-detail-modal.on').count(); i++) { await p.goBack(); await p.waitForTimeout(500); } await J.closeOverlays(p); };
+    await open(); await p.locator('#gig-detail-modal .mo').evaluate((e) => { e.scrollTop = 9999; }); const left = await y(); assert.ok(left > 50, 'the form is longer than its window at ' + w);
+    await p.evaluate(() => opM('gig-detail-modal')); assert.equal(await y(), left, 'drawn again while open: it stays'); await leave();
+    await open(); assert.equal(await y(), 0, 'a second gig starts at its date and name at ' + w); await leave();
+  }
+  assert.deepEqual(pageErrors.splice(0), []);
 });
