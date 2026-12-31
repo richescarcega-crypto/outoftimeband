@@ -7309,14 +7309,13 @@ theme and to show the import toast, the reminder banner and the suggestion notic
   - TMP5 (stagetempo) failed once on GitHub because it ran across midnight UTC.
 
 - [ ] **TEMPO-FIX-PLAIN (small, needs a yes with a picture)** On an open setlist where only tempos are missing, the line "1 song has no tempo" shows Fix as a plain white browser button, while the "Missing details" card shows it as the app's gold pill. **Who sees it:** everyone, guests included. **Fix:** the same card and gold pill in both cases. **Proof:** open a setlist with one tempo missing and every length known, dark and light, beside one missing both.
-- [ ] **SUB-NOT-TOLD (built Dec 31 on a side branch; goes live after the bandleader sees the pictures)** *Found:* the sub was unticked in Edit gig → Save and in
-  Publish, and nothing said so. Change the gig and Cancel gig ticked every sub on a gig's first change, a sub from an old gig too. *Now, in all of
-  them:* a sub starts ticked only when that gig's latest change went to them; for any other sub a line under the names says they won't get this
-  notice, and a tap ticks them. The latest choice wins. Change the gig also ticks a bandmate who joined since the last change. No rules change.
-  *Proof:* `subtold.browser.test.mjs` SUBT1 and SUBT2 (to the sub's own phone), GC6b, PK-U4.
-- [ ] **CHANGE-COPIES-SETLIST** (Dec 31, read from the code) Change the gig starts with the people the gig's last notice went to, a setlist's too. *Who gets
-  stuck:* a leader who publishes a setlist to one player, or to nobody, then moves load-in: only that player, or nobody, starts ticked. *Fix to
-  propose:* start with every bandmate ticked, as Edit gig does. *Proof:* publish to one of three, open Change the gig: all three ticked.
+- [ ] **SUB-NOT-TOLD (built Dec 31 on a side branch; goes live after the bandleader sees the pictures)** *Found:* a sub was unticked in Edit gig → Save and in
+  Publish, and nothing said so. *Now:* in those two, Change the gig and Cancel gig, a line under the names says which subs won't get the notice, and a
+  tap ticks them. *Who starts ticked:* Edit gig and Publish, every bandmate, and a sub only when the gig's latest notice went to them. Cancel gig and a
+  gig's first change, everyone, subs too, as before. A later change, the last change's people and anyone who joined since; everyone if that can't be
+  read. No rules change. *Proof:* `subtold.browser.test.mjs` SUBT1 and SUBT2 (to the sub's own phone, and with no signal), GC6b, PK-U4.
+- [ ] **CHANGE-COPIES-SETLIST (built with SUB-NOT-TOLD, same branch)** Change the gig started with the people the gig's last notice went to, a setlist's too:
+  after a setlist sent to one player, a load-in change started with only that player. *Now:* only an earlier change is copied. *Proof:* SUBT2.
 - [ ] **EDIT-REVIEW-PALE** (Dec 31, seen in pictures) Edit gig → Save, light mode: the line that says what changed ("Load-in: 5:30 PM → 5:00 PM") is almost
   white on white (`.gc-line`, css/oot-accounts.css). *Who gets stuck:* a leader checking the change before telling the band. *Proof:* the picture, in light.
 - [ ] **GUEST-OR-SUB** (Dec 31) The names say "(guest)" and the line under them says "sub"; the invitation says Sub. *Who notices:* a leader who invited a

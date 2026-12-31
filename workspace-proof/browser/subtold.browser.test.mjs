@@ -1,17 +1,18 @@
-// SUB-NOT-TOLD (Dec 31): a sub isn't ticked under Who needs to know, a line under the names says so, and one tap tells them.
-// Local emulators, fictional band. From the leader's tap to the sub's own phone, in all three places.
+// SUB-NOT-TOLD (Dec 31): who starts ticked under Who needs to know, and the line that asks about a sub who isn't.
+// Local emulators, fictional band. From the leader's tap to the sub's own phone.
 //   SUBT1 no sub, no line; Edit gig: tap Rosa, the notice is on Rosa's phone, Theo (another sub) gets none; then the gig
-//         remembers Rosa in Change the gig and Publish; unticked once, the latest choice wins; Cancel gig asks again.
-//   SUBT2 Change the gig, Publish and Cancel gig: a sub from another gig starts unticked in each; the tap reaches Rosa's
-//         phone from each; a double tap on the line publishes nothing; a bandmate left off stays off, one who joined since is ticked.
+//         remembers Rosa in Change the gig and Publish; unticked once, the latest choice wins; Cancel gig ticks both.
+//   SUBT2 a gig's first change and Cancel gig reach Rosa with no extra tap; Publish asks, and a double tap on the line
+//         publishes nothing; a setlist sent to one player doesn't decide who hears about a change; a bandmate left off stays
+//         off, one who joined since, or with the sheet open, is ticked; with no signal, Change and Cancel tick everyone.
 // Shortcuts a customer can't take: accounts made on the emulator with `?accounts=1` (journeys.mjs) and links carried from
-// phone to phone by the test; "Theo got nothing" is read on Theo's phone and also in the database.
+// phone to phone by the test; "no signal" is Playwright's setOffline; "Theo got nothing" is read on Theo's phone and also in the database.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, listDocs, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
-import { configureHarness, waitForToast, assertCleanRun, gigMenu } from './app-page.mjs';
+import { configureHarness, waitForToast, assertCleanRun, blockedHosts, gigMenu } from './app-page.mjs';
 import { journeys, openInvite } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
@@ -76,6 +77,9 @@ async function openChange(p, when, loadin) {
 }
 async function openPublish(p, name) {
   await J.openTab(p, 'sets', '#sll .slc');
+  // Another setlist still open: back to the list first, as a leader would.
+  const other = p.locator('#sll .slc.expanded-setlist-header').filter({ hasNotText: name });
+  if (await other.count()) { await other.first().locator('.setlist-back-pill-r888').click(); await other.first().waitFor({ state: 'detached' }); }
   const card = p.locator('#sll .slc', { hasText: name }).first();
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
   await p.locator('.setlist-expanded-kebab').first().click();
@@ -163,9 +167,11 @@ test('SUBT1 Edit gig says who isn’t told; a tap tells Rosa, on Rosa’s phone;
   await p.click('#oot-edit-review .er-save');
   await waitForToast(p, (t) => /^Saved — 2 bandmates told/.test(t.text) , 15000);
 
-  // Cancel gig: the gig's sub is ticked, the other one is asked about.
+  // Cancel gig: everyone is ticked, whoever the last change went to. Theo, unticked, is asked about.
   await openChange(p, when, null);
-  assert.deepEqual(await ticked(p, '#oot-gc'), ['Rosa Vega', 'Sam Okafor']);
+  assert.deepEqual(await ticked(p, '#oot-gc'), ['Rosa Vega', 'Sam Okafor', 'Theo Marsh']);
+  assert.equal(await line(p, '#oot-gc'), '');
+  await p.locator('#oot-gc .gc-who', { hasText: 'Theo Marsh' }).locator('input').uncheck();
   assert.equal(await line(p, '#oot-gc'), ASK('Theo Marsh'));
   await p.click('#oot-gc .gc-save');
   await waitForToast(p, (t) => /^Gig canceled — notice sent to 2/.test(t.text), 15000);
@@ -174,31 +180,57 @@ test('SUBT1 Edit gig says who isn’t told; a tap tells Rosa, on Rosa’s phone;
   for (const s of [pat, sam, rosa, theo]) await s.ctx.close();
 });
 
-test('SUBT2 Change the gig, Publish and Cancel gig: one tap each reaches Rosa; another gig’s sub starts unticked; new bandmates are never missed', { timeout: 420000 }, async () => {
+test('SUBT2 a first change and a cancellation reach Rosa with no extra tap; Publish asks; a setlist or a weak signal never drops anyone', { timeout: 600000 }, async () => {
   const pat = await start(), p = pat.page;
   const G1 = { months: 1, day: 12 }, G2 = { months: 1, day: 19 }, G3 = { months: 1, day: 26 };
   const sam = await joins(p, 'Sam Okafor'), kit = await joins(p, 'Kit Malone'), rosa = await joins(p, 'Rosa Vega', true);
-  const B = await bandId();
+  const google = []; p.on('request', (q) => { if (new URL(q.url()).hostname === 'www.google.com') google.push(q.url()); });
+  const B = await bandId(), ALL = ['Ana Cruz', 'Kit Malone', 'Rosa Vega', 'Sam Okafor'];
+  const box = (name) => p.locator('#oot-gc .gc-who', { hasText: name }).locator('input');
   for (const [w, name] of [[G1, 'Winter Supper'], [G2, 'Pier Night'], [G3, 'Dock Party']]) await J.addGig(p, { ...w, name, venue: 'Harbor Hall', loadin: '5:30', settime: '8' });
 
-  // Change the gig. Kit isn't playing this one.
+  // Change the gig, its first notice: everyone, Rosa too. Unticked, the line asks about Rosa; a tap puts Rosa back.
   await openChange(p, G1, '5:00 PM');
-  assert.deepEqual(await ticked(p, '#oot-gc'), ['Kit Malone', 'Sam Okafor']);
+  assert.deepEqual(await ticked(p, '#oot-gc'), ['Kit Malone', 'Rosa Vega', 'Sam Okafor']);
+  assert.equal(await line(p, '#oot-gc'), '');
+  await box('Rosa Vega').uncheck();
   assert.equal(await line(p, '#oot-gc'), ASK('Rosa Vega'));
   const r = await p.locator('#oot-gc button.ow-sub-tell').boundingBox();
   assert.ok(r.height >= 44 && r.x >= 0 && r.x + r.width <= 360, 'a full-size target, on screen');
-  await p.locator('#oot-gc .gc-who', { hasText: 'Kit Malone' }).locator('input').uncheck();
   await p.click('#oot-gc .ow-sub-tell');
   assert.equal(await line(p, '#oot-gc'), '');
+  await p.click('#oot-gc .gc-close');
+  // Straight through: Kit isn't playing this one; nobody touches Rosa.
+  await openChange(p, G1, '5:00 PM');
+  await box('Kit Malone').uncheck();
   assert.match(flat(await p.innerText('#oot-gc .gc-preview')), /Goes to 2: (Sam Okafor, Rosa Vega|Rosa Vega, Sam Okafor)/);
   await p.click('#oot-gc .gc-save');
   await waitForToast(p, (t) => /^Change saved — notice sent to 2/.test(t.text), 15000);
   await hears(rosa, /Load-in changed: 5:30 PM → 5:00 PM/);
 
-  // Someone joins the band after that change: ticked next time. Kit, left off on purpose, stays off.
-  const ana = await joins(p, 'Ana Cruz');
+  // Ana joins while Change the gig is open: ticked at once, and next time. Kit, left off on purpose, stays off.
+  const link = await J.inviteLink(p);
+  await J.closeOverlays(p);
   await openChange(p, G1, '4:45 PM');
-  assert.deepEqual(await ticked(p, '#oot-gc'), ['Ana Cruz', 'Rosa Vega', 'Sam Okafor']);
+  assert.deepEqual(await ticked(p, '#oot-gc'), ['Rosa Vega', 'Sam Okafor']);
+  const ana = await J.phone('SUBT-ana', [], null, PHONE);
+  await J.join(ana, link, 'Ana Cruz', 'ana@example.test', BAND);
+  await p.waitForFunction(() => document.querySelectorAll('#oot-gc .gc-r').length === 4, null, { timeout: 20000 });
+  assert.deepEqual(await ticked(p, '#oot-gc'), ['Ana Cruz', 'Rosa Vega', 'Sam Okafor'], 'just joined: ticked');
+  await p.click('#oot-gc .gc-close');
+  await openChange(p, G1, '4:45 PM');
+  assert.deepEqual(await ticked(p, '#oot-gc'), ['Ana Cruz', 'Rosa Vega', 'Sam Okafor'], 'joined since the last change: ticked');
+  await p.click('#oot-gc .gc-close');
+
+  // That gig's setlist goes to Kit only. The next change still starts with the last change's people.
+  await addSetlist(p, 'Supper Set', 'Winter Supper');
+  await openPublish(p, 'Supper Set');
+  await p.click('#oot-pub .ow-all[data-all="0"]');
+  await p.locator('#oot-pub .gc-who', { hasText: 'Kit Malone' }).locator('input').check();
+  await p.click('#oot-pub .pub-save');
+  await waitForToast(p, (t) => /^Published revision 1 — sent to 1/.test(t.text), 15000);
+  await openChange(p, G1, '4:45 PM');
+  assert.deepEqual(await ticked(p, '#oot-gc'), ['Ana Cruz', 'Rosa Vega', 'Sam Okafor'], 'a setlist sent to one player decides nothing here');
   await p.click('#oot-gc .gc-close');
 
   // Publish, for another gig: Rosa starts unticked there. A double tap on the line ticks Rosa and publishes nothing.
@@ -206,24 +238,57 @@ test('SUBT2 Change the gig, Publish and Cancel gig: one tap each reaches Rosa; a
   await openPublish(p, 'Pier Set');
   assert.deepEqual(await ticked(p, '#oot-pub'), ['Ana Cruz', 'Kit Malone', 'Sam Okafor']);
   assert.equal(await line(p, '#oot-pub'), ASK('Rosa Vega'));
-  const box = await p.locator('#oot-pub .ow-sub-tell').boundingBox();
-  await p.mouse.dblclick(box.x + box.width / 2, box.y + box.height - 6, { delay: 40 });
+  const at = await p.locator('#oot-pub .ow-sub-tell').boundingBox();
+  await p.mouse.dblclick(at.x + at.width / 2, at.y + at.height - 6, { delay: 40 });
   await p.waitForTimeout(1200);
   assert.deepEqual(await ticked(p, '#oot-pub'), ['Ana Cruz', 'Kit Malone', 'Rosa Vega', 'Sam Okafor']);
-  assert.equal(Object.keys(await listDocs(testEnv, `bands/${B}/setlistPubs`)).length, 0, 'a double tap publishes nothing');
+  assert.equal(Object.keys(await listDocs(testEnv, `bands/${B}/setlistPubs`)).length, 1, 'a double tap publishes nothing');
   await p.click('#oot-pub .pub-save');
   await waitForToast(p, (t) => /^Published revision 1 — sent to 4/.test(t.text), 15000);
   await hears(rosa, /New setlist: Pier Set/);
 
-  // Cancel a third gig: every bandmate is ticked, Rosa is asked about and told with a tap.
-  await openChange(p, G3, null);
+  // A gig whose only notice was a setlist's: its first change starts with everyone.
+  await openChange(p, G2, '5:00 PM');
+  assert.deepEqual(await ticked(p, '#oot-gc'), ALL);
+  await p.click('#oot-gc .gc-close');
+
+  // Rosa is left off a change on the third gig, so the next one asks about Rosa…
+  await openChange(p, G3, '5:00 PM');
+  assert.deepEqual(await ticked(p, '#oot-gc'), ALL);
+  await box('Rosa Vega').uncheck();
+  await p.click('#oot-gc .gc-save');
+  await waitForToast(p, (t) => /^Change saved — notice sent to 3/.test(t.text), 15000);
+  await openChange(p, G3, '4:45 PM');
   assert.deepEqual(await ticked(p, '#oot-gc'), ['Ana Cruz', 'Kit Malone', 'Sam Okafor']);
   assert.equal(await line(p, '#oot-gc'), ASK('Rosa Vega'));
-  await p.click('#oot-gc .ow-sub-tell');
-  assert.equal(await p.innerText('#oot-gc .gc-save'), 'Cancel gig and notify 4');
+  await p.click('#oot-gc .gc-close');
+  // …but with no signal nobody can tell who it went to: everyone is ticked, the button isn't held up, and an answer that
+  // comes later unticks nobody. Cancel gig the same.
+  for (const [label, saves] of [['Send a gig change', 'Save and notify 4'], ['Cancel gig', 'Cancel gig and notify 4']]) {
+    await J.openGig(p, G3);
+    await pat.ctx.setOffline(true);
+    const t0 = Date.now();
+    await gigMenu(p, label);
+    await p.waitForSelector('#oot-gc .gc-r');
+    assert.deepEqual(await ticked(p, '#oot-gc'), ALL, label + ': ticked while it waits');
+    if (label !== 'Cancel gig') await p.fill('#oot-gc .gc-f[data-k="loadin"]', '4:45 PM');
+    await settled(p, '#oot-gc .gc-save');
+    assert.ok(Date.now() - t0 < 6000, 'the button is ready within seconds: ' + (Date.now() - t0) + ' ms');
+    assert.deepEqual(await ticked(p, '#oot-gc'), ALL, label + ': ticked with no signal');
+    await pat.ctx.setOffline(false);
+    await p.waitForTimeout(6000);
+    assert.deepEqual(await ticked(p, '#oot-gc'), ALL, label + ': a late answer unticks nobody');
+    assert.equal(await p.innerText('#oot-gc .gc-save'), saves);
+    assert.equal(await line(p, '#oot-gc'), '');
+    if (label !== 'Cancel gig') await p.click('#oot-gc .gc-close');
+  }
+  // Cancel it, touching nothing: Rosa, left off the last change, hears.
   await p.click('#oot-gc .gc-save');
   await waitForToast(p, (t) => /^Gig canceled — notice sent to 4/.test(t.text), 15000);
   await hears(rosa, /Dock Party is canceled/);
   for (const s of [pat, sam, kit, rosa, ana]) await s.ctx.close();
+  // With no signal, the database library checks the connection with one small Google image (blocked here): that and nothing else.
+  assert.deepEqual(google.filter((u) => !/^https?:\/\/www\.google\.com\/images\/cleardot\.gif(\?|$)/.test(u)), []);
+  if (google.length) blockedHosts.delete('www.google.com');
   assertCleanRun();
 });
