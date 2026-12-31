@@ -225,7 +225,7 @@ test('DBG7 dying again after every reload: it stops after three, says so, keeps 
   await both(p, 'dbg7-stopped');
   await p.evaluate(() => localStorage.removeItem('kill'));
   await p.click('#oot-dbg button'); await reloaded(s, stopped);
-  await waitForToast(p, (t) => /Reconnected\. Your last change is saved\./.test(t.text), 25000);
+  await waitForToast(p, (t) => /^Reconnected\. (Your last change is saved|Please check your last change)\.$/.test(t.text), 25000);   // it asks when the app's own saves were waiting too
   const msgs = Object.values(await listDocs(testEnv, 'bands/' + await bandId() + '/messages')).filter((m) => /Van leaves/.test(JSON.stringify(m)));
   assert.equal(msgs.length, 1, 'the message survived four reloads and was sent once');
   await s.ctx.close();
