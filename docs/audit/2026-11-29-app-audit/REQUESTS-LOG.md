@@ -2193,3 +2193,4 @@ it in other places too: sentence structure and word choice.
 - **580. "Yes"** (Dec 31 UTC): the lyrics import fix goes live with the Gig mode update, once it passes review and the full test.
 - **581. Each band decides who sees what admins see** (Dec 31 UTC): the Member Access Settings page holds that choice, and the gig offer's contact, phone and answer day follow "Who sees booking details?". Build it; live and the database permission change each need a yes. Missed here: a settled choice was asked again as a fixed rule. Check the approved design before asking.
 - **582. "Yes build it"** (Dec 31 UTC, said twice): private notes screens, as the six pictures show. Live and the database permission change each need a yes.
+- **583. "Publish tablet changes"** (Dec 31 UTC): the 568 tablet changes, as the eleven pictures show, go live as their own update after Gig mode, once the tests, a fresh review and the full test pass. No database permission change.
