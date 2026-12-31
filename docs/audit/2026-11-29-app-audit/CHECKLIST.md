@@ -7741,3 +7741,7 @@ Built so far, on a local branch: the size rule, the shared frame (tabs down the 
   it starts again (a web page can't turn it off), a call, a locked screen. In an installed iPhone or iPad app only the keyboard's mic works, and the phone decides when that stops.
 - [ ] **RIFFLEY-WORDS-RELOAD** (Dec 31) Words said to Riffley and not used yet live only in the open app: if the phone drops the app from memory, or the page reloads, they're gone. *Who gets stuck:* someone who answers a call for a while.
   *Fix:* keep them on the phone for the day (they can be personal, so say so in the privacy words first). *Proof:* say words, reload, and they're there; signed out, they aren't.
+
+- [ ] **RIFFLEY-NO-COMMAS** (Dec 31 2026). "Elks Lodge on January 16 at 8 pm load-in at 5 pays 600", with no comma, puts
+  load-in at 8 PM. Speech has no commas, so any leader who talks an offer in can send the band a wrong load-in.
+  Live today. Proof: 60 spoken sentences without punctuation, old beside new, no wrong time filled silently.
