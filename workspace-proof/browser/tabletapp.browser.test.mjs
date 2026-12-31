@@ -455,7 +455,8 @@ test('TA6 a brand-new band on a tablet: nothing yet, a first setlist, then one s
   await s.ctx.close();
 });
 
-const calDay = (p) => p.evaluate(() => document.querySelector('#cal-drawer .cal-drawer-title').innerText.replace(/\s+/g, ' ').trim());
+/** The day that is open, '' when none is. */
+const calDay = (p) => p.evaluate(() => { const t = document.querySelector('#cal-drawer .cal-drawer-title'); return t && t.getClientRects().length ? t.innerText.replace(/\s+/g, ' ').trim() : ''; });
 const tapDay = async (p, d) => { await p.locator('#cgrid .dc').filter({ has: p.locator('.dn', { hasText: new RegExp('^' + d + '$') }) }).first().click(); await pause(p, 350); };
 /** Words in the month that are cut off by their day, or a day's words under its marks (read-only). */
 const cutNames = (p) => p.evaluate(() => Array.from(document.querySelectorAll('#cgrid .dc')).flatMap((c) => {
@@ -465,11 +466,11 @@ const cutNames = (p) => p.evaluate(() => Array.from(document.querySelectorAll('#
   return bad;
 }));
 
-test('TA9 Calendar at every size: the month and the day that is open, dark and light, for a bandleader and a musician', { timeout: 600000 }, async () => {
+test('TA9 Calendar at every size: the month and the day that was tapped, dark and light, for a bandleader and a musician', { timeout: 600000 }, async () => {
   for (const [who, p] of [['bandleader', pat], ['musician', jo]]) {
     await size(p, 1194, 834); await p.reload(); await p.waitForFunction(() => window.events && events.length && !document.getElementById('oot-splash') && document.getElementById('tb-cal').getClientRects().length, null, { timeout: 30000 }); await pause(p, 1500);
     await tab(p, 'cal'); await pause(p, 500);
-    assert.equal(await calDay(p), 'Tuesday December 15', who + ': the next day with something on is open, without a tap');
+    assert.equal(await calDay(p), '', who + ': no day is open until one is tapped');
     for (const [w, h] of SIZES) for (const l of [false, true]) {
       await size(p, w, h); await light(p, l); const at = who + ' ' + w + ' x ' + h + (l ? ' light' : ' dark');
       for (const d of [15, 19, 23]) {
@@ -478,7 +479,7 @@ test('TA9 Calendar at every size: the month and the day that is open, dark and l
         const f = await p.evaluate(() => { const g = document.getElementById('cgrid-wrap').getBoundingClientRect(), d = document.getElementById('cal-drawer').getBoundingClientRect(), b = document.querySelector('#cal-drawer .cal-body'), c = document.getElementById('cnt').getBoundingClientRect();
           return { side: Math.round(d.left - g.right), below: Math.round(d.top - g.bottom), end: Math.round(c.bottom - d.bottom), wide: b.scrollWidth - b.clientWidth, sel: Array.from(document.querySelectorAll('#cgrid .dc.sel .dn')).map((x) => x.textContent), more: document.querySelectorAll('#sc-cal .cal-drawer-back').length }; });
         assert.equal(w > h ? f.side : f.below, 10, at + ': the month, a gap, the day'); assert.equal(f.end, 10, at); assert.ok(f.wide <= 0, at + ': the day doesn\'t scroll sideways');
-        assert.deepEqual(f.sel, [String(d)], at + ': the open day is marked'); assert.equal(f.more, 0, at + ': nothing to close');
+        assert.deepEqual(f.sel, [String(d)], at + ': the open day is marked'); assert.equal(f.more, 1, at + ': one ✕');
       }
       assert.deepEqual(await cutNames(p), [], at);
       await tapDay(p, 19); await shot(p, who + '-cal-' + w + 'x' + h + (l ? '-light' : ''));
@@ -516,10 +517,12 @@ test('TA10 Calendar: an empty day, a new event on it, editing and moving a gig, 
   await jo.waitForFunction(() => events.some((e) => /New Year/.test(e.title) && e.date === '2026-12-30'), null, { timeout: 15000 });
   await tab(jo, 'cal'); await tapDay(jo, 30); assert.match(await text(jo, '#cal-drawer .r366-gig-title'), /New Year's Eve/, 'and a bandmate sees it there');
   assert.equal(await jo.locator('#cal-drawer .oot-pt-card').count(), 0, 'the band\'s fee is not for them'); await jo.click('#cal-drawer .r366-gig-hero .oot-detail-kebab'); await pause(jo); assert.equal(await jo.locator('#detail-action-sheet >> text=Edit gig').count(), 0, 'nor editing'); await jo.goBack(); await pause(jo);
-  // Back: the menu, then the tab. The day is part of the page, not something to leave.
+  // Back: the menu, then the day, then the tab. Back later, no day is open, as on a phone.
   await p.click('#cal-drawer .r366-gig-hero .oot-detail-kebab'); await pause(p); await p.goBack(); await pause(p, 500); assert.equal(await p.locator('.oot-action-backdrop').count(), 0); assert.match(await calDay(p), /December 30$/);
+  await p.goBack(); await pause(p, 500); assert.deepEqual([await calDay(p), await p.evaluate(() => document.querySelector('.sc.on').id), await p.locator('#cgrid .dc.sel').count()], ['', 'sc-cal', 0], 'Back closes the day');
+  await tapDay(p, 30); await p.click('#cal-drawer .cal-drawer-back'); await pause(p); assert.equal(await calDay(p), '', 'and so does its ✕');
   await p.goBack(); await pause(p, 500); assert.equal(await p.evaluate(() => document.querySelector('.sc.on').id), 'sc-home');
-  await tab(p, 'cal'); assert.match(await calDay(p), /December 30$/, 'the day chosen is still the one open');
+  await tab(p, 'cal'); assert.equal(await calDay(p), ''); await tapDay(p, 30); assert.match(await calDay(p), /December 30$/);
   // Agenda.
   await p.click('#cal-viewseg [data-v=agenda]'); await pause(p, 500); assert.match(await calDay(p), /December 30$/); assert.deepEqual(await faults(p, '#sc-cal'), [], 'Agenda');
   await p.locator('#cal-agenda .ag-row', { hasText: 'Pier Street Social' }).click(); await pause(p, 500);
@@ -566,22 +569,22 @@ test('TA11 a gig change: said beside the month, opened only once looked at, Got 
 test('TA12 Calendar: a phone\'s window and back, no signal, a new band and its sub', { timeout: 240000 }, async () => {
   const p = pat; await tab(p, 'cal'); await tapDay(p, 19);
   await size(p, 834, 1194); assert.match(await calDay(p), /December 19$/, 'turned'); await windowOn(p, 500, 834, 1194, 834); assert.equal((await classes(p)).on, false);
-  assert.equal(await p.locator('#cal-drawer:visible').count(), 1, 'the day that was chosen is the phone\'s open day'); assert.equal(await p.locator('#calendar-hero #calendar-hero-menu-btn').count(), 1, 'the key is back in the header'); assert.equal(await p.locator('#cal-drawer .cal-event-detail-card').count() > 0, true, 'in the phone\'s own cards');
+  assert.equal(await p.locator('#cal-drawer:visible').count(), 1, 'the day that was chosen is the phone\'s open day'); assert.equal(await p.locator('#calendar-hero #calendar-hero-menu-btn').count(), 1, 'the key is in the header'); assert.equal(await p.locator('#cal-drawer .cal-event-detail-card').count() > 0, true, 'in the phone\'s own cards');
   await p.goBack(); await pause(p, 500); assert.equal(await p.locator('#cal-drawer:visible').count(), 0, 'where Back closes it');
-  await windowOn(p, 1194, 834, 1194, 834); assert.equal(await p.locator('#cal-drawer:visible').count(), 1); assert.equal(await p.locator('#cal-viewbar #calendar-hero-menu-btn').count(), 1);
+  await windowOn(p, 1194, 834, 1194, 834); assert.equal(await p.locator('#cal-drawer:visible').count(), 0); assert.equal(await p.locator('#calendar-hero #calendar-hero-menu-btn:visible').count(), 1, 'and on a tablet too');
   await p.context().setOffline(true); await pause(p, 400);
   await tapDay(p, 15); assert.match(await text(p, '#cal-drawer .r366-gig-title'), /Run-through/); await tapDay(p, 19); assert.match(await text(p, '#cal-drawer'), /Pier Street Hall/); await tapDay(p, 24); assert.match(await text(p, '#cal-drawer'), /What kind of event/);
   await p.context().setOffline(false); await pause(p, 600);
   const s = await J.phone('kit', [], INIT, opts(1194, 834)), n = s.page;
   await J.startBand(s, 'Kit Lane', 'kit-tab@example.com', 'The Pilots'); await pause(n, 800);
-  for (const [w, h] of [[1194, 834], [834, 1194], [1024, 768]]) { await size(n, w, h); await tab(n, 'cal'); const day = await calDay(n); assert.match(day, /Thursday,?\s*December 10$/, 'today, not ' + day); assert.match(await text(n, '#cal-drawer'), /What kind of event/); assert.deepEqual(await faults(n, '#sc-cal'), [], 'a new band at ' + w + ' x ' + h); await shot(n, 'new-cal-' + w); }
+  for (const [w, h] of [[1194, 834], [834, 1194], [1024, 768]]) { await size(n, w, h); await tab(n, 'home'); await tab(n, 'cal'); assert.equal(await calDay(n), '', 'nothing is open'); assert.deepEqual(await faults(n, '#sc-cal'), [], 'a new band, no day open, at ' + w + ' x ' + h); await tapDay(n, 10); assert.match(await calDay(n), /Thursday,?\s*December 10$/); assert.match(await text(n, '#cal-drawer'), /What kind of event/); assert.deepEqual(await faults(n, '#sc-cal'), [], 'a new band at ' + w + ' x ' + h); await shot(n, 'new-cal-' + w); }
   // Its first gig, and a sub (Guest) who joins on a tablet of her own: the gig is open beside the month, without the leader's parts.
   await size(n, 1194, 834); await tapDay(n, 18); await n.click('#cal-drawer button[data-type="gig"]'); await n.waitForSelector('#gd-name'); await n.fill('#gd-name', 'Boat Shed Friday'); await n.fill('#gd-venue', 'The Boat Shed'); await n.fill('#gd-loadin', '6:00 PM');
   await n.click('#gig-detail-modal.on #gd-body button.sb'); await n.waitForFunction(() => /Boat Shed Friday/.test((document.querySelector('#cal-drawer .r366-gig-title') || {}).textContent || ''), null, { timeout: 10000 }); await pause(n, 800);
   await J.openTab(n, 'band', '#band-roster-menu-btn'); await openInvite(n); await n.click('#oot-invite .inv-role[data-v="guest"]'); await n.click('#oot-invite .inv-create'); await n.waitForSelector('#oot-invite .inv-link');
   const link = await n.inputValue('#oot-invite .inv-link'), g = await J.phone('rosa', [], INIT, opts(1194, 834)), r = g.page;
   await J.join(g, link, 'Rosa Diaz', 'rosa-tab@example.com', 'The Pilots'); assert.equal(await r.evaluate(() => document.body.getAttribute('data-band-role')), 'guest'); await pause(r, 800);
-  await tab(r, 'cal'); await r.waitForFunction(() => /December 18/.test((document.querySelector('#cal-drawer .cal-drawer-title') || {}).textContent || ''), null, { timeout: 10000 });
+  await tab(r, 'cal'); await r.waitForFunction(() => events.some((e) => /Boat Shed/.test(e.title)), null, { timeout: 10000 }); await pause(r, 500); await tapDay(r, 18); await r.waitForFunction(() => /December 18/.test((document.querySelector('#cal-drawer .cal-drawer-title') || {}).textContent || ''), null, { timeout: 10000 });
   assert.match(await text(r, '#cal-drawer'), /Boat Shed Friday[\s\S]*6:00 PM[\s\S]*The Boat Shed/); assert.doesNotMatch(await text(r, '#cal-drawer'), /leaders only|Payment|Make flyer/); assert.deepEqual(await faults(r, '#sc-cal'), [], 'a sub'); await shot(r, 'sub-cal');
   await tapDay(r, 22); assert.equal(await r.locator('#cal-drawer button[data-type="gig"], #cal-drawer button[data-type="rehearsal"]').count(), 0, 'a sub books nothing');
   // The band's first song: open beside the list for both; the sub reads it, and a change of hers is refused.
@@ -696,7 +699,7 @@ const openSong = (p) => p.evaluate(() => { const m = document.querySelector('#so
 const tapSong = async (p, t) => { await p.locator('#library-list .song-lib-card', { hasText: t }).first().locator('.song-card-main').click(); await pause(p, 400); };
 const asked = (p) => p.evaluate(() => { const c = document.getElementById('app-confirm'); return c && c.style.display === 'flex' ? document.getElementById('app-confirm-title').textContent : ''; });
 
-test('TA16 Songs: a song is open beside the list, at every size, dark and light', { timeout: 180000 }, async () => {
+test('TA16 Songs: held sideways a song is open beside the list, at every size, dark and light', { timeout: 180000 }, async () => {
   const p = pat;
   await size(p, 1194, 834); await tab(p, 'songs'); await pause(p, 500);
   const first = await p.locator('#library-list .song-card-title').first().innerText();
@@ -704,7 +707,7 @@ test('TA16 Songs: a song is open beside the list, at every size, dark and light'
   assert.equal(await p.evaluate(() => document.querySelectorAll('#library-list .song-lib-card.sel').length), 1);
   await tapSong(p, 'Harbor Lights'); assert.equal(await openSong(p), 'Harbor Lights'); assert.equal(await text(p, '#library-list .sel .song-card-title'), 'Harbor Lights');
   for (const [w, h] of SIZES) for (const l of [false, true]) {
-    await size(p, w, h); await light(p, l); await pause(p, 250);
+    await size(p, w, h); await light(p, l); await pause(p, 250); const side = w > h;
     const s = await p.evaluate(() => {
       const b = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
       const list = b('#library-list'), page = b('#song-info-modal .mo'), cnt = b('#cnt'), body = document.getElementById('song-info-scroll-body');
@@ -715,7 +718,8 @@ test('TA16 Songs: a song is open beside the list, at every size, dark and light'
       return { list, page, cnt, small, cut, over, wide: body.scrollWidth - body.clientWidth };
     });
     const at = w + ' x ' + h + (l ? ' light' : ' dark') + ' ' + JSON.stringify(s);
-    assert.ok(s.list.r <= s.page.l + 1 && s.page.r <= s.cnt.r && s.page.b <= s.cnt.b && s.page.l - s.list.r < 30, 'beside each other: ' + at);
+    if (side) assert.ok(s.list.r <= s.page.l + 1 && s.page.r <= s.cnt.r && s.page.b <= s.cnt.b && s.page.l - s.list.r < 30, 'beside each other: ' + at);
+    else assert.ok(s.list.r - s.list.l > w - 30 && s.page.r - s.page.l > Math.min(w - 30, 870) && s.page.l >= 0 && s.page.r <= w && s.page.t >= 0 && s.page.b <= h, 'upright: the list has the page, and the song that was tapped takes it: ' + at);
     assert.deepEqual([s.small, s.cut, s.over, s.wide], [[], [], [], 0], at);
     await shot(p, 'songs-' + w + 'x' + h + (l ? '-light' : ''));
   }
@@ -784,7 +788,7 @@ test('TA18 Mates: Contacts is open beside the roster, at every size, dark and li
         cut: vis('#ml [data-mid] > div:nth-child(2), #contacts-list .ct-id > span').filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent) };
     });
     const at = w + ' x ' + h + (l ? ' light' : ' dark') + ' ' + JSON.stringify(s);
-    assert.ok(s.roster.r <= s.pane.l + 1 && s.pane.r <= s.cnt.r && s.pane.b <= s.cnt.b && s.pane.l - s.roster.r < 30, 'beside each other: ' + at);
+    if (w > h) assert.ok(s.roster.r <= s.pane.l + 1 && s.pane.r <= s.cnt.r && s.pane.b <= s.cnt.b && s.pane.l - s.roster.r < 30, 'beside each other: ' + at); else assert.ok(s.pane.l >= 0 && s.pane.r <= w && s.pane.r - s.pane.l > Math.min(w - 30, 870) && s.pane.b <= h && s.roster.r - s.roster.l > w - 30, 'upright: over the roster: ' + at);
     assert.deepEqual([s.small, s.cut, s.wide], [[], [], 0], at); await shot(p, 'mates-' + w + 'x' + h + (l ? '-light' : ''));
   }
   await p.evaluate(() => { document.body.classList.remove('light'); rBand(); }); await size(p, 1194, 834);
@@ -797,7 +801,7 @@ test('TA18 Mates: Contacts is open beside the roster, at every size, dark and li
     const s = await p.evaluate(() => { const b = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return { l: r.left, r: r.right, b: r.bottom }; }, body = document.querySelector('.mp-body');
       return { roster: b('#band-body'), pane: b('#mate-pane'), cnt: b('#cnt'), wide: body.scrollWidth - body.clientWidth, cut: Array.from(document.querySelectorAll('#mate-pane :is(h2, p, span, a)')).filter((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth && getComputedStyle(e).overflowX !== 'visible').map((e) => e.textContent) }; });
     const at = 'Sam, ' + w + ' x ' + h + (l ? ' light ' : ' dark ') + JSON.stringify(s);
-    assert.ok(s.roster.r <= s.pane.l + 1 && s.pane.r <= s.cnt.r && s.pane.b <= s.cnt.b, at); assert.deepEqual([s.cut, s.wide], [[], 0], at); assert.deepEqual(await faults(p, '#sc-band'), [], at); await shot(p, 'mate-' + w + 'x' + h + (l ? '-light' : ''));
+    assert.ok(w > h ? s.roster.r <= s.pane.l + 1 && s.pane.r <= s.cnt.r && s.pane.b <= s.cnt.b : s.pane.l >= 0 && s.pane.r <= w && s.pane.r - s.pane.l > Math.min(w - 30, 870) && s.pane.b <= h && s.roster.r - s.roster.l > w - 30, at); assert.deepEqual([s.cut, s.wide], [[], 0], at); assert.deepEqual(await faults(p, '#sc-band'), [], at); await shot(p, 'mate-' + w + 'x' + h + (l ? '-light' : ''));
   }
   await p.evaluate(() => { document.body.classList.remove('light'); rBand(); }); await size(p, 1194, 834);
   // A narrow window (a phone's layout) has that bandmate's card open, and one of everything; wide again, beside the roster.
@@ -832,10 +836,11 @@ async function newPay(p) {
 const openPay = (p) => p.evaluate(() => { const o = document.querySelector('#pay-pane > #oot-pay-split.oot-docked'); return o ? o.querySelector('.pp-head .onb-brand').textContent : ''; });
 const payRow = (p) => p.evaluate(() => { const r = document.querySelectorAll('#pl .pay-log-row.sel'); return r.length === 1 ? r[0].children[1].firstElementChild.textContent : r.length + ' rows'; });
 
-test('TA19 Pay: a payout is open beside the Pay log, at every size, for a bandleader and a musician', { timeout: 300000 }, async () => {
+test('TA19 Pay: a payout that is tapped opens beside the Pay log, at every size, for a bandleader and a musician', { timeout: 300000 }, async () => {
   const p = pat;
-  await size(p, 1194, 834); await tab(p, 'pay'); await pause(p, 600); await size(jo, 1194, 834); await tab(jo, 'pay'); await jo.waitForSelector('#pay-pane .ps-row', { timeout: 10000 });
-  assert.equal(await p.locator('#pl .pay-log-row').count(), 4); assert.equal(await openPay(p), await p.locator('#pl .pay-log-row').first().evaluate((e) => e.children[1].firstElementChild.textContent), 'the newest is open without a tap'); assert.equal(await payRow(p), await openPay(p));
+  await size(p, 1194, 834); await tab(p, 'pay'); await pause(p, 600); await size(jo, 1194, 834); await tab(jo, 'pay'); await jo.waitForSelector('#pl .pay-log-row', { timeout: 10000 });
+  assert.equal(await p.locator('#pl .pay-log-row').count(), 4); assert.deepEqual([await openPay(p), await payRow(p), await openPay(jo)], ['', '0 rows', ''], 'nothing is open until a row is tapped');
+  await p.locator('#pl .pay-log-row').first().click(); await jo.locator('#pl .pay-log-row').first().click(); await jo.waitForSelector('#pay-pane .ps-row'); await pause(p); assert.equal(await openPay(p), await p.locator('#pl .pay-log-row').first().evaluate((e) => e.children[1].firstElementChild.textContent), 'the one that was tapped'); assert.equal(await payRow(p), await openPay(p));
   assert.equal(await p.locator('#pay-pane .ps-row').count(), 5); assert.equal(await p.locator('#pay-pane .pp-face img').count(), 5, 'their photos');
   assert.equal(await jo.locator('#pay-pane .ps-row').count(), 1, 'a musician: their own pay only'); assert.equal(await jo.locator('#pay-pane :is(.ps-edit, .ps-mark, .oot-trash, .pp-sums)').count(), 0);
   // News about pay while another tab is showing (a bandmate reports a payout, then takes it back) is not drawn over that tab.
@@ -860,12 +865,13 @@ test('TA19 Pay: a payout is open beside the Pay log, at every size, for a bandle
       const s = await q.evaluate(() => {
         const b = (z) => { const r = document.querySelector(z).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
         const vis = (z) => Array.from(document.querySelectorAll(z)).filter((e) => e.getClientRects().length), body = document.querySelector('#pay-pane .pp-body');
-        return { log: b('#pay-body'), pane: b('#pay-pane'), cnt: b('#cnt'), wide: body.scrollWidth - body.clientWidth,
+        return { log: b('#pay-body'), pane: b('#oot-pay-split .oot-sheet-card'), cnt: b('#cnt'), wide: body.scrollWidth - body.clientWidth,
           small: vis('#sc-pay button').map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute('aria-label') || e.textContent, Math.round(r.width), Math.round(r.height)]; }).filter((x) => x[1] < 44 || x[2] < 44),
           cut: vis('#pay-pane :is(button:not(.oot-trash), b, .ps-who, .ps-st, .onb-muted), #pl .pay-log-row > div > div').filter((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth).map((e) => e.textContent || e.className) };
       });
       const at = who + w + ' x ' + h + (l ? ' light' : ' dark') + ' ' + JSON.stringify(s);
-      assert.ok(s.log.r <= s.pane.l + 1 && s.pane.r <= s.cnt.r && s.pane.b <= s.cnt.b && s.pane.l - s.log.r < 30, 'beside each other: ' + at);
+      if (w > h) assert.ok(s.log.r <= s.pane.l + 1 && s.pane.r <= s.cnt.r && s.pane.b <= s.cnt.b && s.pane.l - s.log.r < 30, 'beside each other: ' + at);
+      else assert.ok(s.log.r - s.log.l > w - 30 && s.pane.l > 0 && s.pane.r < w && s.pane.t >= 0 && s.pane.b <= h, 'upright: the log has the page, the payout is over it: ' + at);
       assert.deepEqual([s.small, s.cut, s.wide], [[], [], 0], at); const ink = await q.evaluate(() => Math.max(...getComputedStyle(document.querySelector('#pl [data-pay-net]')).color.match(/\d+/g).slice(0, 3).map(Number))); assert.ok(l ? ink < 100 : ink > 200, 'the log\'s amounts can be read ' + ink + ' ' + at); await shot(q, 'pay-' + who + w + 'x' + h + (l ? '-light' : ''));
     }
     await light(q, false); await size(q, 1194, 834);
@@ -887,15 +893,16 @@ test('TA19 Pay: a payout is open beside the Pay log, at every size, for a bandle
   // A phone's window: the payout is the sheet it is on a phone; closing it is Pay as a phone has it; wide again, beside the log.
   await windowOn(p, 507, 700, 1194, 834); await pause(p); assert.equal(await p.locator('body > #oot-pay-split.oot-sheet-ov').count(), 1); await p.goBack(); await pause(p, 500);
   assert.deepEqual(await p.evaluate(() => [document.querySelectorAll('#oot-pay-split, #pay-pane, #pay-log-head').length, document.getElementById('pl').getClientRects().length, document.querySelector('.sc.on').id]), [0, 0, 'sc-pay']);
-  await windowOn(p, 1194, 834, 1194, 834); await pause(p); assert.ok(await openPay(p));
+  await windowOn(p, 1194, 834, 1194, 834); await pause(p); assert.equal(await openPay(p), '', 'closed there, closed here');
   // The menu doesn't offer the log that is on the page; Find anything goes to it.
   await p.click('#pay-menu-btn'); await pause(p); assert.equal(await p.locator('.pay-menu-log').count(), 0); await p.goBack(); await pause(p, 500);
   await tab(p, 'home'); await p.click('#home-menu-btn'); await p.locator('#home-menu-popup button', { hasText: /Find/ }).first().click(); await pause(p, 600); await p.locator('#oot-find input:visible').first().fill('pay log'); await pause(p, 700); assert.match(await text(p, '#oot-find'), /Pay → Pay log/); await p.locator('#oot-find .fnd-res[data-f="pay-log"] .fnd-go').click(); await p.waitForSelector('#pl .oot-find-spot', { timeout: 8000 });
-  // Take it back out: another is open in its place, and it leaves the bandmate's screen.
+  // Take it back out: nothing is open in its place, and it leaves the bandmate's screen.
   await p.locator('#pl .pay-log-row', { hasText: 'Quayside' }).click(); await pause(p); await p.click('#pay-pane .oot-trash'); await p.waitForSelector('#app-confirm .ps-undo-pm-box'); await p.check('#app-confirm .ps-undo-pm-box'); await p.click('#app-confirm-ok');
-  await p.waitForFunction(() => document.querySelectorAll('#pl .pay-log-row').length === 4, null, { timeout: 10000 }); await pause(p); assert.ok(await openPay(p)); assert.notEqual(await openPay(p), 'Quayside Winter Garden'); assert.equal(await payRow(p), await openPay(p));
+  await p.waitForFunction(() => document.querySelectorAll('#pl .pay-log-row').length === 4, null, { timeout: 10000 }); await pause(p); assert.deepEqual([await openPay(p), await payRow(p)], ['', '0 rows']);
+  await p.locator('#pl .pay-log-row').first().click(); await pause(p, 500); await p.click('#pay-pane .ps-close'); await pause(p); assert.equal(await openPay(p), '', 'its ✕'); await p.locator('#pl .pay-log-row').first().click(); await pause(p, 500); assert.ok(await openPay(p)); await p.goBack(); await pause(p, 500); assert.deepEqual([await openPay(p), await p.evaluate(() => document.querySelector('.sc.on').id)], ['', 'sc-pay'], 'and Back close it');
   await jo.waitForFunction(() => document.querySelectorAll('#pl .pay-log-row').length === 4 && !/Quayside/.test(document.getElementById('sc-pay').textContent), null, { timeout: 10000 });
-  await p.goBack(); await pause(p, 500); assert.equal(await p.evaluate(() => document.querySelector('.sc.on').id), 'sc-home', 'Back leaves Pay: the payout isn\'t something to close');
+  await p.goBack(); await pause(p, 500); assert.equal(await p.evaluate(() => document.querySelector('.sc.on').id), 'sc-home', 'then Back leaves Pay');
   assert.deepEqual(pageErrors.splice(0), [], 'no page errors');
 });
 
@@ -996,7 +1003,7 @@ test('TA23 news while something else is in front: no pane draws itself over it, 
   await tab(jo, 'cal'); await tapDay(jo, 22); assert.match(await text(jo, '#cal-drawer'), /Breakwater Night/);
   await tab(jo, 'sets'); await jo.click('#sll .slc:has-text("NYE Countdown Set")'); await pause(jo); const songsWere = await jo.locator('#sl-pane .setlist-expanded-song').count();
   await tab(jo, 'band'); await jo.locator('#ml [data-mid]', { hasText: 'Sam Okafor' }).first().click({ position: { x: 200, y: 20 } }); await pause(jo); assert.equal(await openMate(jo), 'Sam Okafor');
-  await tab(jo, 'pay'); await jo.waitForSelector('#pay-pane .ps-row');
+  await tab(jo, 'pay'); await jo.locator('#pl .pay-log-row').first().click(); await jo.waitForSelector('#pay-pane .ps-row');
   await tab(jo, 'chat'); await jo.click('#chat-threads .chat-band-row .chat-thread-open'); await jo.fill('#cin', 'Half a thought'); const was = await still(jo); assert.equal(was.focus, 'cin');
   // The leader changes something for every tab.
   await setSong(p, jo, 'Harbor Lights', '#si-key', 'F'); assert.deepEqual(await still(jo), was, 'a song');
@@ -1015,7 +1022,7 @@ test('TA23 news while something else is in front: no pane draws itself over it, 
   await p.fill('#si-bpm', oldBpm); await p.fill('#si-key', oldKey); if (await p.locator('#si-save-btn').isEnabled()) await p.click('#si-save-btn'); await pause(p, 500);
   // Back in each tab: the news, and what was half done.
   await tab(jo, 'chat'); assert.equal(await jo.inputValue('#cin'), 'Half a thought'); assert.match(await text(jo, '#cmsgs'), /Soundcheck moved/); await jo.fill('#cin', '');
-  await tab(jo, 'cal'); assert.match(await text(jo, '#cal-drawer'), /Breakwater Night[\s\S]*9 Slip Road/, 'the same day, the new address');
+  await tab(jo, 'cal'); await tapDay(jo, 22); assert.match(await text(jo, '#cal-drawer'), /Breakwater Night[\s\S]*9 Slip Road/, 'the new address');
   await tab(jo, 'sets'); await pause(jo); assert.match(await openName(jo), /NYE Countdown Set/); assert.equal(await jo.locator('#sl-pane .setlist-expanded-song').count(), songsWere + 1);
   await tab(jo, 'band'); assert.equal(await openMate(jo), 'Sam Okafor'); await jo.click('#contacts-pill'); await pause(jo); assert.match(await text(jo, '#contacts-list'), /Nell Faro/);
   await tab(jo, 'songs'); await pause(jo); assert.deepEqual([await openSong(jo), await jo.inputValue('#si-bpm')], ['Harbor Lights', '133'], 'the tempo she was typing');
@@ -1148,6 +1155,98 @@ test('TA24 Setlists: a card pressed while the list draws itself again opens, onc
   console.log(moves.map((m) => '#   ' + m).join('\n')); assert.deepEqual(wrong, []); assert.deepEqual(pageErrors.splice(0), []);
 });
 
+// TABLET-568: what a bandleader found on a real Android tablet. The sizes are Chromium windows with Android's bars taken off, not a tablet.
+const TABS568 = [[1280, 752, 1280, 800], [1180, 772, 1180, 820], [1024, 720, 1024, 768]];
+const listAt = (p) => p.evaluate(() => Math.round(document.getElementById('library-list').scrollTop));
+test('TA25 held sideways the list is the wider side, nothing is open on Pay and the Calendar until it is tapped, and the key is in the heading', { timeout: 240000 }, async () => {
+  const p = pat; await size(p, 1194, 834); await p.reload(); await p.waitForFunction(() => window.events && events.length && window.library && library.length && !document.getElementById('oot-splash') && document.getElementById('tb-cal').getClientRects().length, null, { timeout: 30000 }); await pause(p, 1500); await J.closeOverlays(p).catch(() => {});
+  const share = (a, b) => p.evaluate(([a, b]) => { const w = (q) => document.querySelector(q).getBoundingClientRect().width; return Math.round(100 * w(b) / (w(a) + w(b))); }, [a, b]);
+  for (const [w, h, sw, sh] of TABS568) {
+    await windowOn(p, w, h, sw, sh); const at = w + ' x ' + h;
+    await tab(p, 'songs'); await pause(p, 400); assert.ok(await openSong(p), at + ': a song is open'); const s = await share('#songs-hero', '#song-pane'); assert.ok(s >= 38 && s <= 44, at + ': Song details takes about 40%, not ' + s);
+    await tab(p, 'band'); await pause(p, 300); const m = await share('#band-hero', '#contacts-pane'); assert.ok(m >= 37 && m <= 44, at + ': Contacts about 40%, not ' + m);
+    await tab(p, 'pay'); await pause(p, 400); const wide = () => p.evaluate(() => Math.round(document.getElementById('pay-hero').getBoundingClientRect().width));
+    assert.deepEqual([await openPay(p), await p.locator('#pay-pane:visible').count(), await wide()], ['', 0, w - 88 - 20], at + ': the log has the page');
+    const y = () => p.evaluate(() => Math.round(document.querySelectorAll('#pl .pay-log-row')[1].getBoundingClientRect().top)), y0 = await y(); await p.locator('#pl .pay-log-row').nth(1).click(); await pause(p, 500);
+    assert.ok(await openPay(p)); assert.equal(await y(), y0, at + ': the row stays under the finger'); const o = await share('#pay-hero', '#pay-pane'); assert.ok(o >= 38 && o <= 46, at + ': the payout about 40%, not ' + o); await p.goBack(); await pause(p, 400); assert.deepEqual([await openPay(p), await wide()], ['', w - 88 - 20]);
+    await tab(p, 'cal'); await pause(p, 500); const month = () => p.evaluate(() => Math.round(document.getElementById('cgrid-wrap').getBoundingClientRect().width));
+    assert.deepEqual([await calDay(p), await month(), await p.locator('#cal-drawer:visible, #sc-cal .cal-kinds:visible').count()], ['', w - 88 - 20, 0], at + ': the month has the page');
+    await tapDay(p, 23); assert.match(await text(p, '#cal-drawer'), /What kind of event/, 'an empty date asks what kind'); assert.ok(await month() < w * .6);
+    const key = await p.evaluate(() => { const k = document.getElementById('calendar-hero-menu-btn'), r = k.getBoundingClientRect(), t = document.querySelector('#sc-cal .oot-hero-title'), g = document.createRange(); g.selectNodeContents(t); return { home: !!k.closest('#calendar-hero'), size: [r.width, r.height], clear: r.left >= g.getBoundingClientRect().right && [...document.querySelectorAll('#cal-next-gig-widget, #cal-next-rehearsal')].every((e) => !e.getClientRects().length || e.getBoundingClientRect().left >= r.right - 1) }; });
+    assert.deepEqual(key, { home: true, size: [44, 44], clear: true }, at + ': the key is in the heading, clear of the title and the next dates'); assert.deepEqual(await faults(p, '#sc-cal'), [], at); await p.goBack(); await pause(p, 300);
+  }
+  assert.deepEqual(pageErrors.splice(0), []);
+});
+test('TA28 Chat: the members have half the width held upright, nearly half sideways, their names and roles whole; the conversation still reads well', { timeout: 120000 }, async () => {
+  const p = pat; const seen = [];
+  for (const [w, h, sw, sh] of [...TABS568, [744, 1085, 744, 1133], [800, 1232, 800, 1280], [768, 976, 768, 1024], [900, 1350, 900, 1440]]) for (const l of [false, true]) {
+    await windowOn(p, w, h, sw, sh); await light(p, l); await tab(p, 'chat'); await pause(p, 300); const at = w + ' x ' + h + (l ? ' light' : ' dark');
+    const s = await p.evaluate(() => { const b = (q) => document.querySelector(q).getBoundingClientRect().width, c = document.getElementById('cmsgs'); return { share: Math.round(100 * b('#chat-list-screen') / (b('#chat-list-screen') + b('#chat-thread-screen'))), talk: Math.round(b('#cmsgs')), wide: c.scrollWidth - c.clientWidth, cut: [...document.querySelectorAll('#chat-threads .chat-thread-open > div:first-child, #chat-threads .chat-thread-open > div:first-child *')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible').map((e) => e.textContent.trim()) }; });
+    seen.push(at + ' ' + s.share + '% ' + s.talk); assert.ok(w > h ? s.share >= 43 && s.share <= 47 : s.share === 50, at + ': members ' + s.share + '%'); assert.ok(s.talk >= 330, at + ': the conversation ' + s.talk); assert.deepEqual([s.cut, s.wide], [[], 0], at); assert.deepEqual(await faults(p, '#sc-chat'), [], at);
+  }
+  await light(p, false); await size(p, 1194, 834); assert.deepEqual(pageErrors.splice(0), []);
+});
+test('TA26 held upright the songs have the page: a tapped song takes it, closing it goes back to the same place, and turning keeps everything', { timeout: 240000 }, async () => {
+  const p = pat;
+  for (const [w, h, sw, sh] of [[800, 1232, 800, 1280], [768, 976, 768, 1024], [900, 1350, 900, 1440]]) {
+    await windowOn(p, sh, sw - 48, sh, sw); await tab(p, 'home'); await windowOn(p, w, h, sw, sh); await tab(p, 'songs'); await pause(p, 400); const at = w + ' x ' + h;
+    assert.deepEqual([await openSong(p), await p.locator('#song-info-modal.on').count(), await p.evaluate(() => Math.round(document.getElementById('library-list').getBoundingClientRect().width))], ['', 0, w - 12], at + ': the list only, across the page');
+    await p.evaluate(() => { document.getElementById('library-list').scrollTop = 900; }); await pause(p); const top = await listAt(p), row = p.locator('#library-list .song-lib-card').nth(24), name = await row.locator('.song-card-title').innerText();
+    await row.locator('.song-card-main').click(); await pause(p, 500); assert.equal(await text(p, '#song-info-modal.on #si-title'), name);
+    const box = await p.evaluate(() => { const r = document.querySelector('#song-info-modal .mo').getBoundingClientRect(), b = document.getElementById('song-info-scroll-body'); const last = [...b.querySelectorAll('button, a, input, p, span')].filter((e) => e.getClientRects().length).reduce((m, e) => Math.max(m, e.getBoundingClientRect().bottom), 0); return { w: Math.round(r.width), over: b.scrollHeight - b.clientHeight, wide: b.scrollWidth - b.clientWidth, spare: Math.round(r.bottom - last) < 40, notes: document.getElementById('si-notes').offsetHeight }; }); assert.deepEqual(box, { w: Math.min(w - 20, 880), over: 0, wide: 0, spare: true, notes: 180 }, at + ': every field in view, and no empty space under them');
+    await p.goBack(); await p.waitForFunction(() => !document.querySelector('#song-info-modal.on')); assert.equal(await p.locator('#library-list .was-open .song-card-title').innerText(), name, 'marked for a moment'); assert.equal(await listAt(p), top, at + ': the same place in the list'); await pause(p, 1900); assert.equal(await p.locator('#library-list .was-open').count(), 0);
+    await row.locator('.song-card-main').click(); await pause(p, 400); await p.click('#song-info-modal [aria-label="Close song details"]'); await pause(p, 400); assert.equal(await listAt(p), top, 'its ✕ too');
+  }
+  // Half typed, turned and turned back.
+  await windowOn(p, 800, 1232, 800, 1280); await p.locator('#library-list .song-lib-card', { hasText: 'Harbor Lights' }).first().locator('.song-card-main').click(); await pause(p, 400); await p.click('#si-key'); await p.fill('#si-key', 'C#m');
+  await p.fill('#si-notes', Array.from({ length: 12 }, (x, i) => 'Line ' + i).join('\n')); const grown = await p.evaluate(() => document.getElementById('si-notes').offsetHeight); assert.ok(grown > 260, 'Notes grows with what is typed: ' + grown);
+  await windowOn(p, 1280, 752, 1280, 800); assert.deepEqual([await openSong(p), await p.inputValue('#si-key')], ['Harbor Lights', 'C#m'], 'turned sideways: beside the list, as it was'); assert.deepEqual(await faults(p, '#sc-songs'), []);
+  await windowOn(p, 800, 1232, 800, 1280); assert.deepEqual([await p.locator('body > #song-info-modal.on').count(), await p.inputValue('#si-key')], [1, 'C#m'], 'and upright again'); await p.goBack(); await pause(p, 400); assert.equal(await asked(p), 'Discard changes?'); await p.click('#app-confirm-ok'); await pause(p, 500); assert.equal(await p.locator('#song-info-modal.on').count(), 0);
+  // One that was only on show sideways isn't in the way upright.
+  await tab(p, 'home'); await windowOn(p, 1280, 752, 1280, 800); await tab(p, 'songs'); await pause(p, 400); await windowOn(p, 800, 1232, 800, 1280); assert.equal(await p.locator('#song-info-modal.on').count(), 0, 'only on show: the list');
+  // A payout: beside the log sideways, over it upright, the same one, both ways.
+  await tab(p, 'pay'); await pause(p, 400); assert.equal(await p.locator('#oot-pay-split').count(), 0); await p.locator('#pl .pay-log-row').nth(2).click(); await p.waitForSelector('#pay-pane > #oot-pay-split'); const pid = await p.getAttribute('#oot-pay-split', 'data-pay-id');
+  await windowOn(p, 1280, 752, 1280, 800); assert.deepEqual([await p.locator('#oot-pay-split').count(), await p.getAttribute('#pay-pane > #oot-pay-split', 'data-pay-id'), await p.locator('.oot-sheet-ov').count()], [1, pid, 0]);
+  await windowOn(p, 800, 1232, 800, 1280); assert.deepEqual([await p.locator('#oot-pay-split').count(), await p.getAttribute('#pay-pane > #oot-pay-split', 'data-pay-id')], [1, pid]); await p.goBack(); await pause(p, 400); assert.equal(await p.locator('#oot-pay-split').count(), 0); await windowOn(p, 1280, 752, 1280, 800); assert.equal(await openPay(p), '', 'closed upright: closed sideways');
+  // The day that is open.
+  await tab(p, 'cal'); await tapDay(p, 19); await windowOn(p, 800, 1232, 800, 1280); assert.match(await calDay(p), /December 19$/); await windowOn(p, 1280, 752, 1280, 800); assert.match(await calDay(p), /December 19$/);
+  await size(p, 1194, 834); assert.deepEqual(pageErrors.splice(0), []);
+});
+test('TA29 Mates held upright: the roster has the page; Contacts or a bandmate opens over it, and its close button, Back or a tap beside it closes it', { timeout: 120000 }, async () => {
+  const p = pat; await windowOn(p, 1280, 752, 1280, 800); await tab(p, 'band'); await tab(p, 'home'); await windowOn(p, 800, 1232, 800, 1280); await tab(p, 'band'); await pause(p, 400);
+  const st = () => p.evaluate(() => { const v = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length); return [v('#contacts-pane'), v('#mate-pane'), v('#mates-scrim'), document.getElementById('contacts-pill').classList.contains('sel'), document.querySelectorAll('#ml .sel').length, Math.round(document.getElementById('band-hero').getBoundingClientRect().width)]; });
+  const shut = [false, false, false, false, 0, 780]; assert.deepEqual(await st(), shut, 'only the roster, nothing marked');
+  const ways = { x: () => p.locator('#sc-band .mates-x:visible').click(), back: () => p.goBack(), beside: () => p.mouse.click(400, 1225) };
+  for (const [n, close] of Object.entries(ways)) {
+    await p.click('#contacts-pill'); await pause(p, 500); assert.deepEqual(await st(), [true, false, true, true, 0, 780], n); assert.deepEqual(await faults(p, '#contacts-pane'), []);
+    const f = await p.evaluate(() => { const r = document.getElementById('contacts-pane').getBoundingClientRect(), l = [...document.querySelectorAll('#contacts-list [data-contact-id]')].pop().getBoundingClientRect(), top = document.elementFromPoint(400, 20); return { spare: Math.round(r.bottom - l.bottom), over: !!top.closest('#mates-scrim'), lines: [...document.querySelectorAll('#contacts-list .ct-id > span:last-child')].filter((e) => e.getBoundingClientRect().height > 30).length }; }); assert.ok(f.spare < 30 && f.over && !f.lines, 'as tall as its list, over the header, each on one line: ' + JSON.stringify(f));
+    await close(); await pause(p, 500); assert.deepEqual([await st(), await p.evaluate(() => document.querySelector('.sc.on').id)], [shut, 'sc-band'], n + ' closes it');
+    await p.locator('#ml [data-mid]', { hasText: 'Sam Okafor' }).first().click({ position: { x: 300, y: 20 } }); await pause(p, 500); assert.deepEqual([await openMate(p), (await st()).slice(0, 3)], ['Sam Okafor', [false, true, true]]); assert.deepEqual(await faults(p, '#mate-pane'), []); await close(); await pause(p, 500); assert.deepEqual(await st(), shut, n + ' closes a bandmate');
+  }
+  // Turned while something is typed in Contacts' search or a bandmate is open: still there, both ways.
+  await p.click('#contacts-pill'); await pause(p, 500); await p.locator('#contacts-list [data-contact-id] [data-cid2]').nth(1).click(); await pause(p); const lines = () => p.evaluate(() => [...document.querySelectorAll('#contacts-list .ct-ph-line')].filter((e) => e.getClientRects().length).length); assert.equal(await lines(), 1);
+  await windowOn(p, 1280, 752, 1280, 800); assert.equal(await lines(), 1); await windowOn(p, 800, 1232, 800, 1280); assert.deepEqual([await lines(), (await st())[2]], [1, true]); await p.goBack(); await pause(p, 400);
+  await windowOn(p, 1280, 752, 1280, 800); await p.locator('#ml [data-mid]', { hasText: 'Dana Reyes' }).first().click({ position: { x: 300, y: 20 } }); await pause(p, 400); await windowOn(p, 800, 1232, 800, 1280); assert.deepEqual([await openMate(p), (await st())[2]], ['Dana Reyes', true]); await windowOn(p, 1280, 752, 1280, 800); assert.deepEqual([await openMate(p), await p.locator('.mates-x:visible').count()], ['Dana Reyes', 0]);
+  await p.click('#contacts-pill'); await tab(p, 'home'); await size(p, 1194, 834); assert.deepEqual(pageErrors.splice(0), []);
+});
+test('TA27 held upright every week of the month is whole: four, five and six weeks, with a day open or not, the key open, and after a turn', { timeout: 300000 }, async () => {
+  const p = pat; await tab(p, 'cal'); await pause(p, 400);
+  const weeks = () => p.evaluate(() => { const by = {}; for (const c of document.querySelectorAll('#cgrid .dc')) { const r = c.getBoundingClientRect(); by[Math.round(r.top)] = Math.round(r.height); } const w = document.getElementById('cgrid-wrap').getBoundingClientRect(), f = document.querySelector('#cgrid .dc').getBoundingClientRect(), l = [...document.querySelectorAll('#cgrid .dc')].pop().getBoundingClientRect(), hit = document.elementFromPoint(f.left + f.width / 2, f.top + 3), d = document.getElementById('cal-drawer').getBoundingClientRect(); return { rows: Object.values(by), first: !!hit && !!hit.closest('.dc'), inside: l.bottom <= w.bottom + 1 && f.top >= w.top, day: Math.round(d.height) }; });
+  for (const [w, h, sw, sh] of [[800, 1232, 800, 1280], [800, 1180, 800, 1280], [768, 1024, 768, 1024], [768, 976, 768, 1024], [834, 1112, 834, 1194], [900, 1350, 900, 1440]]) {
+    await windowOn(p, sh, sw - 48, sh, sw); await windowOn(p, w, h, sw, sh);
+    for (const [y, m, n] of [[2026, 1, 4], [2026, 11, 5], [2027, 0, 6]]) {
+      await p.evaluate(([y, m]) => { CY = y; CM = m; rCal(); }, [y, m]); await pause(p, 300);
+      for (const open of [false, true]) {
+        if (open) await tapDay(p, 12); const s = await weeks(), at = w + ' x ' + h + ', ' + n + ' weeks' + (open ? ', a day open' : '') + ' ' + JSON.stringify(s);
+        assert.equal(s.rows.length, n, at); assert.ok(Math.min(...s.rows) >= (open ? 60 : 84) && Math.max(...s.rows) - Math.min(...s.rows) <= 1, 'every week is whole: ' + at); assert.ok(s.first && s.inside, 'nothing over the first week: ' + at); if (open) assert.ok(s.day >= 230, at); assert.deepEqual(await cutNames(p), [], at);
+      }
+      await p.click('#cal-drawer .cal-drawer-back'); await pause(p, 200);
+    }
+    await p.evaluate(() => { CY = 2026; CM = 11; rCal(); }); await p.click('#calendar-hero-menu-btn'); await pause(p, 400); const s = await weeks(); assert.ok(Math.min(...s.rows) >= 60, w + ' x ' + h + ', the key open ' + JSON.stringify(s)); await p.click('#calendar-hero-menu-btn'); await pause(p, 300);
+  }
+  await size(p, 1194, 834); assert.deepEqual(pageErrors.splice(0), []);
+});
+
 test('TA8 a second band: words typed stay with their own conversation, and the open conversation is always this band\'s', { timeout: 120000 }, async () => {
   const p = jo;
   await size(p, 1194, 834);
@@ -1167,7 +1266,7 @@ test('TA8 a second band: words typed stay with their own conversation, and the o
   await p.click('#chat-threads .chat-member-row:has-text("Sam Okafor") .chat-thread-open'); await pause(p);
   assert.equal(await p.inputValue('#cin'), 'For Sam only'); await p.fill('#cin', '');
   await tab(p, 'sets'); assert.match(await openName(p), /Pier Street Set/);
-  await tab(p, 'pay'); await p.waitForSelector('#pay-pane .ps-row', { timeout: 10000 }); assert.equal(await p.locator('#pl .pay-log-row').count(), 4, 'this band\'s pay');
+  await tab(p, 'pay'); await p.waitForSelector('#pl .pay-log-row', { timeout: 10000 }); assert.equal(await p.locator('#pl .pay-log-row').count(), 4, 'this band\'s pay');
 });
 
 test('TA7 no signal: both tabs still open, and move between setlists and conversations', { timeout: 120000 }, async () => {

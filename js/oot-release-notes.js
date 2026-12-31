@@ -22,7 +22,8 @@
       'Riffley keeps listening while you pause. Tap Done when you\u2019re finished: your words stay in the box, and Add more lets you say the rest, even after Riffley has filled in the form.',
       'In Help, the lesson Add a song with its recording and lyrics is made again: it shows where Riffley can fill in the form for you.',
       'In Help, the lesson Ask Riffley to fill in a form is made again.',
-      'Tapping a setlist opens the one you tapped every time, even if a bandmate\u2019s change moves the list at that moment.'] },
+      'Tapping a setlist opens the one you tapped every time, even if a bandmate\u2019s change moves the list at that moment.',
+      'On a tablet, the lists have more room. Pay and the Calendar open nothing until you tap a payout or a date, and held upright, a song, a bandmate or a payout you tap opens over its list. The calendar key is in the heading again.'] },
     { date: '2026-12-31', notes: [
       'When Riffley needs your answer, the question comes first, in gold, with big buttons.',
       'In light mode, Latest change on a gig is now a white card you can read: what changed, and who has seen it.',

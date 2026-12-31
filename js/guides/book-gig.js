@@ -20,7 +20,7 @@
       { tab: 'cal', target: '#cgrid-wrap, #cal-viewseg button[data-v="month"][aria-pressed="false"]', text: 'On the Month calendar, tap the date of the gig.',
         // REQUEST 232: a date that already has something opens that day's details, not the new-event sheet; the card
         // rings + Add event there and says so (it used to wait for a sheet that never came).
-        // On a tablet a day is always open beside the month: only one that was tapped counts, and there is no X to it: the month and + Add event are both ringed.
+        // On a tablet the day opens beside the month and stays there: the month and + Add event are both ringed.
         enter: function () { if (window._ootCalPane && _ootCalPane()) OOT_TABLET_PANES.unpick(); },
         alt: { get target() { return window._ootCalPane && _ootCalPane() ? '#sc-cal:has(#cal-drawer[data-tapped] .cal-drawer-add-head)' : '#cal-drawer .cal-drawer-add-head'; },
           get text() { return 'That date already has something on it. To add a gig there too, tap + Add event. Or ' + (window._ootCalPane && _ootCalPane() ? '' : 'tap the X and ') + 'pick an empty date.'; } } },
