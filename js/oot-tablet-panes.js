@@ -265,7 +265,7 @@
   }
 
   // ── Songs ──────────────────────────────────────────────────────────────────────────────────────────────────────
-  var song = { id: '', sig: '', was: null, touched: false }, waiting = {}, before = {};   // waiting: band|song → the changed boxes only; before: every box as it was then
+  var song = { id: '', sig: '', was: null, touched: false, turning: false }, waiting = {}, before = {};   // waiting: band|song → the changed boxes only; before: every box as it was then
   var BOXES = ['si-title-edit', 'si-artist-edit', 'si-key', 'si-bpm', 'si-vocal', 'si-dur', 'si-ts', 'si-ts-other', 'si-yt', 'si-lyrics', 'si-practice'];
   function page() { return id('song-info-modal'); }
   function docked() { return page().classList.contains('oot-docked'); }
@@ -278,8 +278,8 @@
     o.keys = !!W.editingSongKeys; o.band = W._siNotesDraft.band || ''; o.mine = W._siNotesDraft.mine || ''; o[W.notesMode] = id('si-notes').value;
     return o;
   }
-  /** May it sit beside the list now? Held sideways, Songs is in front, with nothing over it. */
-  function roomForSong() { return side() && on('songs') && !Array.prototype.some.call(D.querySelectorAll('.ov.on, .oot-sheet-ov'), function (e) { return e !== page() && W._ootBackVis(e); }); }
+  /** May it sit beside the list now? Held sideways, Songs is in front, with nothing over it (as the tablet turns, a window over both stays over both). */
+  function roomForSong() { return side() && on('songs') && (song.turning || !Array.prototype.some.call(D.querySelectorAll('.ov.on, .oot-sheet-ov'), function (e) { return e !== page() && W._ootBackVis(e); })); }
   function songPane() {
     var p = id('song-pane'); if (p) return p;
     p = el('section'); p.id = 'song-pane'; p.setAttribute('aria-label', 'Open song');
@@ -654,8 +654,9 @@
   /** Turned: Song details moves (beside the list sideways, over it upright); a payout, a bandmate and Contacts are placed by the stylesheet. */
   function turned(at) {
     after = []; was = at || 0;
-    try { songLayout(true, true); matesTurn(); if (!side() && !on('pay') && paid.id) payShut(); }
-    finally { var fs = after; after = null; fs.forEach(function (f) { f(); }); }
+    var m = page(); song.turning = m.classList.contains('song-page') || !m.classList.contains('on');
+    try { songLayout(true, true); song.turning = false; matesTurn(); if (!side() && !on('pay') && paid.id) payShut(); }
+    finally { song.turning = false; var fs = after; after = null; fs.forEach(function (f) { f(); }); }
   }
   if (W.OOT_TABLET) { W.OOT_TABLET.changed(changed); W.OOT_TABLET.turned(turned, function () { var sb = docked() || page().classList.contains('song-page') ? id('song-info-scroll-body') : null; return on('songs') && sb ? sb.scrollTop : 0; }); }
 
