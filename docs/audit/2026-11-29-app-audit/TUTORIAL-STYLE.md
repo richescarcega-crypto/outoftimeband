@@ -17,7 +17,7 @@ the lesson automatically; the rest are checked by hand in every review, every ti
    **Overview exception (request 322, Dec 19, the bandleader's own ask):** in the overview only, the setlist ⋮ and
    + New pay entry are opened and what they hold is named, each item ringed as it's said (lines marked
    "menuTour": true). Every other lesson keeps this rule.
-2. **Endings.** Each lesson ends "Next: <the next lesson's title in Help order>." *Checked:* unit test TS1.
+2. **Endings.** No lesson says or shows "Next: …" or names another lesson (the bandleader, Dec 31: "eliminate the "Next" in tutorials as it's causing lots of refilms... maybe we'll add it back once the tutorials are set and done"). A lesson ends on its result, on screen and in the last line. Help's own Next button stays: it follows the list by itself. *Checked:* unit test TS1.
    **The last lessons (Rich, Dec 27, request 480: "Fix the endings as proposed, let's go get this done"):** the lessons
    last in Help order (second-band, and the Assistant where it's offered) end on what the viewer can now do, such as
    "Now you can run both bands from one phone." They never end on talk about lessons ("That's the last lesson…",
