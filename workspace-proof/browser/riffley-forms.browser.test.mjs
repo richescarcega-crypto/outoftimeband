@@ -500,7 +500,7 @@ test('RE8 a form’s page never touches Home’s unfinished words; "or Wednesday
   await FORMS.find((f) => f.a === 'gigChange').open(p); await linkOf(p, 'gigChange').click();
   const other = new Date(PICK.getFullYear(), PICK.getMonth(), 27), words = `load-in for the ${other.toLocaleString('en-US', { month: 'long', day: 'numeric' })} gig moved to 5:30`;
   await p.fill('#oot-assist .as-text', words); await p.click('#oot-assist .as-go');
-  await p.waitForSelector('#oot-assist .as-ask:not([hidden]) .as-opt'); const q = flat(await p.innerText('#oot-assist .as-ask')); console.log('[RE8]', q); await shoot(p, 'other-gig');
+  await p.waitForSelector('#oot-assist .as-ask:not([hidden]) .as-opt'); const q = flat(await p.innerText('#oot-assist .as-q')); console.log('[RE8]', q); await shoot(p, 'other-gig');
   assert.match(q, /^You said .*27.*, but this is Elks Lodge on .*20/);
   await p.locator('#oot-assist .as-opt', { hasText: 'Go back' }).click(); await p.waitForTimeout(500);
   assert.equal(await p.inputValue('#oot-assist .as-text'), words); assert.notEqual(await val(p, '.gc-f[data-k="loadin"]'), '5:30 PM', 'nothing filled');
