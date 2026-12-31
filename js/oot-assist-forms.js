@@ -55,6 +55,10 @@
     Object.keys(now).forEach(function (k) {
       var a = was[k], b = now[k];
       if (b == null || b === '' || J(a) === J(b)) return;
+      if (k === 'songs' && Array.isArray(b)) {   // only the songs just said: the rest may have been corrected or taken off
+        var name = function (x) { return words(x && x.title).join(' '); }, had = (Array.isArray(a) ? a : []).map(name);
+        b = b.filter(function (x) { return had.indexOf(name(x)) < 0; }); if (b.length) out[k] = b; return;
+      }
       if (k === 'terms' && plain(b)) {
         var t = newOnly(a, b, ruleWas[k], ruleNow[k], added); if (!Object.keys(t).length) return;
         ['fee', 'bal'].forEach(function (x) { if (b[x] != null) t[x] = b[x]; }); out[k] = t; return;
@@ -68,6 +72,8 @@
     });
     return out;
   }
+  /** The songs in the new words, read by themselves: "… and Proud Mary" then "Wagon Wheel" would else read as one song. */
+  function songsAdded(added, read) { return (added && read(added).songs) || []; }
   /** The new words by themselves: what follows the old ones (null when those were changed too). */
   function addedWords(was, now) { was = str(was).trim(); now = str(now).trim(); return now.indexOf(was) === 0 ? now.slice(was.length).trim() : null; }
   /** More days for Propose rehearsal: a day already there is updated, one that took another's place goes in its row, a new one gets its own. */
@@ -154,7 +160,7 @@
   ].join('\n');
   var LINK_HTML = '<img class="rl-logo" src="' + LOGO.src + '" width="' + LOGO.w + '" height="' + LOGO.h + '" alt="">' +
       '<span class="rl-words">' + LINK + '</span><svg class="rl-arrow" viewBox="0 0 9 16" aria-hidden="true"><path d="M1.5 1.5l6 6.5-6 6.5"/></svg>';
-  var pure = { newOnly: newOnly, addedWords: addedWords, rowsAgain: rowsAgain, waitFor: waitFor, rowsFor: rowsFor, keepValue: keepValue, phoneText: phoneText, unstrip: unstrip, kind: kind, TYPES: TYPES, link: { words: LINK, html: LINK_HTML, css: css } };
+  var pure = { newOnly: newOnly, songsAdded: songsAdded, addedWords: addedWords, rowsAgain: rowsAgain, waitFor: waitFor, rowsFor: rowsFor, keepValue: keepValue, phoneText: phoneText, unstrip: unstrip, kind: kind, TYPES: TYPES, link: { words: LINK, html: LINK_HTML, css: css } };
   if (typeof module !== 'undefined' && module.exports) { module.exports = pure; return; }
   if (!root || !root.document) return;
 
@@ -431,7 +437,7 @@
   }
 
   W.OOT_ASSIST_FORMS = {
-    offer: offer, find: find, newOnly: newOnly, addedWords: addedWords, place: place, land: land, otherGig: otherGig, given: given, openNew: openNew, kind: kind, nameOf: function (a) { var x = FORMS.filter(function (o) { return a && o.action === a; })[0]; return x ? x.name : ''; }, names: function () { return FORMS.map(function (x) { return x.name; }); },
+    offer: offer, find: find, newOnly: newOnly, songsAdded: songsAdded, addedWords: addedWords, place: place, land: land, otherGig: otherGig, given: given, openNew: openNew, kind: kind, nameOf: function (a) { var x = FORMS.filter(function (o) { return a && o.action === a; })[0]; return x ? x.name : ''; }, names: function () { return FORMS.map(function (x) { return x.name; }); },
     /** The chooser's "Try saying" lines. */
     TRY: [['gig', '\u201cElks Lodge, Sat Jan 16, 8 to 11, $900\u201d'], ['rehearsalNew', '\u201cRehearsal Monday at 7, Sam\u2019s garage\u201d'], ['rehearsal', '\u201cLet the band vote on Tuesday or Wednesday at 7\u201d'], ['busy', '\u201cI can\u2019t play the 22nd\u201d'], ['customDate', '\u201cBand anniversary, June 5\u201d'], ['personal', '\u201cDentist Monday, 2 to 3\u201d']],
     _: pure

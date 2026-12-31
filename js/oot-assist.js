@@ -342,6 +342,8 @@
     return /^(?:\u00d7|\u2715|x|\u2039?\s*back|close|cancel|discard|leave|don[\u2019']t save|exit)\b|^[\u00d7\u2715]/i.test((b.getAttribute('aria-label') || b.textContent || '').trim());
   }
   doc.addEventListener('click', function (e) { if (active && active.said) lastTap = { el: e.target, at: Date.now() }; }, true);
+  // The phone's Back closes the form. (A Back just after a tap is the app giving its history entry back.)
+  W.addEventListener('popstate', function () { if (active && active.said && !(lastTap && !lastTap.key && Date.now() - lastTap.at < 1500)) lastTap = { key: 1, at: Date.now() }; });
   doc.addEventListener('keydown', function (e) { if (active && active.said && e.key === 'Escape') lastTap = { key: 1, at: Date.now() }; }, true);
   function placeNote(s, want, needed) {
     var cur = doc.querySelector('.oot-af-note');

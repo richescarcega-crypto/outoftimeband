@@ -7,6 +7,8 @@
 //     early, repeats its partial results and errors on command. No real speech, mic, beep, call or lock is tested;
 //   - "another app" is document.hidden overridden and a visibilitychange event;
 //   - the emulator test build, the staging flag, the local worker in stub mode and OOT_ASSIST_CONFIRM injected (as riffley-forms);
+//   - the worker's answer is held back a few seconds, or refused (route), to talk while it works and to go without the AI;
+//   - the phone's Back is Playwright's goBack (as closeback); 3,980 characters are filled in, not said;
 //   - the light theme for pictures is a class switch (OOT_RIFFLEY_SHOTS=dir).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -61,10 +63,10 @@ test('LI1 a gig offer said with pauses from Home: nothing moves until Done, noth
   await ask(p);
   const HINT = '#oot-assist .as-mic-hint', bar = p.locator('#oot-assist .as-find'), b = p.locator('#oot-assist .as-step-find .as-talk-b');
   await p.click('#oot-assist .as-mic'); await says(p, HINT, /^Listening/);
-  await hear(p, 'Elks', 'Elks Lodge', 'Elks Lodge offered us', 'Elks Lodge offered us a gig'); assert.equal(await bar.inputValue(), 'Elks Lodge offered us a gig', 'repeated partial results count once');
+  await hear(p, 'else', 'else lodge', 'Elks Lodge offered us', 'Elks Lodge offered us a gig'); assert.equal(await bar.inputValue(), 'Elks Lodge offered us a gig', 'repeated partial results count once');
   await ends(p); await ends(p, 'no-speech');   // two pauses
   assert.match(flat(await p.innerText(HINT)), /^Listening/, 'it is still listening'); assert.equal(await p.locator('#oot-assist .as-rcard').count(), 0, 'and nothing has moved on');
-  await hear(p, 'February 12'); await hear(p, 'February 12 at 8 pm'); await shoot(p, 'listening');
+  await hear(p, 'February twelve at eight'); await hear(p, 'February twelve at eight', 'February 12 at 8 pm'); await shoot(p, 'listening');
   await p.locator('#oot-assist').click({ position: { x: 4, y: 4 } }); assert.ok(await p.isVisible('#oot-assist'), 'a stray touch outside doesn\'t close it');
   await p.evaluate(() => { window.__last = 'February 12 at 8 pm 600 dollars'; }); assert.equal(flat(await b.innerText()), 'Done'); await b.click();
   await p.waitForSelector('#oot-assist .as-rcard');
@@ -102,7 +104,8 @@ test('LI2 the page from a form\'s Auto-fill link listens too: a minute of quiet,
   await p.waitForSelector('#evm.on, #cal-drawer .cal-drawer-add-btn'); if (!(await p.locator('#evm.on').count())) await p.locator('#cal-drawer .cal-drawer-add-btn').first().click();
   await p.locator('#evm button[data-type="blackout"]').click(); await p.locator('#gd-body > button.rl').click();
   const SAY = '#oot-assist .as-talk-say', b = p.locator('#oot-assist .as-step-say .as-talk-b'), ta = p.locator('#as-text');
-  assert.equal(flat(await b.innerText()), 'Tap to talk'); await shoot(p, 'form-page');
+  assert.equal(flat(await b.innerText()), 'Tap to talk');
+  await p.waitForFunction(() => { const a = document.activeElement; return !!a && a.classList.contains('as-talk-b') && !!a.closest('#oot-assist'); }, null, { timeout: 3000 }); await shoot(p, 'form-page');
   await b.click(); await says(p, SAY, /^Listening/); await hear(p, 'busy from 6 pm'); await shoot(p, 'form-page-listening');
   await says(p, SAY, /^Listening/); await p.waitForFunction(() => /^Still listening/.test(document.querySelector('#oot-assist .as-talk-say').textContent), null, { timeout: 12000 });
   await p.waitForFunction(() => /^I stopped listening\. Your words are safe/.test(document.querySelector('#oot-assist .as-talk-say').textContent), null, { timeout: 65000 });
@@ -114,4 +117,36 @@ test('LI2 the page from a form\'s Auto-fill link listens too: a minute of quiet,
   await p.evaluate(() => { window.__refuse = true; }); await b.click(); await says(p, SAY, /turned off for this app.*keyboard/); assert.equal(await ta.inputValue(), 'busy from 6 pm family dinner!'); await shoot(p, 'form-page-refused');
   await p.click('#oot-assist .as-go'); await p.locator('#oot-assist .as-opt', { hasText: /from 6/i }).click(); await p.waitForSelector('#oot-assist .as-open-form'); await p.click('#oot-assist .as-open-form'); await p.waitForSelector('#gd-body .oot-af-note');
   assert.deepEqual(ph.sent, [], 'a blackout\'s words never leave the phone'); assert.deepEqual(pageErrors, []);
+});
+
+test('LI3 words added while Riffley works are never lost, Change keeps the last words and the button right, a change it can\'t read says so, Back keeps the words, and a full page says it\'s full', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const ph = await phone('LI3'), p = ph.page; await J.startBand(ph, 'Avery Lane', 'avery@listen.example.test', 'Copper Kettle Club');
+  const HINT = '#oot-assist .as-mic-hint', SAY = '#oot-assist .as-talk-say', bar = p.locator('#oot-assist .as-find'), fb = p.locator('#oot-assist .as-step-find .as-talk-b'), b = p.locator('#oot-assist .as-step-say .as-talk-b'), ta = p.locator('#as-text');
+  const offer = () => p.locator('#oot-assist .as-results [data-a="gigOffer"]:is(button)').first().click(), open = async () => { await p.waitForSelector('#oot-assist .as-open-form'); await p.click('#oot-assist .as-open-form'); await p.waitForSelector('#reh-sheet .gof-form .oot-af-note'); };
+  // The phone's Back on a filled form: it closes unsent, and the words are on Riffley's page.
+  await ask(p); await p.click('#oot-assist .as-mic'); await says(p, HINT, /^Listening/); await hear(p, 'Elks Lodge offered us a gig February 12 at 8 pm'); await fb.click(); await p.waitForSelector('#oot-assist .as-rcard');
+  await offer(); await open(); await p.waitForTimeout(1800);
+  await p.goBack({ waitUntil: 'commit', timeout: 3000 }).catch(() => {}); await p.waitForTimeout(600); if (await p.locator('#app-confirm').isVisible().catch(() => false)) await p.click('#app-confirm-ok');
+  await p.waitForSelector('#reh-sheet', { state: 'detached' }); await ask(p); assert.match(await bar.inputValue(), /at 8 pm$/, 'Back keeps the words');
+  // More said while the answer is on its way: that answer is dropped, and the next one has every word.
+  worker.set({ delayMs: 3000 }); await offer(); await p.waitForSelector('#oot-assist .as-go[aria-busy="true"]'); assert.equal(flat(await b.innerText()), 'Add more');
+  await b.click(); await says(p, SAY, /^Listening/); await hear(p, 'load-in at 6 pm'); await p.waitForTimeout(3600);
+  assert.ok(!(await p.isVisible('#oot-assist .as-ask')), 'no card from the old words'); assert.match(flat(await p.innerText(SAY)), /^(Listening|Still listening)/, 'and it is still listening');
+  await b.click(); await p.waitForFunction(() => !document.querySelector('#oot-assist .as-talk-b.as-live')); assert.match(await ta.inputValue(), /at 8 pm load-in at 6 pm$/);
+  worker.set({ delayMs: 0 });
+  // Change, while it listens: the last words come too, the mic is off and says so, and the button works on the way back.
+  await b.click(); await says(p, SAY, /^Listening/); await p.evaluate(() => { window.__last = 'sound check at 7 pm'; }); await p.click('#oot-assist .as-task-chip');
+  await p.waitForSelector('#oot-assist .as-step-say', { state: 'hidden' }); if (!(await p.isVisible('#oot-assist .as-step-find'))) await p.locator('#oot-assist .as-task[data-a="gigOffer"]').click(); else { assert.match(await bar.inputValue(), /sound check at 7 pm$/); await p.waitForSelector('#oot-assist .as-rcard'); await offer(); }
+  await p.waitForFunction(() => /sound check at 7 pm$/.test(document.querySelector('#as-text').value)); assert.doesNotMatch(flat(await p.innerText(SAY)), /istening/); assert.equal(await b.isDisabled(), false); assert.equal(flat(await b.innerText()), 'Add more');
+  if (!(await p.locator('#oot-assist .as-open-form').isVisible().catch(() => false)) && await p.locator('#oot-assist .as-go').isEnabled()) await p.click('#oot-assist .as-go');
+  await open(); assert.equal(await p.inputValue('.gof-f-loadin'), '18:00'); assert.equal(await p.inputValue('.gof-f-sc'), '19:00');
+  // A change only the AI could read, without the AI: it says where to make it, and the form is as it was.
+  await p.route(worker.url + '/**', (r) => r.abort()); await p.click('.oot-af-more'); await p.waitForSelector('#oot-assist .as-step-say:not([hidden])');
+  await b.click(); await says(p, SAY, /^Listening/); await hear(p, 'actually make it 9 pm'); await p.click('#oot-assist .as-go');
+  await says(p, '#oot-assist .as-msg', /couldn.t tell what to change\. Close this and change it in the form/); await shoot(p, 'cant-tell'); await p.unroute(worker.url + '/**');
+  // As much as one message holds: it stops, says so, and cuts no word in half.
+  await ta.fill('note '.repeat(796)); await b.click(); await says(p, SAY, /^Listening/); await hear(p, 'one two three four five six seven');
+  await says(p, SAY, /That.s all I can take at once \(4,000 characters\)/); const v = await ta.inputValue(); assert.ok(v.length <= 4000 && /note one two three( four)?$/.test(v), v.slice(-40)); await shoot(p, 'full');
+  await p.click('#oot-assist .as-close'); assert.equal(await p.inputValue('.gof-f-settime'), '20:00', 'the form is as it was'); assert.deepEqual(pageErrors, []);
 });

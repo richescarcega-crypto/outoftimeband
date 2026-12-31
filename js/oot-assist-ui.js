@@ -695,7 +695,16 @@
     ta.addEventListener('input', function () { if (S) { S.barWords = null; if (!ta.value.trim()) S.own = false; } count(); });
     // RIFFLEY-LISTEN: this page has the app's own mic too, so a pause doesn't end it as the keyboard's mic does.
     var sayMic = ov.querySelector('.as-talk-say');
-    S.words = talker({ box: ta, btn: ov.querySelector('.as-step-say .as-talk-b'), first: 'Tap to talk', say: function (t) { sayMic.textContent = t; } });
+    S.words = talker({ box: ta, btn: ov.querySelector('.as-step-say .as-talk-b'), first: 'Tap to talk', say: function (t) { sayMic.textContent = t; },
+      live: function (on) { if (on) moreComing(); } });
+    /** More words are on their way: an answer, a card or a question for the words before is out of date. Nothing is filled from it. */
+    var moreComing = function () {
+      var box = ov.querySelector('.as-ask');
+      S.asked = (S.asked || 0) + 1; if (goBtn.getAttribute('aria-busy') === 'true') busy(false);
+      if (!box.hidden) { box.hidden = true; asking(false); ov.querySelector('.as-foot').style.display = ''; }
+      say(''); ready();
+    };
+    ta.addEventListener('input', function () { if (S && goBtn.getAttribute('aria-busy') === 'true' && ta.value.trim() !== S.going) moreComing(); });
     /** Step 2 for this task ('' = just tell me). */
     var sayStep = function (focus) {
       asking(false);
@@ -716,7 +725,9 @@
         ta.placeholder = 'Tap to talk, or type here';
       }
       goBtn.textContent = goLabel(); count(); S.words.idle();
-      if (S.words.can && from && !from.chooser) focus = false;   // the mic's button first; the keyboard would cover it
+      if (S.words.can && from && !from.chooser) {   // the mic's button first; the keyboard would cover it
+        focus = false; setTimeout(function () { try { ov.querySelector('.as-step-say .as-talk-b').focus({ preventScroll: true }); } catch (e) {} }, 60);
+      }
       if (focus) setTimeout(function () { try { ta.focus(); } catch (e) {} }, 60);
     };
     var pickStep = function () {
@@ -747,7 +758,7 @@
       };
     });
     ov.querySelector('.as-free').onclick = function () { S.chip = ''; S.keepWords = false; if (S.barWords != null) { ta.value = S.barWords; S.barWords = null; } drafts[dk] = { text: ta.value, chip: '', own: S.own }; sayStep(true); };
-    ov.querySelector('.as-task-chip').onclick = function () { ownNow(); if (S.fromFind) S.findStep(ta.value); else pickStep(); };
+    ov.querySelector('.as-task-chip').onclick = function () { if (S.words.on()) { S.words.finish(function () { ov.querySelector('.as-task-chip').click(); }); return; } ownNow(); if (S.fromFind) S.findStep(ta.value); else pickStep(); };
     // Leaving Personal or a blackout: their words stay the person's own, wherever they're carried.
     var ownNow = function () { if (S.chip && !SCHEMA().sendable(S.chip) && ta.value.trim()) S.own = true; };
     ov.querySelector('.as-close').onclick = function () { close(); };
@@ -771,21 +782,25 @@
     var ua = str(W.navigator && W.navigator.userAgent);
     return (/iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && W.navigator.maxTouchPoints > 1)) && (W.navigator.standalone === true || !!(W.matchMedia && W.matchMedia('(display-mode: standalone)').matches));
   };
+  var MOST = 4000;
   var STOPPED = {
     quiet: 'I stopped listening. Your words are safe.', away: 'I stopped listening when you left this screen. Your words are safe.',
     lost: 'I stopped listening. Your words are safe.', offline: 'No signal, so I stopped listening. Your words are safe. You can type, too.',
-    typed: 'The mic is off while you type.', done: ''
+    typed: 'The mic is off while you type.', done: '', long: 'That\u2019s five minutes, so I stopped listening. Your words are safe.',
+    full: 'That\u2019s all I can take at once (4,000 characters). Anything after that isn\u2019t here.'
   };
   function talker(x) {
     var SR = W.SpeechRecognition || W.webkitSpeechRecognition, can = !!SR && !!W.OOT_LISTEN && !IOS_APP(), base = '', writing = false;
     var btn = function (t, live) { x.btn.hidden = !t; x.btn.textContent = t || ''; x.btn.classList.toggle('as-live', !!live); x.btn.classList.toggle('as-first', !!t && t === x.first); };   // gold: the thing to do here
     var idle = function () { btn(can && (x.first || x.box.value.trim()) ? x.box.value.trim() ? 'Add more' : x.first : ''); };
     var ear = can ? W.OOT_LISTEN.create({
-      SR: SR, lang: (W.navigator && W.navigator.language) || 'en-US', touch: W.navigator.maxTouchPoints > 0, doc: doc,
+      SR: SR, lang: (W.navigator && W.navigator.language) || 'en-US', phrase: W.OOT_LISTEN.isPhone(W.navigator), doc: doc,
       onText: function (t) {
-        x.box.value = W.OOT_LISTEN.join(base, t).slice(0, 4000);
+        var all = W.OOT_LISTEN.join(base, t), full = all.length > MOST;
+        x.box.value = full ? all.slice(0, MOST + 1).replace(/\s*\S*$/, '') : all;
         writing = true; try { x.box.dispatchEvent(new Event('input', { bubbles: true })); } finally { writing = false; }
         x.box.scrollTop = x.box.scrollHeight;
+        if (full) ear.halt('full');
       },
       onState: function (s, why) {
         var on = s !== 'off'; if (x.live) x.live(on);
@@ -801,14 +816,14 @@
           x.say((why === 'blocked' ? 'The mic is turned off for this app. ' : why === 'nomic' ? 'I can\u2019t use the mic right now. ' : '') + 'Tap the mic on your keyboard, or type.', true);
         } else if (!has) x.say(why === 'done' || why === 'typed' ? x.rest || '' : 'I didn\u2019t hear anything. Tap to try again, or type it.', why !== 'done' && why !== 'typed');
         else {
-          if (why !== 'done' && why !== 'typed') btn('Keep talking');
+          if (why !== 'done' && why !== 'typed' && why !== 'full') btn('Keep talking');
           x.say(STOPPED[why] || x.rest || '', !!STOPPED[why]);
         }
         if (x.ended) x.ended(why);
       }
     }) : null;
     // Typing while it listens turns the mic off: two writers in one box would lose somebody's words.
-    x.box.addEventListener('input', function () { if (writing) return; if (ear && ear.on()) ear.halt('typed'); else idle(); });
+    x.box.addEventListener('input', function () { if (writing) return; if (ear && ear.on()) ear.halt('typed'); else idle(); if (x.box.value.length >= MOST) x.say(STOPPED.full, true); });
     var me = {
       can: can, writing: function () { return writing; }, on: function () { return !!ear && ear.on(); }, idle: idle,
       start: function () {
@@ -817,7 +832,8 @@
         base = x.box.value.trim(); ear.start();
       },
       finish: function (then) { if (ear) ear.finish(then); else if (then) then(); },
-      drop: function () { if (ear) ear.drop(); }
+      /** Off at once, with nothing said about it: the page is going, or another step is on the screen. */
+      drop: function () { if (!me.on()) return; ear.drop(); x.btn.disabled = false; if (x.live) x.live(false); x.say(x.rest || ''); idle(); }
     };
     x.btn.onclick = function () { if (me.on()) me.finish(); else me.start(); };
     idle();
@@ -1144,7 +1160,7 @@
     var red = PARSE().redact(raw.slice(0, 4000));
     var ctx = { today: today(), venues: venues(), action: S.chip || '', members: mates() };
     if (S.from) ctx.form = true;
-    busy(true); say('');
+    S.going = raw.trim(); busy(true); say('');
     var no = S.asked = (S.asked || 0) + 1, cached = S.cachedAi; S.cachedAi = null;
     (cached ? Promise.resolve(cached) : ask(red.text, S.chip)).then(function (ai) {
       if (!alive(s)) return;   // closed, or the band changed: nothing is filled in any band
@@ -1176,11 +1192,12 @@
       S.read = read;
       if (S.again) {   // RIFFLEY-LISTEN: only what the new words change goes into the form
         var G = S.again, added = FORMS().addedWords(G.words, raw), rules = function (w) { var x = PARSE().combine(mine ? w.slice(0, 4000) : PARSE().redact(w.slice(0, 4000)).text, ctx, null); return cased(x.fields || {}); }, same = {};
+        if (res.fields.songs && added != null) res.fields.songs = FORMS().songsAdded(added, rules);
         res.fields = FORMS().newOnly(G.read.fields, res.fields, rules(G.words), rules(raw), added);
         Object.keys(res.local || {}).forEach(function (k) { if (str(res.local[k]) === str(G.read.local[k])) delete res.local[k]; });
         G.read.unsure.forEach(function (u) { same[u.key + '|' + u.question] = 1; });   // asked and answered already
         res.unsure = (res.unsure || []).filter(function (u) { return !same[u.key + '|' + u.question]; });
-        if (!Object.keys(res.fields).length && !Object.keys(res.local || {}).length && !res.unsure.length) { say('I didn\u2019t find anything new in that. Your form is as you left it.'); return; }
+        if (!Object.keys(res.fields).length && !Object.keys(res.local || {}).length && !res.unsure.length) { say('I couldn\u2019t tell what to change. Close this and change it in the form: everything there is as you left it.'); return; }
       }
       S.res = res; S.note = note; S.raw = raw; S.red = red.text; S.ctx = ctx; S.ai = ai; S.confirmed = false;
       clarify();
