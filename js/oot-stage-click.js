@@ -175,11 +175,14 @@
     var mt = (o && o.meter) || meter('4/4');
     var bpm = Number(o && o.bpm) || 0, per = Math.max(1, Math.min(16, Number(o && o.beatsPerBar) || mt.clicks));
     var beatMs = bpm > 0 ? 60000 / (bpm * mt.sub) : 0;   // one click (an eighth when a compound meter counts every eighth)
-    var s = { origin: null, timer: null, booked: null, words: [], from: null, q: [], side: 0, last: null };
+    var s = { origin: null, timer: null, booked: null, words: [], from: null, q: [], side: 0, shift: 0, last: null };
+    /** Beat n's place in its bar. Beats before the bar's origin keep the place they had before the bar was moved, so the
+     *  flash on screen at that moment doesn't change color. */
+    function inBar(n) { return ((((n < 0 ? n + s.shift : n) % per) + per) % per); }
     function beatAt(now) {
       if (s.origin == null || !beatMs || now < s.from - 1e-6) return null;   // Start's first beat is a moment away
       var n = Math.floor((now - s.origin) / beatMs + 1e-6);
-      return { n: n, inBar: ((n % per) + per) % per, side: (((n + s.side) % 2) + 2) % 2, phase: (now - s.origin - n * beatMs) / beatMs };
+      return { n: n, inBar: inBar(n), side: (((n + s.side) % 2) + 2) % 2, phase: (now - s.origin - n * beatMs) / beatMs };
     }
     /** Take back what hasn't sounded yet (more than 30 ms away), to book it again: Stop, a new volume, the cue bar moved. */
     function unbook() {
@@ -224,7 +227,7 @@
       var n = Math.ceil((t0 - s.origin) / beatMs - 1e-6);
       if (s.booked != null) n = Math.max(n - 1, s.booked + 1);
       for (; s.origin + n * beatMs <= t0 + AHEAD; n++) {
-        var t = s.origin + n * beatMs, go = at(t), down = (((n % per) + per) % per) === 0 && p.accent;   // beat 1 of each bar
+        var t = s.origin + n * beatMs, go = at(t), down = inBar(n) === 0 && p.accent;   // beat 1 of each bar
         s.booked = n;
         if (t < s.from - 1 || go < cur - 0.012) continue;   // a click that can't be on time stays silent
         go = Math.max(go, cur);
@@ -244,7 +247,7 @@
           var a = prefs().sound ? ctx() : null;
           sync();
           if (at == null) at = now() + (!a ? 0 : a.state === 'running' ? LEAD + latency(a) : COLD);
-          s.origin = s.from = at; s.booked = null; s.side = 0; s.last = null;
+          s.origin = s.from = at; s.booked = null; s.side = s.shift = 0; s.last = null;
           if (live.indexOf(self) < 0) { if (a && a.state === 'running') measure(a); live.push(self); }
           told();
         }
@@ -257,12 +260,14 @@
         if (s.origin == null) return;
         unbook();
         if (s.booked != null) s.booked = Math.round((s.origin + s.booked * beatMs - at) / beatMs);
-        s.side += Math.round((at - s.origin) / beatMs);   // the sides go on taking turns
+        var by = Math.round((at - s.origin) / beatMs); s.shift = by;
+        s.side += by;   // the sides go on taking turns
         s.q = []; s.origin = at; book(); told();
       },
       /** The count-in's last bar, from `from` to `to`: its flashes are green (STAGE-LAST-BAR). */
       last: function (from, to) { s.last = to > from ? { from: from, to: to } : null; told(); },
-      plan: function () { return s.origin == null ? null : { origin: s.origin, side: s.side, last: s.last }; },
+      plan: function () { return s.origin == null ? null : { origin: s.origin, side: s.side, moved: s.shift % per !== 0, last: s.last }; },
+      inBar: inBar,
       /** The spoken cue and count: [{ at (ms, on a beat), word ("READY", "1"…), kind: cue|count, down }]. Booked with
        *  the clicks, only when the click is set to Audio or Both. Replaces any words still to come. */
       say: function (list) { unbook(); s.words = (list || []).slice().sort(function (x, y) { return x.at - y.at; }); book(); },
@@ -311,7 +316,7 @@
   var EARLY = 16;      // a flash is asked for one screen frame early: that's about how long it takes to be seen
   /** The colour of beat n (counted from the bar's origin): 'gold' or 'blue'; in the count-in's last bar 'last1' or 'last'. */
   function shade(clock, plan, n, accent) {
-    var at = plan.origin + (n + 0.5) * clock.beatMs, first = ((n % clock.beatsPerBar) + clock.beatsPerBar) % clock.beatsPerBar === 0;
+    var at = plan.origin + (n + 0.5) * clock.beatMs, first = clock.inBar(n) === 0;
     var green = plan.last && at > plan.last.from && at < plan.last.to;
     return green ? (first && accent ? 'last1' : 'last') : (first && accent ? 'gold' : 'blue');
   }
@@ -330,6 +335,7 @@
     var plan = clock.plan(), per = clock.beatsPerBar, B = clock.beatMs, out = [];
     if (!plan || !B) return out;
     var first = -plan.side, ends = [first], L = plan.last;   // beat 0 of Start, counted from the bar's origin
+    if (plan.moved && first < 0) ends.push(0);
     if (L) ends.push(Math.round((L.from - plan.origin) / B), Math.round((L.to - plan.origin) / B));
     ends.push(Infinity);
     for (var k = 0; k < ends.length - 1; k++) {

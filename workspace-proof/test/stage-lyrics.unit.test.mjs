@@ -379,7 +379,7 @@ test('the flashes: left, right, left, right from Start to the end of the song in
       const runs = C.flashes(k, true), shown = (t) => runs.filter((r) => { const at = (t - r.from) / r.ms; if (at < 0 || at >= r.rounds) return false; let on = 0; for (const f of r.frames) if (f.offset <= at % 1) on = f.opacity; return on; });
       const beats = Math.floor(360000 / B);
       for (const i of [...Array(60).keys(), beats - 2, beats - 1, beats]) {
-        const n = i - (skip || per), at = t0 + i * B, tag = ts + ' ' + bpm + ' skip ' + skip + ' beat ' + i, down = ((n % per) + per) % per === 0, green = at > song - per * B - 1 && at < song - 1;
+        const n = i - (skip || per), at = t0 + i * B, tag = ts + ' ' + bpm + ' skip ' + skip + ' beat ' + i, down = (n < 0 ? i : n) % per === 0, green = at > song - per * B - 1 && at < song - 1;
         const a = shown(at + 0.5);
         assert.deepEqual(a.map((r) => [r.side, r.look]), [[i % 2, green ? (down ? 'last1' : 'last') : down ? 'gold' : 'blue']], tag);
         assert.equal(shown(at + B * 0.45 - 0.5).length, 1, tag + ': lit to 45% of the beat'); assert.equal(shown(at + B * 0.45 + 0.5).length, 0, tag + ': then dark'); assert.equal(shown(at - 0.5).length, 0, tag + ': not early');
