@@ -1,8 +1,8 @@
 // (The file keeps its old name, guide-alerts, so the browser suite list in package.json stays as it is.)
-// Browser story GD-PHONE ("Show me": Get GigLine on your phone; START-HERE, the bandleader, Dec 25: "Go with your
+// Browser story GD-PHONE ("Show me": Get GigLine on your phone or tablet; START-HERE, the bandleader, Dec 25: "Go with your
 // recommendation"). One walkthrough in place of "Add to your Home Screen" and "Turn on phone alerts". Pat Rivera starts
 // Harbor Street Band; each bandmate joins with her invitation and, on their own phone, opens Home ⋮ → Help & tutorials
-// → Your first steps → Get GigLine on your phone:
+// → Your first steps → Get GigLine on your phone or tablet:
 //   GD-PHONE1 Sam, Android, a build without phone alerts (production until the switch-on): the Home Screen card with
 //             Android's steps, ringed; I've added it; it ends on Home ("open the app from its icon"). Your first steps then
 //             counts it done.

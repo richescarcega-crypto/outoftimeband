@@ -183,7 +183,7 @@
       // Assistant stays out of the catalogue until it's live.
       { id: 'start', title: 'Your first steps', lessons: [
         // 'start-band' (Create your band) and 'invited' (Got an invite?) retired Dec 13 (second-band and invite teach them).
-        { id: 'phone-setup', title: 'Get ' + NAME + ' on your phone', aud: ALL },   // Show me: Home Screen, then alerts ('install', 'alerts': ALIASES)
+        { id: 'phone-setup', title: 'Get ' + NAME + ' on your phone or tablet', aud: ALL },   // Show me: Home Screen, then alerts ('install', 'alerts': ALIASES)
         { id: 'profile-photo', title: 'Add your profile photo', aud: ALL, file: 'tutorials/profile-photo', len: '1:16', rev: 'a7d863d5', burned: false },
         { id: 'unavailable', title: 'Mark the dates you can\'t make', aud: ALL },
         { id: 'pay-me', title: 'Tell the band how to pay you', aud: ALL, file: 'tutorials/pay-me', len: '1:16', rev: 'c5f28cf3', burned: false }

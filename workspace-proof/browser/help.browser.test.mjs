@@ -109,7 +109,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Your first
   // START-HERE (the bandleader, Dec 25: "Go with your recommendation"): Pat runs the band, so Set up your band leads;
   // then the phone, the photo, the dates and how to pay you. Walkthrough rows have no length.
   assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Set up your band: songs, a gig, invites', 'Bandleader', ''],
-    ['Get GigLine on your phone', '', ''], ['Add your profile photo', '', LEN('profile-photo')], ['Mark the dates you can\'t make', '', ''],
+    ['Get GigLine on your phone or tablet', '', ''], ['Add your profile photo', '', LEN('profile-photo')], ['Mark the dates you can\'t make', '', ''],
     ['Tell the band how to pay you', '', LEN('pay-me')]]);
   // Request 307 (tutorial proposal, Dec 17): eleven headings; Invite and the quick start moved to Set up your band, Send
   // feedback to Your bands & account.
@@ -122,7 +122,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Your first
   for (const id of Object.keys(want)) assert.deepEqual(await rows(page, `#hlp-p-${id} .hlp-item:not(.hlp-guideonly)`), want[id], id + ': every recorded lesson, with who and how long');
   // A lesson with no video yet but a "Show me" walkthrough is listed too, as a Show me row (js/guides/*.js).
   assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-guideonly', (bs) => bs.map((b) => [b.querySelector('b').textContent, b.getAttribute('data-g')])),
-    [['Set up your band: songs, a gig, invites', 'quick-start'], ['Get GigLine on your phone', 'phone-setup'], ['Mark the dates you can\'t make', 'unavailable']]);
+    [['Set up your band: songs, a gig, invites', 'quick-start'], ['Get GigLine on your phone or tablet', 'phone-setup'], ['Mark the dates you can\'t make', 'unavailable']]);
   assert.equal(await page.locator('#hlp-p-cal .hlp-guideonly').count(), 0, 'Mark the dates moved to Your first steps (listed once)');
   // A lesson with a walkthrough and no video is listed too, as Show me, step by step (Dec 12: Fill in missing details).
   // Dec 14: Fill in missing details has its video now, so Songs lists no walkthrough-only row.
@@ -267,7 +267,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Your first
   await openHelp(page);
   await page.locator('#hlp-t-start').click();
   assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item', (bs) => bs.map((b) => [b.querySelector('b').textContent, !!b.disabled])),
-    [['Set up your band: songs, a gig, invites', false], ['Get GigLine on your phone', false], ['Add your profile photo', false], ['Mark the dates you can\'t make', false], ['Tell the band how to pay you', false]]);
+    [['Set up your band: songs, a gig, invites', false], ['Get GigLine on your phone or tablet', false], ['Add your profile photo', false], ['Mark the dates you can\'t make', false], ['Tell the band how to pay you', false]]);
   // A planned lesson with no walkthrough (Pick the Home photo) shows as planned; one with a walkthrough opens it.
   await page.locator('#hlp-t-band').click();
   assert.match(await page.locator('#hlp-p-band .hlp-item[disabled]').first().innerText(), /Planned — not recorded yet/);
@@ -297,7 +297,7 @@ test('HELP2 Search tutorials: typing a word narrows the list to matching lessons
   await box.fill('gig pay');
   assert.deepEqual(await shown(), ['Split the gig pay'], 'every word must match');
   // Everyday words find lessons by what they do (HELP-KEYWORDS, Dec 22).
-  for (const [word, lesson] of [['venmo', 'Tell the band how to pay you'], ['install', 'Get GigLine on your phone'], ['push', 'Get GigLine on your phone'], ['pedal', 'Print or share a setlist'], ['print', 'Print or share a setlist'], ['availability', 'Mark the dates you can\'t make'], ['substitute', 'Bring in a sub for a gig']]) {
+  for (const [word, lesson] of [['venmo', 'Tell the band how to pay you'], ['install', 'Get GigLine on your phone or tablet'], ['push', 'Get GigLine on your phone or tablet'], ['pedal', 'Print or share a setlist'], ['print', 'Print or share a setlist'], ['availability', 'Mark the dates you can\'t make'], ['substitute', 'Bring in a sub for a gig']]) {
     await box.fill(word);
     assert.ok((await shown()).includes(lesson), word + ' finds ' + lesson + ': ' + (await shown()).join(' | '));
   }
@@ -459,7 +459,7 @@ test('HELP4 Your first steps: a musician sees four rows, a bandleader five with 
   const startRows = (page) => page.$$eval('#hlp-p-start .hlp-item', (bs) => bs.map((b) => b.querySelector('b').textContent));
   const listed = (page) => page.$$eval('#oot-help .hlp-topic .hlp-item', (bs) => bs.map((b) => b.getAttribute('data-l') || b.getAttribute('data-g') || b.getAttribute('data-id')));
   const repeats = (ids) => ids.filter((id, i) => ids.indexOf(id) !== i);
-  const MUSICIAN = ['Get GigLine on your phone', 'Add your profile photo', 'Mark the dates you can\'t make', 'Tell the band how to pay you'];
+  const MUSICIAN = ['Get GigLine on your phone or tablet', 'Add your profile photo', 'Mark the dates you can\'t make', 'Tell the band how to pay you'];
 
   // ── Sam, a musician: four rows, no Set up; "0 of 4 done"; no tab chips in Your first steps; nothing listed twice. ──
   const sp = sam.page;
