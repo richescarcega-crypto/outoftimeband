@@ -523,8 +523,8 @@ test('LYR3 all touch on a phone: Start, tap your line, drag to look, a brush nev
   assert.ok((await bigWord(p)).size >= 56, 'phone: READY at least 56 px');
   await shot(p, 'phone-7-stage-cue', ['dark']);
   await p.clock.runFor(2000); assert.equal(await countText(p), '1', 'a bar later: the count-in');
-  await p.clock.runFor(2000); assert.equal(await countText(p), '1', 'its second bar (3 bars unless changed)');
-  await p.clock.runFor(2000); assert.equal(await countText(p), '1', 'its third bar');
+  await p.clock.runFor(2000); assert.equal(await countText(p), '2', 'its second bar (3 bars unless changed) starts with its number');
+  await p.clock.runFor(2000); assert.equal(await countText(p), '3', 'its third bar');
   await p.clock.runFor(2000); assert.equal(await countText(p), 'Play', 'the song starts on the click');
   await shot(p, 'phone-7-stage-intro', ['dark']);
   // Catch up: a tap on the first line as it's sung (a bit early).

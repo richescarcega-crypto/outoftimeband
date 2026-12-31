@@ -6,6 +6,7 @@
 //        count-in's last bar: 60, 120 and 180 BPM, 3/4, 4/4, 5/4 and 6/8, a tablet upright and sideways, slowed 4 and 6
 //        times, an 80-line song scrolling; and Get ready skipped with the pedal on an odd beat.
 //   FL3: 114 BPM, the song he saw it on, a minute upright and sideways, with no sound and with the click sounding.
+//   FL4: the pedal skips Get ready just before a beat: no flash turns from blue to gold halfway.
 //   FL2: Stop, the Click setting, the accent off, and less motion asked for.
 // Shortcuts: Gig mode on a bare page (stage-bare.mjs); the slowdown and the hold-ups are the browser's and the test's, not
 // a real tablet's; the pedal is a key press. What only a real tablet can show: its own screen's delay, and heat or low power.
@@ -91,6 +92,23 @@ for (const c of CASES) test('FL1: ' + c.ts + ' at ' + c.bpm + ' BPM, ' + (c.w < 
 for (const mode of ['visual', 'both']) test('FL3: 114 BPM for a minute, upright and sideways, click ' + mode, { timeout: 150000 }, async () => {
   const got = await Promise.allSettled([[800, 1280], [1280, 800]].map(([w, h]) => check({ bpm: 114, ts: '4/4', w, h, rate: 4, secs: 64, mode })));
   const bad = got.filter((x) => x.status === 'rejected'); if (bad.length) throw new Error(bad.map((x) => x.reason.message).join('\n'));
+});
+
+test('FL4: the pedal skips Get ready just before a beat: no box changes color halfway through its flash', { timeout: 90000 }, async () => {
+  for (const ms of [20, 60, 110]) {
+    const v = await open(1280, 800, { bpm: 114, bars: 1, settle: 2, gap: 2 }), { p } = v;
+    try {
+      const seen = await record(v, 1280, async () => {
+        await p.click('#oot-stagemode .sl-start');
+        await p.evaluate((d) => new Promise((ok) => { const s = window.OOT_STAGE_MODE._state(), k = s.clocks[s.i], C = window.OOT_STAGE_CLICK, n = () => (C.now ? C.now() : Date.now()), at = k.origin() + 3 * k.beatMs - d;
+          const f = () => { if (n() < at) return setTimeout(f, 1); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true })); ok(); }; f(); }), ms);
+        await p.waitForTimeout(2600);
+      });
+      const q = seen.map((x) => x.s).join(' '); console.log('  ' + ms + ' ms before a beat: ' + q);
+      assert.ok(v.gap < 200, 'the computer is too busy to judge: ' + v.gap); assert.match(q, /G|g/);
+      assert.ok(!/(^| )(B\. G\.|\.B \.G|G\. B\.|\.G \.B)( |$)/.test(q), ms + ' ms before: a flash changed color: ' + q);
+    } finally { await v.ctx.close(); }
+  }
 });
 
 test('FL2: Stop stops the flashes; Audio and Off show none; the accent off is blue on every beat; less motion still flashes', { timeout: 90000 }, async () => {

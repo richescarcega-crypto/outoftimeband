@@ -95,7 +95,7 @@ const st = (p) => p.evaluate(() => { const s = window.OOT_STAGE_MODE._state(); i
   return { i: s.i, full: s.ov.classList.contains('sm-full'), phase: l ? l.phase : '', cur: l ? l.cur : null, looking: l ? l.looking : null, scale: s.scale, songAt: l ? l.songAt : 0 }; });
 const box = (p, q) => p.$eval(q, (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, r: r.right, b: r.bottom, cx: r.x + r.width / 2, cy: r.y + r.height / 2 }; });
 const freeze = async (p) => { await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 300); };
-const settle = (p) => p.evaluate(() => Promise.all(document.querySelector('#oot-stagemode').getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))));
+const settle = (p) => p.evaluate(() => Promise.all(document.querySelector('#oot-stagemode').getAnimations({ subtree: true }).filter((a) => !a.effect.target.closest('.sc-box')).map((a) => a.finished.catch(() => {}))));
 /** To card n of the setlist (0 first) at Ready, with the buttons a person has. */
 async function toCard(p, n) {
   if ((await st(p)).phase === 'run') await p.keyboard.press('End');
