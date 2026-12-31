@@ -224,9 +224,9 @@ test('AI1 the bandleader tells the Assistant about a gig offer (two possible nig
   const geo = await p.evaluate(() => {
     const a = document.querySelector('#oot-assist .as-ask').getBoundingClientRect(), t = document.querySelector('#oot-assist .as-text').getBoundingClientRect();
     const sh = document.querySelector('#oot-assist .oot-action-sheet').getBoundingClientRect();
-    return { underText: a.top >= t.bottom, inView: a.top >= sh.top && a.bottom <= sh.bottom };
+    return { aboveWords: a.bottom <= t.top + 1, inView: a.top >= sh.top && a.bottom <= sh.bottom };
   });
-  assert.deepEqual(geo, { underText: true, inView: true });
+  assert.deepEqual(geo, { aboveWords: true, inView: true });
   assert.match(q, new RegExp(D.sayFri.replace(' ', ' ') + '.* or .*' + D.saySat));
   await shoot(p, 'assistant-question');
   await p.locator('#oot-assist .as-opt').first().click();
@@ -597,7 +597,7 @@ async function askInView(page) {
   return page.evaluate(() => {
     const sh = document.querySelector('#oot-assist .oot-action-sheet'), box = document.querySelector('#oot-assist .as-ask');
     const r = sh.getBoundingClientRect(), b = box.getBoundingClientRect(), head = sh.firstElementChild.getBoundingClientRect();
-    const foot = document.querySelector('#oot-assist .as-foot'), fr = foot && foot.style.display !== 'none' ? foot.getBoundingClientRect() : null;
+    const foot = document.querySelector('#oot-assist .as-foot'), fr = foot && foot.getClientRects().length ? foot.getBoundingClientRect() : null;
     const bottom = Math.min(r.bottom, innerHeight, fr ? fr.top + 14 : Infinity);
     const btns = Array.from(box.querySelectorAll('button')).map((x) => x.getBoundingClientRect());
     return { box: b.top >= head.bottom - 1 && b.bottom <= bottom + 1, buttons: btns.length > 0 && btns.every((q) => q.top >= r.top && q.bottom <= bottom + 1) };

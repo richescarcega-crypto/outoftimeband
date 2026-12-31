@@ -625,6 +625,15 @@
       ov._saving = false; btn.textContent = words; btns.forEach(function (b) { b.disabled = false; });
     });
   }
+  /** go() once the pay log counts these entries (there: true) or no longer does: a saved entry is normally in it already. Never waits
+   *  longer than a second. */
+  function whenCounted(ids, there, go) {
+    var t0 = Date.now();
+    (function look() {
+      var has = entries().filter(function (e) { return e && ids.indexOf(String(e.id)) >= 0; }).length;
+      if ((there ? has >= ids.length : !has) || Date.now() - t0 > 1000) go(); else setTimeout(look, 30);
+    })();
+  }
   var seq = 0;
   function newId(prefix) { seq++; return prefix + Date.now() + '-' + seq; }
   function paymentDoc(to, toName, amount, method, date, forPay, note) {
@@ -844,13 +853,14 @@
         return paymentDoc(x.id, x.name, amt, method, date, opts.forPay || (g ? g.id : ''), g ? '' : (opts.payNoteText || 'Settle up'));
       }).filter(function (d) { return d.cents; });
       if (!docs.length) { toast('Add the amount', { tone: 'error' }); return; }
-      saveOnce(ov, btn, docs.concat(opts.extra || []), function (open) {
+      saveOnce(ov, btn, docs.concat(opts.extra || []), function () { whenCounted(docs.map(function (d) { return d.id; }), true, function () {
+        // PAY-OLD-SHEET-FLASH: the sheet under the question is drawn again before the question goes, so its old balance is never seen.
+        if (opts.after && document.body.contains(ov)) opts.after();
+        if (g && document.getElementById('oot-pay-split') && !(_ootTab() && OOT_TABLET_PANES.payAway())) reopenBreakdown(g.id);   // not if it was closed meanwhile
         ov.remove();
         toast(docs.length === 1 ? (docs[0].cents < 0 ? 'Payment from ' : 'Paid: ') + docs[0].toName + ' ' + fmt(Math.abs(docs[0].cents)) + ' · ' + L().methodLabel(method) : docs.length + ' people marked paid', { tone: 'success' });
         pushPaid(docs);
-        if (opts.after && open) opts.after();
-        if (g) setTimeout(function () { if (document.getElementById('oot-pay-split') && !(_ootTab() && OOT_TABLET_PANES.payAway())) reopenBreakdown(g.id); }, 50);   // not if it was closed meanwhile
-      });
+      }); });
     }
     ov.querySelector('.pm-go').onclick = function () { go(this); };
     ov.querySelector('.pm-yes').onclick = function () { go(this); };
@@ -908,7 +918,7 @@
       '<button type="button" class="onb-secondary pp-report">' + (you ? 'My pay report' : 'Pay report') + '</button></div>';
     var ov = sheet('oot-pay-person', (p.name || 'Bandmate') + (you ? ' (you)' : '') + (p.sub ? ' (sub)' : ''), body, { onClose: function () { var b = personBack; personBack = null; if (b) b(); } });
     var s = ov.querySelector('.pp-settle');
-    if (s) s.onclick = function () { markPaid([{ id: p.id, name: p.name, cents: p.balance }], null, { after: function () { setTimeout(function () { personSheet(p.id); }, 50); } }); };
+    if (s) s.onclick = function () { markPaid([{ id: p.id, name: p.name, cents: p.balance }], null, { after: function () { personSheet(p.id); } }); };
     var a = ov.querySelector('.pp-adjust'); if (a) a.onclick = function () { adjustSheet(p.id); };
     ov.querySelector('.pp-report').onclick = function () { personBack = null; ov.remove(); reportSheet(p.id); };
     ov.querySelectorAll('.pp-edit').forEach(function (b) { b.onclick = function () { editHook('editPayment', b.getAttribute('data-doc'), function () { personSheet(p.id); }); }; });
@@ -917,7 +927,7 @@
         var what = b.getAttribute('data-what');
         appConfirm({ title: what === 'payment' ? 'Undo this payment?' : 'Remove this reimbursement?', message: 'It comes off ' + (p.name || 'their') + '’s record and the balance changes.', okLabel: what === 'payment' ? 'UNDO' : 'REMOVE' }).then(function (ok) {
           if (!ok) return;
-          _ootAfterWrite(_ootBandWrite(function () { return col().doc(b.getAttribute('data-doc')).delete(); }, 'pay log'), function () { toast(what === 'payment' ? 'Payment undone' : 'Reimbursement removed', { tone: 'info' }); setTimeout(function () { personSheet(p.id); }, 50); });
+          _ootAfterWrite(_ootBandWrite(function () { return col().doc(b.getAttribute('data-doc')).delete(); }, 'pay log'), function () { whenCounted([b.getAttribute('data-doc')], false, function () { if (document.body.contains(ov)) personSheet(p.id); }); toast(what === 'payment' ? 'Payment undone' : 'Reimbursement removed', { tone: 'info' }); });
         });
       };
     });

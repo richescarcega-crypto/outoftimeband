@@ -16,7 +16,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
-import { journeys, openInvite } from './journeys.mjs';
+import { journeys, openInvite, PW } from './journeys.mjs';
 import { lessonBand, CLOCK, reopened } from './lesson-band.mjs';
 import { clockScript } from './tutorial-kit.mjs';
 import { lies } from './tablet-lies.mjs';
@@ -119,9 +119,24 @@ test('TB6 the rarer windows: money back and tips, an invite, the band logo, the 
   await tab(p, 'band'); await openInvite(p); await p.click('#oot-invite .inv-create'); await p.waitForSelector('#oot-invite .inv-link'); await look(p, 'an invite', true); await p.click('#oot-invite .inv-close'); await pause(p, 500); await J.closeOverlays(p); await look(p, 'Mates with an invite waiting');
   await p.click('#band-roster-menu-btn'); await pause(p); await look(p, 'the Mates menu'); await p.locator('#band-roster-action-sheet button', { hasText: 'Band logo' }).first().click(); await pause(p, 900); await look(p, 'Band logo'); await back(p);
   await jo.click('#tb-home'); await jo.click('.oot-pill-gig'); await jo.waitForSelector('#oot-show .sv-title'); await pause(jo, 500); for (const s of await jo.locator('#oot-show summary').all()) await s.click(); await look(jo, 'the gig-day page, a musician'); await back(jo);
+  // Jo has this gig open before it is canceled: beside the month on her tablet, and in Gig details on her phone.
+  const label = (q, box) => q.evaluate((box) => { const e = document.querySelector(box + ' .r366-gig-booking'); return e && e.getClientRects().length ? e.innerText.trim() : 'nothing'; }, box);
+  const phone = (await J.phone('jo-phone', [], INIT, { ...opts, viewport: { width: 390, height: 844 } })).page; await phone.goto(J.appUrl()); await phone.waitForSelector('#oot-onboard[data-onb="welcome"]', { timeout: 15000 });
+  await phone.click('#oot-onboard .onb-go-signin'); await phone.fill('#oot-onboard .onb-email', 'jo@example.com'); await phone.fill('#oot-onboard .onb-password', PW); await phone.click('#oot-onboard .onb-submit'); await reopened(J, phone, 'Harbor Street Band'); await phone.waitForFunction(() => !document.getElementById('oot-splash'), null, { timeout: 15000 }); await pause(phone, 900);
+  await tab(phone, 'cal'); await day(phone, 31); await phone.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click(); await phone.waitForSelector('#gig-detail-modal.on .r366-gig-hero');
+  await tab(jo, 'cal'); await day(jo, 31); await pause(jo, 700); const open = [[jo, '#cal-drawer'], [phone, '#gig-detail-modal']];
+  assert.deepEqual([await label(...open[0]), await label(...open[1])], ['Confirmed', 'Confirmed'], 'before it is canceled');
   await tab(p, 'cal'); await p.locator('#cal-viewseg button[data-v="month"]').click(); await day(p, 31); await p.locator('#cal-drawer .r366-gig-hero .oot-detail-kebab').first().click(); await pause(p); await p.locator('.songs-sheet-btn:visible, .cal-ev-menu button:visible', { hasText: 'Cancel gig' }).first().click(); await p.waitForSelector('#oot-gc .gc-save'); await p.fill('#oot-gc .gc-note', LONG + '. The venue has no power until the new year.'); await look(p, 'Cancel gig', true);
-  await p.click('#oot-gc .gc-save'); await pause(p, 700); if (await p.locator('#app-confirm').isVisible()) { await look(p, 'Cancel gig, are you sure'); await p.click('#app-confirm-ok'); } await p.waitForSelector('#oot-gc', { state: 'detached', timeout: 15000 }); await pause(p, 900); await J.closeOverlays(p); await look(p, 'a canceled gig');
+  await p.click('#oot-gc .gc-save'); await pause(p, 700); if (await p.locator('#app-confirm').isVisible()) { await look(p, 'Cancel gig, are you sure'); await p.click('#app-confirm-ok'); } await p.waitForSelector('#oot-gc', { state: 'detached', timeout: 15000 });
+  for (const [q, box] of open) await q.waitForFunction((b) => /^\s*Canceled\s*$/.test((document.querySelector(b + ' .r366-gig-booking') || {}).innerText || ''), box, { timeout: 15000 });   // nobody touched either screen
+  await shot(jo, 'canceled-while-open-tablet'); await shot(phone, 'canceled-while-open-phone'); await phone.context().close(); await pause(p, 900); await J.closeOverlays(p); await look(p, 'a canceled gig');
   await jo.waitForTimeout(800); await tab(jo, 'home'); await look(jo, 'Home, a gig was canceled'); await tab(jo, 'cal'); await day(jo, 31); await look(jo, 'a canceled gig, a musician'); clean('the rarer windows');
+  // Beside its name it says Canceled, never Confirmed: on a tablet for both of them, and on a phone.
+  const said = [await label(p, '#cal-drawer'), await label(jo, '#cal-drawer')];
+  await size(jo, 390, 844); await jo.reload(); await reopened(J, jo, 'Harbor Street Band'); await jo.waitForFunction(() => !document.getElementById('oot-splash'), null, { timeout: 15000 }); await pause(jo, 800);
+  await tab(jo, 'cal'); await day(jo, 31); await jo.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click(); await jo.waitForSelector('#gig-detail-modal.on .r366-gig-hero'); await pause(jo, 700);
+  for (const l of [false, true]) { await jo.evaluate((l) => document.body.classList.toggle('light', l), l); await pause(jo, 200); await shot(jo, 'canceled-phone' + (l ? '-light' : '')); } await jo.evaluate(() => document.body.classList.remove('light'));
+  said.push(await label(jo, '#gig-detail-modal')); await J.closeOverlays(jo); await size(jo, 1194, 834); assert.deepEqual(said, ['Canceled', 'Canceled', 'Canceled'], 'the leader\'s tablet, a musician\'s tablet, a phone');
 });
 
 test('TB5 before a band is open: what each screen says when it can\'t go on', { timeout: 300000 }, async () => {
@@ -156,4 +171,38 @@ test('TB7 opened a second time, every window starts at its top; Stage mode, the 
   await p.click('#oot-stagemode .sm-x'); await pause(p, 500); await J.closeOverlays(p);
   await p.click('#sl-pane .setlist-expanded-kebab >> nth=0'); await p.click('.songs-sheet-btn:has-text("Reorder songs")'); await p.waitForSelector('#ssl .sr'); await look(p, 'the setlist editor'); await back(p);
   await tab(p, 'home'); await p.click('#home-menu-btn'); await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click(); await p.waitForSelector('#oot-help.hlp-in'); await look(p, 'Help'); await J.closeOverlays(p); clean('Stage mode, the setlist editor and Help');
+});
+
+test('TB8 a rehearsal vote waiting for an answer: the month, the list and the day beside them keep their places', { timeout: 300000 }, async () => {
+  const p = pat; await fresh(p); await tab(p, 'cal'); await p.click('#cal-viewbar .cal-more'); await p.locator('#cal-more-menu [data-k="proposals"]').click(); await pause(p);
+  await p.locator('#proposals-list .r828-proposal-add-btn').click(); await pause(p); await p.locator('.reh-date').first().fill('2026-12-28'); await p.fill('.reh-field-location', PLACE); await p.click('.reh-save-proposal'); await pause(p, 1600); await J.closeOverlays(p);
+  await tab(jo, 'cal'); await jo.waitForSelector('#cal-proposal-micro-cue', { state: 'visible', timeout: 15000 }); await day(jo, 19); await pause(jo, 500); const wrong = [];
+  const places = () => jo.evaluate(() => {
+    const at = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, h: r.height }; }, out = [];
+    const side = document.documentElement.classList.contains('oot-side'), agenda = document.getElementById('sc-cal').classList.contains('cal-agenda-on'), foot = side ? innerHeight : at('#tb-cal').t;
+    const hero = at('#calendar-hero'), cue = at('#cal-proposal-micro-cue'), bar = at('#cal-viewbar'), list = at(agenda ? '#cal-agenda' : '#cgrid-wrap'), over = agenda ? bar : at('#calendar-hero-date-row'), pane = at('#cal-drawer');
+    const near = (n, a, b, by) => { if (Math.abs(a - b) > by) out.push(n + ' ' + Math.round(a) + ', not ' + Math.round(b)); };
+    if (cue.h < 44) out.push('the line is only ' + Math.round(cue.h) + ' high'); near('the line starts at', cue.t, hero.b, 14); near('the buttons start at', bar.t, cue.b, 14); near('the month or the list starts at', list.t, over.b, 14); if (list.h < 300) out.push('it is only ' + Math.round(list.h) + ' high');
+    near('the day ends at', pane.b, foot, 16); near('the day starts at', pane.t, side ? hero.t : agenda ? bar.b : list.b, 24); if (pane.h < 230) out.push('the day is only ' + Math.round(pane.h) + ' high'); if ((side || agenda) && pane.l < list.r - 1) out.push('the day is over it');
+    return out;
+  });
+  for (const [w, h] of [[834, 1194], [1194, 834], [1024, 768], [800, 1280]]) for (const v of [1, 2]) {
+    await size(jo, w, h); await jo.click('#cal-viewseg button:nth-child(' + v + ')'); await pause(jo, 500); await shot(jo, 'vote-' + v + '-' + w); for (const x of await places()) wrong.push(w + (v === 1 ? ' month: ' : ' agenda: ') + x);
+  }
+  await size(jo, 1194, 834); await jo.click('#cal-viewseg button:nth-child(1)'); assert.deepEqual(wrong, []);
+  await jo.click('#cal-proposal-micro-cue'); await jo.waitForSelector('#proposals-list:visible, #reh-sheet:visible'); /* one vote: its own window; several: the list */ await J.closeOverlays(jo); assert.deepEqual(pageErrors.splice(0), []);
+});
+
+// Shortcut a customer can't take: the owner's "Got it" is taken off this device, as it is on a tablet they have just bought.
+test('TB9 Home on an owner\'s new tablet: the note about the band\'s money has its place, and so has everything else', { timeout: 200000 }, async () => {
+  const p = pat; await p.evaluate(() => Object.keys(localStorage).filter((k) => /^oot_payopen_told_/.test(k)).forEach((k) => localStorage.removeItem(k)));
+  await fresh(p); await tab(p, 'home'); await p.waitForSelector('#home-payopen-notice', { state: 'visible', timeout: 20000 }); const wrong = [];
+  for (const [w, h] of [[834, 1194], [1194, 834], [1024, 768]]) {
+    await size(p, w, h); await pause(p, 600); await shot(p, 'home-note-' + w); for (const l of await p.evaluate(lies)) wrong.push(w + ': ' + l);
+    const m = await p.evaluate(() => { const y = (q) => document.querySelector(q).getBoundingClientRect(), a = y('#sc-home>.hero'), n = y('#home-payopen-notice'), s = y('#home-social-row'), t = y('#sc-home'); return { side: document.documentElement.classList.contains('oot-side'), logo: a.top - t.top, photo: s.top - t.top, note: n.top - (document.documentElement.classList.contains('oot-side') ? a.bottom : a.top) }; });
+    if (m.logo > 14) wrong.push(w + ': the logo starts ' + Math.round(m.logo) + ' down'); if (m.side && m.photo > 14) wrong.push(w + ': the photo starts ' + Math.round(m.photo) + ' down'); if (m.note < -2) wrong.push(w + ': the note is above the logo');
+  }
+  // Every part Home can show has a row of its own in the tablet's layout: one without lands above the logo.
+  const loose = await p.evaluate(() => [...document.querySelectorAll('#sc-home>*')].filter((e) => e.id && getComputedStyle(e).display !== 'none' && getComputedStyle(e).position !== 'fixed' && getComputedStyle(e).gridRowStart === 'auto').map((e) => e.id));
+  assert.deepEqual([wrong, loose], [[], []]); await p.click('#home-payopen-notice .hpo-ok'); await p.waitForSelector('#home-payopen-notice', { state: 'detached' }); assert.deepEqual(pageErrors.splice(0), []);
 });

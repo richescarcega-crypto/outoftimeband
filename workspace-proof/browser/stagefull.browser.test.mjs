@@ -4,13 +4,15 @@
 //       then signs in on a tablet and opens Stage mode.
 //   SF2 One tap at Ready clears the screen on a tablet: larger words sideways, no bars; the button says what it does, brings it
 //       all back, and tapped twice closes nothing; Back leaves full screen, then Stage mode. The choice is kept for the next song and next time.
-//   SF3 While a song plays: a tap only shows the buttons and never moves the line or the song; Next song has to be held; a quick
-//       tap on it does nothing; the buttons go by themselves; then a tap on a line catches up; going in and out keeps the place.
+//   SF3 While a song plays: one tap, two, three or five only show the buttons or put them away and never move the line or the song;
+//       the buttons say Hold, and a quick tap on one does nothing; they go by themselves; a drag then a tap catches up; going in
+//       and out keeps the place.
 //   SF4 The count-in, Cancel, the end of the song, the next song, a set break and a song without lyrics; the pedal and the pinch.
 //   SF5 The browser's own full screen: used on Android and closed again with Stage mode; never asked for on an iPad (a downward
-//       drag would end it), which is told once how to lose the browser's bars; a browser that refuses changes nothing.
+//       drag would end it), whose Stage settings say how to lose the browser's bars; a browser that refuses changes nothing.
 //   SF6 Every size, upright and sideways: each button at least 44 px (the app's close is a 40 px circle in a 44 px tap area), on screen,
-//       uncovered, and never over the line being sung.
+//       uncovered, and never over the line being sung; the first-time note clear of the words; no words cut in a button. It prints
+//       the text size, the whole lines on screen and the title's room at each size (SIZE).
 // Shortcuts a musician can't take: emulator accounts; tablets and phones are screen sizes in desktop Chromium, and the iPad is
 // that browser saying it is one (user agent and touch points set before the page loads); the pedal is a key press; the song's time
 // is Playwright's clock, moved by hand; a pinch is two touch points sent through the browser's DevTools; the place in the song
@@ -151,10 +153,11 @@ if (!BEFORE) {
     const size = () => p.$eval(SM + ' .sl-line.ready', (e) => parseFloat(getComputedStyle(e).fontSize)), was = await size();
     assert.equal(await p.innerText(FS), 'Full screen'); assert.match(await p.$eval(FS, (e) => getComputedStyle(e).fontFamily), /^"?Exo 2/, 'in the app\'s own type');
     await p.tap(FS);
-    assert.match(await p.innerText(SM + ' .sm-toast'), /^While a song plays, tap the words for Next song\./);
+    assert.match(await p.innerText(SM + ' .sm-toast'), /^While a song plays, tap the words, then hold Next song\.$/);
     assert.equal(await p.getAttribute(FS, 'aria-label'), 'Exit full screen');
-    for (const q of ['.sm-x', '.sm-menu', '.sc-box', '.sm-saved', '.sl-even', '.sm-next']) assert.equal(await p.locator(SM + ' ' + q + ':visible').count(), 0, q + ' is gone');
-    for (const q of ['.sl-start', '.sm-back', '.sm-fwd', '.sm-where']) assert.ok(await p.isVisible(SM + ' ' + q), q + ' stays at Ready');
+    for (const q of ['.sm-x', '.sm-menu', '.sc-box', '.sm-saved', '.sm-next']) assert.equal(await p.locator(SM + ' ' + q + ':visible').count(), 0, q + ' is gone');
+    for (const q of ['.sl-start', '.sm-back', '.sm-fwd', '.sm-where', '.sl-even']) assert.ok(await p.isVisible(SM + ' ' + q), q + ' stays at Ready');
+    assert.match(await p.innerText(SM + ' .sl-even'), /^Not set to scroll yet/); assert.match(await p.innerText(SM + ' .sm-fwd'), /^Next song/);
     const now = await size(); assert.ok(now > was * 1.25, 'larger words sideways: ' + was + ' to ' + now);
     await p.tap(FS); assert.ok(await p.isVisible(SM + ' .sm-x')); assert.equal(await size(), was);
     // Close and the dots come back under a finger tapping twice: the second tap does nothing; half a second later they work.
@@ -174,34 +177,46 @@ if (!BEFORE) {
     assert.deepEqual(pageErrors, []);
   });
 
-  test('SF3 while it plays: a tap only shows the buttons; Next song has to be held; they go by themselves; then a tap catches up; in and out keeps the place', { timeout: 300000 }, async () => {
+  test('SF3 while it plays: a tap only shows the buttons; Next song has to be held; they go by themselves; two or three taps never move the line; a drag then a tap catches up; in and out keeps the place', { timeout: 300000 }, async () => {
     const p = kit.page; await toCard(p, 0); await p.clock.install();
     await play(p, 26000); let s = await st(p); assert.equal(s.phase, 'run'); const cur = s.cur; assert.ok(cur >= 2);
-    for (const q of ['.sm-nav', '.sm-where', '.sm-x', '.sl-evenrun', '.sl-hint', '.sm-holdnote']) assert.equal(await p.locator(SM + ' ' + q + ':visible').count(), 0, q + ' is away');
+    for (const q of ['.sm-nav', '.sm-where', '.sm-x', '.sl-evenrun', '.sl-even', '.sl-hint']) assert.equal(await p.locator(SM + ' ' + q + ':visible').count(), 0, q + ' is away');
     assert.ok(await p.isVisible(FS)); assert.equal(await p.locator(SM + ' .sc-box:visible').count(), 2, 'the click stays');
     const L = await box(p, SM + ' .sm-cue-l .sc-box'), R = await box(p, SM + ' .sm-cue-r .sc-box'); assert.ok(Math.abs(L.x - (PAD.width - R.r)) < 1, 'the two boxes sit the same distance from each side: ' + L.x + ' and ' + (PAD.width - R.r));
     assert.ok((await box(p, SM + ' .sm-prog i')).w > 20, 'how far through');
-    // A tap on a line four on, a long touch on a sung line, a tap in the corner where Close was: only the buttons.
-    const line = (d) => SM + ' .sl-line[data-i="' + (cur + d) + '"]';
-    const c = await box(p, line(3)); await p.touchscreen.tap(c.x + 60, c.cy);
-    assert.equal((await st(p)).cur, cur, 'the line stays'); assert.ok(await p.isVisible(SM + ' .sm-fwd')); assert.equal(await p.innerText(SM + ' .sm-holdnote'), 'Hold a button to change songs');
-    await p.clock.runFor(5100); assert.ok(await p.isHidden(SM + ' .sm-nav'), 'away again after 5 s');
-    s = await st(p); const c1 = s.cur, sung = await box(p, SM + ' .sl-line[data-i="' + (c1 - 1) + '"]');
+    // A tap on a line three on: only the buttons, and the way out in words. Any more taps: only the buttons again, never the line.
+    const at = (i) => box(p, SM + ' .sl-line[data-i="' + i + '"]'), nav = SM + ' .sm-nav', FWD = SM + ' .sm-fwd';
+    assert.equal(await p.locator(FS + ' span:visible').count(), 0, 'the way out is only its icon while you sing');
+    const c = await at(cur + 3); await p.touchscreen.tap(c.x + 60, c.cy);
+    assert.equal((await st(p)).cur, cur, 'the line stays'); assert.ok(await p.isVisible(nav));
+    assert.deepEqual([await p.innerText(FS), await p.$eval(FS, (e) => getComputedStyle(e).opacity)], ['Exit full screen', '1']);
+    assert.equal(await p.innerText(FWD), 'Hold for next song\nLate Ferry'); assert.equal(await p.innerText(SM + ' .sm-back'), 'Hold for previous song');
+    await p.touchscreen.tap(c.x + 60, c.cy); assert.ok(await p.isHidden(nav), 'a tap puts them away'); assert.equal((await st(p)).cur, cur);
+    for (const taps of [2, 3, 5]) { const from = (await st(p)).cur; for (let k = 0; k < 80 && (await st(p)).cur === from; k++) await p.clock.runFor(100);   // a line just begun: it won't move by itself for a while
+     for (const d of [3, 1, -1]) {
+      const was = (await st(p)).cur, q = await at(was + d), shown = await p.isVisible(nav);
+      for (let k = 0; k < taps; k++) { await p.touchscreen.tap(q.x + 60, q.cy); await p.clock.runFor(k < taps - 1 ? 100 : 0); }
+      assert.equal((await st(p)).cur, was, taps + ' quick taps on the line ' + d + ' on');
+      assert.equal(await p.isVisible(nav), taps % 2 ? !shown : shown);
+    } }
+    if (await p.isHidden(nav)) await p.touchscreen.tap(c.x + 60, c.cy);
+    await p.clock.runFor(5100); assert.ok(await p.isHidden(nav), 'away by themselves after 5 s');
+    s = await st(p); const c1 = s.cur, sung = await at(c1 - 1);
     await p.mouse.move(sung.x + 60, sung.cy); await p.mouse.down(); await p.clock.runFor(700); await p.mouse.up();
-    assert.ok((await st(p)).cur >= c1, 'a resting hand never goes back a line'); assert.ok(await p.isVisible(SM + ' .sm-nav'));
+    assert.ok((await st(p)).cur >= c1, 'a resting hand never goes back a line'); assert.ok(await p.isVisible(nav));
     await p.clock.runFor(5100);
-    await p.touchscreen.tap(PAD.width - 14, 24); assert.ok(await p.isVisible(SM + ' .sm-nav'), 'the corner where Close was'); assert.ok(await p.isVisible(SM));
+    await p.touchscreen.tap(PAD.width / 2, 24); assert.ok(await p.isVisible(nav), 'the empty top bar too'); assert.ok(await p.isVisible(SM));
     // Quick taps on Next song: nothing. A 0.6 s hold: the next song, once, at Ready.
-    const f = await box(p, SM + ' .sm-fwd'); for (let k = 0; k < 4; k++) await p.touchscreen.tap(f.cx, f.cy);
+    const f = await box(p, FWD); for (let k = 0; k < 4; k++) await p.touchscreen.tap(f.cx, f.cy);
     assert.deepEqual([(await st(p)).i, (await st(p)).phase], [0, 'run'], 'quick taps change nothing');
     await p.mouse.move(f.cx, f.cy); await p.mouse.down(); await p.clock.runFor(300); await p.mouse.up(); await p.clock.runFor(500);
     assert.equal((await st(p)).i, 0, 'let go early: nothing');
-    // Now, with the buttons showing, a tap on a line catches up; so does a tap after a drag to look.
-    s = await st(p); let to = await box(p, SM + ' .sl-line[data-i="' + (s.cur + 2) + '"]'); await p.touchscreen.tap(to.x + 60, to.cy); assert.equal((await st(p)).cur, s.cur + 2);
-    await p.clock.runFor(5200); s = await st(p); assert.ok(await p.isHidden(SM + ' .sm-nav'));
-    to = await box(p, SM + ' .sl-line[data-i="' + (s.cur + 1) + '"]'); await p.mouse.move(to.x + 60, to.cy); await p.mouse.down(); await p.mouse.move(to.x + 60, to.cy - 40, { steps: 4 }); await p.mouse.up();
-    assert.deepEqual([(await st(p)).looking, (await st(p)).cur], [true, s.cur]); to = await box(p, SM + ' .sl-line[data-i="' + (s.cur + 2) + '"]');
+    // Catching up: drag to find the line, then tap it.
+    await p.clock.runFor(5200); s = await st(p); assert.ok(await p.isHidden(nav));
+    let to = await at(s.cur + 1); await p.mouse.move(to.x + 60, to.cy); await p.mouse.down(); await p.mouse.move(to.x + 60, to.cy - 40, { steps: 4 }); await p.mouse.up();
+    assert.deepEqual([(await st(p)).looking, (await st(p)).cur], [true, s.cur]); to = await at(s.cur + 2);
     await p.touchscreen.tap(to.x + 60, to.cy); assert.equal((await st(p)).cur, s.cur + 2, 'found by dragging, then tapped');
+    await p.touchscreen.tap(to.x + 60, to.cy); assert.equal((await st(p)).cur, s.cur + 2, 'and a second tap moves nothing'); await p.clock.runFor(5100);
     // Out and in: same line, still playing.
     s = await st(p); await p.tap(FS); assert.deepEqual([(await st(p)).cur, (await st(p)).phase, (await st(p)).full], [s.cur, 'run', false]); assert.ok(await p.isVisible(SM + ' .sm-x'));
     await p.tap(FS); assert.deepEqual([(await st(p)).cur, (await st(p)).phase, (await st(p)).full], [s.cur, 'run', true]);
@@ -229,10 +244,10 @@ if (!BEFORE) {
     await toCard(p, 0); assert.deepEqual(pageErrors, []);
   });
 
-  test('SF5 the browser\'s own full screen: used and closed again on Android; never asked for on an iPad, which hears about the Home Screen once; a refusal changes nothing', { timeout: 300000 }, async () => {
+  test('SF5 the browser\'s own full screen: used and closed again on Android; never asked for on an iPad, whose Stage settings say how to lose the browser\'s bars; a refusal changes nothing', { timeout: 300000 }, async () => {
     const real = () => { window.__asked = 0; const E = Element.prototype, was = E.requestFullscreen; E.requestFullscreen = function () { window.__asked++; return was.apply(this, arguments); }; };
     const an = await sign('SF-android', { viewport: { width: 800, height: 1280 }, userAgent: 'Mozilla/5.0 (Linux; Android 15; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' }, real), a = an.page;
-    await a.tap(FS); await a.waitForFunction(() => !!document.fullscreenElement); assert.ok(await a.isVisible(SM + ' .sl-start')); assert.match(await a.innerText(SM + ' .sm-toast'), /^While a song plays, tap the words for Next song\.$/, 'nothing about a Home Screen here');
+    await a.tap(FS); await a.waitForFunction(() => !!document.fullscreenElement); assert.ok(await a.isVisible(SM + ' .sl-start')); assert.match(await a.innerText(SM + ' .sm-toast'), /^While a song plays, tap the words, then hold Next song\.$/);
     await a.tap(FS); await a.waitForFunction(() => !document.fullscreenElement); await a.tap(FS); await a.waitForFunction(() => !!document.fullscreenElement);
     await a.evaluate(() => document.exitFullscreen()); await a.waitForFunction(() => !document.fullscreenElement); assert.equal((await st(a)).full, true, 'the browser ending it (a call, the Back gesture) never changes the words view');
     await a.tap(FS); await a.tap(FS); await a.waitForFunction(() => !!document.fullscreenElement);
@@ -240,7 +255,7 @@ if (!BEFORE) {
     await an.ctx.close();
     const ipad = await sign('SF-ipad', { viewport: UP, userAgent: IPAD },
       ipadPage), i = ipad.page;
-    await i.tap(FS); assert.match(await i.innerText(SM + ' .sm-toast'), /tap the words for Next song\. To lose the browser\u2019s bars too, open the app from your Home Screen\.$/); await pic(i, 'x-first-time-ipad-upright');
+    await i.tap(FS); assert.match(await i.innerText(SM + ' .sm-toast'), /^While a song plays, tap the words, then hold Next song\.$/, 'the Home Screen is for Stage settings'); await pic(i, 'x-first-time-ipad-upright');
     assert.equal(await i.evaluate(() => window.__asked), 0); await i.waitForSelector(SM + ' .sm-toast', { state: 'hidden', timeout: 9000 });
     await i.tap(FS); await i.tap(FS); assert.ok(await i.isHidden(SM + ' .sm-toast'), 'once'); await i.tap(FS);
     await i.waitForTimeout(600); await i.tap(SM + ' .sm-menu');   // past the half second that ignores a double tap
@@ -258,11 +273,25 @@ if (!BEFORE) {
       const pv = o.querySelector('.sm-back'); if (pv.offsetWidth) { const g = document.createRange(); g.selectNodeContents(pv); const t = g.getBoundingClientRect(), r = pv.getBoundingClientRect(); if (t.left - r.left < 9 || r.right - t.right < 9) out.push(name + ' Previous touches its edge ' + Math.round(t.left - r.left)); }
       const c = o.querySelector('.sl-line.cur'), nv = o.querySelector('.sm-nav'), v = o.querySelector('.sl-view'); if (c && v) { const r = c.getBoundingClientRect(), b = v.getBoundingClientRect(); if (r.top < b.top - 1 || r.bottom > b.bottom + 1) out.push(name + ' the line is cut'); if (o.classList.contains('sm-ctls') && r.bottom > nv.getBoundingClientRect().top) out.push(name + ' buttons over the line'); }
       return out; }, [name, qs]);
-    const ALL = Object.assign({ 'ipad-13': { width: 1366, height: 1024 }, 'ipad-mini': { width: 744, height: 1133 }, 'small-phone': { width: 360, height: 640 } }, SCREENS);
+    const ALL = Object.assign({ 'ipad-13': { width: 1366, height: 1024 }, 'ipad-mini': { width: 744, height: 1133 }, 'small-phone': { width: 360, height: 640 } }, SCREENS), sizes = {};
+    const gauge = () => p.evaluate(() => { const o = document.querySelector('#oot-stagemode'), v = o.querySelector('.sl-view').getBoundingClientRect(), L = [...o.querySelectorAll('.sl-line')], w = o.querySelector('.sm-where'), f = o.querySelector('.sm-fs').getBoundingClientRect();
+      const c = o.querySelector('.sl-line.cur'), n = L.find((e) => !e.classList.contains('cur') && !e.classList.contains('ready')), whole = L.filter((e) => { const r = e.getBoundingClientRect(); return r.top >= v.top - 1 && r.bottom <= v.bottom + 1; });
+      return { text: parseFloat(getComputedStyle(n).fontSize).toFixed(1), gold: c ? parseFloat(getComputedStyle(c).fontSize).toFixed(1) : '', goldRows: c ? Math.round((c.getBoundingClientRect().height) / (parseFloat(getComputedStyle(c).lineHeight))) : '', wholeLines: whole.length, title: Math.round(w.getBoundingClientRect().width), fits: w.scrollWidth <= w.clientWidth + 1, exitGap: Math.round(innerWidth - f.right) }; });
+    // The first-time note never lies over the first line (or the line being sung) or the one after it.
+    const note = async (name) => { await p.evaluate(() => localStorage.removeItem('oot_stage_full_tip')); await p.tap(FS); await p.tap(FS); await settle(p);
+      const hit = await p.evaluate(() => { const o = document.querySelector('#oot-stagemode'), t = o.querySelector('.sm-toast'), r = t.getBoundingClientRect(), a = o.querySelector('.sl-line.cur') || o.querySelector('.sl-line.ready'), i = Number(a.dataset.i), out = t.hidden ? ['no note'] : [];
+        for (const e of [a, o.querySelector('.sl-line[data-i="' + (i + 1) + '"]'), o.querySelector('.sl-start'), o.querySelector('.sm-fs'), o.querySelector('.sm-fwd')]) { const q = e && e.getBoundingClientRect(); if (q && q.width && q.top < r.bottom && q.bottom > r.top && q.left < r.right && q.right > r.left) out.push('note over ' + e.className); } return out; });
+      bad.push(...hit.map((h) => name + ' ' + h)); };
     await toCard(p, 0); assert.equal((await st(p)).full, true);
-    for (const on of [false, true]) { if ((await st(p)).full !== on) await p.tap(FS); for (const [k, v] of Object.entries(ALL)) { await p.setViewportSize(v); await p.waitForTimeout(250); bad.push(...await look(k + ' ready ' + on, ['.sm-fs', '.sl-start', '.sm-fwd'].concat(on ? [] : ['.sm-x', '.sm-menu']))); } }
+    for (const on of [false, true]) { if ((await st(p)).full !== on) await p.tap(FS); for (const [k, v] of Object.entries(ALL)) { await p.setViewportSize(v); await p.waitForTimeout(250); bad.push(...await look(k + ' ready ' + on, ['.sm-fs', '.sl-start', '.sm-fwd'].concat(on ? [] : ['.sm-x', '.sm-menu']))); const g = await gauge(); sizes[k + (on ? ' full ready' : ' today ready')] = g; if (on && g.exitGap > 14) bad.push(k + ' the way out is ' + g.exitGap + ' px from the edge'); if (on) { await note(k + ' ready'); await pic(p, '9-note-' + k); } } }
     await p.setViewportSize(PAD); await play(p, 27000);
-    for (const [k, v] of Object.entries(ALL)) { await p.setViewportSize(v); await p.waitForTimeout(250); await settle(p); bad.push(...await look(k + ' playing', ['.sm-fs'])); await p.touchscreen.tap(v.width / 2, v.height * 0.6); bad.push(...await look(k + ' buttons', ['.sm-fs', '.sm-back:not(:disabled), .sm-fwd'])); await p.clock.runFor(5100); }
+    for (const [k, v] of Object.entries(ALL)) { await p.setViewportSize(v); await p.waitForTimeout(250); await settle(p); bad.push(...await look(k + ' playing', ['.sm-fs'])); sizes[k + ' full playing'] = await gauge(); await p.touchscreen.tap(v.width / 2, v.height * 0.6); bad.push(...await look(k + ' buttons', ['.sm-fs', '.sm-back:not(:disabled), .sm-fwd']));
+      bad.push(...(await p.evaluate(() => [...document.querySelectorAll('#oot-stagemode .sm-nav button, #oot-stagemode .sm-fs')].filter((b) => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1).map((b) => b.className + ' words cut: ' + b.innerText))).map((x) => k + ' ' + x));
+      await p.clock.runFor(5100); await note(k + ' playing');}
+    // iPad sideways: a long gold line keeps to one row.
+    await p.setViewportSize(PAD); for (let k = 0; k < 12 && !/^The gulls/.test(await p.$eval(SM + ' .sl-line.cur', (e) => e.textContent)); k++) await p.keyboard.press((await st(p)).cur > 8 ? 'PageUp' : 'PageDown');
+    assert.match(await p.$eval(SM + ' .sl-line.cur', (e) => e.textContent), /^The gulls go home before the rain/); await settle(p); sizes['ipad-sideways long gold line'] = await gauge(); assert.equal(sizes['ipad-sideways long gold line'].goldRows, 1);
+    for (const [k, v] of Object.entries(sizes)) console.log('SIZE ' + k + ' ' + JSON.stringify(v));
     await p.keyboard.press('End'); await p.clock.resume(); await p.setViewportSize(PAD); assert.deepEqual(bad, []);
     assert.deepEqual(pageErrors, []);
   });

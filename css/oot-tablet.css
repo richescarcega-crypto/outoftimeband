@@ -267,7 +267,7 @@ html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on{grid-template-colum
 html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal>#cal-drawer{grid-column:1 !important;grid-row:8 !important;margin-top:var(--tab-gap) !important;}
 html.oot-tablet body.oot-band-mode #sc-cal.cal-agenda-on>#cal-drawer{display:flex !important;}
 html.oot-tablet body.oot-band-mode #sc-cal .ag-add{display:none !important;}   /* the day beside the list has + Add event */
-html.oot-tablet body.oot-band-mode #sc-cal #cal-agenda :is(.ag-scope-row,.ag-list,.ag-filter-note){margin-left:0 !important;margin-right:0 !important;padding-left:0 !important;padding-right:0 !important;}
+html.oot-tablet body.oot-band-mode #sc-cal #cal-agenda :is(.ag-scope-row,.ag-list){margin-left:0 !important;margin-right:0 !important;padding-left:0 !important;padding-right:0 !important;}
 html.oot-tablet body.oot-band-mode #sc-cal.on #cal-agenda .ag-list{margin-left:-4px !important;margin-right:-4px !important;padding-left:4px !important;padding-right:4px !important;}   /* room for the ring */
 html.oot-tablet body.oot-band-mode #sc-cal #cal-agenda{margin:0 -4px !important;padding:0 4px !important;grid-row:7 !important;min-height:0 !important;overflow:hidden !important;}
 @media (min-width:1600px){
@@ -277,9 +277,6 @@ html.oot-tablet body.oot-band-mode #sc-cal #cal-agenda{margin:0 -4px !important;
 html.oot-tablet #sc-cal>#cal-proposal-micro-cue{box-sizing:border-box !important;min-height:44px !important;margin:0 0 var(--tab-gap) !important;padding:6px 14px !important;gap:10px !important;}
 html.oot-tablet #cal-proposal-micro-cue .cal-proposal-kicker{font-size:12px !important;line-height:16px !important;padding:3px 9px !important;}
 html.oot-tablet #cal-proposal-micro-cue .cal-proposal-main{font-size:15px !important;line-height:20px !important;}
-html.oot-tablet:has(body.light) #cal-proposal-micro-cue{background:#fff !important;border-color:#c2182f !important;box-shadow:none !important;}
-html.oot-tablet:has(body.light) #cal-proposal-micro-cue .cal-proposal-kicker{color:#a81228 !important;border-color:#c2182f !important;background:none !important;}
-html.oot-tablet:has(body.light) #cal-proposal-micro-cue .cal-proposal-main{color:#14233f !important;}
 /* The next rehearsal and gig, side by side in the header. */
 html.oot-tablet body.oot-band-mode #calendar-hero .oot-hero-actions:not(:has(button)){display:none !important;}   /* its key is beside the ⋮ */
 html.oot-tablet body.oot-band-mode #sc-cal .oot-hero-copy{padding-right:0 !important;}

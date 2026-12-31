@@ -43,8 +43,8 @@
  * reset(memKey).
  * item: Stage mode's song card (bpm, ts, key) with .lyrics = { parts, timing, countBars, countBy, countSec, settleBars };
  * ctx: { memKey, ov, boxSlots ([left, right]: the top corners for the click's two boxes), clock, bpm, tempoLine, nextSong(), prevSong(),
- *   pinching(), onPhase(phase), onLine(line, of); STAGE-FULL: bare() (full screen with no buttons showing: a tap or a press may
- *   only bring them back, never move the line) and wake() (bring them back) }.
+ *   pinching(), onPhase(phase), onLine(line, of); STAGE-FULL: bare() (full screen, a song playing: a tap or a press may only
+ *   show the buttons or put them away, never move the line) and wake() (do that) }.
  */
 (function (root) {
   'use strict';
@@ -287,7 +287,7 @@
       if (glide) { col.classList.add('glide'); setTimeout(function () { col.classList.remove('glide'); }, 500); }
       place();
     }
-    /** STAGE-FULL: a tap may only bring the buttons back; after a drag to look, a tap on a line is meant for the line. */
+    /** STAGE-FULL: a tap only shows the buttons or puts them away; after a drag to look, a tap on a line is meant for the line. */
     function bare() { return !look && !!(ctx.bare && ctx.bare()); }
     function cancelTouch() {
       if (!tp) return;

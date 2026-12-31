@@ -226,12 +226,8 @@ if (BEFORE) {
     // …the same size and shape as the close on Song details, and on the right edge of the phone.
     const xb = await box(p, SM + ' .sm-x');
     assert.ok(412 - xb.right <= 16, 'at the right edge: ' + JSON.stringify(xb));
-    // The click's two boxes apart: the first in the top-left corner, the second just inside the close button.
-    const l = await box(p, SM + ' .sm-cue-l .sc-box'), r = await box(p, SM + ' .sm-cue-r .sc-box');
-    assert.ok(l.x <= 16, 'a box in the top-left corner: ' + JSON.stringify(l));
-    assert.ok(r.right <= xb.x && xb.x - r.right <= 12, 'a box beside the close, top right: ' + JSON.stringify(r));
-    assert.ok(r.x - l.right > 250, 'far apart, the width of the phone between them');
-    assert.ok(l.w >= 40 && l.w === r.w && l.h === r.h && Math.abs(l.cy - r.cy) < 1 && Math.abs(xb.cy - r.cy) < 1, 'the same size, on one line with the close');
+    // At Ready the title has the corner on a phone; the first box joins it there when the song starts.
+    assert.ok(await p.isHidden(SM + ' .sm-cue-l'), 'the idle left box leaves its room to the title');
     // A song card with no lyrics has no boxes; the close is in the same place.
     await p.click(SM + ' .sm-fwd');
     assert.equal(await p.innerText(SM + ' .sm-back'), '‹ Previous', 'the song before: ‹ Previous (‹ Back read as a way out)');
@@ -241,6 +237,12 @@ if (BEFORE) {
     await p.clock.install(); await p.clock.pauseAt(Date.now() + 1000);
     await p.click(SM + ' .sl-start');
     assert.equal(await boxes(p), 'G.', 'beat 1: the left box, gold');
+    // The click's two boxes apart: the first in the top-left corner, the second just inside the close button.
+    const xr = await box(p, SM + ' .sm-x'), l = await box(p, SM + ' .sm-cue-l .sc-box'), r = await box(p, SM + ' .sm-cue-r .sc-box');
+    assert.ok(l.x <= 16, 'a box in the top-left corner: ' + JSON.stringify(l));
+    assert.ok(r.right <= xr.x && xr.x - r.right <= 12, 'a box beside the close, top right: ' + JSON.stringify(r));
+    assert.ok(r.x - l.right > 250, 'far apart, the width of the phone between them');
+    assert.ok(l.w >= 40 && l.w === r.w && l.h === r.h && Math.abs(l.cy - r.cy) < 1 && Math.abs(xr.cy - r.cy) < 1, 'the same size, on one line with the close');
     await p.clock.runFor(500);
     assert.equal(await boxes(p), '.B', 'beat 2: the right box');
     await p.clock.runFor(10000 + LINE_AT[1] + 100 - 500);
