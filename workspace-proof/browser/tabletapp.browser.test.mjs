@@ -32,6 +32,8 @@
 //       by a bandmate; a narrow window and back; a sub, who has no Contacts, has the first bandmate open (in TA12).
 //   TA19 Pay: the Pay log on the page and a payout open beside it at every size, for a bandleader and a musician; a payout split,
 //       paid and removed there, as the bandmate's own screen sees it; a report; a narrow window and back; Find anything.
+//   TA31-TA32 Words typed before a turn or a wider window are kept; no words under a button (faults() looks for it everywhere now).
+//       (Shortcuts: letters made larger on two buttons only; go() called once in TA29, as a link to another tab does.)
 //   TA20 Windows over a tab: a song from a setlist, a new song, New gig, Edit gig and a contact, whole at every size and with the
 //       keyboard up; a gig booked that way reaches a bandmate.
 //   TA21 Help: the lessons beside the topics, one playing with the topic's others, search, Back, a narrow window, another tab.
@@ -140,6 +142,17 @@ const faults = (p, scope, skip = '') => p.evaluate(([q, sk]) => {
       if (under(top)) bad.push(name + ' is under ' + (top.id || top.className || top.tagName) + ' of ' + ((top.closest('[id]') || {}).id || 'the page'));
     }
   }
+  // Words with a button painted over them.
+  for (const root of document.querySelectorAll(q)) { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) {
+    const e = n.parentElement; if (!n.data.trim() || !e || /^(SCRIPT|STYLE|OPTION)$/.test(e.tagName) || getComputedStyle(e).visibility === 'hidden') continue;
+    const g = document.createRange(); g.selectNodeContents(n);
+    for (const r of g.getClientRects()) for (const x of [r.left + 2, r.left + r.width / 2, r.right - 2]) {
+      const y = r.top + r.height / 2; if (r.width < 4 || r.height < 4 || x < 0 || x > vw || y < 0 || y > vh) continue;
+      let cut = false; for (let s = e; s && s !== document.body; s = s.parentElement) { const b = s.getBoundingClientRect(), c = getComputedStyle(s); if ((c.overflowY !== 'visible' && (y < b.top || y > b.bottom)) || (c.overflowX !== 'visible' && (x < b.left || x > b.right))) cut = true; }
+      const t = cut ? null : document.elementFromPoint(x, y), k = t && t.closest('button, [role="button"], a'); if (!k || k.contains(e) || e.contains(k)) continue;
+      const b = k.getBoundingClientRect(); if (x > b.left && x < b.right && y > b.top && y < b.bottom) { bad.push('"' + n.data.trim().slice(0, 30) + '" is under the button "' + (k.getAttribute('aria-label') || k.textContent).trim().slice(0, 24) + '"'); break; }
+    }
+  } }
   return bad;
 }, [scope, skip]);
 
@@ -1159,6 +1172,41 @@ test('TA24 Setlists: a card pressed while the list draws itself again opens, onc
 // TABLET-568: what a bandleader found on a real Android tablet. The sizes are Chromium windows with Android's bars taken off, not a tablet.
 const TABS568 = [[1280, 752, 1280, 800], [1180, 772, 1180, 820], [1024, 720, 1024, 768]];
 const listAt = (p) => p.evaluate(() => Math.round(document.getElementById('library-list').scrollTop));
+test('TA31 words typed in a song are kept when the tablet turned or its window grew after they were typed', { timeout: 240000 }, async () => {
+  const p = pat, card = () => p.locator('#library-list .song-lib-card', { hasText: 'Harbor Lights' }).first().locator('.song-card-main'), notes = () => p.inputValue('#si-notes');
+  for (const [n, w, h, sw, sh] of [['held upright', 800, 1232, 800, 1280], ['a narrow window', 507, 752, 1280, 800]]) {
+    await windowOn(p, w, h, sw, sh); await tab(p, 'songs'); await pause(p, 400); await card().click(); await p.waitForSelector('#song-info-modal.on #si-notes'); await pause(p, 400); assert.equal(await notes(), '', n);
+    await p.click('#si-notes'); await p.keyboard.type('Big unsaved words'); await windowOn(p, 1280, 752, 1280, 800); await pause(p, 400); assert.deepEqual([await openSong(p), await notes()], ['Harbor Lights', 'Big unsaved words'], n + ', then sideways');
+    await tab(p, 'sets'); if (!(await p.locator('#sl-pane .setlist-expanded-song').count())) await p.click('#sll .slc:has-text("Pier Street Set")'); await pause(p); await p.locator('#sl-pane .setlist-expanded-song .setlist-expanded-info').first().click(); await p.waitForSelector('body > #song-info-modal.on'); await pause(p, 400); await p.goBack(); await pause(p, 500);
+    await tab(p, 'songs'); await pause(p, 500); assert.deepEqual([await openSong(p), await notes()], ['Harbor Lights', 'Big unsaved words'], n + ': still there after a song from the setlist');
+    // Upright again, closing it asks; discarded, it is as it was.
+    await windowOn(p, 800, 1232, 800, 1280); await pause(p, 400); await p.goBack(); await pause(p, 400); assert.equal(await asked(p), 'Discard changes?'); await p.click('#app-confirm-ok'); await pause(p, 500); await card().click(); await pause(p, 500); assert.equal(await notes(), '', n + ': discarded'); await p.goBack(); await pause(p, 400);
+  }
+  await size(p, 1194, 834); assert.deepEqual(pageErrors.splice(0), []);
+});
+test('TA32 no words under a button: an open setlist at every width, a payout, Song details in twice the letters, the Calendar\'s heading', { timeout: 300000 }, async () => {
+  const p = pat;
+  for (const [w, h, sw, sh] of [[800, 1232, 800, 1280], [744, 1085, 744, 1133], [700, 1052, 700, 1100], [834, 1146, 834, 1194], [1280, 752, 1280, 800], [960, 552, 960, 600]]) for (const q of [p, jo]) {
+    await windowOn(q, w, h, sw, sh); await tab(q, 'sets'); if (!(await q.locator('#sl-pane .setlist-expanded-song').count())) await q.click('#sll .slc:has-text("Pier Street Set")'); await pause(q, 500);
+    assert.deepEqual(await faults(q, '#sl-pane'), [], 'the open setlist ' + w); if (q === p) await shot(q, 'set-head-' + w);
+  }
+  // A payout's close button is the last thing in its heading, in the corner, whatever else is there.
+  for (const q of [p, jo]) for (const [w, h, sw, sh] of [[800, 1232, 800, 1280], [1280, 752, 1280, 800]]) {
+    await windowOn(q, w, h, sw, sh); await tab(q, 'home'); await tab(q, 'pay'); await pause(q, 400); const b = q.locator('#pay-log-btn[aria-expanded="false"]'); if (await b.count()) await b.click(); await q.locator('#pl .pay-log-row').first().click(); await q.waitForSelector('#pay-pane .ps-row'); await pause(q);
+    const x = await rect(q, '#pay-pane .ps-close'), c = await rect(q, '#pay-pane .oot-sheet-card'), t = await rect(q, '#pay-pane .pp-t'); assert.ok(c.r - x.r <= 18 && x.t - c.t <= 32 && x.l > t.l, w + ': in the corner ' + JSON.stringify([x, c])); assert.deepEqual(await faults(q, '#pay-pane'), []); await shot(q, 'pay-x-' + (q === p ? 'leader' : 'musician') + '-' + w); await q.goBack(); await pause(q, 300);
+  }
+  // Letters twice the size (Android's own setting): Add to's two buttons go under each other rather than off the page.
+  await windowOn(p, 800, 1232, 800, 1280); await tab(p, 'songs'); await p.locator('#library-list .song-lib-card .song-card-main').first().click(); await pause(p, 500);
+  const adds = () => p.evaluate(() => { const c = document.querySelector('#song-info-modal .mo').getBoundingClientRect(); return [...document.querySelectorAll('#si-adds button')].map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.top), r.right <= c.right && b.scrollWidth <= b.clientWidth + 1]; }); });
+  let a = await adds(); assert.ok(a[0][0] === a[1][0] && a[0][1] && a[1][1], 'side by side ' + JSON.stringify(a)); await p.evaluate(() => document.querySelectorAll('#si-adds button').forEach((b) => b.style.setProperty('font-size', '32px', 'important'))); a = await adds(); assert.ok(a.every((x) => x[1]) && a[1][0] >= a[0][0] + 48, 'under each other ' + JSON.stringify(a)); await p.evaluate(() => document.querySelectorAll('#si-adds button').forEach((b) => b.style.removeProperty('font-size'))); await p.goBack(); await pause(p, 400);
+  // The Calendar's heading with a day open: the name clear of the key and of the way back to this month.
+  const wrong = []; for (const w of [960, 1024, 1133, 1194, 1280]) for (const other of [false, true]) {
+    await windowOn(p, w, 552, w, 600); await tab(p, 'home'); await tab(p, 'cal'); await pause(p, 300); if (other) { await p.locator('#cnav-right-slot .calendar-hero-arrow').click(); await pause(p, 400); } await tapDay(p, 19); await pause(p, 300);
+    const s = await p.evaluate(() => { const g = document.createRange(); g.selectNodeContents(document.querySelector('#sc-cal .oot-hero-title')); const t = g.getBoundingClientRect(), k = ['#calendar-hero-menu-btn', '#calendar-hero-today'].map((q) => document.querySelector(q)).filter((e) => e && e.getClientRects().length).map((e) => e.getBoundingClientRect().left); return [Math.round(t.right), Math.round(Math.min(...k)), Math.round(t.height)]; });
+    if (s[0] > s[1] || s[2] > 60) wrong.push([w, other, ...s].join(' ')); await shot(p, 'cal-head-' + w + (other ? '-other' : ''));
+  }
+  assert.deepEqual(wrong, [], 'width, another month, where the name ends, where the first button starts'); await size(p, 1194, 834); await size(jo, 1194, 834); assert.deepEqual(pageErrors.splice(0), []);
+});
 test('TA25 held sideways the list is the wider side, nothing is open on Pay and the Calendar until it is tapped, and the key is in the heading', { timeout: 240000 }, async () => {
   const p = pat; await size(p, 1194, 834); await p.reload(); await p.waitForFunction(() => window.events && events.length && window.library && library.length && !document.getElementById('oot-splash') && document.getElementById('tb-cal').getClientRects().length, null, { timeout: 30000 }); await pause(p, 1500); await J.closeOverlays(p).catch(() => {});
   const share = (a, b) => p.evaluate(([a, b]) => { const w = (q) => document.querySelector(q).getBoundingClientRect().width; return Math.round(100 * w(b) / (w(a) + w(b))); }, [a, b]);
@@ -1204,7 +1252,7 @@ test('TA26 held upright the songs have the page: a tapped song takes it, closing
   await windowOn(p, 1280, 752, 1280, 800); assert.deepEqual([await openSong(p), await p.inputValue('#si-key')], ['Harbor Lights', 'C#m'], 'turned sideways: beside the list, as it was'); assert.deepEqual(await faults(p, '#sc-songs'), []);
   await windowOn(p, 800, 1232, 800, 1280); assert.deepEqual([await p.locator('body > #song-info-modal.on').count(), await p.inputValue('#si-key')], [1, 'C#m'], 'and upright again'); await p.goBack(); await pause(p, 400); assert.equal(await asked(p), 'Discard changes?'); await p.click('#app-confirm-ok'); await pause(p, 500); assert.equal(await p.locator('#song-info-modal.on').count(), 0);
   // Turned and turned back with a window over it: the song is still beside the list, under the window.
-  await windowOn(p, 1280, 752, 1280, 800); await pause(p, 400); for (const [n, own, go] of [['+ Setlist', 1, () => p.locator('#song-pane #si-adds button').first().click()], ['+ Rehearsal', 1, () => p.locator('#song-pane #si-adds button').nth(1).click()], ['Song suggestions, from Songs \u22ee', 0, async () => { await p.click('#songs-menu-btn'); await p.locator('.oot-action-sheet .ss-sugg').click(); await p.waitForSelector('#oot-sugg'); }]]) {
+  await windowOn(p, 1280, 752, 1280, 800); await pause(p, 400); for (const [n, own, go] of [['Song suggestions, from Songs \u22ee', 0, async () => { await p.click('#songs-menu-btn'); await p.locator('.oot-action-sheet .ss-sugg').click(); await p.waitForSelector('#oot-sugg'); }], ['+ Setlist', 1, () => p.locator('#song-pane #si-adds button').first().click()], ['+ Rehearsal', 1, () => p.locator('#song-pane #si-adds button').nth(1).click()]]) {
     const was = await openSong(p); assert.ok(was); await go(); await pause(p, 500); const up = () => p.evaluate(() => [...document.querySelectorAll('.oot-sheet-ov, .oot-action-backdrop, .ov.on:not(#song-info-modal)')].filter((e) => e.getClientRects().length).length); assert.equal(await up(), 1, n + ' opened');
     await windowOn(p, 800, 1232, 800, 1280); assert.equal(await p.locator('body > #song-info-modal.on').count(), own, n + ' upright'); await windowOn(p, 1280, 752, 1280, 800); await pause(p, 400); assert.deepEqual([await openSong(p), await up()], [was, 1], n + ' turned back');
     await p.goBack(); await pause(p, 500); await J.closeOverlays(p); await pause(p, 300); assert.deepEqual([await openSong(p), await up(), await p.locator('#song-pane #si-adds button:visible').count()], [was, 0, 2], n + ' closed'); assert.deepEqual(await faults(p, '#sc-songs'), [], n);
@@ -1235,6 +1283,8 @@ test('TA29 Mates held upright: the roster has the page; Contacts or a bandmate o
   await windowOn(p, 1280, 752, 1280, 800); assert.equal(await lines(), 1); await windowOn(p, 800, 1232, 800, 1280); assert.deepEqual([await lines(), (await st())[2]], [1, true]); await p.goBack(); await pause(p, 400);
   await windowOn(p, 1280, 752, 1280, 800); await p.locator('#ml [data-mid]', { hasText: 'Dana Reyes' }).first().click({ position: { x: 300, y: 20 } }); await pause(p, 400); await windowOn(p, 800, 1232, 800, 1280); assert.deepEqual([await openMate(p), (await st())[2]], ['Dana Reyes', true]); await windowOn(p, 1280, 752, 1280, 800); assert.deepEqual([await openMate(p), await p.locator('.mates-x:visible').count()], ['Dana Reyes', 0]);
   await p.click('#contacts-pill'); await tab(p, 'home'); await size(p, 1194, 834); assert.deepEqual(pageErrors.splice(0), []);
+  // Another tab and back: the roster has the page.
+  await windowOn(p, 800, 1232, 800, 1280); await tab(p, 'band'); await p.click('#contacts-pill'); await pause(p); assert.equal(await p.locator('#sc-band.mates-over').count(), 1); await p.evaluate(() => go('chat', document.getElementById('tb-chat'))); await tab(p, 'band'); await pause(p); assert.equal(await p.locator('#sc-band.mates-over').count(), 0, 'closed on coming back'); await size(p, 1194, 834); assert.deepEqual(pageErrors.splice(0), []);
 });
 test('TA27 held upright every week of the month is whole: four, five and six weeks, with a day open or not, the key open, and after a turn', { timeout: 300000 }, async () => {
   const p = pat; await tab(p, 'cal'); await pause(p, 400);

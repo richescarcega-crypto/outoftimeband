@@ -265,7 +265,7 @@
   }
 
   // ── Songs ──────────────────────────────────────────────────────────────────────────────────────────────────────
-  var song = { id: '', sig: '', was: null, touched: false, turning: false }, waiting = {}, before = {};   // waiting: band|song → the changed boxes only; before: every box as it was then
+  var song = { id: '', sig: '', was: null, of: '', touched: false, turning: false }, waiting = {}, before = {};   // was: every box as the song (of) opened; waiting: band|song → the changed boxes only; before: every box as it was then
   var BOXES = ['si-title-edit', 'si-artist-edit', 'si-key', 'si-bpm', 'si-vocal', 'si-dur', 'si-ts', 'si-ts-other', 'si-yt', 'si-lyrics', 'si-practice'];
   function page() { return id('song-info-modal'); }
   function docked() { return page().classList.contains('oot-docked'); }
@@ -341,7 +341,12 @@
   }
   ['input', 'click'].forEach(function (t) { page().addEventListener(t, function (e) { if (W._ootTab() && e.target.closest && e.target.closest('.si-notes-sec')) setTimeout(growNotes, 0); }); });
   function songPlace(sid) { if (!W.CSS.supports('field-sizing', 'content')) setTimeout(growNotes, 0); var b = roomForSong(); songPage(!b); if (!b) song.last = on('songs') ? String(sid) : ''; if (docked() !== b) move(b); if (b) { if (song.id && song.id !== String(sid)) song.touched = true; song.id = String(sid); id('sc-songs').classList.remove('song-none'); } }
-  function songShown(sid) { if (!docked()) return; song.sig = songSig(sid); song.was = boxes(); putBack(sid); markSong(true); }
+  function songShown(sid) {
+    if (!docked() && !on('songs')) return;
+    song.sig = songSig(sid); song.was = boxes(); song.of = String(sid);   // on a phone's page and held upright too: it may turn, or its window grow, with words typed since
+    if (!W._ootTab()) return;
+    putBack(sid); if (docked()) markSong(true);
+  }
   function songFloat() { songPage(false); song.last = ''; if (!docked()) return; songKeep(); W._ootSaveForget('song-info-modal'); move(false); page().classList.remove('on'); }
   function songClosed() {
     songPage(false); if (!on('songs')) return;
@@ -396,7 +401,7 @@
     if (tablet) {
       songPage(m.classList.contains('on') && !docked() && W.editingSongId != null);
       if (!side() && docked()) { undock(); return; }
-      if (m.classList.contains('on') && !docked() && W.editingSongId != null && roomForSong()) { move(true); song.id = String(W.editingSongId); song.touched = true; song.sig = songSig(song.id); song.was = boxes(); }
+      if (m.classList.contains('on') && !docked() && W.editingSongId != null && roomForSong()) { move(true); song.id = String(W.editingSongId); song.touched = true; if (song.of !== song.id) { song.sig = songSig(song.id); song.was = boxes(); song.of = song.id; } }
       if (on('songs')) { if (turn) songFill(); else W.rLib(); }
       return;
     }
@@ -436,12 +441,14 @@
   /** Drawn again, the roster where it was. */
   function matesDraw() { var b = id('band-body'), at = b.scrollTop; W.rBand(); if (b.scrollTop !== at) b.scrollTop = at; }
   /** Held upright: its ✕, the device's Back or a tap beside it. The roster has the page again. */
-  function matesShut() {
+  function matesShut(quiet) {
     var was = mate.id, a = D.activeElement; if (a && a.closest && a.closest('#contacts-pane,#mate-pane')) a.blur();
     W._ootMatesRows().forEach(function (m) { W.cardStates['mem_' + m.id] = true; });
-    mate.id = ''; mate.tapped = mate.over = mate.touched = false; matesDraw();
+    mate.id = ''; mate.tapped = mate.over = mate.touched = false; matesDraw(); if (quiet === true) return;
     var r = was ? D.querySelector('#ml [data-mid="' + CSS.escape(was) + '"]') : id('contacts-pill'); flash(was ? r && r.closest('.mc') : r);
   }
+  /** Another tab: held upright, one that was over the roster is closed when they come back. */
+  function matesLeft() { if (W._ootTab() && on('band') && !side() && mate.over) matesShut(true); }
   function matesOpen() { return W._ootTab() && on('band') && !side() && mate.over; }
   /** What shows: held sideways one pane always; upright only one that was opened. */
   function matesShow() {
@@ -664,7 +671,7 @@
     gigs: gigs, calFill: calFill, openDay: openDay, openEvent: openEvent, openRow: openRow, markAgenda: markAgenda, gigHost: gigHost, dayShut: dayShut, dayOpen: dayOpen, gigLaid: gigLaid, looked: looked, refreshGigs: refreshGigs, dayNames: dayNames,
     unpick: function () { W.closeDayDrawer(); },   // a walkthrough: wait for a day to be tapped
     songHeld: songHeld, songAsked: songAsked, songSaved: songSaved, songPlace: songPlace, songShown: songShown, songFill: songFill, songFloat: songFloat, songClosed: songClosed, songStays: songStays, songKeep: songKeep,
-    matesIsOpen: matesOpen, matesShut: matesShut, mates: mates, openMate: openMate, openContacts: openContacts, mateInto: mateInto,
+    matesIsOpen: matesOpen, matesShut: matesShut, matesLeft: matesLeft, mates: mates, openMate: openMate, openContacts: openContacts, mateInto: mateInto,
     payHere: payHere, payIsOpen: function () { return payHere() && !!payDock(); }, payShut: payShut, payAway: payAway, payPlace: payPlace, paySums: paySums, payPick: payPick, payFill: payFill, payLog: payLog, payPassing: function (ov) { return ov.classList.contains('oot-docked') && !paid.tapped; },
     songPick: function (sid) { song.id = String(sid); song.touched = true; },
     newBand: function () { tapped = false; shown = ''; mate.id = ''; mate.tapped = mate.over = mate.touched = false; if (W._ootTab()) Object.keys(W.cardStates).forEach(function (k) { if (/^mem_/.test(k)) W.cardStates[k] = true; }); W._ootCalSelDate = null; songBand(); payDrop(); paid.id = ''; paid.tapped = false; } };
