@@ -796,6 +796,9 @@ test('LYR5 Gig setup on a phone: the click Visual / Audio / Both / Off with the 
   // ── At 60 and 180 BPM, in 4/4 and 3/4: the first click at Start, exactly 1 bar, then READY SET … and 3 bars of
   // 1 2 3 … (STAGE-GIG-FIXES), each booked on its beat on the audio clock, beat 1 of each bar accented.
   // (Shortcut: the booked sounds are read from the click's log with page.evaluate.)
+  // (Shortcut: the page's clock is the test's, so the sound's clock is made to follow it; a real one kept its own time and
+  // the click rightly left out what it could no longer play on the beat.)
+  await p.evaluate(() => Object.defineProperty(BaseAudioContext.prototype, 'currentTime', { configurable: true, get() { return performance.now() / 1000; } }));
   for (const [title, beats, bpm] of [['Salt and Rain', 4, 60], ['Lantern Waltz', 3, 60], ['Salt and Rain', 4, 180], ['Lantern Waltz', 3, 180]]) {
     await setBpm(p, title, bpm);
     await stageAt(p, title);
@@ -819,10 +822,7 @@ test('LYR5 Gig setup on a phone: the click Visual / Audio / Both / Off with the 
     assert.ok(Math.abs(spoken[0].at - t0 - bar) < 0.5, tag + ': exactly one bar of click before READY (' + (spoken[0].at - t0) + ' ms)');
     spoken.forEach((e, j) => assert.ok(Math.abs(e.at - (t0 + bar + j * beat)) < 0.5, tag + ': ' + e.word + ' on its beat'));
     spoken.forEach((e, j) => { if (j >= beats && (j - beats) % beats === 0) assert.equal(e.word, String((j - beats) / beats + 1), tag + ': each count bar starts with its number'); });
-    // The page's clock is the test's here while the sound's is real, so a sound can fall due a moment before it is booked: it
-    // then plays at once, never more than 12 ms (a click) or 40 ms (a word) after its beat; later than that it is left out.
-    // How even the clicks are on one honest clock is stage-lyrics.unit.test.mjs's (gaps under 0.25 ms).
-    for (const e of log) { const d = (e.when - e.ctxAt - (e.at - e.now) / 1000) * 1000; assert.ok(d > -0.01 && d < (e.type === 'click' ? 12.01 : 40.01), tag + ': ' + (e.word || 'click ' + e.n) + ' booked ' + d.toFixed(2) + ' ms off its beat'); }
+    for (const e of log) assert.ok(Math.abs((e.when - e.ctxAt) - Math.max(0, (e.at - e.now) / 1000)) < 1e-6, tag + ': booked at its beat\'s audio time');
     await p.keyboard.press('End');
     await p.clock.resume();
   }
