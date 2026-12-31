@@ -2170,3 +2170,9 @@ it in other places too: sentence structure and word choice.
 - Measured against exact arithmetic (a perfect metronome), not a physical one: 50 seconds each at 60, 97, 120 and 183 BPM. The tempo was already right. Single gaps were off by up to 12 ms and the flash came up to 36 ms late.
 - Built, not live: the sound's clock is tied to the app's at one point and every click is counted from there; the flash goes on the nearest screen frame; the words use the same time. A changed phone clock doesn't move it, and after a call the click comes back on the beat.
 - Where the phone says how late its sound comes out, the sound is sent that much earlier. Proof: the click tests in `stage-lyrics.unit.test.mjs` and LYR5. Still to hear on a real phone and Bluetooth headphones (CLICK-BLUETOOTH in CHECKLIST.md).
+
+## 555 — Dec 31: the Welcome page
+
+- "the welcom page..i like" and "welcome page, use your order." Earlier: "the page is a bit dark and there's no gigline logo ... somehow incorporate this list into the tutorial under overview ... best features, no fluff, but needs to be complete and ordered in priority."
+- Built as drawn, not live: a full page with the logo on gold, nine features with Gig mode first, short films behind the play marks, the overview's real length. The same list is folded under the overview in Help. Home's "New here?" line is retired.
+- The old card's pay line was untrue and is fixed. Gaps are in CHECKLIST.md under WELCOME-PAGE (no film yet for Gig mode or the calendar).

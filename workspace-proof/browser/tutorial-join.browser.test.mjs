@@ -1,8 +1,7 @@
 // Browser story TUT-J (VID-5): the lesson "Got an invite? Join your band", as an invited musician does it.
 // Pat makes an ordinary invitation (Mates → Invite a musician → Create invitation link; off camera: that's the leader's
 // lesson, Create your band). On Ed's phone: open the link → Create an account and join → Create account → Join band →
-// Home → Setlists (the band's setlist) → Calendar (the next gig) → Home → New here? Watch the quick overview (Help
-// opens and plays the overview). Ed is in the band exactly once, as a musician.
+// Home → Setlists (the band's setlist) → Calendar (the next gig) → Home → ⋮ → Help & tutorials → Watch the overview. Ed is in the band exactly once, as a musician.
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/join-band/ and tutorials/.
 //
@@ -119,15 +118,14 @@ test('TUT-J Got an invite? Join your band: Ed opens an ordinary invitation link,
   await p.waitForFunction((n) => (document.getElementById('cal-drawer') || {}).innerText?.includes(n), GIG, { timeout: 15000 });
   await R.show(ed, p.locator('#cal-drawer').getByText(GIG).first(), 0.9);
   await R.settle();
-  // The overview: Home's "New here?" banner opens Help & tutorials and plays it.
+  // The overview, first in Help & tutorials (Home's "New here?" line is retired: WELCOME-PAGE, Dec 31).
   R.say(ed, 'home');
   await R.tap(ed, '#tb-home', 'Home', 0.6);
-  const nh = p.locator('#oot-newhere .nh-go');
-  await nh.waitFor({ state: 'visible', timeout: 15000 });
   await R.settle();
   await R.closing(ed, 'problem');
   R.say(ed, 'overview');
-  await R.tap(ed, nh, 'New here? Watch the quick overview', 0.95);
+  await p.click('#home-menu-btn'); await p.locator('#home-action-sheet button', { hasText: 'Help & tutorials' }).click();
+  await R.tap(ed, p.locator('#oot-help .hlp-overview'), 'Watch the overview', 0.95);
   await p.waitForSelector('#oot-help video', { timeout: 15000 });
   if (RECORD) await p.waitForTimeout(2500);
   R.seg.end(g, ed);

@@ -57,7 +57,13 @@ const openHelp = async (page) => {
   await page.waitForSelector('#oot-help .hlp-overview');
 };
 const rows = (page, sel) => page.$$eval(sel, (bs) => bs.map((b) => [b.querySelector('b').textContent, (b.querySelector('.hlp-aud') || {}).textContent || '', (b.querySelector('.hlp-len') || {}).textContent || '']));
-const topicsOf = (page) => page.$$eval('#oot-help .hlp-topic', (ts) => ts.map((t) => [t.querySelector('.hlp-ttl').textContent, t.querySelector('.hlp-tbtn').getAttribute('aria-expanded'), t.querySelector('.hlp-panel').hidden]));
+/** The flyer lesson lives in its feature (HELP-FEATURES): open the list, the row, then See how. */
+const playFlyer = async (page) => {
+  if ((await page.getAttribute('#hlp-t-special', 'aria-expanded')) !== 'true') await page.click('#hlp-t-special');
+  if ((await page.getAttribute('#hf-flyer', 'aria-expanded')) !== 'true') await page.click('#hf-flyer');
+  await page.click('#hf-flyer-n .ft-see[data-l="flyer"]');
+};
+const topicsOf = (page) => page.$$eval('#oot-help .hlp-topics .hlp-topic', (ts) => ts.map((t) => [t.querySelector('.hlp-ttl').textContent, t.querySelector('.hlp-tbtn').getAttribute('aria-expanded'), t.querySelector('.hlp-panel').hidden]));
 const ready = (page, min) => page.waitForFunction((m) => { const v = document.querySelector('#oot-help video'); return v && v.readyState >= 1 && v.duration > m; }, min, { timeout: 15000 });
 const playMuted = (page) => page.evaluate(() => { const v = document.querySelector('#oot-help video'); v.muted = true; return v.play().catch(() => {}); });   // SHORTCUT
 /** SHORTCUT: to the last moment of the clip, on a seekable copy (the test server has no byte ranges). */
@@ -186,7 +192,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Your first
     const m = await page.evaluate(() => { const c = document.querySelector('#oot-help .hlp-card'), r = (s) => document.querySelector(s).getBoundingClientRect(); return { scrollTop: c.scrollTop, scrollH: c.scrollHeight, clientH: c.clientHeight, card: r('#oot-help .hlp-card').bottom, head: r('#oot-help .hlp-head').bottom, tab: r('#hlp-t-gigs').top, panel: r('#hlp-p-gigs').bottom }; });
     throw new Error('the opened tab did not slide into view: ' + JSON.stringify(m) + ' ' + e.message);
   });
-  await page.locator('#hlp-p-gigs [data-l="flyer"]').click();
+  await playFlyer(page);
   await ready(page, 30);
   await seekToEnd(page);
   await page.waitForSelector('#oot-help .hlp-end:not([hidden])', { timeout: 15000 });
@@ -216,7 +222,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Your first
   assert.equal(await page.locator('#hlp-t-gigs').getAttribute('aria-expanded'), 'true', 'All tutorials keeps the tab open');
 
   // ── Phone Back from a lesson returns to the list; ✕ closes Help. ──
-  await page.locator('#hlp-p-gigs [data-l="flyer"]').click();
+  await playFlyer(page);
   await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
   await page.goBack({ waitUntil: 'commit', timeout: 10000 });
   await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
@@ -304,9 +310,14 @@ test('HELP2 Search tutorials: typing a word narrows the list to matching lessons
   assert.ok(await page.locator('#oot-help .hlp-overview').isVisible(), 'overview back');
   assert.equal(await page.getAttribute('#hlp-t-start', 'aria-expanded'), 'true', 'Your first steps open again, as before the search');
   assert.equal(await page.getAttribute('#hlp-t-gigs', 'aria-expanded'), 'false', 'other groups closed again');
+  // Each lesson is found once: the flyer lesson in its feature; a feature whose film is listed under a topic stays out.
+  const feats = () => page.$$eval('#oot-help .hf-topic:not([hidden]) .ft-row:not([hidden]) .ft-t', (e) => e.map((x) => x.textContent));
+  await box.fill('gig pay'); assert.deepEqual(await feats(), [], 'the pay lesson, not its feature as well');
+  await box.fill('special features'); assert.equal((await feats()).length, 8, 'the list, by its name');
+  await box.fill('pedal'); assert.deepEqual(await feats(), ['Gig mode, with lyrics that scroll']);
   // A found lesson still plays.
-  await box.fill('flyer');
-  await page.click('#oot-help .hlp-item[data-l="flyer"]');
+  await box.fill('flyer'); assert.deepEqual(await feats(), ['A gig flyer in a few taps']);
+  await page.click('#hf-flyer'); await page.click('#hf-flyer-n .ft-see[data-l="flyer"]');
   await page.waitForSelector('#oot-help .hlp-player:not([hidden])');
   assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Make and share a gig flyer');
   if (SHOTS) {
@@ -347,7 +358,10 @@ test('HELP3 no role section; the overview hero (Watch first, then one row); Band
   // The overview stands alone at the top, with Watch first (HELP-OVERVIEW-ALONE, Dec 26); then All lessons, whose first
   // row is Your first steps, right above Your band & members.
   const order = await page.$$eval('#oot-help .hlp-list > :not([hidden]):not(.hlp-feats):not(.hlp-nofind)', (els) => els.map((e) => e.className.split(' ')[0] + (e.getAttribute('data-t') ? ':' + e.getAttribute('data-t') : '')));
-  assert.deepEqual(order.slice(0, 3), ['hlp-item', 'hlp-allbar', 'hlp-topics'], 'the overview alone, then All lessons: ' + order.join(' '));
+  assert.deepEqual(order.slice(0, 4), ['hlp-item', 'hlp-topic:special', 'hlp-allbar', 'hlp-topics'], 'the overview, the special features, then All lessons: ' + order.join(' '));
+  assert.equal(await page.getAttribute('#hlp-t-special', 'aria-expanded'), 'false', 'folded');
+  assert.equal(await page.innerText('#hlp-t-special .hlp-tsub'), '8 features, best first');   // this build has no assistant
+  assert.doesNotMatch(await page.innerText('#oot-help .hlp-overview'), /whole app/i);
   const topics = await page.$$eval('#oot-help .hlp-topics > .hlp-topic', (els) => els.map((e) => e.getAttribute('data-t')));
   assert.equal(topics[0], 'start', 'Your first steps is the first row of All lessons: ' + topics.join(' '));
   const sx = await page.evaluate(() => { const a = document.querySelector('#hlp-t-start').getBoundingClientRect(), b = document.querySelector('#oot-help .hlp-topics > .hlp-topic:nth-child(2) .hlp-tbtn').getBoundingClientRect(); return [Math.round(a.left), Math.round(b.left), Math.round(a.right), Math.round(b.right)]; });
@@ -370,7 +384,8 @@ test('HELP3 no role section; the overview hero (Watch first, then one row); Band
   assert.equal(await page.locator('#oot-help .hlp-topic .hlp-item[data-l]').count(), await page.locator('#oot-help .hlp-topic .hlp-item[data-l] .hlp-desc').count(), 'every lesson row has a one-line description');
   await page.click('#hlp-t-gigs');
   assert.equal(await page.locator('#hlp-p-gigs .hlp-item[data-id="book-gig"] .hlp-aud').innerText(), 'Bandleader');   // a video and a Show me: data-id on the row
-  assert.equal(await page.locator('#hlp-p-gigs .hlp-item[data-l="flyer"] .hlp-aud').count(), 0, 'lessons for everyone carry no tag');
+  assert.equal(await page.locator('#hlp-p-gigs .hlp-item[data-l="gig-offer"] .hlp-aud, #hlp-p-gigs .hlp-item[data-id="gig-offer"] .hlp-aud').count(), 0, 'lessons for everyone carry no tag');
+  assert.equal(await page.locator('#hlp-p-gigs [data-l="flyer"]').count(), 0, 'the flyer lesson is in its feature, not here too');
   assert.equal(await page.locator('#oot-help .hlp-legend').count(), 0, 'START-HERE: no "Every lesson is open to everyone" line');
   await page.click('#hlp-t-gigs');
   // Watch the overview to its end: back in the list, the hero has folded to one row that says ✓ Watched.
@@ -487,8 +502,8 @@ test('HELP4 Your first steps: a musician sees four rows, a bandleader five with 
   const only = sp.locator('#hlp-p-start button.hlp-item[data-g="unavailable"]');
   assert.match(await only.locator('.hlp-gtile').innerText(), /^☝\s*SHOW ME$/);
   // A video-only row: one button, the whole row; its tile is the poster with ▶ and the length in the corner.
-  const vonly = sp.locator('#hlp-p-gigs button.hlp-item[data-l="flyer"]');
-  assert.equal(await vonly.locator('.hlp-vtile .hlp-tlen').innerText(), LEN('flyer'));
+  const vonly = sp.locator('#hlp-p-gigs button.hlp-item[data-l="change-gig"]');
+  assert.equal(await vonly.locator('.hlp-vtile .hlp-tlen').innerText(), LEN('change-gig'));
   assert.equal(await vonly.locator('.hlp-vtile .hlp-pl').count(), 1);
   // A row with both: two tile buttons, the poster first, then SHOW ME; the row itself is not a button.
   const both = sp.locator('#hlp-p-start .hlp-dual[data-id="profile-photo"]');

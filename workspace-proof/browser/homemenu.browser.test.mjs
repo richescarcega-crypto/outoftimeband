@@ -233,34 +233,22 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   await sp.click('#band-roster-menu-btn');
   assert.equal(await sp.locator('#band-roster-action-sheet .songs-sheet-btn-label', { hasText: /^My profile photo$/ }).count(), 1);
 
-  // ── HM5 (Dec 10, "tutorials don't stand out"): Sam joined today, so Home shows "New here? Watch the quick overview" (Dec 14: no length named).
-  // Not now hides it for good (after a reload too); on Rich's phone, tapping it plays the overview, and then both the
-  // line and the ⋮ dot are gone. ──
+  // ── HM5 (Dec 10, "tutorials don't stand out"): the ⋮ dot goes once the overview has been started. The "New here?" line
+  // that also said so on Home is retired (WELCOME-PAGE, Dec 31): the Welcome page says it, and says it once. ──
   for (const pg of [p, sp]) { await pg.mouse.click(6, 120); await pg.waitForSelector('#band-roster-action-backdrop', { state: 'detached' }); }
   await J.openTab(sp, 'home', '#home-menu-btn');
-  await sp.waitForSelector('#oot-newhere .nh-go', { timeout: 8000 });
-  assert.match(await sp.innerText('#oot-newhere .nh-go'), /New here\?\s*Watch the quick overview/);
-  await shots(sp, 'hm5-newhere');
-  await sp.click('#oot-newhere .nh-x');
-  await sp.waitForSelector('#oot-newhere', { state: 'detached' });
-  // Closing it says where the overview and the tutorials are from now on (Rich, Dec 13); the menu row says so too.
-  await waitForToast(sp, (t) => t.text === "All tutorials, including the overview, are in Home's three-dot menu, under Help & tutorials. You'll find them useful.");
-  await sp.click('#home-menu-btn');
-  await sp.waitForSelector('#home-action-sheet .songs-sheet-btn-label');
-  assert.ok((await menuLabels(sp)).includes('Help & tutorials'), 'the note names the real menu row');
-  await closeMenu(sp);
-  await sp.reload(); await J.openTab(sp, 'home', '#home-menu-btn');
   await sp.waitForTimeout(3200);
-  assert.equal(await sp.locator('#oot-newhere').count(), 0, 'Not now stays hidden after a reload');
+  assert.equal(await sp.locator('#oot-newhere').count(), 0, 'no New here? line for a new member');
   await J.openTab(p, 'home', '#home-menu-btn');
-  await p.waitForSelector('#oot-newhere .nh-go', { timeout: 8000 });
-  await p.click('#oot-newhere .nh-go');
+  await p.click('#home-menu-btn');
+  assert.equal(await p.locator('#home-action-sheet .hm-new-dot').count(), 1, 'the dot, before');
+  await p.locator('#home-action-sheet button', { hasText: 'Help & tutorials' }).click();
+  await p.click('#oot-help .hlp-overview');
   await p.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
   assert.match(await p.innerText('#oot-help .hlp-ptitle'), /overview/i);
-  await p.click('#oot-help .hlp-close');
-  if (await p.locator('#oot-help .hlp-close').count() && await p.locator('#oot-help .hlp-close').isVisible()) await p.click('#oot-help .hlp-close');
-  await p.waitForTimeout(1800);
-  assert.equal(await p.locator('#oot-newhere').count(), 0, 'gone once the overview has been started');
+  await p.click('#oot-help .hlp-back'); await p.click('#oot-help .hlp-close');
+  await p.waitForSelector('#oot-help', { state: 'detached' });
+  await p.waitForSelector('#home-menu-popup'); await closeMenu(p);   // closing Help brings its menu back (CLOSE-BACK-ALL)
   await p.click('#home-menu-btn');
   assert.equal(await p.locator('#home-action-sheet .hm-new-dot').count(), 0, 'no dot once watched');
   await closeMenu(p);

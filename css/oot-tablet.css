@@ -541,7 +541,6 @@ html.oot-tablet #sc-home>#home-payopen-notice{grid-row:9 !important;}
 html.oot-tablet #sc-home>#home-suggestion-notice{grid-row:10 !important;}
 html.oot-tablet #sc-home>#home-verify-notice{grid-row:11 !important;}
 html.oot-tablet #sc-home>#home-leaver-notice{grid-row:12 !important;}
-html.oot-tablet #sc-home>#oot-newhere{grid-row:13 !important;}
 html.oot-tablet #sc-home>#oot-setup{grid-row:14 !important;}
 html.oot-tablet #sc-home>#oot-twin{grid-row:15 !important;}
 html.oot-tablet #sc-home>#oot-vote-strip{grid-row:16 !important;}
@@ -578,8 +577,7 @@ html.oot-tablet :is(#home-gigoffer .gof-k,#home-rehvote .rvc-k){font-size:15px !
 html.oot-tablet :is(#home-gigoffer .gof-what,#home-rehvote .rvc-what){font-size:18px !important;line-height:1.3 !important;}
 html.oot-tablet :is(#home-gigoffer .gof-sub,#home-rehvote .rvc-sub){font-size:15px !important;}
 html.oot-tablet #home-gigoffer .gof-go,html.oot-tablet #home-rehvote .rvc-go{width:44px !important;height:44px !important;margin:-14px -12px -14px -2px !important;}
-html.oot-tablet :is(#oot-newhere,#oot-setup){position:static !important;width:auto !important;max-width:none !important;}
-html.oot-tablet #oot-newhere .nh-go{min-height:60px !important;border-radius:16px !important;font-size:16px !important;line-height:1.25 !important;}
+html.oot-tablet #oot-setup{position:static !important;width:auto !important;max-width:none !important;}
 html.oot-tablet #oot-setup .su-main{min-height:60px !important;border-radius:16px !important;font-size:16px !important;}
 html.oot-tablet #oot-setup .su-n{font-size:14px !important;}
 /* On the photo. */
@@ -705,6 +703,7 @@ html.oot-tablet body.light #oot-help .hlp-ov .hlp-overview.hlp-hero{box-shadow:0
 html.oot-tablet #oot-help .hlp-allbar{margin:9px 2px 7px !important;}
 html.oot-tablet #oot-help .hlp-all{display:none !important;}   /* one topic at a time: there is nothing to open all of */
 html.oot-tablet #oot-help .hlp-list .hlp-topic.hlp-topic,html.oot-tablet #oot-help .hlp-list .hlp-topic.hlp-topic:last-child{margin:0 0 6px !important;border:0 !important;}
+html.oot-tablet #oot-help .hlp-list .hlp-topic.hf-topic.hf-topic{margin:12px 0 12px !important;}   /* the special features, under the overview */
 html.oot-tablet #oot-help .hlp-list .hlp-topics{padding:0 0 6px !important;}
 html.oot-tablet #oot-help .hlp-list .hlp-tbtn,html.oot-tablet #oot-help .hlp-list .hlp-feat .hlp-tbtn{box-sizing:border-box !important;min-height:44px !important;padding:5px 12px !important;border-radius:12px !important;}
 html.oot-tablet #oot-help .hlp-list .hlp-ttl,html.oot-tablet #oot-help .hlp-list .hlp-feat .hlp-ttl{font:700 16px/1.2 'Exo 2',sans-serif !important;}
