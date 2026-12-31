@@ -1,7 +1,7 @@
 // Browser story TUT-OVERVIEW (Dec 29, first films): "Watch the overview", in template 2, on Pat's phone (the bandleader)
 // and Sam's: one gig, Pier Street Social, from its offer to its pay. Tue Dec 8: Pat's offer → Sam taps In, Eli answers
 // Out → Pat books it. Thu Dec 10: Sam practices Harbor Lights; Pat sends the setlist; Sam taps Got it. Sat Dec 19:
-// Tonight (times, directions, Saved for tonight) → Stage mode's count-in and gold line on Pat's phone, the same song on
+// Tonight (times, directions, Saved for tonight) → Gig mode's count-in and gold line on Pat's phone, the same song on
 // Sam's. Mon Dec 21: the payout, who's paid, Sam's note and Sam's own pay. Then Help & tutorials, Send feedback, and the
 // app's logo with the welcome close (HARD RULE 2's exception).
 //
@@ -15,7 +15,7 @@
 //     when they're done; the art and profile photos go to the app's pickers with setInputFiles;
 //   - off camera, through the app's own screens: the offer and the New gig form are filled in (fill()), Harbor Lights gets
 //     its recording, lyrics and scroll times, Jo, Dana and Eli answer, Pat opens the Publish sheet, splits the pay and
-//     marks Sam paid; both phones close Stage mode's first-time lesson notice and step to Harbor Lights;
+//     marks Sam paid; both phones close Gig mode's first-time lesson notice and step to Harbor Lights;
 //   - THE KEY: a stand-in YouTube key and the test's own answer for the recording's length, 4:12 (recLength), as a
 //     build with its key has;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
@@ -238,7 +238,7 @@ test('TUT-OVERVIEW Watch the overview: one gig on Pat\'s and Sam\'s phones, from
   await end(sam);
   await s.click('#oot-show .sv-close');
 
-  // Off camera, both phones: the setlist's Stage mode, its first-time lesson notice closed, on to Harbor Lights.
+  // Off camera, both phones: the setlist's Gig mode, its first-time lesson notice closed, on to Harbor Lights.
   const stage = async (pg) => {
     await J.openTab(pg, 'sets', '#sll');
     const c = pg.locator('#sll .slc', { hasText: 'Pier Street Set' }).first(); await c.waitFor();

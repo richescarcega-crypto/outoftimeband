@@ -125,8 +125,8 @@ const SM = '#oot-stagemode';
 const where = (p) => p.innerText(SM + ' .sm-where');
 const cur = (p) => p.evaluate(() => { const c = document.querySelector('#oot-stagemode .sl-line.cur'); return c ? Number(c.dataset.i) : null; });
 const lyr = (p) => p.evaluate(() => { const s = window.OOT_STAGE_MODE._state(); return s && s.lyr ? s.lyr.state() : null; });
-const countText = (p) => p.evaluate(() => { const c = document.querySelector('#oot-stagemode .sl-count'); return c ? c.getAttribute('data-n') : null; });
-const boxes = (p) => p.evaluate(() => Array.from(document.querySelectorAll('#oot-stagemode .sc-box')).map((b) => (b.classList.contains('on') ? (b.classList.contains('accent') ? 'G' : 'B') : '.')).join(''));
+const countText = (p) => p.evaluate(() => { const c = document.querySelector('#oot-stagemode .sl-count, #oot-stagemode .sl-slim'); return c ? c.getAttribute('data-n') : null; });
+const boxes = (p) => p.evaluate(() => window.OOT_STAGE_CLICK.showing());   // what the flashes are set to show at this moment; the screen itself: stageflash.browser.test.mjs
 const box = (p, q) => p.$eval(q, (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, cx: r.x + r.width / 2, cy: r.y + r.height / 2 }; });
 /** Back to Ready on this song, as a person would: stop it (End), then over to the next song and back. */
 async function fresh(p) {
@@ -289,7 +289,7 @@ if (BEFORE) {
     const p = jo.page;
     await stageAt(p, 'Harbor Lights');
     await fresh(p);
-    assert.equal(await p.innerText(SM + ' .sl-plan'), 'or stomp · click 1 bar · READY SET 3 4 · 1 2 3 4 ×3', 'two more bars of count-in than before');
+    assert.equal(await p.innerText(SM + ' .sl-plan'), 'or stomp · click 1 bar · READY SET 3 4 · count 3 bars', 'two more bars of count-in than before');
     await p.clock.install(); await p.clock.pauseAt(Date.now() + 1000);
     const t0 = await p.evaluate(() => Date.now());
     await p.click(SM + ' .sl-start');
@@ -300,9 +300,10 @@ if (BEFORE) {
     await p.clock.runFor(2000); assert.equal(await countText(p), 'READY');
     for (let bar = 1; bar <= 3; bar++) {
       await p.clock.runFor(bar === 1 ? 2000 : 1500);
-      assert.equal(await countText(p), '1', 'bar ' + bar + ': 1');
-      assert.equal(await boxes(p), 'G.', 'bar ' + bar + ': the accent kept');
-      assert.equal(await p.innerText(SM + ' .sl-bars'), 'bar ' + bar + ' of 3');
+      assert.equal(await countText(p), String(bar), 'bar ' + bar + ' starts with its number');
+      assert.equal(await boxes(p), bar === 3 ? 'g.' : 'G.', 'bar ' + bar + ': the accent kept, green in the last bar');
+      assert.equal(await p.innerText(SM + ' .sl-bars'), bar === 3 ? 'Last bar' : 'bar ' + bar + ' of 3');
+      assert.equal((await p.innerText(SM + ' .sl-beats')).replace(/\s+/g, ' ').trim().startsWith('READY SET 3 4 ' + bar + ' 2 3 4'), true, 'the row under it: this bar\'s words');
       if (bar === 2) await shot(p, '2-count-in');
       await p.clock.runFor(500); assert.equal(await countText(p), '2');
     }
@@ -332,7 +333,7 @@ if (BEFORE) {
     await p.click('#oot-stageset .ss-count-minus');
     assert.equal(await p.innerText('#oot-stageset .ss-count'), '2 bars');
     await p.click('#oot-stageset .ss-done');
-    assert.equal(await p.innerText(SM + ' .sl-plan'), 'or stomp · click 1 bar · READY SET 3 4 · 1 2 3 4 ×2');
+    assert.equal(await p.innerText(SM + ' .sl-plan'), 'or stomp · click 1 bar · READY SET 3 4 · count 2 bars');
     await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 1000);
     const t1 = await p.evaluate(() => Date.now());
     await p.click(SM + ' .sl-start');

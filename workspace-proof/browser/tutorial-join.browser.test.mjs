@@ -125,7 +125,7 @@ test('TUT-J Got an invite? Join your band: Ed opens an ordinary invitation link,
   await R.closing(ed, 'problem');
   R.say(ed, 'overview');
   await p.click('#home-menu-btn'); await p.locator('#home-action-sheet button', { hasText: 'Help & tutorials' }).click();
-  await R.tap(ed, p.locator('#oot-help .hlp-overview'), 'Watch the overview', 0.95);
+  await R.tap(ed, p.locator('#oot-help .hlp-overview b'), 'Watch the overview', 0.95);
   await p.waitForSelector('#oot-help video', { timeout: 15000 });
   if (RECORD) await p.waitForTimeout(2500);
   R.seg.end(g, ed);

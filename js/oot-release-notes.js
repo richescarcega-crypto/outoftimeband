@@ -20,11 +20,20 @@
   var RELEASES = [
     { date: 'unreleased', notes: [
       'Stage mode is now called Gig mode, and Stage settings is Gig setup. On an open setlist, tap Gig mode.',
-      'The click in Gig mode is steadier: every gap is even, and the flash and the words land with the sound you hear, on headphones that are slow too when the phone says so.',
       'The Welcome page is new: it shows the best things ' + BRAND.name + ' does for you, best first, with a short film for most of them. The same list is always in Help, right under the overview.',
       'Gig mode has a Full screen button: only your lyrics, larger when your phone or tablet is sideways. While a song plays, tap the words, then hold Next song to change songs.',
+      'The click is steadier: every gap is even, and the flash and the words land with the sound you hear, on headphones that are slow too when the phone says so.',
+      'In Gig mode, the click\u2019s two flashing boxes take turns on every beat, left then right, even when the phone or tablet is busy.',
+      'The count-in now tells you which bar you\u2019re on: 1 2 3 4, 2 2 3 4, 3 2 3 4, on the screen and in the voice. The last bar is green, words and flashes, so you know the song is next. Choose up to 8 bars in Gig setup.',
+      'To hear the click and the count in headphones, choose Audio or Both in Gig setup.',
+      'While you wait for the first line of a song, the countdown is one small line, so you see more of the lyrics.',
+      'Pinch the lyrics with two fingers to make them bigger or smaller: it follows your fingers smoothly, and the size stays for every song until you pinch again.',
+      'Importing lyrics keeps every sung word, and the import page shows you anything it leaves out.'] },
+    { date: '2026-12-31-2', notes: [
+      'Riffley keeps listening while you pause. Tap Done when you\u2019re finished: your words stay in the box, and Add more lets you say the rest, even after Riffley has filled in the form.',
       'In Help, the lesson Add a song with its recording and lyrics is made again: it shows where Riffley can fill in the form for you.',
-      'In Help, the lesson Ask Riffley to fill in a form is made again.'] },
+      'In Help, the lesson Ask Riffley to fill in a form is made again.',
+      'Tapping a setlist opens the one you tapped every time, even if a bandmate\u2019s change moves the list at that moment.'] },
     { date: '2026-12-31', notes: [
       'When Riffley needs your answer, the question comes first, in gold, with big buttons.',
       'In light mode, Latest change on a gig is now a white card you can read: what changed, and who has seen it.',

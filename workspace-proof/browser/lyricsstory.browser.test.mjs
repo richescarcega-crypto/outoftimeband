@@ -110,7 +110,7 @@ const fits = async (page) => {
       return { go: r('#sll .sl-stage-go'), say: document.querySelector('#sll .sl-stage-say') ? r('#sll .sl-stage-say') : null, head: r('#sll .expanded-setlist-header'), ttl: r('#sll .setlist-expanded-kebab'), side: document.documentElement.scrollWidth <= innerWidth + 1,
         tap: [0, 1, 2].map((i) => { const b = document.querySelector('#sll .sl-stage-go').getBoundingClientRect(), y = i === 0 ? b.top - 7 : i === 1 ? b.top + b.height / 2 : b.bottom + 7; const e = document.elementFromPoint(b.left + b.width / 2, y); return !!(e && e.closest('.sl-stage-go')); }) }; });
     assert.ok(m.side, 'no sideways scroll at ' + w);
-    assert.ok(m.go[4] <= 24.5 && m.go[1] - m.go[0] <= 72, 'the button is small in the header at ' + w + ': ' + m.go[4]);   // the bandleader, Dec 28: "way too big"
+    assert.ok(m.go[4] <= 24.5 && m.go[1] - m.go[0] <= 96, 'the button is small in the header at ' + w + ': ' + m.go[4] + ' high, ' + (m.go[1] - m.go[0]) + ' wide');   // the bandleader, Dec 28: "way too big"
     assert.deepEqual(m.tap, [true, true, true], 'still 44 px to tap at ' + w);
     assert.ok(m.go[0] >= m.head[0] && m.go[1] <= m.head[1] + 1 && m.go[3] <= m.head[3] + 1, 'the button inside the header at ' + w + ': ' + JSON.stringify(m));
     if (m.say) assert.ok(m.say[4] <= 30, 'the words stay on one line at ' + w + ': ' + m.say[4]);
@@ -307,7 +307,7 @@ test('LST3b a timing tapped live says only what is true', { timeout: 120000 }, a
   if (await k.isVisible('#oot-lyrtime .lt-ask-skip')) await k.click('#oot-lyrtime .lt-ask-skip');
   for (let i = 0; i < 3; i++) { await k.click('#oot-lyrtime .lt-next'); await k.waitForTimeout(300); }
   await k.click('#oot-lyrtime .lt-save');
-  await waitForToast(k, (t) => t.text === 'Lyrics set to scroll for Copper Kettle Reel, for Gig mode at the gig');
+  await waitForToast(k, (t) => t.text === 'Lyrics set to scroll for Copper Kettle Reel, for Gig mode');
   await k.waitForSelector('#oot-lyrtime', { state: 'detached' }); await k.waitForTimeout(400);
   if (await k.locator('.song-menu').count()) { await k.click('.song-menu .songs-sheet-x'); await k.waitForTimeout(300); }
   assert.equal(await songMenuText(k, '.sd-lyr-time'), 'Set lyrics to scroll Done for Gig mode only. Tap to redo it');

@@ -70,6 +70,7 @@ const OUT = process.env.OOT_TABLETAPP_OUT || '';
 const SIZES = [[1194, 834], [834, 1194], [1024, 768], [1194, 700], [1280, 800], [800, 1280], [1366, 1024]];
 const TABS = ['home', 'cal', 'songs', 'sets', 'chat', 'band', 'pay'];
 let testEnv, server, browser, pat, jo;
+const joSaid = [];   // the bandmate's console, for a failure to say what happened
 const J = journeys(() => server);
 const opts = (w, h) => ({ viewport: { width: w, height: h }, hasTouch: true, isMobile: false, timezoneId: 'America/Chicago', locale: 'en-US' });
 const INIT = clockScript(CLOCK);
@@ -85,6 +86,7 @@ before(async () => {
   const a = await J.phone('pat', [], INIT, opts(1194, 834)), b = await J.phone('jo', [], INIT, opts(1194, 834));
   await lessonBand(J, testEnv, { pat: a, jo: b }, { trio: false });
   pat = a.page; jo = b.page;
+  jo.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') joSaid.push(m.text().slice(0, 300)); }); jo.on('pageerror', (e) => joSaid.push('page error: ' + String(e).slice(0, 300)));
 });
 after(async () => {
   if (browser) await browser.close();
@@ -326,13 +328,18 @@ test('TA3 Setlists: open, change, leave with an unsaved order, save, and what a 
   await size(jo, 1194, 834);
 
   // A sent setlist, changed: the musicians keep the one they were sent until it is published again, and it says so.
+  // At rest the draft is what was sent, so no line says otherwise (it did here until Dec 31: the test band's rows had other ids
+  // in the draft than in the sent version, which no real band has).
   await tab(jo, 'sets'); await jo.click('#sll .slc:has-text("Pier Street Set")'); await pause(jo);
-  assert.match(await text(jo, '#sl-pane .sl-sent'), /editing|revision/i);
+  assert.match(await openName(jo), /Pier Street Set/); assert.equal(await jo.locator('#sl-pane .sl-sent').count(), 0, 'nothing has changed since it was sent');
   const sent = await jo.locator('#sl-pane .setlist-expanded-song').count();
   await p.click('#sll .slc:has-text("Pier Street Set")'); await pause(p);
   await p.click('#sl-pane .sl-add-song'); await p.waitForSelector('#picker-list .pk-t'); await p.locator('#picker-list > div:not(:has(.pk-in))').first().click(); await p.click('#song-picker > button.sb');
   await p.waitForFunction((n) => document.querySelectorAll('#sl-pane .setlist-expanded-song').length === n, sent + 1, { timeout: 10000 });
-  await pause(jo, 900); assert.equal(await jo.locator('#sl-pane .setlist-expanded-song').count(), sent, 'not published yet: the musician still sees what was sent');
+  // A failure says which setlist is open, what the app knows of it and what the page logged.
+  await jo.waitForFunction(() => document.querySelector('#sl-pane .sl-sent'), null, { timeout: 15000 }).catch(async (e) => { throw new Error('no line about the change: ' + JSON.stringify(await jo.evaluate(() => ({ open: (document.querySelector('#sl-pane .sl-name') || {}).textContent, sent: _ootPubsLive.state, setlists: sets.map((s) => [s.name, _ootSetlistView(s).state]) }))) + ' console: ' + JSON.stringify(joSaid.slice(-12)) + ' ' + String(e).slice(0, 80)); });
+  assert.match(await text(jo, '#sl-pane .sl-sent'), /^Pat is editing — you're seeing revision 2 until the changes are sent\.$/);
+  assert.equal(await jo.locator('#sl-pane .setlist-expanded-song').count(), sent, 'not published yet: the musician still sees what was sent');
   // Stage mode opens from here, and leaves back to here.
   await p.click('#sl-pane .sl-stage-go'); await p.getByText("The band doesn't have the latest changes").waitFor({ timeout: 10000 });   // and it says so before Stage mode
   await p.getByRole('button', { name: 'Play the sent version' }).click(); await p.waitForFunction(() => window.OOT_STAGE_MODE && OOT_STAGE_MODE.isOpen(), null, { timeout: 15000 });
@@ -674,7 +681,7 @@ test('TA14 Home at every size: logo, offer, next dates and photo; a new band; an
   }
   await jo.click('#announce-card .ann-b-x'); await jo.waitForFunction(() => !document.querySelector('#announce-card .ann-b-card, .ann-space, .ann-ghost'), null, { timeout: 15000 }); await size(jo, 1194, 834); await pause(jo, 600); homeFits(await homeBoxes(jo), 1194, true, 'the announcement put away');
   // A new band: what to add is where it will be, and "Set up your band" is in the column, not over the photo's place.
-  const s = await J.phone('newhome', [], INIT, opts(1194, 834)), n = s.page; await J.startBand(s, 'Kit Wren', 'kit-home@example.com', 'The Pilots'); await n.waitForSelector('#oot-setup', { timeout: 15000 });
+  const s = await J.phone('newhome', [], null, opts(1194, 834)), n = s.page; await J.startBand(s, 'Kit Wren', 'kit-home@example.com', 'The Pilots'); await n.waitForSelector('#oot-setup', { timeout: 15000 });
   for (const [w, h] of [[1194, 834], [1024, 768], [834, 1194]]) {
     await size(n, w, h); await pause(n, 500); const x = await homeBoxes(n), at = 'a new band, ' + w + ' x ' + h, nh = await n.evaluate(() => { const e = document.getElementById('oot-setup'), b = e.getBoundingClientRect(); return { in: e.parentNode.id, t: Math.round(b.top), b: Math.round(b.bottom), r: Math.round(b.right) }; });
     assert.deepEqual([x.over, x.side, x.cut, nh.in], [0, 0, [], 'sc-home'], at); assert.ok(x.reh.t - nh.b === 10 && (w > h ? nh.r < x.photo.l : nh.b < x.photo.t), at + ': in the column ' + JSON.stringify(nh)); assert.deepEqual(await faults(n, '#sc-home'), [], at); await shot(n, 'home-new-' + w);
@@ -1031,6 +1038,117 @@ test('TA23 news while something else is in front: no pane draws itself over it, 
   await p.goBack(); await p.waitForSelector('#app-confirm', { state: 'visible' }); await p.click('#app-confirm-ok'); await pause(p, 500);
   assert.deepEqual(pageErrors.splice(0), [], 'no page errors');
 });
+// SET-TAP-REDRAW: the list of setlists is drawn anew whenever a bandmate's change arrives. A card pressed just before lost its
+// click, so the setlist before it stayed open. Shortcuts: rSets() is called for some of the
+// redraws (one is a bandmate's real save), touches are sent through the browser's own test channel, and the wait between
+// press and release is the test's; deleting the pressed setlist, another band, a window over the list, other orders and a slow draw are put on that
+// page only. What iPad's browser does with a finger is not proven here: this is Chromium.
+test('TA24 Setlists: a card pressed while the list draws itself again opens, once, by mouse and by finger, tablet and phone', { timeout: 600000 }, async () => {
+  const wrong = [], opens = {}, FEST = 'Harbor Fest Set', PIER = 'Pier Street Set', NYE = 'NYE Countdown Set', card = (n) => '#sll .slc:has-text("' + n + '")';
+  const cdp = await jo.context().newCDPSession(jo);
+  const down = async (how, x, y) => { if (how === 'mouse') { await jo.mouse.move(x, y); await jo.mouse.down(); } else await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); };
+  const up = async (how) => { if (how === 'mouse') await jo.mouse.up(); else await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
+  const open = (phone) => jo.evaluate((ph) => { const e = document.querySelector(ph ? '#sll .sl-open .sl-name' : '#sl-pane .sl-name'); return e ? e.innerText.trim() : ''; }, phone);
+  await size(jo, 1194, 834); await tab(jo, 'sets');
+  await jo.evaluate(() => { window.__draws = 0; const w = window.rSets; window.__rSets = w; window.rSets = function () { window.__draws++; for (const t = performance.now(); performance.now() - t < (window.__slow || 0);); return w.apply(this, arguments); }; });
+  // The bandleader has a change ready to save: the real thing, once with a mouse and once with a finger.
+  const ready = async () => { await tab(pat, 'sets'); await pat.click(card(NYE)); await pause(pat); await pat.click('#sl-pane .sl-add-song'); await pat.waitForSelector('#picker-list .pk-t'); await pat.locator('#picker-list > div:not(:has(.pk-in))').first().click(); };
+  const redraws = { none: async () => {}, once: () => jo.evaluate(() => rSets()), twice: () => jo.evaluate(() => { rSets(); rSets(); }), 'a bandmate saves': async () => { await jo.evaluate(() => { window.__was = document.querySelector('#sll .slc'); }); await pat.click('#song-picker > button.sb'); await jo.waitForFunction(() => !window.__was.isConnected, null, { timeout: 15000 }); },
+    'the window changes': async () => { await jo.evaluate(() => { window.__was = document.querySelector('#sll .slc'); }); await jo.setViewportSize({ width: 390, height: 844 }); await jo.setViewportSize({ width: 1194, height: 834 }); await jo.waitForFunction(() => !window.__was.isConnected, null, { timeout: 5000 }); } };
+  // The New Year's gig, moved to another day as its bandleader does it: the form is filled in and Save tapped; the last tap is the answer to what Save asks.
+  const moves = [], first = (n) => jo.waitForFunction((n) => { const c = document.querySelector('#sll .slc'); return c && c.innerText.includes(n); }, n, { timeout: 15000 });
+  const gigForm = async (date) => {
+    const was = await pat.evaluate(() => events.find((e) => /New Year/.test(e.title)).date); await tab(pat, 'home'); await tab(pat, 'cal'); await tapDay(pat, +was.slice(8));
+    await pat.click('#cal-drawer .r366-gig-hero .oot-detail-kebab'); await pat.click('#detail-action-sheet >> text=Edit gig'); await pat.waitForSelector('#gig-detail-modal.on #gd-date'); await pause(pat, 500); await pat.fill('#gd-date', date);
+    await pat.locator('#gig-detail-modal button:visible', { hasText: /Save/ }).last().click(); await answer().waitFor({ timeout: 10000 }); await pause(pat, 400);
+  };
+  // Save asks how to tell the band first; the gig is saved with that answer.
+  const answer = () => pat.locator('#oot-edit-review button:visible, #oot-gc button:visible').filter({ hasText: /without|Just save|Save only|Not now/i }).first();
+  const gigTo = async (date) => { if (await pat.evaluate(() => events.find((e) => /New Year/.test(e.title)).date) !== date) { await gigForm(date); await answer().click(); await pause(pat, 900); } await jo.waitForFunction((d) => events.find((e) => /New Year/.test(e.title)).date === d, date, { timeout: 15000 }); };
+  // The list as it is before a press: on a tablet a third setlist is open, so opening the wrong one of the two shows; on a phone none.
+  const before = async (phone, name = FEST) => { await jo.evaluate(([ph, n]) => { window._ootShowPastSetlists = false; window._expandedSetlistId = ph ? null : String(sets.find((s) => s.name === n).id); rSets(); }, [phone, name]); await pause(jo, 700); };
+  await jo.evaluate(() => { const P = window.OOT_SETLIST_PLAN, w = P.plan; window.__plan = w; P.plan = function () { const r = w.apply(this, arguments); if (window.__flip) r.order = [r.order[1], r.order[0]].concat(r.order.slice(2)); if (window.__drop) r.order = r.order.concat(r.order, r.order); return r; }; });
+  for (const phone of [false, true]) {
+    await size(jo, ...(phone ? [390, 844] : [1194, 834]));
+    for (const how of ['mouse', 'finger']) for (const why of Object.keys(redraws)) {
+      if (phone && why === 'the window changes') continue;
+      if (why === 'a bandmate saves') await ready();
+      await jo.evaluate(([ph, n]) => { window._expandedSetlistId = ph ? null : String(sets.find((s) => s.name === n).id); rSets(); }, [phone, NYE]); await pause(jo, 700);
+      const b = await jo.locator(card(PIER)).first().boundingBox(), x = b.x + b.width * 0.6, y = b.y + b.height / 2, at = [phone ? 'phone' : 'tablet', how, why].join(', ');
+      await down(how, x, y); await redraws[why](); const drawn = await jo.evaluate(() => window.__draws); await up(how); await pause(jo, 700);
+      if (await open(phone) !== PIER) wrong.push(at + ': open is "' + (await open(phone)) + '"');
+      // Opened once: the list is drawn after the release as often as for a plain tap (a bandmate's save can bring more of its own).
+      const after = (await jo.evaluate(() => window.__draws)) - drawn, plain = opens[phone + how] || (opens[phone + how] = after);
+      if (/once|twice/.test(why) && after !== plain) wrong.push(at + ': drawn ' + after + ' times after the release, a plain tap ' + plain);
+      // The next tap is its own: on a phone it closes what the first one opened.
+      if (phone && why === 'once') { const h = await jo.locator('#sll .expanded-setlist-header').boundingBox().catch(() => null); if (h) { await down(how, h.x + h.width / 2, h.y + 6); await up(how); await pause(jo, 500); if (await open(true) !== '') wrong.push(at + ': the next tap was swallowed'); } }
+    }
+    // Pressed, then slid away or held to scroll: not a tap, redraw or no redraw.
+    await jo.evaluate(([ph, n]) => { window._expandedSetlistId = ph ? null : String(sets.find((s) => s.name === n).id); rSets(); }, [phone, NYE]); await pause(jo, 700);
+    const b = await jo.locator(card(PIER)).first().boundingBox(); await down('mouse', b.x + 80, b.y + 20); await jo.evaluate(() => rSets()); await jo.mouse.move(b.x + 80, b.y + 60, { steps: 4 }); await up('mouse'); await pause(jo, 500);
+    if (await open(phone) === PIER) wrong.push((phone ? 'phone' : 'tablet') + ': slid away, and it opened');
+    // The bandleader moves a gig to an earlier day while the card is pressed, so the setlists change places: what was pressed
+    // opens, not the one that lies there now. A finger that waits too (over half a second): the pressed one or none, never the other.
+    for (const how of ['mouse', 'finger', 'finger, held']) {
+      await gigTo('2026-12-31'); await before(phone);
+      await gigForm('2026-12-17'); await first(PIER); const h = how.split(',')[0], at = (phone ? 'phone' : 'tablet') + ', ' + how + ', a gig moved';
+      const c = await jo.locator(card(PIER)).first().boundingBox(), x = c.x + c.width * 0.6, y = c.y + c.height / 2, t0 = Date.now(); await down(h, x, y); await answer().click(); await first(NYE);
+      if (how === 'finger, held') await pause(jo, 700); const held = Date.now() - t0;
+      const under = await jo.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y).closest('.slc'); return e ? e.innerText.split('\n')[0] : ''; }, [x, y]);
+      await up(h); await pause(jo, 700); const now = await open(phone); moves.push(at + ': held ' + held + ' ms, under it then "' + under + '", open "' + now + '"');
+      if (!/NYE/.test(under)) wrong.push(at + ': the setlists did not change places, under it is "' + under + '"');
+      if (now !== PIER && !(h === 'finger' && held > 500 && now === (phone ? '' : FEST))) wrong.push(at + ': open is "' + now + '"');
+    }
+    // What the list no longer has, or no longer shows, opens nothing; and a click never lands on what came to lie there instead.
+    const none = phone ? '' : FEST; await gigTo('2026-12-31'); await first(PIER);   // the gig back on its day, so the other setlist lies under the pressed one
+    for (const how of ['mouse', 'finger']) for (const [why, act, want, dx] of [
+      ['the pressed setlist is deleted', () => { sets = sets.filter((s) => s.name !== 'Pier Street Set'); rSets(); }, [none]],   // the gig's "Needs setlist" row takes its place, or the next setlist when another gig's row is already there
+      ['another band is opened', () => { window.__band = _ootBandIdNow; _ootBandIdNow = () => 'another'; window.__flip = true; rSets(); }, [none]],
+      ['another tab is opened', () => { rSets(); go('chat', document.getElementById('tb-chat')); }, [none]],
+      ['a window opens over it', () => { rSets(); const d = document.createElement('div'); d.id = 'zz-over'; d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000c'; document.body.appendChild(d); }, [none]],
+      ['drifted 12 px, others changed places', () => { window.__flip = true; rSets(); }, how === 'mouse' ? [none] : [none, PIER], 12],
+      ['drawn between the release and the click', () => { document.addEventListener(window.__how === 'mouse' ? 'mouseup' : 'touchend', () => { window.__flip = true; rSets(); }, { once: true }); }, how === 'mouse' ? null : [PIER]],
+    ]) {
+      if (!want) continue;   // a mouse's click comes with its release: nothing fits between them
+      const at = [phone ? 'phone' : 'tablet', how, why].join(', '); await tab(jo, 'sets'); await jo.evaluate((h) => { window.__how = h; window.__sets = sets; }, how); await before(phone);
+      const c = await jo.locator(card(PIER)).first().boundingBox(), x = c.x + c.width * 0.6, y = c.y + c.height / 2; await down(how, x, y); await jo.evaluate(act);
+      if (dx) { if (how === 'mouse') await jo.mouse.move(x + dx, y); else await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx, y }] }); }
+      const under = await jo.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y), q = e && e.closest('.slc'); return q ? q.innerText.split('\n')[0] : e && e.closest('.oot-needsl') ? 'needs a setlist' : ''; }, [x, y]);
+      if (/deleted/.test(why) && under !== 'needs a setlist' && !under.includes(NYE)) wrong.push(at + ': its gig\'s row or the other setlist should be under it, it is "' + under + '"');
+      if (/another band|drifted/.test(why) && !under.includes(NYE)) wrong.push(at + ': the other setlist should be under it, it is "' + under + '"');
+      await up(how); await pause(jo, 700);
+      await jo.evaluate(() => { document.getElementById('zz-over')?.remove(); if (window.__band) { _ootBandIdNow = window.__band; window.__band = null; } window.__flip = false; sets = window.__sets; if (document.querySelector('.sc.on').id !== 'sc-sets') go('sets', document.getElementById('tb-sets')); rSets(); });
+      const now = await open(phone); moves.push(at + ': open "' + now + '"'); if (!want.includes(now)) wrong.push(at + ': open is "' + now + '"');
+    }
+    // A slow phone: drawing the setlist takes over a second, so the browser's own click comes late. It still counts once.
+    for (const how of ['mouse', 'finger']) {
+      const at = [phone ? 'phone' : 'tablet', how, 'a slow draw'].join(', '); await before(phone); const c = await jo.locator(card(PIER)).first().boundingBox(), x = c.x + c.width * 0.6, y = c.y + c.height / 2;
+      await down(how, x, y); await jo.evaluate(() => { rSets(); window.__slow = 1200; }); await up(how); await pause(jo, 2500); await jo.evaluate(() => { window.__slow = 0; });
+      const now = await open(phone); moves.push(at + ': open "' + now + '"'); if (now !== PIER) wrong.push(at + ': open is "' + now + '"');
+    }
+    // A press that never ended here (let go outside the window), then a button used from the keyboard: the button's own, and no setlist opens.
+    {
+      const at = (phone ? 'phone' : 'tablet') + ', a leftover press, then the keyboard'; await before(phone); const c = await jo.locator(card(PIER)).first().boundingBox();
+      await down('mouse', c.x + c.width * 0.6, c.y + c.height / 2); await jo.evaluate(() => rSets()); await jo.focus('#sll .sl-past-toggle'); await jo.keyboard.press('Enter'); await pause(jo, 500);
+      const now = await open(phone), past = await jo.evaluate(() => !!window._ootShowPastSetlists); moves.push(at + ': open "' + now + '", past shown ' + past); if (now !== (phone ? '' : FEST) || !past) wrong.push(at + ': open is "' + now + '", past shown ' + past);
+      await jo.mouse.move(5, 5); await up('mouse'); await jo.evaluate(() => { window._ootShowPastSetlists = false; rSets(); });
+    }
+    // A button in the list: pressed and drawn again where it was, it works; with a setlist in its place, that setlist doesn't open.
+    for (const how of ['mouse', 'finger']) for (const moved of [false, true]) {
+      if (how === 'mouse' && !moved) continue;   // a mouse sends no click for a button that is drawn anew, before and after this fix
+      const at = [phone ? 'phone' : 'tablet', how, 'Show past setlists' + (moved ? ', a setlist in its place' : '')].join(', '); await before(phone, PIER); await jo.evaluate(() => { window._ootShowPastSetlists = false; rSets(); }); await pause(jo, 400);
+      const c = await jo.locator('#sll .sl-past-toggle').boundingBox(), x = c.x + c.width / 2, y = c.y + c.height / 2; await down(how, x, y);
+      await jo.evaluate((m) => { if (m) window.__drop = true; rSets(); }, moved); const under = await jo.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y).closest('.slc, .sl-past-toggle'); return e ? e.className : ''; }, [x, y]);
+      if (/slc/.test(under) !== moved) wrong.push(at + ': under it is ' + under);
+      await up(how); await pause(jo, 500); const now = await open(phone), past = await jo.evaluate(() => !!window._ootShowPastSetlists); moves.push(at + ': open "' + now + '", past shown ' + past);
+      if (now !== (phone ? '' : PIER) || past !== !moved) wrong.push(at + ': open is "' + now + '", past shown ' + past);
+      await jo.evaluate(() => { window.__drop = false; window._ootShowPastSetlists = false; rSets(); });
+    }
+  }
+  await jo.evaluate(() => { window.OOT_SETLIST_PLAN.plan = window.__plan; window.rSets = window.__rSets; window._expandedSetlistId = null; }); await size(jo, 1194, 834); await gigTo('2026-12-31'); await size(pat, 1194, 834);
+  console.log(moves.map((m) => '#   ' + m).join('\n')); assert.deepEqual(wrong, []); assert.deepEqual(pageErrors.splice(0), []);
+});
+
 test('TA8 a second band: words typed stay with their own conversation, and the open conversation is always this band\'s', { timeout: 120000 }, async () => {
   const p = jo;
   await size(p, 1194, 834);

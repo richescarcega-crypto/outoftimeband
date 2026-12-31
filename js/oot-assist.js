@@ -161,6 +161,7 @@
     X + '.oot-af-opt{display:inline;margin-left:6px;font:600 13px/1 "Exo 2",sans-serif;letter-spacing:0;text-transform:none;color:#a9b8d2;-webkit-text-fill-color:currentColor;}',
     X + 'body.light .oot-af-opt{color:#5b6b88;}',
     // The Assistant's one line at the top (it stands in for the form's own intro): "Tap any field to edit." and nothing else.
+    X + '.oot-af-note.oot-af-one:has(.oot-af-more){display:flex;}', X + '.oot-af-note .oot-af-more{min-height:44px !important;padding:6px 4px !important;}',
     X + '.oot-af-note.oot-af-one{display:block;padding:0 !important;border:0;background:none;font:600 15px/1.35 "Exo 2",sans-serif;color:#e8f0ff;}',
     X + 'body.light .oot-af-note.oot-af-one{background:none;color:#0b1830;}'
   ].join('\n');
@@ -194,7 +195,9 @@
   // ASSIST-FILL-GUIDE (Dec 26): the next fill comes from the Assistant (js/oot-assist-ui.js sets this just before it
   // opens the form), so the form's note says what the Assistant did and what's left. Any other fill keeps
   // "From your message". Used once.
-  var nextFromAssistant = false;
+  var nextFromAssistant = false, nextSaid = null;
+  // RIFFLEY-LISTEN (request 561): the last tap or key, to tell a form that was closed from one that was sent.
+  var lastTap = null;
   // RIFFLEY-EVERYWHERE (Dec 30): the next fill lands in a form the person already has open. keep(field, cur) → the value
   // to set, or null to leave what's there (js/oot-assist-forms.js: what they typed stays). Used once.
   var nextKeep = null;
@@ -215,8 +218,8 @@
   function fill(spec) {
     inject();
     end();
-    var s = { spec: spec, fields: [], ended: false, assistant: nextFromAssistant, blank: [], seen: [] };
-    nextFromAssistant = false;
+    var s = { spec: spec, fields: [], ended: false, assistant: nextFromAssistant, blank: [], seen: [], said: nextFromAssistant ? nextSaid : null };
+    nextFromAssistant = false; nextSaid = null;
     var keep = nextKeep; nextKeep = null;
     if (keep) (spec.fields || []).forEach(function (f) { if (f.value == null || str(f.value) === '') return; var cur = valueOf(f); if (cur !== undefined && !f.quiet) f.value = keep(f, str(cur)); });
     (spec.fields || []).forEach(function (f) {
@@ -256,7 +259,7 @@
     if (s.ended || s.busy) return;
     s.busy = true;
     try {
-      if (s.spec.alive && !s.spec.alive()) { end(s); return; }
+      if (s.spec.alive && !s.spec.alive()) { var said = s.said; end(s); if (said) said.gone(closed()); return; }
       var left = 0;
       s.fields.forEach(function (r) {
         var el = markOf(r.f);
@@ -324,10 +327,24 @@
    *  Clear all, which puts the form back. The Assistant's line has none (ASSIST-FIELDS-C2, Dec 26, the bandleader:
    *  "Remove the clear all"; Leave them blank went with it): each field is edited or emptied on its own, and closing
    *  the form discards it, since nothing is sent before the form's own button. OOT_ASSIST.clear() still does the same. */
+  // RIFFLEY-LISTEN: the bandleader (Dec 31): "there needs to be a way to tell Riffley, let me add more to the message".
+  var MORE = '<button type="button" class="oot-af-clear oot-af-more">Add more</button>';
   function noteActs(s) {
     if (!s.assistant || !s.count) return '<button type="button" class="oot-af-clear">Clear all</button>';
-    return '';
+    return s.said && s.said.can() ? MORE : '';
   }
+  /** The form went by its ×, Cancel, Discard or Escape, not by its own button. */
+  function closed() {
+    var t = lastTap && Date.now() - lastTap.at < 8000 ? lastTap : null; if (!t) return false;
+    if (t.key) return true;
+    var b = t.el.closest ? t.el.closest('button,[role="button"],a') : null;
+    if (!b) return t.el.id !== '' && /(?:modal|sheet|ov|vm)$/.test(t.el.id) || /-ov\b|backdrop/.test(str(t.el.className));   // a tap outside it
+    return /^(?:\u00d7|\u2715|x|\u2039?\s*back|close|cancel|discard|leave|don[\u2019']t save|exit)\b|^[\u00d7\u2715]/i.test((b.getAttribute('aria-label') || b.textContent || '').trim());
+  }
+  doc.addEventListener('click', function (e) { if (active && active.said) lastTap = { el: e.target, at: Date.now() }; }, true);
+  // The phone's Back closes the form. (A Back just after a tap is the app giving its history entry back.)
+  W.addEventListener('popstate', function () { if (active && active.said && !(lastTap && !lastTap.key && Date.now() - lastTap.at < 1500)) lastTap = { key: 1, at: Date.now() }; });
+  doc.addEventListener('keydown', function (e) { if (active && active.said && e.key === 'Escape') lastTap = { key: 1, at: Date.now() }; }, true);
   function placeNote(s, want, needed) {
     var cur = doc.querySelector('.oot-af-note');
     var where = want && s.spec.note ? s.spec.note() : null;
@@ -351,11 +368,12 @@
   /** The note's link, if it has one: Clear all puts the form back. */
   function actsOf(s, cur) {
     var want = noteActs(s), box = cur.querySelector('.oot-af-clear');
+    if (!box && want) cur.insertAdjacentHTML('beforeend', want);
     if (box && box.outerHTML !== want) {
       if (want) { var t = doc.createElement('div'); t.innerHTML = want; box.replaceWith(t.firstChild); } else box.remove();
     }
     var u = cur.querySelector('.oot-af-clear');
-    if (u) u.onclick = function (e) { e.preventDefault(); e.stopPropagation(); clear(s); };
+    if (u) u.onclick = function (e) { e.preventDefault(); e.stopPropagation(); if (u.classList.contains('oot-af-more')) s.said.more(); else clear(s); };
   }
   /** Clear all: what the form held before, for every field the person hasn't changed since. */
   function clear(s) {
@@ -784,7 +802,9 @@
     // For the forms' own open functions and tests: fill a drawn form, read or clear the current fills.
     fill: fill, clear: function () { clear(active); }, end: function () { end(active); }, session: function () { return active; },
     /** The next fill is the Assistant's (its note counts what it filled). js/oot-assist-ui.js calls this before it opens a form. */
-    fromAssistant: function () { nextFromAssistant = true; setTimeout(function () { nextFromAssistant = false; }, 10000); },
+    /** said (RIFFLEY-LISTEN): the words this fill came from, kept with the open form: { more() Add more, can() is it offered,
+     *  gone(closed) the form went, by its × or by its own button }. */
+    fromAssistant: function (said) { nextFromAssistant = true; if (said) nextSaid = said; setTimeout(function () { nextFromAssistant = false; nextSaid = null; }, 10000); },
     optionalTag: optionalTag,
     keepNext: function (fn) { nextKeep = typeof fn === 'function' ? fn : null; },
     fillGigChange: fillGigChange, fillSongs: fillSongs, fillBusy: fillBusy, fillFlyer: fillFlyer,

@@ -200,9 +200,9 @@ test('AI1 the bandleader tells the Assistant about a gig offer (two possible nig
   await shoot(p, 'assistant-pick');
   await pick(p, 'Gig offer');
   assert.match(flat(await p.innerText('#oot-assist .as-task-chip')), /^Gig offer\s*Change$/);
-  assert.equal(flat(await p.innerText('#oot-assist .as-howto')), 'Tap the box below and say the details normally, like you’d tell a bandmate.');
+  assert.equal(flat(await p.innerText('#oot-assist .as-howto')), 'Say it, type it or paste it, like you’d tell a bandmate.');
   assert.equal(flat(await p.innerText('#oot-assist .as-example')), 'For example: “Canyon Club, Fri Jan 8, $400, load-in 6:30, set at 8”');
-  assert.equal(await p.getAttribute('#oot-assist .as-text', 'placeholder'), 'Tap here, then tap the mic on your keyboard to talk');
+  assert.equal(await p.getAttribute('#oot-assist .as-text', 'placeholder'), 'Tap to talk, or type here');
   // ASSIST-PREPARE-BUTTON: the button says what it will make, by the form's own name.
   assert.equal(flat(await p.textContent('#oot-assist .as-go')), 'Prepare gig offer');
   await goClear(p);   // at 412 × 915, the finishing button shows without scrolling
@@ -671,11 +671,11 @@ test('AI7 the Canyon Club: the venue is read however it is dictated and survives
   }
   const m = await marks(p);
   assert.equal(m.venue, 'Canyon Club'); assert.equal(m.date0, D.sat); assert.equal(m.loadin, '18:00'); assert.equal(m.settime, '20:00'); assert.equal(m.fee, '500');
-  const nt = flat(await p.innerText('.oot-af-note'));
+  const nt = flat(await p.innerText('.oot-af-note .oot-af-from'));
   // ASSIST-ONE-LINE / ASSIST-FIELDS-C2: one short line in place of the form's intro and the old count, and nothing else
   // (no Leave them blank, no Clear all).
   assert.equal(nt, 'Tap any field to edit.');
-  assert.equal(await p.locator('.oot-af-note button').count(), 0, 'no links under the line');
+  assert.deepEqual((await p.locator('.oot-af-note button').allInnerTexts()).map(flat), ['Add more'], 'beside it, only a way to say more (request 561)');
   assert.equal(await p.isVisible('#reh-sheet .gof-form > .gof-help'), false, 'the form\'s own intro steps aside for the one line');
   const gaps = () => p.$$eval('#reh-sheet .oot-af-gap', (x) => x.map((e) => e.className.match(/gof-f-[a-z0-9]+/) ? e.className.match(/gof-f-[a-z0-9]+/)[0] : e.tagName));
   const g0 = await gaps();
@@ -731,7 +731,7 @@ test('AI7 the Canyon Club: the venue is read however it is dictated and survives
   await p.waitForFunction(() => { const c = document.querySelector('#reh-sheet .gof-f-city'); return !c.classList.contains('oot-af-gap') && !c.closest('label').querySelector('.oot-af-opt'); });
   assert.equal(await p.getAttribute('#reh-sheet .gof-f-city', 'placeholder'), 'Optional', 'the form\'s own placeholder is back');
   await p.fill('#reh-sheet .gof-f-city', '');
-  assert.equal(flat(await p.innerText('.oot-af-note')), 'Tap any field to edit.', 'the line stays the same as fields change');
+  assert.equal(flat(await p.innerText('.oot-af-note .oot-af-from')), 'Tap any field to edit.', 'the line stays the same as fields change');
   // An empty required field says "Required" in plain words.
   await p.fill('#reh-sheet .gof-f-venue', '');
   await p.waitForFunction(() => /Venue ?Required/.test((document.querySelector('#reh-sheet .reh-sheet-box') || {}).innerText || ''));
@@ -797,7 +797,7 @@ test('AI8 a blackout date by talking, on a 360-wide Android: the question and th
   assert.ok(await p.evaluate(() => document.querySelectorAll('#gd-body .oot-af-flash').length >= 1), 'the filled date glows for a moment');
   const m = await marks(p);
   assert.ok(m.date === D.fri || m.date === D.sat, JSON.stringify(m));
-  assert.equal(flat(await p.innerText('.oot-af-note')), 'Tap any field to edit.');
+  assert.equal(flat(await p.innerText('.oot-af-note .oot-af-from')), 'Tap any field to edit.');
   assert.equal(flat(await p.textContent('#gd-body .av-save')), 'Mark unavailable', 'the button says what it does');
   assert.equal(await bandData(B), data0, 'nothing written before Mark unavailable');
   await shoot(p, 'assistant-blackout-form', '#gd-body');

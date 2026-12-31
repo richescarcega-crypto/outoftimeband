@@ -285,7 +285,7 @@ async function walkScreen(page, who, from, item, open, opts = {}) {
  * Play along, lyrics import, the image chooser; the gig page → its setlist, flyer, pay …): each one opened, its way
  * out found, one Back (expect: back on the screen it was opened from, still open), then the cleanup.
  */
-const INNER_SKIP = /save|delete|remove|send|post|copy|call|^text|email|youtube|spotify|apple music|open in|search the web|stage mode|go live|start|record|cancel gig|mark|confirm|accept|decline|join|leave|undo|clear|reset/i;
+const INNER_SKIP = /save|delete|remove|send|post|copy|call|^text|email|youtube|spotify|apple music|open in|search the web|gig mode|go live|start|record|cancel gig|mark|confirm|accept|decline|join|leave|undo|clear|reset/i;
 async function walkButtonsIn(page, who, from, openParent, parentSel, max = 14) {
   await openParent(); await page.waitForTimeout(900);
   const labels = await page.evaluate((sel) => { const el = document.querySelector(sel); if (!el) return [];

@@ -25,6 +25,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
+import { realFonts } from './appfonts.mjs';
 import { configureHarness, waitForToast, pageErrors } from './app-page.mjs';
 import { journeys, songMenu, closeSongPage, PW } from './journeys.mjs';
 const require = createRequire(import.meta.url);
@@ -95,7 +96,7 @@ const st = (p) => p.evaluate(() => { const s = window.OOT_STAGE_MODE._state(); i
   return { i: s.i, full: s.ov.classList.contains('sm-full'), phase: l ? l.phase : '', cur: l ? l.cur : null, looking: l ? l.looking : null, scale: s.scale, songAt: l ? l.songAt : 0 }; });
 const box = (p, q) => p.$eval(q, (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, r: r.right, b: r.bottom, cx: r.x + r.width / 2, cy: r.y + r.height / 2 }; });
 const freeze = async (p) => { await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 300); };
-const settle = (p) => p.evaluate(() => Promise.all(document.querySelector('#oot-stagemode').getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))));
+const settle = (p) => p.evaluate(() => Promise.all(document.querySelector('#oot-stagemode').getAnimations({ subtree: true }).filter((a) => !a.effect.target.closest('.sc-box')).map((a) => a.finished.catch(() => {}))));
 /** To card n of the setlist (0 first) at Ready, with the buttons a person has. */
 async function toCard(p, n) {
   if ((await st(p)).phase === 'run') await p.keyboard.press('End');
@@ -133,7 +134,8 @@ test('SF1 from nothing: a band, four songs, lyrics for three, a gig, a setlist w
   await menuItem(k, 'Add set break'); await k.locator('#oot-breakpick .bp-song', { hasText: 'After Late Ferry' }).first().click();
   await waitForToast(k, (t) => t.text === 'Set 2 starts after Late Ferry');
   await menuItem(k, 'Publish for the gig'); await k.click('#oot-pub .pub-save'); await k.waitForSelector('#oot-pub', { state: 'detached', timeout: 15000 }); await s.ctx.close();
-  kit = await sign('SF-tablet', { viewport: PAD, userAgent: IPAD }, ipadPage);
+  kit = await sign('SF-tablet', { viewport: PAD, userAgent: IPAD, appFonts: true }, ipadPage);
+  await realFonts(kit.page, 'SF-tablet');   // the app's own letters, as a customer sees them: SF6 counts the rows a line takes, and a plain wider font (DejaVu, on the test machines) takes more
 });
 
 if (BEFORE) test('SF0 pictures of the build without the button', { timeout: 300000 }, async () => {
@@ -157,7 +159,7 @@ if (!BEFORE) {
     const size = () => p.$eval(SM + ' .sl-line.ready', (e) => parseFloat(getComputedStyle(e).fontSize)), was = await size();
     assert.equal(await p.innerText(FS), 'Full screen'); assert.match(await p.$eval(FS, (e) => getComputedStyle(e).fontFamily), /^"?Exo 2/, 'in the app\'s own type');
     await p.tap(FS);
-    assert.match(await p.innerText(SM + ' .sm-toast'), /^While a song plays, tap the words, then hold Next song\.$/);
+    assert.match(await p.innerText(SM + ' .sm-long'), /^While a song plays, tap the words, then hold Next song\.$/);
     assert.equal(await p.getAttribute(FS, 'aria-label'), 'Exit full screen');
     for (const q of ['.sm-x', '.sm-menu', '.sc-box', '.sm-saved', '.sm-next']) assert.equal(await p.locator(SM + ' ' + q + ':visible').count(), 0, q + ' is gone');
     for (const q of ['.sl-start', '.sm-back', '.sm-fwd', '.sm-where', '.sl-even']) assert.ok(await p.isVisible(SM + ' ' + q), q + ' stays at Ready');
@@ -240,9 +242,10 @@ if (!BEFORE) {
     const before = await st(p);
     await t('touchStart', [[500, 400], [640, 400]]); await t('touchMove', [[470, 400], [670, 400]]); await t('touchMove', [[450, 400], [690, 400]]); await t('touchEnd', []);
     assert.ok((await st(p)).scale > before.scale, 'bigger'); assert.equal((await st(p)).cur, before.cur); assert.ok(await p.isHidden(SM + ' .sm-nav'), 'a pinch is not a tap');
+    await t('touchStart', [[450, 400], [690, 400]]); await t('touchMove', [[480, 400], [660, 400]]); await t('touchMove', [[500, 400], [640, 400]]); await t('touchEnd', []);
+    assert.ok(Math.abs((await st(p)).scale - before.scale) < 0.03, 'and back: one size for every song from now on');
     // To its end by itself, and on with a tap.
     await p.clock.runFor(60000); assert.equal((await st(p)).phase, 'done'); assert.ok(await p.isVisible(SM + ' .sl-again')); assert.ok(await p.isVisible(SM + ' .sm-fwd')); await p.clock.resume();
-    if (await p.isVisible(SM + ' .sm-keep-one')) await p.waitForSelector(SM + ' .sm-keep', { state: 'hidden', timeout: 8000 });
     await p.tap(SM + ' .sm-fwd'); assert.equal((await st(p)).i, 2); assert.match(await p.innerText(SM + ' .sm-body'), /SET BREAK/); assert.ok(await p.isVisible(FS)); assert.equal((await st(p)).full, true);
     await p.keyboard.press('PageDown'); assert.match(await p.innerText(SM + ' .sm-title'), /Northbound Train/); await p.tap(SM + ' .sm-fwd'); assert.equal((await st(p)).i, 4, 'one tap between songs');
     // A song with no tempo says so at Ready, in full screen too, and not while it plays.
@@ -257,7 +260,7 @@ if (!BEFORE) {
   test('SF5 the browser\'s own full screen: used and closed again on Android; never asked for on an iPad, whose Gig setup say how to lose the browser\'s bars; a refusal changes nothing', { timeout: 300000 }, async () => {
     const real = () => { window.__asked = 0; const E = Element.prototype, was = E.requestFullscreen; E.requestFullscreen = function () { window.__asked++; return was.apply(this, arguments); }; };
     const an = await sign('SF-android', { viewport: { width: 800, height: 1280 }, userAgent: 'Mozilla/5.0 (Linux; Android 15; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' }, real), a = an.page;
-    await a.tap(FS); await a.waitForFunction(() => !!document.fullscreenElement); assert.ok(await a.isVisible(SM + ' .sl-start')); assert.match(await a.innerText(SM + ' .sm-toast'), /^While a song plays, tap the words, then hold Next song\.$/);
+    await a.tap(FS); await a.waitForFunction(() => !!document.fullscreenElement); assert.ok(await a.isVisible(SM + ' .sl-start')); assert.match(await a.innerText(SM + ' .sm-long'), /^While a song plays, tap the words, then hold Next song\.$/);
     await a.tap(FS); await a.waitForFunction(() => !document.fullscreenElement); await a.tap(FS); await a.waitForFunction(() => !!document.fullscreenElement);
     await a.evaluate(() => document.exitFullscreen()); await a.waitForFunction(() => !document.fullscreenElement); assert.equal((await st(a)).full, true, 'the browser ending it (a call, the Back gesture) never changes the words view');
     await a.tap(FS); await a.tap(FS); await a.waitForFunction(() => !!document.fullscreenElement);
@@ -265,9 +268,9 @@ if (!BEFORE) {
     await an.ctx.close();
     const ipad = await sign('SF-ipad', { viewport: UP, userAgent: IPAD },
       ipadPage), i = ipad.page;
-    await i.tap(FS); assert.match(await i.innerText(SM + ' .sm-toast'), /^While a song plays, tap the words, then hold Next song\.$/, 'the Home Screen is for Gig setup'); await pic(i, 'x-first-time-ipad-upright');
-    assert.equal(await i.evaluate(() => window.__asked), 0); await i.waitForSelector(SM + ' .sm-toast', { state: 'hidden', timeout: 9000 });
-    await i.tap(FS); await i.tap(FS); assert.ok(await i.isHidden(SM + ' .sm-toast'), 'once'); await i.tap(FS);
+    await i.tap(FS); assert.match(await i.innerText(SM + ' .sm-long'), /^While a song plays, tap the words, then hold Next song\.$/, 'the Home Screen is for Gig setup'); await pic(i, 'x-first-time-ipad-upright');
+    assert.equal(await i.evaluate(() => window.__asked), 0); await i.waitForSelector(SM + ' .sm-long', { state: 'hidden', timeout: 9000 });
+    await i.tap(FS); await i.tap(FS); assert.ok(await i.isHidden(SM + ' .sm-long'), 'once'); await i.tap(FS);
     await i.waitForTimeout(600); await i.tap(SM + ' .sm-menu');   // past the half second that ignores a double tap
     assert.match(await i.innerText('#oot-stageset .ss-bars'), /Add to Home Screen/); await ipad.ctx.close();
     const no = await sign('SF-refuses', { viewport: PHONE }, () => { Element.prototype.requestFullscreen = function () { return Promise.reject(new TypeError('no')); }; }), n = no.page;
@@ -289,7 +292,7 @@ if (!BEFORE) {
       return { text: parseFloat(getComputedStyle(n).fontSize).toFixed(1), gold: c ? parseFloat(getComputedStyle(c).fontSize).toFixed(1) : '', goldRows: c ? Math.round((c.getBoundingClientRect().height) / (parseFloat(getComputedStyle(c).lineHeight))) : '', wholeLines: whole.length, title: Math.round(w.getBoundingClientRect().width), fits: w.scrollWidth <= w.clientWidth + 1, exitGap: Math.round(innerWidth - f.right) }; });
     // The first-time note never lies over the first line (or the line being sung) or the one after it.
     const note = async (name) => { await p.evaluate(() => localStorage.removeItem('oot_stage_full_tip')); await p.tap(FS); await p.tap(FS); await settle(p);
-      const hit = await p.evaluate(() => { const o = document.querySelector('#oot-stagemode'), t = o.querySelector('.sm-toast'), r = t.getBoundingClientRect(), a = o.querySelector('.sl-line.cur') || o.querySelector('.sl-line.ready'), i = Number(a.dataset.i), out = t.hidden ? ['no note'] : [];
+      const hit = await p.evaluate(() => { const o = document.querySelector('#oot-stagemode'), t = o.querySelector('.sm-long'), r = t.getBoundingClientRect(), a = o.querySelector('.sl-line.cur') || o.querySelector('.sl-line.ready'), i = Number(a.dataset.i), out = t.hidden ? ['no note'] : [];
         for (const e of [a, o.querySelector('.sl-line[data-i="' + (i + 1) + '"]'), o.querySelector('.sl-start'), o.querySelector('.sm-fs'), o.querySelector('.sm-fwd')]) { const q = e && e.getBoundingClientRect(); if (q && q.width && q.top < r.bottom && q.bottom > r.top && q.left < r.right && q.right > r.left) out.push('note over ' + e.className); } return out; });
       bad.push(...hit.map((h) => name + ' ' + h)); };
     await toCard(p, 0); assert.equal((await st(p)).full, true);
@@ -299,7 +302,7 @@ if (!BEFORE) {
     for (const [k, v] of Object.entries(ALL)) { await p.setViewportSize(v); await p.waitForTimeout(250); await settle(p); bad.push(...await look(k + ' playing', ['.sm-fs'])); sizes[k + ' full playing'] = await gauge(); await p.touchscreen.tap(v.width / 2, v.height * 0.6); bad.push(...await look(k + ' buttons', ['.sm-fs', '.sm-back:not(:disabled), .sm-fwd']));
       bad.push(...(await p.evaluate(() => [...document.querySelectorAll('#oot-stagemode .sm-nav button, #oot-stagemode .sm-fs')].filter((b) => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1).map((b) => b.className + ' words cut: ' + b.innerText))).map((x) => k + ' ' + x));
       await p.clock.runFor(5100); await note(k + ' playing');}
-    // iPad sideways: a long gold line keeps to one row.
+    // iPad sideways: a long gold line keeps to one row, in the app's own letters.
     await p.setViewportSize(PAD); for (let k = 0; k < 12 && !/^The gulls/.test(await p.$eval(SM + ' .sl-line.cur', (e) => e.textContent)); k++) await p.keyboard.press((await st(p)).cur > 8 ? 'PageUp' : 'PageDown');
     assert.match(await p.$eval(SM + ' .sl-line.cur', (e) => e.textContent), /^The gulls go home before the rain/); await settle(p); sizes['ipad-sideways long gold line'] = await gauge(); assert.equal(sizes['ipad-sideways long gold line'].goldRows, 1);
     for (const [k, v] of Object.entries(sizes)) console.log('SIZE ' + k + ' ' + JSON.stringify(v));

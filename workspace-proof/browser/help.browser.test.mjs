@@ -118,7 +118,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Your first
   // Each lesson names the tab it happens on, except in Your first steps, whose lessons span the app (START-HERE).
   assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item .hlp-tab', (ts) => ts.map((t) => t.textContent)), []);
   const want = {};
-  for (const g of H.groups(H.TUTORIALS, {})) want[g.id] = g.lessons.filter((l) => l.file).map((l) => [l.title, H.AUD[l.aud], l.len]);
+  for (const g of H.groups(H.TUTORIALS, {})) want[g.id] = g.lessons.filter((l) => l.file && l.id !== 'flyer').map((l) => [l.title, H.AUD[l.aud], l.len]);
   for (const id of Object.keys(want)) assert.deepEqual(await rows(page, `#hlp-p-${id} .hlp-item:not(.hlp-guideonly)`), want[id], id + ': every recorded lesson, with who and how long');
   // A lesson with no video yet but a "Show me" walkthrough is listed too, as a Show me row (js/guides/*.js).
   assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-guideonly', (bs) => bs.map((b) => [b.querySelector('b').textContent, b.getAttribute('data-g')])),
@@ -127,7 +127,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Your first
   // A lesson with a walkthrough and no video is listed too, as Show me, step by step (Dec 12: Fill in missing details).
   // Dec 14: Fill in missing details has its video now, so Songs lists no walkthrough-only row.
   assert.deepEqual(await page.$$eval('#hlp-p-songs .hlp-guideonly', (bs) => bs.map((b) => b.getAttribute('data-g'))), []);
-  assert.deepEqual(want.gigs.map((r) => r[0]), ['Send a gig offer, then book it', 'Book a gig', 'Change or cancel a gig', 'Bring in a sub for a gig', 'Make and share a gig flyer']);
+  assert.deepEqual(want.gigs.map((r) => r[0]), ['Send a gig offer, then book it', 'Book a gig', 'Change or cancel a gig', 'Bring in a sub for a gig']);   // the flyer lesson lives in its feature (HELP-FEATURES)
   assert.deepEqual(want.cal.map((r) => r[0]), ['Put band dates in your phone\'s calendar', 'See when a bandmate is busy', 'Find a rehearsal date everyone can make', 'Send a rehearsal\'s details']);   // TUTORIALS-REORG: Calendar & rehearsals
   assert.deepEqual(want.talk.map((r) => r[0]), ['Band chat and direct messages', 'Post an announcement']);
   assert.equal(await page.locator('#oot-help .hlp-item[disabled]').count(), 0, 'lessons not recorded yet are not listed');

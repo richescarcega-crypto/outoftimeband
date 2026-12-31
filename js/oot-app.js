@@ -27308,6 +27308,10 @@ function previewImportSongs(fileRows){
     var on = (!r.duplicate && !r.dupInPaste) || r.dupChoice === 'update' || r.dupChoice === 'both' || r.dupChoice === 'add';
     row.innerHTML = '<input type="checkbox" class="import-song-check" data-idx="' + idx + '"' + (on ? ' checked' : '') + ' aria-label="Add ' + _escAttr(r.title) + '">' +
       '<span class="ip-fields"><input class="ip-title" value="' + _escAttr(r.title) + '" aria-label="Title, line ' + r.lineNumber + '"><input class="ip-artist" value="' + _escAttr(r.artist) + '" placeholder="Artist" aria-label="Artist, line ' + r.lineNumber + '">' + status(r) + '</span>';
+    if(r.left && r.left.length){   // IMPORT-WORDS: what of its lyrics isn't brought in
+      var lb = document.createElement('span'); lb.className = 'ip-left'; lb.style.cssText = 'font-size:14px;line-height:1.4;overflow-wrap:anywhere';
+      lb.textContent = 'Not brought in: ' + r.left.join(' '); row.querySelector('.ip-fields').appendChild(lb);
+    }
     var re = function(){
       r.title = _normalizeImportSongText(row.querySelector('.ip-title').value); r.artist = _normalizeImportSongText(row.querySelector('.ip-artist').value);
       var wasOut = r.duplicate || r.dupInPaste; _ootPasteFlag(rows);
@@ -27386,11 +27390,13 @@ function _ootChordProRows(files){
     var rows = [], n = 0;
     list.forEach(function(x){
       C.split(x.t).forEach(function(one){
-        var p = C.parse(one); if(!p.parts.length) return;
+        var p = C.parse(one), F = window.OOT_LYRICS_FILES; if(!p.parts.length) return;
+        var big = F && F.limits(p.parts);   // IMPORT-WORDS: too long is said, never cut
         var title = _normalizeImportSongText(p.meta.title || x.f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' '));
         if(!title) return;
         rows.push({ lineNumber: ++n, raw: x.f.name, title: title, artist: _normalizeImportSongText(p.meta.artist || ''), method: 'chordpro',
-          key: p.meta.key || '', bpm: p.meta.tempo || 0, ts: p.meta.time || '', dur: '', lyrics: p.parts });
+          key: p.meta.key || '', bpm: p.meta.tempo || 0, ts: p.meta.time || '', dur: '', lyrics: big ? null : p.parts,
+          left: (big ? ['The lyrics are too long for one song. Add them with Import lyrics files, which says what to change.'] : []).concat(F ? F.leftText(p.left, p.stats.skipped) : []) });
       });
     });
     return rows;
@@ -28124,6 +28130,52 @@ function _openSetlistSongInfoFromRow(row){
 
 /* TABLET-APP: on a tablet the open setlist is drawn beside the list (js/oot-tablet-panes.js holds the pane), with its card
    still in the list, marked. opts.listOnly: only the list, while the setlist editor is open beside it. */
+/** SET-TAP-REDRAW: rSets() draws the list anew, so what was pressed just before a bandmate's change arrives is gone at the
+ *  release: a mouse then sends no click, and a finger's goes to whatever lies there now. Every press in the list is followed to
+ *  its click. While what was pressed is still there, the browser is left alone. Once it is gone:
+ *  - a card: that setlist opens, once, wherever its card is now, and the browser's own click is dropped. If it is no longer in
+ *    the list (deleted, moved under past setlists, another band opened), or Setlists isn't what is in front any more, nothing opens;
+ *  - anything else (Add setlist, Show past setlists, a song): the click counts only if it lands on the same thing drawn again.
+ *  A finger that drifted a little or was held long is the browser's to judge: if it does send a click, the pressed card has it.
+ *  A mouse that moved isn't a click. */
+function _ootSetlistTaps(list){
+  if(list._ootTaps) return; list._ootTaps = true;
+  var press = null, SAME = 'button,a,.setlist-expanded-song';
+  var who = function(el){ var b = el.closest(SAME); b = b && list.contains(b) ? b : el; var o = b.closest('[data-id],[data-gig]'); return [b.tagName, b.className, b.textContent.slice(0, 80), o ? o.getAttribute('data-id') || o.getAttribute('data-gig') : ''].join('|'); };
+  var open = function(p, x, y){
+    var sc = document.getElementById('sc-sets'), top = document.elementFromPoint(x, y);
+    p.done = true;
+    if(!sc || !sc.classList.contains('on') || (top && !sc.contains(top)) || _ootBandIdNow() !== p.band) return;
+    var card = Array.prototype.find.call(list.querySelectorAll('.slc'), function(c){ return c.getAttribute('data-id') === p.id; });
+    if(card) card.click();
+  };
+  var release = function(x, y){
+    var p = press; if(!p || p.up) return; p.up = Date.now();
+    p.moved = Math.abs(x - p.x) >= 10 || Math.abs(y - p.y) >= 10;
+    if(p.id && !p.el.isConnected && !p.moved && !(p.finger && p.up - p.at > 500)) open(p, x, y);
+  };
+  var drop = function(){ press = null; };
+  document.addEventListener('pointerdown', function(e){
+    press = null;
+    if(e.isPrimary === false || e.button || !e.target.closest || !list.contains(e.target)) return;
+    var c = e.target.closest('.slc[data-id]'), inner = c && e.target.closest('button,a,input,select'), card = c && !(inner && c.contains(inner));
+    press = { el: card ? c : e.target, id: card ? c.getAttribute('data-id') : '', who: card ? '' : who(e.target), band: _ootBandIdNow(), x: e.clientX, y: e.clientY, at: Date.now(), up: 0, finger: e.pointerType !== 'mouse' };
+    // The end of a touch goes to the element it began on, even one that is no longer on the page.
+    if(press.finger) e.target.addEventListener('touchend', function(t){ var f = t.changedTouches && t.changedTouches[0]; if(f) release(f.clientX, f.clientY); else drop(); }, { once: true, passive: true });
+  }, true);
+  document.addEventListener('pointerup', function(e){ release(e.clientX, e.clientY); }, true);
+  document.addEventListener('pointercancel', drop, true);
+  document.addEventListener('click', function(e){
+    var p = press; if(!e.isTrusted || !p) return; press = null;
+    // Not this press's click: one from the keyboard or a screen reader (no detail), one after a press that never ended here, or a
+    // much later one. The limit is long because the click waits while the setlist is drawn, which takes a slow phone a while.
+    if(!e.detail || !p.up || Date.now() - p.up > 3000) return;
+    if(p.el.isConnected && !p.done) return;
+    if(!p.id && _ootBandIdNow() === p.band && list.contains(e.target) && who(e.target) === p.who) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if(p.id && !p.done && (p.finger || !p.moved)) open(p, e.clientX, e.clientY);
+  }, true);
+}
 function rSets(opts) {
   var _tab = _ootTab(), _listOnly = _tab && !!(opts && opts.listOnly === true);
   if(!_listOnly){
@@ -28131,7 +28183,7 @@ function rSets(opts) {
   document.getElementById('se').style.display='none';
   }
   var _pane = _tab ? OOT_TABLET_PANES.sets(_listOnly) : null;   // null on a phone; { el, done } on a tablet
-  var el = document.getElementById('sll');
+  var el = document.getElementById('sll'); _ootSetlistTaps(el);
   var countEl = document.getElementById('sl-count');
   if(countEl) countEl.textContent = sets.length ? (sets.length + ' setlist' + (sets.length===1?'':'s')) : '';   // HERO-COUNT-DASH
   el.innerHTML = '';

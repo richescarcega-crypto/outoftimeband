@@ -166,7 +166,7 @@ test('TUT-ASSIST Ask Riffley: Pat types a booked gig, the New gig form fills its
   assert.match(flat(await conf.innerText()), new RegExp('^Here’s what I understood New gig Sat Dec ' + DAY + ' Lantern Room Load-in 6:00 PM Start 8:00 PM'));
   // From Home the page keeps its own words and "Open the form" (a form's own page says "Fill in the form"); follow-up questions are
   // off, as in the live app; and nothing cut off shows under the header (Dec 30: a sliver of a button did, 0:31 to 0:48 of cfdf905b).
-  assert.equal(flat(await p.innerText('#oot-assist .as-howto')), 'Tap the box below and say the details normally, like you’d tell a bandmate.');
+  assert.equal(flat(await p.innerText('#oot-assist .as-howto')), 'Say it, type it or paste it, like you’d tell a bandmate.');
   assert.notEqual(await p.evaluate(() => window.OOT_RIFFLEY_TALK), true);
   await still('understood');
   R.say(pat, 'check');
@@ -191,7 +191,7 @@ test('TUT-ASSIST Ask Riffley: Pat types a booked gig, the New gig form fills its
     await P.tap(pat, conf.locator('.as-open-form'), 'Open the form'); g = h.g; }
   await note.waitFor({ state: 'visible', timeout: 15000 });
   // ASSIST-FIELDS-C/C2: one line, no links, and the empty fields gold.
-  assert.equal(flat(await note.innerText()), 'Tap any field to edit.');
+  assert.equal(flat(await note.locator('.oot-af-from').innerText()), 'Tap any field to edit.');
   assert.equal(await p.inputValue('#gd-venue'), 'Lantern Room');
   await still('form');
   // Timing review of 824dc46d (B4): "The form is filled in" had one field lit and the rest dimmed. The whole form is left lit.

@@ -2150,6 +2150,49 @@ it in other places too: sentence structure and word choice.
 - Privacy page wording to match (words read on the device first, "I'm busy" and Personal never sent, the microphone may use the phone maker's internet service): approved Dec 30 ("Use the new wording"); goes with the Riffley update.
 - **"make riffley live, yes"** (Dec 30): the Riffley update and its online helper go live once the review fixes, a second check and the full test pass. Order: helper first, then the app.
 - **552. Riffley's question must be seen** (Dec 30, on a phone: Prepare gig offer "grinds away but comes back"; "it was asking for clarification below… needs to be more prominent, maybe another color"; new look approved "yes use it"). The question comes first on the page in gold, with big answers; the hello, how-to and Prepare step aside once words are given. Test: riffley-question.browser RQ1. Next update.
+- **553. Color looks** (Dec 30, asked again Dec 31 UTC): a choice of color schemes, including when a band is set up; "it may not be everybody's cup of tea". See THEME-CHOICE. Being designed; not live.
+- **554. "Stage mode" becomes "Gig mode"**, on the setlist header too, and Stage settings becomes "Gig setup". Being built on the side; not live.
+- **555. Chords above the words, on or off** (a guitarist wants them, a drummer doesn't). See STAGE-LYRICS-CHORDS: the ChordPro import already keeps them. Being built on the side; not live.
+- **556. Gear checklist on a gig** (lights, mixer, PA, monitors, drum kit…; some venues provide it all), included when the gig's details are printed. Being built on the side; not live.
+- **557. The band's YouTube page** as a third social link, or one Social media button that opens a list: both to be drawn. Not live.
+- **558. Is the click accurate?** Measured against exact beats in a simulated phone browser, 50 s each at 60, 97, 120 and 183 BPM: tempo within 0.003 BPM, no drift; gaps between clicks off by 1.5 to 4.7 ms on average, 10 ms at worst; the flash 12 to 19 ms late typically, 35 ms at worst. Not measured: a real phone, its speaker, or Bluetooth headphones. To be tightened.
+- **559. Tutorials on hold** until 553 to 557 are built, because they change what the lessons show, the overview above all.
+- **560. Each musician's own notes on the lyrics** (Dec 31 UTC): a drummer's HH and RD cues and a guitarist's notes must not show to each other, and chords are one person's choice. Today a song has one shared set of lyrics, and an import's notes go into it: `{c: HH}` shows to everyone, HH typed in a line stays in the shared words, `[RD]` is taken for a chord and hidden. Leaning: one shared set of words and scroll timing, each person's private notes on top, chords on or off per person. With two experts; needs a database permission change, so a separate yes.
+- **561. Riffley stops listening at a pause** (Dec 31 UTC, on a phone, live): speak naturally with pauses, a clear way to stop, and a way to add more. Cause: the mic ends at the first pause and the app moves on by itself. Being fixed on the side. **Approved Dec 31 UTC: "riffley listening fix go live when ready, yes."** On its own, after a fresh review and the full test. Not live yet.
+- **562. Riffley's steps aren't clear enough**: the buttons that move to the next step "are not as clear and intuitive as I'd like… better, more polished guidance". Three experts are each reviewing the whole flow.
+- **563. The setlist you press is the one that opens** (found Dec 31 UTC while tracing a failed test): approved, "issue setlist fix when ready". After a fresh review and the full test. Not live yet.
+- **564. Rethink the tutorial lineup** (Dec 31 UTC): lessons wait until the changes stop; keep a list of features to consider (TUTORIAL-CANDIDATES.md). Experts to decide: what deserves a tutorial, the headings, the order in each, what the overview series highlights, whether "Your first steps" stays and what it holds, and whether to add "GigLine Special Features" (Riffley, Gig mode, flyer maker, song detail fill, and others). Four independent plans, then fresh judges, then one combined plan for the bandleader. No change to Help without a yes.
+- **565. Riffley asks for missing details** (Dec 31 UTC): after the person talks, Riffley compares what it caught with the form's boxes and asks for what's missing (contact, contact's phone number, load-in time, answer-by date), spoken or typed: "a back and forth dialogue". Conversation designers, then a combined design and pictures. In RIFFLEY-FLOW.md. Needs a yes before it goes live.
+- **566. The Welcome page** (Dec 31 UTC): "a bit dark and there's no GigLine logo"; consult designers. Its list of features may be the "featured" videos: bring it into the tutorials under the overview. The list must hold the best features, no fluff, complete, in order of priority. "Watch the overview" needs a rethink now that there is a series. Pictures first; nothing live without a yes.
+- **567. Taps feel slow on Android** (Dec 31 UTC): "tapping in the android app has a bit of a delay. more than is typical with apps." Measure tap to first visible response and to the finished screen on a slowed phone, every tab and common button; fix the causes; before/after numbers.
+- **568. First look on a real Android tablet** (Dec 31 UTC; "things look pretty good"). Songs, upright: song details take twice the width of the list; instead the list fills the screen, a tap opens the details wide enough for every field, closing brings the list back. Songs, sideways: details stay open by default but are far too wide. Turning the tablet is slow and hangs before it settles. Mates: Contacts is wider than Mates; should be the other way around. Pay: a pay log is open by default (don't), and its detail is too wide for its panel. Calendar: "What kind of event" is open by default (don't; tap a date to open it); the calendar key moved from the heading to beside Agenda (put it back); upright, the first row of dates is squashed.
+- **569. The flashing click on an Android tablet, upright** (Dec 31 UTC): it doesn't alternate sides properly; sometimes it does, sometimes one side keeps flashing; one side flashed blue, then the same side again in gold. Lyric size and screen are good. Sideways still to be tried.
+- **570. The count-in, heard and seen** (Dec 31 UTC): is there audio? Wants it in wired or wireless headphones. The voice says the bar first: "1 2 3 4, 2 2 3 4, 3 2 3 4, 4 2 3 4", so he knows when the band starts. The last count-in bar, however many are chosen (2, 3, 4 or more), is green as the visual cue.
+- **571. The "First line in" countdown is too big** (Dec 31 UTC): keep it, much smaller, so more lyrics show at the start.
+- **572. Pinch the lyrics, one size for every song** (Dec 31 UTC): pinching makes the words bigger or smaller and that size applies to all songs until the next pinch. Replaces the "All songs / This song only" choice he asked for earlier.
+- **573. Pinching the lyrics lags badly on the Android tablet** (Dec 31 UTC): "it does pinch, but there's so much lag I couldn't tell."
+- **Yes to going live, 569 to 573 together** (Dec 31 UTC, "Publish Stage fixes"): the flash, the count-in, the first-line countdown, pinch for all songs and the pinch lag, after a fresh review and a green full test. Not the Gig mode name or full screen.
+- **574. Riffley's questions, corrections to the drawings** (Dec 31 UTC):
+  - Under any offered answers, one box to speak or type, the same on every question: the "I'm listening" box he likes, with a microphone. Never "Answer by talking".
+  - Under that, **Skip**: a simple pill, a different color from the answers. It replaces "Not sure yet", "No contact yet" and "Not agreed yet".
+  - No "Still to ask"; it clutters and differed from screen to screen. Every question screen has the same layout.
+  - "Done talking" goes; a more polished word. Two neat pills side by side at the bottom (go to the form, and finished answering), not two giant ones.
+  - Riffley asks about every box (sound check, address and pay too), so the form never says "Still missing": what's empty was skipped.
+  - "Tell Riffley more" can stay on the form.
+  - "Post to the band" reads oddly: something like "Send offer to band"; the team picks. (On Dec 26 he said "Send to the band" sounded like a text or an email, so the word must name what is sent.)
+- **575. Notes and approvals** (Dec 31 UTC):
+  - **Yes to live, as one update:** the flash fix, spoken bar numbers and green last bar, the small first-line countdown, pinch (569 to 573), the name Gig mode (554) and full-screen lyrics. The flash fault is the same upright and sideways, seen at 114 BPM.
+  - **Welcome page:** he likes the drawn phone page (yellow band with the logo, nine blue rows, Watch the overview and Not now). Order: ours, Gig mode first. Build it.
+  - **Chat on the Android tablet:** the chat panel narrower, the members panel wider.
+  - **Private notes (560):** he will explain more when his notes are finished. Meanwhile he wants three alternatives to the design drawn. Nothing is built before that talk.
+  - The question about owners-and-admins-only boxes on a gig offer was not clear to him: ask it again in plain words, with a picture.
+- **576. Each band chooses whether to hide details** (Dec 31 UTC): "some bands, like mine, don't conceal any info… other bands might enjoy the ability to hide certain info. We need the option to elect. Figure out where and how to professionally place and phrase this election."
+- **577. The page is called "Member Access Settings"** (Dec 31 UTC): his name for the band choice in 576.
+- **578. Private notes: use our recommendation** (Dec 31 UTC): "go with your opinions / recommendation". Notes in { } start out visible only to the person who imported them, sharing one is their choice; we pick the best design after the three alternatives are judged, then build it. The database permission change still needs his separate yes before live.
+- **579. "Build the questions"** (Dec 31 UTC): the Riffley question screens are approved to build as pictured. Going live needs a separate yes.
+- **580. "Yes"** (Dec 31 UTC): the lyrics import fix goes live with the Gig mode update, once it passes review and the full test.
+- **581. Each band decides who sees what admins see** (Dec 31 UTC): the Member Access Settings page holds that choice, and the gig offer's contact, phone and answer day follow "Who sees booking details?". Build it; live and the database permission change each need a yes. Missed here: a settled choice was asked again as a fixed rule. Check the approved design before asking.
+- **582. "Yes build it"** (Dec 31 UTC, said twice): private notes screens, as the six pictures show. Live and the database permission change each need a yes.
 
 ## 551 — Dec 30: full screen in Stage mode
 
@@ -2158,13 +2201,13 @@ it in other places too: sentence structure and word choice.
 - The browser's own full screen is used on Android and computers. Not on an iPad: a downward drag ends it there and the browser puts its own button over the words (published browser compatibility notes, read Dec 30). On an iPad the browser's bars go when the app is opened from the Home Screen; Stage settings say so.
 - Proof: `stagefull.browser.test.mjs` SF1 to SF6 and unit tests. Not live. A real iPad still to try (STAGE-FULL in CHECKLIST.md).
 
-## 553 — Dec 31: Stage mode becomes Gig mode
+## 554 — Dec 31: Stage mode becomes Gig mode
 
 - "Change it from stage mode to gig mode and on the setlist header where it's at stage add gig mode change it to gig mode. … that would be a feature in stage setup or now it's called gig setup."
 - Built, not live: Gig mode and Gig setup everywhere the app says them (the open setlist's button, menus, the show view, tips, Help, Find anything, the song page). Searching the old names still finds them first. File names, ids and saved settings keep the old words. What's new keeps its dated notes as they were sent and says the new names at the top.
 - Two films in the app show the old button and three scripts say it (GIG-MODE-LESSONS in CHECKLIST.md); nothing was filmed.
 
-## 554 — Dec 31: is the click accurate?
+## 558 — Dec 31: is the click accurate?
 
 - "make sure the beats per minute and the flash … the click the sound and the flash is accurate so can you compare that timing to the timing of a real metronome."
 - Measured against exact arithmetic (a perfect metronome), not a physical one: 50 seconds each at 60, 97, 120 and 183 BPM. The tempo was already right. Single gaps were off by up to 12 ms and the flash came up to 36 ms late.

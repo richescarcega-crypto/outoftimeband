@@ -11,8 +11,11 @@
  *    millisecond. The tie moves by at most 0.2 ms a second (two quartz clocks never quite agree), or at once after an
  *    interruption (a call), when the click joins the beat again where the band is.
  *  - Heard on the beat: where the phone says how long its sound takes to come out (outputLatency, Bluetooth included when
- *    the phone reports it), the sound is sent that much early, so what's heard, the flash and the words agree. A flash is
- *    painted on the screen frame nearest its beat.
+ *    the phone reports it), the sound is sent that much early, so what's heard, the flash and the words agree.
+ *  - The flashes (STAGE-FLASH, Dec 31: "it's not alternating sides properly... sometimes one side keeps flashing"): they
+ *    were painted by a 20 ms timer, and a page busy for a quarter of a second skipped one whole. Now each side's flashes
+ *    are one repeating animation set going once from the click's time, which the browser runs apart from the page's own
+ *    work. The sides take turns from Start to the end of the song, whatever the meter and wherever the bar starts again.
  *  - With the click set to Audio or Both, the cue bar and the count-in are spoken on their beats too ("ready", "set",
  *    "three", "four", then "one" … "four"; js/oot-stage-voice.js), booked the same way; a pitched tone stands in for a word that
  *    hasn't loaded (lower for the cue, higher for the count, beat 1 accented).
@@ -20,10 +23,12 @@
  *    volume, accent, and the time to get ready after Start (1 bar of the song's meter unless changed).
  *
  * now(): ms, the time every method here takes and gives.
- * create({ bpm, meter }) -> { start(atMs?), align(at), say(words), stop(), running(), origin(), beatMs, beatAt(now),
- *   nextBeat(now), bpm }
- * boxes(clock) -> { el, paint(now), split(left, right), destroy() }: the two boxes only; split() puts them in Stage
+ * create({ bpm, meter }) -> { start(atMs?), align(at), last(from, to), say(words), stop(), running(), origin(), beatMs,
+ *   beatAt(now), nextBeat(now), bpm }
+ * boxes(clock) -> { el, paint(), split(left, right), destroy() }: the two boxes only; split() puts them in Stage
  *   mode's two top corners on a lyrics song (STAGE-GIG-FIXES).
+ * showing(): what the running click's boxes should show now, "G." (left, gold), ".B" (right, blue), "g"/"L" the last
+ *   count-in bar's greens (beat 1, the others): for the tests.
  * bar(clock) -> { el, paint(now), toggle(on), destroy() }: ♩ Click and the two boxes (a song card with no lyrics).
  * log: every sound booked ({ type: click|voice|tone, at (ms), when (the sound's clock), now and ctxAt (the same moment on each), word, n }), newest last, for the proof.
  */
@@ -43,9 +48,9 @@
       // Get ready (Rich Dec 24: "tapping start should start the click... for a beat of 4 or whatever the Time is"):
       // whole bars of the click at the song's tempo after Start, before the cue bar. null: the default, 1 bar.
       settleBars: typeof p.settleBars === 'number' ? Math.max(0, Math.min(4, Math.round(p.settleBars))) : null,
-      // STAGE-GIG-FIXES (Rich Dec 25: "i need two more bars of count in"): bars of 1 2 3 4 after READY SET, 1 to 4.
+      // STAGE-GIG-FIXES (Rich Dec 25: "i need two more bars of count in"): bars of count-in after READY SET, 1 to 8.
       // null: the default, 3 bars (js/oot-lyrics.js countIn).
-      countBars: typeof p.countBars === 'number' ? Math.max(1, Math.min(4, Math.round(p.countBars))) : null };
+      countBars: typeof p.countBars === 'number' ? Math.max(1, Math.min(8, Math.round(p.countBars))) : null };
   }
   function setPrefs(ch) {
     var p = prefs(), o = { mode: p.mode, volume: p.volume, accent: p.accent, settleBars: p.settleBars, countBars: p.countBars };
@@ -82,7 +87,7 @@
     var note = compound ? '♩.' : (d === 8 ? '♪' : d === 2 ? '𝅗𝅥' : d === 16 ? '𝅘𝅥𝅯' : '♩');
     return { n: n, d: d, ts: n + '/' + d, compound: compound, pulses: pulses, sub: sub, clicks: compound && each ? n : pulses, note: note };
   }
-  function savePrefs(p) { try { localStorage.setItem(PREFS, JSON.stringify(p)); } catch (e) {} live.forEach(function (c) { c.rebook(); }); }
+  function savePrefs(p) { try { localStorage.setItem(PREFS, JSON.stringify(p)); } catch (e) {} live.forEach(function (c) { c.rebook(); }); pairs.forEach(function (b) { b.sync(); }); }
 
   function ctx() {
     if (audio) return audio;
@@ -93,7 +98,7 @@
   }
 
   // ── One time for the boxes, the words and the sound ──
-  var live = [];   // the clocks running now
+  var live = [], pairs = [];   // the clocks running now; the pairs of boxes on screen
   function perf() { return root.performance && root.performance.now ? root.performance.now() : Date.now(); }
   var epoch = Date.now() - perf();
   function now() { return perf() + epoch; }
@@ -107,13 +112,15 @@
       if (document.hidden) { hid = d; return; }
       if (hid != null && d - hid > 300) epoch += d - hid;
       hid = null;
+      pairs.forEach(function (b) { b.sync(true); });
     });
   }
-  var LEAD = 15, COLD = 150, AHEAD = 250, SNAP = 60, SLEW = 2e-4;
+  var LEAD = 15, COLD = 150, AHEAD = 250, SNAP = 60, SLEW = 2e-4, MOST = 500;
   // The tie: a sound that should be HEARD at time t starts at (t + tie.off) / 1000 on the sound's clock.
   var tie = { off: null, raws: [], far: 0, at: 0, woke: 0 };
-  /** How long the phone says a sound takes to come out, in ms (0 when it doesn't say). */
-  function latency(a) { var l = a.outputLatency > 0 ? a.outputLatency : a.baseLatency; return l > 0 && l < 1 ? l * 1000 : 0; }
+  /** How long the phone says a sound takes to come out, in ms (0 when it doesn't say). Half a second is believed at most:
+   *  past that a sound is late, and Start never waits longer. */
+  function latency(a) { var l = a.outputLatency > 0 ? a.outputLatency : a.baseLatency; return l > 0 ? Math.min(MOST, l * 1000) : 0; }
   /** One look at both clocks. True when the tie jumped (the sound had stopped for a while, or moved to other headphones). */
   function measure(a) {
     var t = now(), raw = a.currentTime * 1000 - t - latency(a), dt = Math.max(0, Math.min(1000, t - tie.at));
@@ -169,20 +176,26 @@
     var mt = (o && o.meter) || meter('4/4');
     var bpm = Number(o && o.bpm) || 0, per = Math.max(1, Math.min(16, Number(o && o.beatsPerBar) || mt.clicks));
     var beatMs = bpm > 0 ? 60000 / (bpm * mt.sub) : 0;   // one click (an eighth when a compound meter counts every eighth)
-    var s = { origin: null, timer: null, booked: null, words: [], from: null, q: [] };
+    var s = { origin: null, timer: null, booked: null, words: [], from: null, q: [], side: 0, shift: 0, last: null };
+    /** Beat n's place in its bar. Beats before the bar's origin keep the place they had before the bar was moved, so the
+     *  flash on screen at that moment doesn't change color. */
+    function inBar(n) { return ((((n < 0 ? n + s.shift : n) % per) + per) % per); }
     function beatAt(now) {
       if (s.origin == null || !beatMs || now < s.from - 1e-6) return null;   // Start's first beat is a moment away
       var n = Math.floor((now - s.origin) / beatMs + 1e-6);
-      return { n: n, inBar: ((n % per) + per) % per, phase: (now - s.origin - n * beatMs) / beatMs };
+      return { n: n, inBar: inBar(n), side: (((n + s.side) % 2) + 2) % 2, phase: (now - s.origin - n * beatMs) / beatMs };
     }
-    /** Take back what hasn't sounded yet (more than 30 ms away), to book it again: Stop, a new volume, the cue bar moved. */
-    function unbook() {
+    /** Take back what hasn't sounded yet (more than 30 ms away), to book it again: a new volume, the cue bar moved, other
+     *  headphones. `all` (Stop, new words): what is past its beat goes too; otherwise that one still sounds, late. */
+    function unbook(all) {
       var t = now(), cur = audio ? audio.currentTime : 0;
       s.q = s.q.filter(function (x) {
-        if (x.when <= cur + 0.03) return false;
+        var gone = x.when <= cur + 0.03;   // sent to the headphones. They dropped out before it was heard? Then it's booked again.
+        if (gone && !(tie.off != null && (x.at + tie.off) / 1000 > Math.max(cur, x.when) + SNAP / 1000)) return true;
+        if (!gone && x.at <= t + 5 && all !== true) return true;
         x.parts.forEach(function (n) { try { if (n.stop) n.stop(0); } catch (e) {} try { n.disconnect(); } catch (e) {} });
         if (x.at > t + 5) {
-          var i = log.indexOf(x.log); if (i >= 0) log.splice(i, 1);
+          var i = gone ? -1 : log.indexOf(x.log); if (i >= 0) log.splice(i, 1);
           if (x.word) s.words.push(x.word); else s.booked = Math.min(s.booked, x.n - 1);
         }
         return false;
@@ -195,15 +208,19 @@
       if (measure(a)) live.forEach(function (c) { c.unbook(); });
       var t0 = now(), cur = a.currentTime, V = root.OOT_STAGE_VOICE, spoken = [];
       var at = function (ms) { return (ms + tie.off) / 1000; };   // the one tie: nothing here is read from a clock per click
+      // Sounds are sent early by the headphones' delay, so they're booked that much further ahead. One still to come that
+      // can't be sent early enough (slow headphones just connected) is sent on its beat and heard late. Never left out.
+      var delay = latency(a), reach = t0 + AHEAD + delay;
+      var sent = function (ms, slack) { var w = at(ms); return w >= cur - slack ? w : ms >= t0 - slack * 1000 ? w + delay / 1000 : null; };
       var keep = function (e, ms, when, parts, more) {
         e.at = ms; e.when = when; e.ctxAt = at(t0); e.now = t0; note(e);
         s.q.push(Object.assign({ at: ms, when: when, parts: parts, log: e }, more));
       };
       s.q = s.q.filter(function (x) { return x.when > cur - 0.5; });
       // The spoken cue and count words first, so a click on the same beat can step back under the word.
-      while (s.words.length && s.words[0].at <= t0 + AHEAD) {
-        var w = s.words.shift(), when = at(w.at), v = V && V.get(w.word);
-        if (when < cur - 0.04) continue;   // too late to say on its beat (the screen was asleep): skip it
+      while (s.words.length && s.words[0].at <= reach) {
+        var w = s.words.shift(), when = sent(w.at, 0.04), v = V && V.get(w.word);
+        if (when == null) continue;   // too late to say on its beat (the screen was asleep): skip it
         when = Math.max(when, cur);
         try {
           if (v) {
@@ -217,17 +234,18 @@
       }
       var n = Math.ceil((t0 - s.origin) / beatMs - 1e-6);
       if (s.booked != null) n = Math.max(n - 1, s.booked + 1);
-      for (; s.origin + n * beatMs <= t0 + AHEAD; n++) {
-        var t = s.origin + n * beatMs, go = at(t), down = (((n % per) + per) % per) === 0 && p.accent;   // beat 1 of each bar
+      for (; s.origin + n * beatMs <= reach; n++) {
+        var t = s.origin + n * beatMs, go = sent(t, 0.012), down = inBar(n) === 0 && p.accent;   // beat 1 of each bar
         s.booked = n;
-        if (t < s.from - 1 || go < cur - 0.012) continue;   // a click that can't be on time stays silent
+        if (t < s.from - 1 || go == null || s.q.some(function (x) { return x.n === n; })) continue;   // its beat went by while the phone slept, or it's booked already
         go = Math.max(go, cur);
         var under = spoken.some(function (x) { return Math.abs(x - t) < 2; });
         try { keep({ type: 'click', n: n, down: down }, t, go, beep(a, go, down ? 1500 : 1000, p.volume * (down ? 0.42 : 0.3) * (under ? 0.4 : 1), 0.05), { n: n }); } catch (e) {}
       }
     }
-    var self = { unbook: unbook, rebook: function () { unbook(); book(); } };
-    return {
+    var told = function () { pairs.forEach(function (b) { if (b.clock === self) b.sync(); }); };
+    var self = {
+      unbook: unbook, rebook: function () { unbook(); book(); },
       bpm: bpm, beatMs: beatMs, beatsPerBar: per, meter: mt,
       start: function (at) {
         if (!beatMs) return;
@@ -237,8 +255,9 @@
           var a = prefs().sound ? ctx() : null;
           sync();
           if (at == null) at = now() + (!a ? 0 : a.state === 'running' ? LEAD + latency(a) : COLD);
-          s.origin = s.from = at; s.booked = null;
+          s.origin = s.from = at; s.booked = null; s.side = s.shift = 0; s.last = null;
           if (live.indexOf(self) < 0) { if (a && a.state === 'running') measure(a); live.push(self); }
+          told();
         }
         if (!s.timer) s.timer = setInterval(book, 25);
         book();
@@ -249,14 +268,22 @@
         if (s.origin == null) return;
         unbook();
         if (s.booked != null) s.booked = Math.round((s.origin + s.booked * beatMs - at) / beatMs);
-        s.q = []; s.origin = at; book();
+        var by = Math.round((at - s.origin) / beatMs); s.shift = by;
+        s.side += by;   // the sides go on taking turns
+        s.q.forEach(function (x) { if (x.n != null) x.n -= by; });
+        s.origin = at; book(); told();
       },
+      /** The count-in's last bar, from `from` to `to`: its flashes are green (STAGE-LAST-BAR). */
+      last: function (from, to) { s.last = to > from ? { from: from, to: to } : null; told(); },
+      plan: function () { return s.origin == null ? null : { origin: s.origin, side: s.side, moved: s.shift % per !== 0, last: s.last }; },
+      inBar: inBar,
       /** The spoken cue and count: [{ at (ms, on a beat), word ("READY", "1"…), kind: cue|count, down }]. Booked with
        *  the clicks, only when the click is set to Audio or Both. Replaces any words still to come. */
-      say: function (list) { unbook(); s.words = (list || []).slice().sort(function (x, y) { return x.at - y.at; }); book(); },
+      say: function (list) { unbook(true); s.words = (list || []).slice().sort(function (x, y) { return x.at - y.at; }); book(); },
       stop: function () {
-        unbook(); s.origin = null; clearInterval(s.timer); s.timer = null; s.booked = null; s.words = []; s.q = [];
+        unbook(true); s.origin = null; clearInterval(s.timer); s.timer = null; s.booked = null; s.words = []; s.q = []; s.last = null;
         var i = live.indexOf(self); if (i >= 0) live.splice(i, 1);
+        told();
       },
       running: function () { return s.origin != null; },
       origin: function () { return s.origin; },
@@ -264,6 +291,7 @@
       /** The first beat at or after `now` (a count-in starts there, on the click). */
       nextBeat: function (now) { if (s.origin == null) return now; var k = Math.ceil((now - s.origin) / beatMs - 1e-6); return s.origin + k * beatMs; }
     };
+    return self;
   }
 
   function css() {
@@ -276,8 +304,11 @@
       '#oot-stagemode .sc-boxes{display:flex;gap:clamp(6px,1.4vw,12px)}',
       '#oot-stagemode .sc-boxes[hidden]{display:none}',
       '#oot-stagemode .sc-box{width:clamp(40px,11vw,84px);height:clamp(40px,11vw,84px);border-radius:12px;border:2px solid #2b3f66;background:#0b1424}',
-      '#oot-stagemode .sc-box.on{background:#4a9eff;border-color:#8fc2ff}',
-      '#oot-stagemode .sc-box.on.accent{background:#ffd84a;border-color:#fff1b0}',
+      '#oot-stagemode .sc-box{position:relative}',
+      '#oot-stagemode .sc-box i{position:absolute;inset:-2px;border-radius:inherit;border:2px solid #8fc2ff;background:#4a9eff;box-sizing:border-box;opacity:0;will-change:opacity;pointer-events:none}',
+      '#oot-stagemode .sc-box i.accent{background:#ffd84a;border-color:#fff1b0}',
+      '#oot-stagemode .sc-box i.last{background:#2fb98a;border-color:#7fe3bd}',
+      '#oot-stagemode .sc-box i.last.accent{background:#7fe3bd;border-color:#eafff6}',
       // In Stage mode's top bar (a lyrics song): small but high-contrast, readable at the edge of sight.
       '#oot-stagemode .sm-top .sc-boxes{gap:clamp(6px,1vw,10px)}',
       '#oot-stagemode .sm-top .sc-box{width:clamp(30px,5.2vmin,48px);height:clamp(30px,5.2vmin,48px);border-radius:8px}',
@@ -290,40 +321,99 @@
     document.head.appendChild(st);
   }
 
+  var LIT = 0.45;      // a box lights for the first 45% of its beat
+  var EARLY = 16;      // a flash is asked for one screen frame early: that's about how long it takes to be seen
+  /** The colour of beat n (counted from the bar's origin): 'gold' or 'blue'; in the count-in's last bar 'last1' or 'last'. */
+  function shade(clock, plan, n, accent) {
+    var at = plan.origin + (n + 0.5) * clock.beatMs, first = clock.inBar(n) === 0;
+    var green = plan.last && at > plan.last.from && at < plan.last.to;
+    return green ? (first && accent ? 'last1' : 'last') : (first && accent ? 'gold' : 'blue');
+  }
+  function showing() {
+    var c = live[live.length - 1], pr = prefs(), b = c && pr.visual ? c.beatAt(now()) : null;
+    if (!b || b.phase < 0 || b.phase >= LIT) return '..';
+    var x = { gold: 'G', blue: 'B', last1: 'g', last: 'L' }[shade(c, c.plan(), b.n, pr.accent)];
+    return b.side ? '.' + x : x + '.';
+  }
+  /**
+   * The flashes as animations, from the click's plan: [{ side, look, from (ms), ms (one round), rounds, frames }]. A stretch
+   * starts half a beat before its first beat, so it is always under way before anything shows. A round is the fewest beats
+   * after which sides and bars both repeat (4 in 4/4, 6 in 3/4, 10 in 5/4). A stretch that ends is one round with 10 dark
+   * seconds after it: when an animation ends just after a flash while the page is stalled, the flash can show once more for
+   * one picture.
+   */
+  function flashes(clock, accent) {
+    var plan = clock.plan(), per = clock.beatsPerBar, B = clock.beatMs, out = [];
+    if (!plan || !B) return out;
+    var first = -plan.side, ends = [first], L = plan.last;   // beat 0 of Start, counted from the bar's origin
+    if (plan.moved && first < 0) ends.push(0);
+    if (L) ends.push(Math.round((L.from - plan.origin) / B), Math.round((L.to - plan.origin) / B));
+    ends.push(Infinity);
+    for (var k = 0; k < ends.length - 1; k++) {
+      var a = Math.max(first, ends[k]), z = ends[k + 1], many = z - a, finite = many < Infinity, round = finite ? many + 10000 / B : per % 2 ? per * 2 : per, by = {};
+      if (!(z > a)) continue;
+      for (var j = 0; j < Math.min(round, many); j++) {
+        var n = a + j, side = (((n + plan.side) % 2) + 2) % 2, look = shade(clock, plan, n, accent), id = side + look;
+        var f = (by[id] = by[id] || { side: side, look: look, frames: [{ offset: 0, opacity: 0 }] }).frames;
+        var on = (j + 0.5) / round, off = (j + 0.5 + LIT) / round;
+        f.push({ offset: on, opacity: 0 }, { offset: on, opacity: 1 }, { offset: off, opacity: 1 }, { offset: off, opacity: 0 });
+      }
+      Object.keys(by).forEach(function (id) {
+        by[id].frames.push({ offset: 1, opacity: 0 });
+        out.push({ side: by[id].side, look: by[id].look, from: plan.origin + (a - 0.5) * B, ms: round * B, rounds: finite ? 1 : Infinity, frames: by[id].frames });
+      });
+    }
+    return out;
+  }
+
   /** The two boxes: they flash in turn on each beat, beat 1 of a bar gold. Hidden when the click isn't Visual or Both. */
   function boxes(clock) {
     css();
     var el = document.createElement('div'); el.className = 'sc-boxes'; el.setAttribute('aria-hidden', 'true');
     var b0 = document.createElement('div'); b0.className = 'sc-box'; var b1 = document.createElement('div'); b1.className = 'sc-box';
     el.appendChild(b0); el.appendChild(b1);
-    var raf = null, prev = 0, F = 1000 / 60, last = '', dead = false, split = false;
-    function paint(at) {
-      var on = clock.running(), pr = prefs();
-      if (on) ensure();
-      el.hidden = !pr.visual; b0.hidden = b1.hidden = !pr.visual;
-      var b = on ? clock.beatAt(at == null ? now() : at) : null;
-      // A box lights for the first 45% of its beat, the two in turn; the first beat of each bar is gold.
-      var lit = b && b.phase < 0.45 ? (b.n % 2 === 0 ? 0 : 1) : -1, acc = !!(b && b.inBar === 0 && pr.accent);
-      var sig = lit + '|' + acc + '|' + (b ? b.n : '') + '|' + on + '|' + pr.visual;
-      if (sig === last) return; last = sig;
-      [b0, b1].forEach(function (x, i) { x.classList.toggle('on', i === lit); x.classList.toggle('accent', i === lit && acc); });
-      el.setAttribute('data-beat', b ? String(b.n) : '');
+    var CLS = { blue: '', gold: 'accent', last: 'last', last1: 'last accent' };
+    var key = '', dead = false, split = false, runs = [], timer = null, can = !!(b0.animate && root.KeyframeEffect);
+    function clear() { runs.forEach(function (r) { if (r.anim) r.anim.cancel(); r.el.remove(); }); runs = []; clearInterval(timer); timer = null; }
+    /** Set the flashes going from the click's time; only when something about them changed (or `again`: back from a lock). */
+    function sync(again) {
+      if (dead) return;
+      var pr = prefs(), plan = clock.running() && pr.visual ? clock.plan() : null;
+      el.hidden = b0.hidden = b1.hidden = !pr.visual;
+      var k = plan ? JSON.stringify([plan, pr.accent, epoch]) : '';
+      if (k === key && !again) return;
+      key = k;
+      var old = runs; runs = [];
+      clearInterval(timer); timer = null;
+      if (plan) {
+        runs = flashes(clock, pr.accent).map(function (f) {
+          var i = document.createElement('i'); i.className = CLS[f.look];
+          (f.side ? b1 : b0).appendChild(i);
+          var r = { el: i, f: f };
+          if (can) {
+            r.anim = i.animate(f.frames, { duration: f.ms, iterations: f.rounds, fill: 'both' });
+            r.anim.startTime = f.from - epoch - EARLY;   // the page's own timeline counts from the same zero as perf()
+          }
+          return r;
+        });
+        if (!can) timer = setInterval(plain, 20);   // a browser too old for this: painted by hand
+      }
+      old.forEach(function (r) { if (r.anim) r.anim.cancel(); r.el.remove(); });
     }
-    /** Every screen frame. What's painted now shows about one frame later, so a flash goes on in the frame whose showing is
-     *  nearest its beat: the first one within a frame and a half before it. F: this screen's frame, in ms. */
-    function frame(ts) {
-      raf = null; if (dead) return;
-      var d = ts - prev, behind = perf() - ts; prev = ts;
-      if (d > 3 && d < 50) F += (d - F) * 0.1;
-      paint(now() - (behind > 0 && behind < 100 ? behind : 0) + 1.5 * F);   // asks for the next frame while the click runs
+    function plain() {
+      var t = now();
+      runs.forEach(function (r) {
+        var at = (t - r.f.from) / r.f.ms, on = 0;
+        if (at >= 0 && at < r.f.rounds) { at %= 1; r.f.frames.forEach(function (x) { if (x.offset <= at) on = x.opacity; }); }
+        if (r.on !== on) { r.on = on; r.el.style.opacity = on; }
+      });
     }
-    function ensure() { if (!raf && !dead && root.requestAnimationFrame) raf = root.requestAnimationFrame(frame); }
-    if (clock.running()) ensure();
-    paint();
-    return { el: el, paint: function (t) { last = ''; paint(t); },
+    var self = { clock: clock, sync: sync };
+    pairs.push(self); sync();
+    return { el: el, paint: function () { sync(); },
       /** STAGE-GIG-FIXES: the first box into `left`, the second into `right` (Stage mode's two top corners). */
-      split: function (left, right) { split = true; left.textContent = ''; right.textContent = ''; left.appendChild(b0); right.appendChild(b1); last = ''; paint(); },
-      destroy: function () { dead = true; if (raf) root.cancelAnimationFrame(raf); raf = null; if (split) { if (b0.parentNode) b0.remove(); if (b1.parentNode) b1.remove(); } } };
+      split: function (left, right) { split = true; left.textContent = ''; right.textContent = ''; left.appendChild(b0); right.appendChild(b1); sync(true); },
+      destroy: function () { dead = true; clear(); var i = pairs.indexOf(self); if (i >= 0) pairs.splice(i, 1); if (split) { if (b0.parentNode) b0.remove(); if (b1.parentNode) b1.remove(); } } };
   }
   /** A song card with no lyrics: ♩ Click to start or stop the click, and the two boxes. Its settings are in Stage
    *  settings. */
@@ -334,7 +424,7 @@
     go.setAttribute('aria-label', 'Click at ' + clock.bpm + ' BPM');
     var bx = boxes(clock);
     el.appendChild(go); el.appendChild(bx.el);
-    function paint(at) { var on = clock.running(); go.setAttribute('aria-pressed', String(on)); go.textContent = on ? '■ Click' : '♩ Click'; bx.paint(at); }
+    function paint() { var on = clock.running(); go.setAttribute('aria-pressed', String(on)); go.textContent = on ? '■ Click' : '♩ Click'; bx.paint(); }
     function toggle(on) {
       unlock();
       if (on) clock.start(); else clock.stop();
@@ -346,5 +436,5 @@
     return { el: el, paint: paint, toggle: toggle, destroy: function () { bx.destroy(); } };
   }
 
-  root.OOT_STAGE_CLICK = { create: create, bar: bar, boxes: boxes, prefs: prefs, savePrefs: savePrefs, setPrefs: setPrefs, unlock: unlock, now: now, settleFor: settleFor, meter: meter, log: log, MODES: Object.keys(MODES) };
+  root.OOT_STAGE_CLICK = { create: create, bar: bar, boxes: boxes, prefs: prefs, savePrefs: savePrefs, setPrefs: setPrefs, unlock: unlock, now: now, showing: showing, flashes: flashes, settleFor: settleFor, meter: meter, log: log, MODES: Object.keys(MODES) };
 })(typeof self !== 'undefined' ? self : this);
