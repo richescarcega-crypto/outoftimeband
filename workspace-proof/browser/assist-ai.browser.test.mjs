@@ -597,7 +597,7 @@ async function askInView(page) {
   return page.evaluate(() => {
     const sh = document.querySelector('#oot-assist .oot-action-sheet'), box = document.querySelector('#oot-assist .as-ask');
     const r = sh.getBoundingClientRect(), b = box.getBoundingClientRect(), head = sh.firstElementChild.getBoundingClientRect();
-    const foot = document.querySelector('#oot-assist .as-foot'), fr = foot && foot.style.display !== 'none' ? foot.getBoundingClientRect() : null;
+    const foot = document.querySelector('#oot-assist .as-foot'), fr = foot && foot.getClientRects().length ? foot.getBoundingClientRect() : null;
     const bottom = Math.min(r.bottom, innerHeight, fr ? fr.top + 14 : Infinity);
     const btns = Array.from(box.querySelectorAll('button')).map((x) => x.getBoundingClientRect());
     return { box: b.top >= head.bottom - 1 && b.bottom <= bottom + 1, buttons: btns.length > 0 && btns.every((q) => q.top >= r.top && q.bottom <= bottom + 1) };
