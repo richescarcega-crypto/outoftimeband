@@ -19,13 +19,13 @@ How it was made: three plans, two judges, then one check for missing lessons and
 | # | Lesson (id) | Format, length | Who does it (everyone sees it) | Today's |
 |---|---|---|---|---|
 | | **1. Watch the overview**: *one film for everyone: the whole promise, before any work* | | | |
-| 1 | Watch the overview (overview) | Film, about 2:15 | Everyone | Replace first (9:10) |
+| 1 | Watch the overview (overview) | Film, about 2:20 | Everyone | Replace first (9:10) |
 | | **2. Your first steps**: *the same nine for everyone* | | | |
 | | See "Your first steps" below | | | |
 | | **3. GigLine Special Features**: *what a band would pay for; closed until tapped* | | Everyone | |
 | | The nine approved features in their approved order: Gig mode, Riffley, who's in, gig changes, song details, one setlist, gig pay, all your bands, flyer. Your own lyric notes joins as the tenth when it's live | Repeats | | |
 | | **4. Lyrics on stage: Gig mode**: *before Gigs, as the bandleader asked; the payoff first, then the work behind it* | | | |
-| 1 | Read your lyrics on stage with Gig mode (stage-mode) | Film, about 2:05 | Everyone | To make |
+| 1 | Read your lyrics on stage with Gig mode (stage-mode) | Film, about 2:10 | Everyone | To make |
 | 2 | Put your lyrics in (lyrics-import) | Film, about 1:20 | Leaders, musicians | To make |
 | 3 | Add your own notes to the lyrics (private-notes) | Film, about 1:15 | Everyone | To make |
 | 4 | Set lyrics to scroll (lyrics-timing) | Film, about 1:30 | Leaders, musicians | To make |
@@ -38,7 +38,7 @@ How it was made: three plans, two judges, then one check for missing lessons and
 | 3 | Find out who's in, then book the gig (gig-offer) | Film, 2:01 | Leaders, musicians (only owners and admins book it) | Replace later |
 | 4 | Change a gig and see who knows (change-gig) | Film, 2:21 | Leaders | Replace later: telling a sub changes this screen |
 | 5 | Bring in a sub (sub-gig) | Film, 2:42 | Leaders | Replace later: the sub's first screen and being told of changes |
-| 6 | Sub for one gig (sub-gig-you) | Film, about 1:25 | Everyone | To make |
+| 6 | Sub for one gig (sub-gig-you) | Film, about 1:30 | Everyone | To make |
 | 7 | Pack from the gear checklist (gear) | Steps | Everyone | To make |
 | 8 | Find everything for tonight's gig (gig-day) | Film, 0:50, and steps | Everyone | Replace later |
 | 9 | Make a gig flyer (flyer) | Film, 3:32 | Leaders, musicians | Kept |
@@ -127,16 +127,15 @@ This is the only list of what a lesson waits for. Every film also needs its scri
 
 | Lesson | Waits for |
 |---|---|
-| Read your lyrics on stage with Gig mode | Gig mode live · its button on Tonight (TONIGHT-NO-GIG-MODE) · a tablet frame in the film kit |
-| What you do in a band on GigLine | Gig mode and its button · the new offer screens · Member Access Settings · Pay log change · the recording (FILM-RECORDING) |
+| Read your lyrics on stage with Gig mode | Its button on Tonight (TONIGHT-NO-GIG-MODE) · a tablet frame in the film kit. Gig mode itself is live (version 1037) |
+| What you do in a band on GigLine | Gig mode's button on Tonight · the new offer screens · Member Access Settings · Pay log change · the recording (FILM-RECORDING) |
 | Watch the overview | Everything above · Riffley's new questions · Welcome page · **subs told about a gig change (SUB-NOT-TOLD)** · its closing words approved |
-| Sub for one gig | Gig mode and its button · Welcome page · Member Access Settings · SUB-NOT-TOLD |
+| Sub for one gig | Gig mode's button on Tonight · Welcome page · Member Access Settings · SUB-NOT-TOLD |
 | Move your band into GigLine | Welcome page · Riffley's change to the gig form · Member Access Settings' boxes on that form |
 | Put your lyrics in | Chords-above fix · My notes settled |
 | Add your own notes to the lyrics | My notes live, with its database permission · one name for the two kinds of private note (TWO-PRIVATE-NOTES) |
 | Practice a song at home | The recording (FILM-RECORDING) |
-| Set your click, count-in, pedal and full screen | Gig mode live |
-| Play the show with no signal | Gig mode live · a check on real phones and tablets |
+| Play the show with no signal | A check on real phones and tablets |
 | Tell Riffley, and the form fills in | Riffley's new questions |
 | Find out who's in, then book the gig | The new offer screens |
 | Change a gig and see who knows · Bring in a sub | SUB-NOT-TOLD; Bring in a sub also needs the Welcome page |
@@ -181,7 +180,7 @@ Every film's captions were read against the code; films not listed here stay. Th
 Read again when Member Access Settings ships: change-role 0:40, sub-gig 0:26 and 1:22, pay-me 0:33.
 
 ## Change in the app first
-1. **A sub is told when a gig changes (SUB-NOT-TOLD).** Today everyone is ticked except subs: on a gig change, in Edit gig and when a setlist is sent. A real sub could arrive at the old time. The fix is approved to build (request 595) and under way: a line under the names for each sub, which the leader ticks, and the gig remembers it. Pictures and a yes come before it goes live. The overview must show the leader ticking the sub. The overview, Sub for one gig and two replacements wait for it; no film hides it.
+1. **A sub is told when a gig changes (SUB-NOT-TOLD).** Today Cancel gig ticks everyone, subs too, and so does Change the gig for a gig's first change. Edit gig and sending a setlist leave subs out. **One catch, read in version 1037:** Change the gig copies the names from the gig's last notice, and a sent setlist counts as one. So once a setlist has gone out, a sub starts unticked on Change the gig too, which is exactly the story in our films. A real sub could arrive at the old time. The fix is built, not live (request 595): a setlist no longer decides who hears of a change, and a line under the names says which subs won't be told. Pictures and a yes come before it goes live. The overview must show the sub ticked on screen. The overview, Sub for one gig and two replacements wait for it; no film hides it.
 2. **Tonight:** the Gig mode button (built on a branch; picture first).
 3. **Help's Next button** opens step-by-step lessons too (HELP-NEXT-SKIPS-STEPS), **search** understands whole questions (HELP-SEARCH-QUESTIONS), and a lesson can be marked **search only** (HELP-MORE-HEADING). Add the search words from the headings check, the words people use for the new lessons, and the search answers above.
 4. **Set up your band** (steps) is retired; Home's own setup line and "Move your band" do its job. The rehearsal and phone calendar steps finish what their titles promise (HELP-STEPS-FALL-SHORT).

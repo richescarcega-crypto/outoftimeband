@@ -20,7 +20,7 @@ Names, times and songs come from lesson-band.mjs. Money and the moments below ar
 Move your band is set in August, when the band started, with its own gig. Today's change-gig film moves load-in at about 6:20 PM on the 10th; if both films stay, change one clock.
 
 ## Read your lyrics on stage with Gig mode
-Starts on: Last Call already playing. The gold line moves twice. Ring it.
+Starts on: Last Call already playing, on a tablet held sideways. The gold line moves twice. Ring it.
 
 | Line | Whose | Tap | What opens | Said |
 |---|---|---|---|---|
@@ -89,7 +89,7 @@ Starts on: Pat's tablet on stage: Last Call, the gold line moving.
 | feedback | Pat | The three dots on Home | Home's menu | Yes |
 | feedback | Pat | Send feedback | The feedback form | Yes |
 
-Result only, no tap shown: the ticket on the Calendar at the end of "book" (it takes a tap on Calendar at the bottom), setlist, invite, change, pay. Join band cuts past the Welcome page. Practice and Rosa's page open already on screen. The overview tells a story; each job has its own lesson.
+Result only, no tap shown: the ticket on the Calendar at the end of "book" (it takes a tap on Calendar at the bottom), setlist, invite, who, change, pay. Join band cuts past the Welcome page. Practice and Rosa's page open already on screen. The overview tells a story; each job has its own lesson.
 
 ## Sub for one gig
 Starts on: The bandleader's text with the link. Ring the link.
