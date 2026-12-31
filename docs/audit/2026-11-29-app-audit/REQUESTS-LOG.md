@@ -2188,3 +2188,4 @@ it in other places too: sentence structure and word choice.
   - The question about owners-and-admins-only boxes on a gig offer was not clear to him: ask it again in plain words, with a picture.
 - **576. Each band chooses whether to hide details** (Dec 31 UTC): "some bands, like mine, don't conceal any info… other bands might enjoy the ability to hide certain info. We need the option to elect. Figure out where and how to professionally place and phrase this election."
 - **577. The page is called "Member Access Settings"** (Dec 31 UTC): his name for the band choice in 576.
+- **578. Private notes: use our recommendation** (Dec 31 UTC): "go with your opinions / recommendation". Notes in { } start out visible only to the person who imported them, sharing one is their choice; we pick the best design after the three alternatives are judged, then build it. The database permission change still needs his separate yes before live.
