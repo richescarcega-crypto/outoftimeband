@@ -27308,6 +27308,10 @@ function previewImportSongs(fileRows){
     var on = (!r.duplicate && !r.dupInPaste) || r.dupChoice === 'update' || r.dupChoice === 'both' || r.dupChoice === 'add';
     row.innerHTML = '<input type="checkbox" class="import-song-check" data-idx="' + idx + '"' + (on ? ' checked' : '') + ' aria-label="Add ' + _escAttr(r.title) + '">' +
       '<span class="ip-fields"><input class="ip-title" value="' + _escAttr(r.title) + '" aria-label="Title, line ' + r.lineNumber + '"><input class="ip-artist" value="' + _escAttr(r.artist) + '" placeholder="Artist" aria-label="Artist, line ' + r.lineNumber + '">' + status(r) + '</span>';
+    if(r.left && r.left.length){   // IMPORT-WORDS: what of its lyrics isn't brought in
+      var lb = document.createElement('span'); lb.className = 'ip-left'; lb.style.cssText = 'font-size:14px;line-height:1.4;overflow-wrap:anywhere';
+      lb.textContent = 'Not brought in: ' + r.left.join(' '); row.querySelector('.ip-fields').appendChild(lb);
+    }
     var re = function(){
       r.title = _normalizeImportSongText(row.querySelector('.ip-title').value); r.artist = _normalizeImportSongText(row.querySelector('.ip-artist').value);
       var wasOut = r.duplicate || r.dupInPaste; _ootPasteFlag(rows);
@@ -27386,11 +27390,13 @@ function _ootChordProRows(files){
     var rows = [], n = 0;
     list.forEach(function(x){
       C.split(x.t).forEach(function(one){
-        var p = C.parse(one); if(!p.parts.length) return;
+        var p = C.parse(one), F = window.OOT_LYRICS_FILES; if(!p.parts.length) return;
+        var big = F && F.limits(p.parts);   // IMPORT-WORDS: too long is said, never cut
         var title = _normalizeImportSongText(p.meta.title || x.f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' '));
         if(!title) return;
         rows.push({ lineNumber: ++n, raw: x.f.name, title: title, artist: _normalizeImportSongText(p.meta.artist || ''), method: 'chordpro',
-          key: p.meta.key || '', bpm: p.meta.tempo || 0, ts: p.meta.time || '', dur: '', lyrics: p.parts });
+          key: p.meta.key || '', bpm: p.meta.tempo || 0, ts: p.meta.time || '', dur: '', lyrics: big ? null : p.parts,
+          left: (big ? ['The lyrics are too long for one song. Add them with Import lyrics files, which says what to change.'] : []).concat(F ? F.leftText(p.left, p.stats.skipped) : []) });
       });
     });
     return rows;

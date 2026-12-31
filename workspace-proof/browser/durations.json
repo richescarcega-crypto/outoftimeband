@@ -1,4 +1,5 @@
 {
+ "browser/importwords.browser.test.mjs": 60,
  "browser/stageflash.browser.test.mjs": 420,
  "browser/stagepinch.browser.test.mjs": 120,
  "browser/riffley-private.browser.test.mjs": 60,

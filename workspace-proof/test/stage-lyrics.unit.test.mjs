@@ -234,7 +234,7 @@ test('ChordPro: detection, bad meta ignored, tags and entities never kept as mar
   assert.equal(C.looksLike('[G]One [C]two [D]three'), true);
   assert.equal(C.looksLike('[Chorus]\nHold on'), false, 'a label in brackets is not a chord');
   const r = C.parse('{tempo: 900}\n{time: 3/5}\n{key: Bb major please}\n<b onclick="x()">Hello &amp; <script>bye</script></b>');
-  assert.deepEqual(r.meta, { key: 'Bbmajorp' });
+  assert.deepEqual(r.meta, { key: 'Bb' });
   assert.deepEqual(r.parts[0].lines, ['Hello & bye']);
   assert.deepEqual(r.parts[0].fmt, ['b']);
   assert.equal(C.isChord('F#m7/C#'), true); assert.equal(C.isChord('Chorus'), false); assert.equal(C.isChord('N.C.'), true);
