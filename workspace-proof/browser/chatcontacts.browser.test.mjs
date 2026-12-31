@@ -152,7 +152,7 @@ test('CC1 chat read status (no sample mates), reactions both ways, a seen DM, Ba
   await page.click('#oot-invite .inv-share');
   await page.waitForFunction(() => window.__sent.length === 1);
   const inv = (await page.evaluate(() => window.__sent))[0];
-  assert.deepEqual(inv, { title: 'Join ' + BAND, text: 'Rich invited you to join ' + BAND + '.', url: link, files: 0 }, 'an invitation is a link, not an attachment');
+  assert.deepEqual(inv, { title: 'Join ' + BAND, text: 'Rich invited you to join ' + BAND + '. Use GigLine on your phone and tablet with one login.', url: link, files: 0 }, 'an invitation is a link, not an attachment');
   await shot(page, 'cc1-a-invite');
   await page.click('#oot-invite .inv-close');
   await J.join(dana, link, 'Dana', 'dana@example.test', BAND);

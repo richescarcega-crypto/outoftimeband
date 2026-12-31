@@ -21,6 +21,7 @@
     { date: 'unreleased', notes: [
       'Stage mode is now called Gig mode, and Stage settings is Gig setup. On an open setlist, tap Gig mode.',
       'The Welcome page is new: it shows the best things ' + BRAND.name + ' does for you, best first, with a short film for most of them. The same list is always in Help, right under the overview.',
+      'Use ' + BRAND.name + ' on your phone and tablet with one login. Tap \u22EE on Home, then Use ' + BRAND.name + ' on another device: point the other device\u2019s camera at the code, tap the link, and sign in the same way.',
       'Gig mode has a Full screen button: only your lyrics, larger when your phone or tablet is sideways. While a song plays, tap the words, then hold Next song to change songs.',
       'The click is steadier: every gap is even, and the flash and the words land with the sound you hear, on headphones that are slow too when the phone says so.',
       'In Gig mode, the click\u2019s two flashing boxes take turns on every beat, left then right, even when the phone or tablet is busy.',

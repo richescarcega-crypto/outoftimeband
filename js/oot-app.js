@@ -12221,7 +12221,7 @@ function _ootOnbScreen(state, title, html){
   OOT_ONB.from = OOT_ONB.fromNext || null; OOT_ONB.fromNext = null;   // CLOSE-BACK-ALL: the screen this one was opened from
   // The full branding image (logo + name) on the first-impression screens only (Dec 15, request 263).
   // ONB-BRANDED (content audit, Dec 24): "Choose a band" and the invitation problem pages carry it too (they were bare).
-  var logo = {'welcome':'is-big','welcome-back':'is-mid','invite':'is-mid','sign-in':'is-small','create-account':'is-small','choose-band':'is-small'}[state] || (/^invite-/.test(state) ? 'is-small' : '');
+  var logo = {'welcome':'is-big','welcome-back':'is-mid','invite':'is-mid','sign-in':'is-small','create-account':'is-small','choose-band':'is-small','home-screen-first':'is-small'}[state] || (/^invite-/.test(state) ? 'is-small' : '');
   ov.innerHTML = '<div class="onb-card">' + (logo ? '<img class="onb-logo ' + logo + '" src="brand/GigLine-stacked-gold-480.png" alt="' + _ootOnbEsc(OOT_BRAND.name) + '" width="480" height="480" decoding="async">' : '') + '<div class="onb-brand">YOUR BAND, IN ONE PLACE</div><h1 class="onb-title">' + _ootOnbEsc(title) + '</h1>' + html + '</div>';
   // TERMS-AT-SIGNUP: "Terms · Privacy policy" under the first screens open the pages over the screen.
   Array.prototype.forEach.call(ov.querySelectorAll('.onb-legal'), function(b){ b.onclick = function(){ if(window.OOT_LEGAL) window.OOT_LEGAL.open(b.getAttribute('data-k')); }; });
@@ -12307,6 +12307,7 @@ function _ootOnbRoute(){
   var S = window.OOT_BAND_SETUP;
   // TERMS-AT-SIGNUP: a signed-in account that hasn't agreed to this version of the Terms and Privacy policy is asked first.
   if(OOT_ONB.user && window.OOT_LEGAL && OOT_ONB.termsOk !== OOT_ONB.user.uid) return _ootTermsGate(_ootOnbRoute);
+  if(OOT_ONB.user && window.OOT_DEVICES) OOT_DEVICES.arrived();
   if(OOT_ONB.joinParamBad) return _ootOnbInviteProblem('not-found', null);
   if(OOT_ONB.join){
     var j = OOT_ONB.join;
@@ -12458,6 +12459,8 @@ function _ootOnbR968Name(){ try { var n = localStorage.getItem('oot_me'); return
 function _ootOnbWelcome(){
   // Staging only (STAGING-SWITCH): just signed out to switch accounts → Sign in, with the chosen email filled in.
   try { if(window.OOT_SWITCH && window.OOT_SWITCH.resume()) return; } catch(e){}
+  // DEVICES-TOLD: from another device's code or link, or from the app's own icon: Sign in, so nobody makes a second account.
+  try { if(window.OOT_DEVICES && window.OOT_DEVICES.land()) return; } catch(e){}
   var was = _ootOnbR968Name();
   if(was){
     // Returning musician: the shortest path is the invitation link their bandleader sends. Their old
@@ -12488,6 +12491,7 @@ function _ootOnbAuth(mode, then){
   var inv = OOT_ONB.invite;
   var card = _ootOnbScreen(create ? 'create-account' : 'sign-in', create ? 'Create your account' : 'Sign in',
     (inv && OOT_ONB.join ? '<p class="onb-muted">To join <b>' + _ootOnbEsc(inv.bandName) + '</b>.</p>' : '') +
+    (!create && !inv && window.OOT_DEVICES && window.OOT_DEVICES.came() ? '<p class="onb-muted onb-sameway">Already use ' + _ootOnbEsc(OOT_BRAND.name) + ' on another device? Sign in the same way here.</p>' : '') +
     (window.OOT_GOOGLE_SIGNIN ? _ootOnbGoogleBtn() : '') +
     (create ? '<label class="onb-label">Your name<input class="onb-input onb-name" autocomplete="name" placeholder="How bandmates will see you"></label>' : '') +
     '<label class="onb-label">Email<input class="onb-input onb-email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false"></label>' +
@@ -12497,6 +12501,7 @@ function _ootOnbAuth(mode, then){
     '<div class="onb-error" style="display:none"></div>' +
     '<button class="onb-primary onb-submit" type="button">' + (create ? 'Create account' : 'Sign in') + '</button>' +
     '<button class="onb-link onb-switch" type="button">' + (create ? 'I already have an account' : 'New here? Create an account') + '</button>' +
+    (create && window.OOT_DEVICES ? '<p class="onb-muted dv-line">' + _ootOnbEsc(window.OOT_DEVICES.LINE) + '</p>' : '') +
     (create ? '' : '<button class="onb-link onb-forgot" type="button">Forgot your password?</button>' + _ootOnbLegalLinks()));
   card.querySelector('.onb-switch').onclick = function(){ _ootOnbAuth(create ? 'signin' : 'create', then); };
   var agree = create && window.OOT_LEGAL ? window.OOT_LEGAL.wireAgree(card, [card.querySelector('.onb-submit')]) : null;
@@ -12532,8 +12537,20 @@ function _ootOnbAuth(mode, then){
       ? auth.createUserWithEmailAndPassword(email, pw).then(function(c){ OOT_ONB.newAccount = true; return c.user.updateProfile({ displayName: name }).then(function(){ _ootVerifySend(c.user, true); return c.user; }); })
       : auth.signInWithEmailAndPassword(email, pw).then(function(c){ return c.user; });
     p.then(function(u){ OOT_ONB.user = u; return create ? _ootTermsRecord(u) : null; })
-     .then(function(){ (then || _ootOnbRoute)(); }, function(err){ btn.disabled = false; _ootOnbErr(card, _ootOnbAuthErrText(err)); });
+     .then(function(){ (then || _ootOnbRoute)(); }, function(err){
+       btn.disabled = false;
+       if(create && err && err.code === 'auth/email-already-in-use') return _ootOnbHaveAccount(email, then);
+       _ootOnbErr(card, _ootOnbAuthErrText(err));
+     });
   };
+}
+/** DEVICES-TOLD: Create your account with an address that has one: Sign in opens, with the address filled in and why. */
+function _ootOnbHaveAccount(email, then){
+  _ootOnbAuth('signin', then);
+  var card = document.querySelector('#oot-onboard .onb-card'), pw = card.querySelector('.onb-password');
+  card.querySelector('.onb-email').value = email;
+  _ootOnbErr(card, 'You already have an account with this email. Sign in with your password' + (window.OOT_GOOGLE_SIGNIN ? ', or tap Continue with Google if that’s how you signed up' : '') + '.');
+  setTimeout(function(){ try { pw.focus(); } catch(e){} }, 60);
 }
 /** GOOGLE-SIGNIN: one button above the email form, on both Sign in and Create your account. Google's own colours and
     "G" mark, as its sign-in branding asks; the same account is used whichever screen it's tapped on. */
@@ -12591,6 +12608,8 @@ function _ootTermsScreen(next){
   var out = '<button class="onb-link onb-signout" type="button">Sign out (' + _ootOnbEsc(u.email || '') + ')</button>';
   var card = fresh
     ? _ootOnbScreen('terms-new', 'One more step',
+        // DEVICES-TOLD: the wrong Google address on a second device would start a second account: say so first.
+        (window.OOT_DEVICES && window.OOT_DEVICES.came() ? '<p class="onb-muted onb-newaddr"><b>' + _ootOnbEsc(u.email || 'This address') + '</b> is new here. If you already use ' + _ootOnbEsc(OOT_BRAND.name) + ' on another device, sign out below and choose the address you use there.</p>' : '') +
         '<p class="onb-muted">Before you start, please read the Terms and the Privacy policy.</p>' + L.agreeHtml() +
         '<div class="onb-error" style="display:none"></div><button class="onb-primary onb-terms-agree" type="button">Continue</button>' + out)
     : _ootOnbScreen('terms', 'Terms and Privacy policy',
@@ -12886,7 +12905,7 @@ function _ootInviteSetupStage(){
 }
 /** The invite sheet's Text it link: a short message with the invitation link, for the phone's Messages app. */
 function _ootInviteSmsHref(link){
-  return 'sms:?&body=' + encodeURIComponent((myName ? myName + ' invited you' : 'You\'re invited') + ' to join ' + _ootBandName() + '. Tap to join: ' + link);
+  return 'sms:?&body=' + encodeURIComponent((myName ? myName + ' invited you' : 'You\'re invited') + ' to join ' + _ootBandName() + '. ' + OOT_DEVICES.LINE + ' Tap to join: ' + link);
 }
 /** BOOK-PILL-ROLE: who can book a gig (firestore.rules: events other than blackouts are owner/admin). */
 function _ootCanBookGig(){ try { if(!_ootIsBandMode()) return true; var r = _ootMyBandRole(); return !r || r === 'owner' || r === 'admin'; } catch(e){ return true; } }
@@ -13001,7 +13020,7 @@ function _ootOpenInviteSheet(tries, first){
       var tx = ov.querySelector('.inv-text');
       if(tx) tx.addEventListener('click', function(){ _ootBeta('invite.texted'); sentAgain(); });
       var sh = ov.querySelector('.inv-share');
-      if(sh) sh.onclick = function(){ _ootShareSheetOpen(); navigator.share({ title: 'Join ' + _ootBandName(), text: myName + ' invited you to join ' + _ootBandName() + '.', url: ov.querySelector('.inv-link').value }).then(function(){ _ootShareSheetClosed(); sentAgain(); }, _ootShareSheetClosed); };
+      if(sh) sh.onclick = function(){ _ootShareSheetOpen(); navigator.share({ title: 'Join ' + _ootBandName(), text: myName + ' invited you to join ' + _ootBandName() + '. ' + OOT_DEVICES.LINE, url: ov.querySelector('.inv-link').value }).then(function(){ _ootShareSheetClosed(); sentAgain(); }, _ootShareSheetClosed); };
       ov.querySelectorAll('.inv-revoke').forEach(function(b){
         b.onclick = function(){
           var token = b.closest('.inv-row').getAttribute('data-token');
@@ -13131,7 +13150,7 @@ function _ootOpenR968Links(focusN, pre){
           S.createInvite(db, { bandId: bandId, bandName: _ootBandName(), inviterName: myName, memberId: ME, href: window.location.href, forName: x.name, forR968: x.r968Id })
             .then(function(res){ created[x.r968Id] = res.link; _ootR968CopyLink(res.link, x.name); render(); }, function(err){ b.disabled = false; toast('Not created — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
         });
-        on('.r968-share', function(){ _ootShareSheetOpen(); navigator.share({ title: 'Join ' + _ootBandName(), text: myName + ' invited you to join ' + _ootBandName() + ', as ' + x.name + '.', url: created[x.r968Id] }).then(function(){ _ootShareSheetClosed(); if(FU && x.invite){ FU.markSentLater(x.invite); render(); } }, _ootShareSheetClosed); });
+        on('.r968-share', function(){ _ootShareSheetOpen(); navigator.share({ title: 'Join ' + _ootBandName(), text: myName + ' invited you to join ' + _ootBandName() + ', as ' + x.name + '. ' + OOT_DEVICES.LINE, url: created[x.r968Id] }).then(function(){ _ootShareSheetClosed(); if(FU && x.invite){ FU.markSentLater(x.invite); render(); } }, _ootShareSheetClosed); });
         on('.r968-copy', function(){ var l = S.inviteLink(window.location.href, bandId, x.invite.token); created[x.r968Id] = l; _ootR968CopyLink(l, x.name, function(){ if(FU) FU.markSentLater(x.invite); render(); }); render(); });
         on('.r968-confirm', function(){ _ootR968Confirm(x.r968Id, x.name, x.inst, x.claim.name, x.claim.uid).then(function(ok){ if(ok) render(); }); });
         on('.r968-reject', function(){ _ootR968Reject(x.r968Id, x.claim.name).then(function(ok){ if(ok) render(); }); });
@@ -35865,6 +35884,8 @@ function toggleHomeMenu(ev){
   // Me
   gMe.items.push(mk(band ? 'My notifications' : 'Notifications', '🔔', function(){ if(typeof showNotificationsModal === 'function') showNotificationsModal(); }, { cls: 'hm-notif', sub: 'Choose what you hear about' }));
   gMe.items.push(mk('Display mode', '☀', function(){ if(typeof showDisplayModeModal === 'function') showDisplayModeModal(); }, { sub: 'Light or dark' }));
+  // DEVICES-TOLD: the same login on the other device, with a code for its camera (js/oot-devices.js).
+  if(band && window.OOT_DEVICES && OOT_DEVICES.offered()) gMe.items.push(mk('Use ' + OOT_BRAND.name + ' on another device', '📱', function(){ OOT_DEVICES.open(); }, { cls: 'hm-devices', sub: 'Open it on your ' + OOT_DEVICES.other() + ' with a code to scan' }));
   gMe.items.push(mk('Arrange tabs', '☰', function(){ if(typeof openReorder === 'function') openReorder(); }, { sub: 'Put the tabs in your order' }));
   gMe.items.push(mk('Privacy & data', '🔒', function(){ if(typeof showPrivacyModal === 'function') showPrivacyModal(); }));
   // Bands: switch (2+ bands) and create another.

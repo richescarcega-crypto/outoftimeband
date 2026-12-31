@@ -199,6 +199,7 @@
  "browser/tutorial-payme.browser.test.mjs": 69,
  "browser/tutorial-sharerehearsal.browser.test.mjs": 58,
  "browser/tutwelcome.browser.test.mjs": 114,
+ "browser/devices.browser.test.mjs": 150,
  "browser/updatestuck.browser.test.mjs": 156,
  "browser/anntuck.browser.test.mjs": 80,
  "browser/changelogin.browser.test.mjs": 10,
