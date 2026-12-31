@@ -295,6 +295,26 @@
     X + '#oot-assist .as-hint{margin:-4px 0 10px;font:500 13px/1.35 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);}',
     X + 'body.light #oot-assist .as-hint{color:#4a5a78;}',
     X + '#oot-assist .as-ask{scroll-margin-top:10px;}',
+    // RIFFLEY-QUESTION-SEEN (Dec 31, the bandleader: "it was asking for clarification below… needs to be more prominent, maybe another color"):
+    // while a question waits it is the page: first, gold, big answers. The hello, how-to and Prepare step aside; the words stay under it.
+    X + '#oot-assist.as-told .as-hello{display:none;}',
+    X + '#oot-assist.as-asking .as-step-say:not([hidden]){display:flex;flex-direction:column;}',
+    X + '#oot-assist.as-asking .as-step-say>*{order:2;}',
+    X + '#oot-assist.as-asking .as-step-say>.as-taskbar{order:0;}',
+    X + '#oot-assist.as-asking .as-step-say>.as-ask{order:1;margin:0 0 14px;}',
+    X + '#oot-assist.as-asking :is(.as-howto,.as-example,.as-safe,.as-count,.as-foot){display:none !important;}',
+    X + '#oot-assist.as-asking .as-text{min-height:84px;height:84px;}',
+    X + '#oot-assist .as-you-said{display:none;margin:0 2px 6px;font:600 13px/1.3 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);}',
+    X + 'body.light #oot-assist .as-you-said{color:#4a5a78;}',
+    X + '#oot-assist.as-asking .as-you-said{display:block;}',
+    X + '#oot-assist .as-ask.as-question,' + X + 'body.light #oot-assist .as-ask.as-question{padding:14px;background:#f5c518;border:0;}',
+    X + '#oot-assist .as-question :is(.as-q,.as-hint,.as-needs,.as-working),' + X + 'body.light #oot-assist .as-question :is(.as-q,.as-hint,.as-needs,.as-working){color:#0b1f45;}',
+    X + '#oot-assist .as-question .as-needs{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:700 14px/1.3 "Exo 2",sans-serif;}',
+    X + '#oot-assist .as-question .as-needs i{flex:0 0 auto;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#0b1f45;color:#f5c518;font:800 15px/1 "Exo 2",sans-serif;}',
+    X + '#oot-assist .as-question .as-q{font-size:18px;margin:0 0 4px;}',
+    X + '#oot-assist .as-question .as-hint{margin:0 0 12px;font-size:14px;}',
+    X + '#oot-assist .as-question .as-opt,' + X + 'body.light #oot-assist .as-question .as-opt{flex:1 1 40%;min-height:48px;justify-content:center;text-align:center;border:0 !important;background:#0b1f45 !important;color:#fff !important;font-size:15px !important;}',
+    X + '#oot-assist .as-question .as-opt.as-picked,' + X + 'body.light #oot-assist .as-question .as-opt.as-picked{box-shadow:0 0 0 3px #fff !important;}',
     X + '#oot-assist .as-ask.as-in{animation:as-in .18s ease-out 1;}',
     // The fade-in must not cancel the gold ring that points the eye at a question (both run together).
     X + '#oot-assist .as-ask.as-in.as-ring{animation:as-in .18s ease-out 1,as-ring 1.6s ease-out 1;}',
@@ -639,6 +659,7 @@
         '<div class="as-taskbar"><button type="button" class="as-task-chip" aria-label="Change what to do"><span class="as-task-name"></span><span class="as-task-change">Change</span></button></div>' +
         '<label class="as-howto" for="as-text">Tap the box below and say the details normally, like you\u2019d tell a bandmate.</label>' +
         '<div class="as-example"></div>' +
+        '<div class="as-you-said">You said (change it here if you need to):</div>' +
         '<textarea id="as-text" class="onb-input as-text" maxlength="4000" rows="5" placeholder="Tap here, then tap the mic on your keyboard to talk"></textarea>' +
         '<div class="as-count" aria-hidden="true"></div>' +
         '<div class="as-safe">I fill in the app\u2019s own form. Nothing goes to the band until you post it.</div>' +
@@ -662,6 +683,7 @@
     ta.addEventListener('input', function () { if (S) { S.barWords = null; if (!ta.value.trim()) S.own = false; } count(); });
     /** Step 2 for this task ('' = just tell me). */
     var sayStep = function (focus) {
+      asking(false);
       ov.querySelector('.as-step-pick').hidden = true;
       ov.querySelector('.as-step-find').hidden = true;
       ov.querySelector('.as-step-say').hidden = false;
@@ -678,6 +700,7 @@
       if (focus) setTimeout(function () { try { ta.focus(); } catch (e) {} }, 60);
     };
     var pickStep = function () {
+      asking(false);
       ov.querySelector('.as-step-say').hidden = true;
       ov.querySelector('.as-step-find').hidden = true;
       ov.querySelector('.as-step-pick').hidden = false;
@@ -968,6 +991,19 @@
       sh.scrollTo({ top: to, behavior: W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }, 30); } catch (e) {}
   }
+  /** A question is waiting (true) or not. as-told: words have been given, so the hello has done its job. */
+  function asking(on) {
+    if (!S) return; var ov = S.ov, box = ov.querySelector('.as-ask');
+    ov.classList.toggle('as-asking', !!on); box.classList.toggle('as-question', !!on);
+    if (!on) { ov.querySelector('.as-foot').style.display = ''; return; }
+    // Changing the words puts the button back. A phone's keyboard can finish the same words a moment later: that isn't a change.
+    var ta = ov.querySelector('.as-text'), was = ta.value, s = S.seq;
+    ta.addEventListener('input', function look() {
+      if (!alive(s) || !ov.classList.contains('as-asking')) { ta.removeEventListener('input', look); return; }
+      if (ta.value.trim() === was.trim()) return;
+      ta.removeEventListener('input', look); box.hidden = true; asking(false);
+    });
+  }
   /** The ask box, shown fresh: a short fade so a new question reads as new (not the old one still there). */
   function showAsk(box) { box.hidden = false; box.classList.remove('as-in'); void box.offsetWidth; box.classList.add('as-in'); reveal(box, 'top'); }
   /** A brief gold ring on what needs an answer, so the eye finds it. */
@@ -1017,7 +1053,8 @@
     if (!S) return;
     var s = S.seq, b = S.band;
     var raw = S.ov.querySelector('.as-text').value;
-    S.ov.querySelector('.as-ask').hidden = true;
+    S.ov.querySelector('.as-ask').hidden = true; asking(false);
+    if (raw.trim()) S.ov.classList.add('as-told');
     if (!raw.trim()) {
       if (S.chip && S.chip !== 'question' && !S.from) { var a0 = S.chip; close(); openAction(a0, {}, b); return; }
       say('Say or type what\u2019s happening first.'); return;
@@ -1097,9 +1134,9 @@
    *  pressed with a "Filling in…" line, the others wait (disabled), and the next step comes a beat later, faded in. */
   function choose(q, options, then, hint) {
     var box = S.ov.querySelector('.as-ask');
-    box.innerHTML = '<div class="as-q">' + esc(q) + '</div><div class="as-hint">' + esc(hint || 'Tap one:') + '</div><div class="as-opts" role="group" aria-label="' + esc(q) + '">' +
+    box.innerHTML = '<div class="as-needs"><i aria-hidden="true">?</i>' + NAME + ' needs your answer</div><div class="as-q">' + esc(q) + '</div><div class="as-hint">' + esc(hint || 'Tap one:') + '</div><div class="as-opts" role="group" aria-label="' + esc(q) + '">' +
       options.map(function (o, i) { return '<button type="button" class="as-chip as-opt" data-i="' + i + '">' + esc(o.label) + '</button>'; }).join('') + '</div>';
-    showAsk(box); ring(box);
+    asking(true); showAsk(box);
     var s = S.seq;
     box.querySelectorAll('.as-opt').forEach(function (b) {
       b.onclick = function () {
@@ -1109,7 +1146,7 @@
         var w = doc.createElement('div'); w.className = 'as-working'; w.setAttribute('role', 'status');
         w.innerHTML = '<span class="as-spin" aria-hidden="true"></span>' + (options[+b.getAttribute('data-i')].value === '' ? 'One moment\u2026' : 'Filling in\u2026');
         box.appendChild(w);
-        setTimeout(function () { if (!alive(s)) return; box.hidden = true; then(options[+b.getAttribute('data-i')].value); }, 260);
+        setTimeout(function () { if (!alive(s)) return; box.hidden = true; asking(false); then(options[+b.getAttribute('data-i')].value); }, 260);
       };
     });
     var first = box.querySelector('.as-opt'); if (first) try { first.focus({ preventScroll: true }); } catch (e) {}
@@ -1161,6 +1198,7 @@
     var own = !!(S.from && !S.from.chooser);   // the form is already open under this page
     var res = S.res, P = PARSE(), d = P.describe(res.action, own ? FORMS().given(res.action, res.fields, S.raw) : res.fields, { today: today() });
     var box = S.ov.querySelector('.as-ask');
+    asking(false);
     var title = own ? S.from.name : S.from ? formName(res.action) : d.title, L = res.local || {};
     // A phone number or email was read here and never sent: shown with the rest of what the form gets.
     [['ph', 'Phone '], ['phone', 'Phone '], ['em', 'Email ']].forEach(function (k) { var v = str(L[k[0]]); if (v) d.items.push({ keys: [k[0]], text: k[1] + (k[0] !== 'em' && FORMS() ? FORMS()._.phoneText(v) : v) }); });
@@ -1175,8 +1213,8 @@
     // One main button at a time: the card's "Open the form" stands in for "Fill the form" until the words change.
     var foot = S.ov.querySelector('.as-foot'), back = function () { foot.style.display = ''; };
     foot.style.display = 'none';
-    var ta = S.ov.querySelector('.as-text');
-    ta.addEventListener('input', function once() { ta.removeEventListener('input', once); box.hidden = true; back(); var sh = box.closest('.oot-action-sheet'); if (sh) sh.style.removeProperty('padding-bottom'); });
+    var ta = S.ov.querySelector('.as-text'), had = ta.value.trim();
+    ta.addEventListener('input', function once() { if (ta.value.trim() === had) return; ta.removeEventListener('input', once); box.hidden = true; back(); var sh = box.closest('.oot-action-sheet'); if (sh) sh.style.removeProperty('padding-bottom'); });
     var s0 = S.seq;
     box.querySelector('.as-open-form').onclick = function () {
       var bt = this;

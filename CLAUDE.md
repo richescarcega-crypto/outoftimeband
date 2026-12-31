@@ -53,6 +53,8 @@ bandleader shouldn't have to supply the better process or the better idea after 
   - Missed Dec 30 (549): asked to direct people to the assistant, we put a whole talk-and-type card inside every form.
     A link was enough: logo, a plain phrase saying what it does, one tap to the page that already exists. Reach for the
     lightest thing that does the job, and use a page the app already has before building a second one.
+  - Missed Dec 30 (552): the assistant's question sat below the words, blue on blue, under a button still offering the step just
+    taken. When the app waits for an answer, that question is the page: first, in its own colour, with nothing else to tap instead.
 
 ## Riffley's logo is locked (the bandleader's rule, Dec 30)
 
