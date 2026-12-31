@@ -81,6 +81,7 @@ async function judge(c, v) {
   const late = got.filter(Boolean).map((x) => x.t - list[got.indexOf(x)].at).sort((a, b) => a - b);
   const say = c.ts + ' ' + c.bpm + ' BPM x' + c.rate + ': ' + got.filter(Boolean).length + ' of ' + list.length + ' beats seen, missed [' + miss + '], no picture of ' + blind + ', after the beat: median ' + Math.round(late[late.length >> 1]) + ' ms, worst ' + Math.round(late[late.length - 1]) + ' ms (recording: ' + v.fps + ' pictures a second, longest gap ' + Math.round(v.gap) + ' ms, at beat ' + Math.round((v.shots[v.shots.findIndex((t, i) => i && t - v.shots[i - 1] === v.gap) - 1] - plan.off - from) / plan.beat) + ')';
   console.log('  ' + (c.w < c.h ? 'upright ' : 'sideways ') + (c.mode || '') + ' ' + say + (wrong.length ? ', out of turn ' + wrong.length : ''));
+  for (const x of wrong) { const i = seen.indexOf(x); console.log('  out of turn: ' + seen.slice(Math.max(0, i - 3), i + 3).map((y) => y.s + '@' + ((y.t - (y.s === '..' ? plan.off : 0) - from) / plan.beat).toFixed(2)).join(' ')); }
   assert.deepEqual(wrong.map((x) => x.s + '@' + Math.round((x.t - from) / plan.beat * 100) / 100), [], 'no flash on the wrong side, in the wrong color or off the beat: ' + say);
   assert.ok(blind <= list.length * 0.05, 'the computer is too busy to judge, run it again: ' + say);
   assert.deepEqual(miss.filter((i) => i > 0), [], 'every beat after the first flashes: ' + say);   // the first may come as Start changes the whole screen

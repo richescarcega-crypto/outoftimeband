@@ -240,6 +240,8 @@ if (!BEFORE) {
     const before = await st(p);
     await t('touchStart', [[500, 400], [640, 400]]); await t('touchMove', [[470, 400], [670, 400]]); await t('touchMove', [[450, 400], [690, 400]]); await t('touchEnd', []);
     assert.ok((await st(p)).scale > before.scale, 'bigger'); assert.equal((await st(p)).cur, before.cur); assert.ok(await p.isHidden(SM + ' .sm-nav'), 'a pinch is not a tap');
+    await t('touchStart', [[450, 400], [690, 400]]); await t('touchMove', [[480, 400], [660, 400]]); await t('touchMove', [[500, 400], [640, 400]]); await t('touchEnd', []);
+    assert.ok(Math.abs((await st(p)).scale - before.scale) < 0.03, 'and back: one size for every song from now on');
     // To its end by itself, and on with a tap.
     await p.clock.runFor(60000); assert.equal((await st(p)).phase, 'done'); assert.ok(await p.isVisible(SM + ' .sl-again')); assert.ok(await p.isVisible(SM + ' .sm-fwd')); await p.clock.resume();
     await p.tap(SM + ' .sm-fwd'); assert.equal((await st(p)).i, 2); assert.match(await p.innerText(SM + ' .sm-body'), /SET BREAK/); assert.ok(await p.isVisible(FS)); assert.equal((await st(p)).full, true);
