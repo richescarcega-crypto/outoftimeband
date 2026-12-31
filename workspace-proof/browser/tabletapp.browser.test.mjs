@@ -1041,7 +1041,7 @@ test('TA23 news while something else is in front: no pane draws itself over it, 
 // SET-TAP-REDRAW: the list of setlists is drawn anew whenever a bandmate's change arrives. A card pressed just before lost its
 // click, so the setlist before it stayed open. Shortcuts: rSets() is called for some of the
 // redraws (one is a bandmate's real save), touches are sent through the browser's own test channel, and the wait between
-// press and release is the test's; deleting the pressed setlist, another band, a window over the list and other orders are put on that
+// press and release is the test's; deleting the pressed setlist, another band, a window over the list, other orders and a slow draw are put on that
 // page only. What iPad's browser does with a finger is not proven here: this is Chromium.
 test('TA24 Setlists: a card pressed while the list draws itself again opens, once, by mouse and by finger, tablet and phone', { timeout: 600000 }, async () => {
   const wrong = [], opens = {}, FEST = 'Harbor Fest Set', PIER = 'Pier Street Set', NYE = 'NYE Countdown Set', card = (n) => '#sll .slc:has-text("' + n + '")';
@@ -1050,7 +1050,7 @@ test('TA24 Setlists: a card pressed while the list draws itself again opens, onc
   const up = async (how) => { if (how === 'mouse') await jo.mouse.up(); else await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
   const open = (phone) => jo.evaluate((ph) => { const e = document.querySelector(ph ? '#sll .sl-open .sl-name' : '#sl-pane .sl-name'); return e ? e.innerText.trim() : ''; }, phone);
   await size(jo, 1194, 834); await tab(jo, 'sets');
-  await jo.evaluate(() => { window.__draws = 0; const w = window.rSets; window.__rSets = w; window.rSets = function () { window.__draws++; return w.apply(this, arguments); }; });
+  await jo.evaluate(() => { window.__draws = 0; const w = window.rSets; window.__rSets = w; window.rSets = function () { window.__draws++; for (const t = performance.now(); performance.now() - t < (window.__slow || 0);); return w.apply(this, arguments); }; });
   // The bandleader has a change ready to save: the real thing, once with a mouse and once with a finger.
   const ready = async () => { await tab(pat, 'sets'); await pat.click(card(NYE)); await pause(pat); await pat.click('#sl-pane .sl-add-song'); await pat.waitForSelector('#picker-list .pk-t'); await pat.locator('#picker-list > div:not(:has(.pk-in))').first().click(); };
   const redraws = { none: async () => {}, once: () => jo.evaluate(() => rSets()), twice: () => jo.evaluate(() => { rSets(); rSets(); }), 'a bandmate saves': async () => { await jo.evaluate(() => { window.__was = document.querySelector('#sll .slc'); }); await pat.click('#song-picker > button.sb'); await jo.waitForFunction(() => !window.__was.isConnected, null, { timeout: 15000 }); },
@@ -1118,6 +1118,19 @@ test('TA24 Setlists: a card pressed while the list draws itself again opens, onc
       await up(how); await pause(jo, 700);
       await jo.evaluate(() => { document.getElementById('zz-over')?.remove(); if (window.__band) { _ootBandIdNow = window.__band; window.__band = null; } window.__flip = false; sets = window.__sets; if (document.querySelector('.sc.on').id !== 'sc-sets') go('sets', document.getElementById('tb-sets')); rSets(); });
       const now = await open(phone); moves.push(at + ': open "' + now + '"'); if (!want.includes(now)) wrong.push(at + ': open is "' + now + '"');
+    }
+    // A slow phone: drawing the setlist takes over a second, so the browser's own click comes late. It still counts once.
+    for (const how of ['mouse', 'finger']) {
+      const at = [phone ? 'phone' : 'tablet', how, 'a slow draw'].join(', '); await before(phone); const c = await jo.locator(card(PIER)).first().boundingBox(), x = c.x + c.width * 0.6, y = c.y + c.height / 2;
+      await down(how, x, y); await jo.evaluate(() => { rSets(); window.__slow = 1200; }); await up(how); await pause(jo, 2500); await jo.evaluate(() => { window.__slow = 0; });
+      const now = await open(phone); moves.push(at + ': open "' + now + '"'); if (now !== PIER) wrong.push(at + ': open is "' + now + '"');
+    }
+    // A press that never ended here (let go outside the window), then a button used from the keyboard: the button's own, and no setlist opens.
+    {
+      const at = (phone ? 'phone' : 'tablet') + ', a leftover press, then the keyboard'; await before(phone); const c = await jo.locator(card(PIER)).first().boundingBox();
+      await down('mouse', c.x + c.width * 0.6, c.y + c.height / 2); await jo.evaluate(() => rSets()); await jo.focus('#sll .sl-past-toggle'); await jo.keyboard.press('Enter'); await pause(jo, 500);
+      const now = await open(phone), past = await jo.evaluate(() => !!window._ootShowPastSetlists); moves.push(at + ': open "' + now + '", past shown ' + past); if (now !== (phone ? '' : FEST) || !past) wrong.push(at + ': open is "' + now + '", past shown ' + past);
+      await jo.mouse.move(5, 5); await up('mouse'); await jo.evaluate(() => { window._ootShowPastSetlists = false; rSets(); });
     }
     // A button in the list: pressed and drawn again where it was, it works; with a setlist in its place, that setlist doesn't open.
     for (const how of ['mouse', 'finger']) for (const moved of [false, true]) {

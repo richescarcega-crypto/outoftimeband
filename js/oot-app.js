@@ -28161,7 +28161,10 @@ function _ootSetlistTaps(list){
   document.addEventListener('pointercancel', drop, true);
   document.addEventListener('click', function(e){
     var p = press; if(!e.isTrusted || !p) return; press = null;
-    if(p.el.isConnected && !p.done || p.up && Date.now() - p.up > 700) return;
+    // Not this press's click: one from the keyboard or a screen reader (no detail), one after a press that never ended here, or a
+    // much later one. The limit is long because the click waits while the setlist is drawn, which takes a slow phone a while.
+    if(!e.detail || !p.up || Date.now() - p.up > 3000) return;
+    if(p.el.isConnected && !p.done) return;
     if(!p.id && _ootBandIdNow() === p.band && list.contains(e.target) && who(e.target) === p.who) return;
     e.preventDefault(); e.stopImmediatePropagation();
     if(p.id && !p.done && (p.finger || !p.moved)) open(p, e.clientX, e.clientY);
