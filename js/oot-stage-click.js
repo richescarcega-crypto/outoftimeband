@@ -115,11 +115,12 @@
       pairs.forEach(function (b) { b.sync(true); });
     });
   }
-  var LEAD = 15, COLD = 150, AHEAD = 250, SNAP = 60, SLEW = 2e-4;
+  var LEAD = 15, COLD = 150, AHEAD = 250, SNAP = 60, SLEW = 2e-4, MOST = 500;
   // The tie: a sound that should be HEARD at time t starts at (t + tie.off) / 1000 on the sound's clock.
   var tie = { off: null, raws: [], far: 0, at: 0, woke: 0 };
-  /** How long the phone says a sound takes to come out, in ms (0 when it doesn't say). */
-  function latency(a) { var l = a.outputLatency > 0 ? a.outputLatency : a.baseLatency; return l > 0 && l < 1 ? l * 1000 : 0; }
+  /** How long the phone says a sound takes to come out, in ms (0 when it doesn't say). Half a second is believed at most:
+   *  past that a sound is late, and Start never waits longer. */
+  function latency(a) { var l = a.outputLatency > 0 ? a.outputLatency : a.baseLatency; return l > 0 ? Math.min(MOST, l * 1000) : 0; }
   /** One look at both clocks. True when the tie jumped (the sound had stopped for a while, or moved to other headphones). */
   function measure(a) {
     var t = now(), raw = a.currentTime * 1000 - t - latency(a), dt = Math.max(0, Math.min(1000, t - tie.at));
@@ -184,14 +185,17 @@
       var n = Math.floor((now - s.origin) / beatMs + 1e-6);
       return { n: n, inBar: inBar(n), side: (((n + s.side) % 2) + 2) % 2, phase: (now - s.origin - n * beatMs) / beatMs };
     }
-    /** Take back what hasn't sounded yet (more than 30 ms away), to book it again: Stop, a new volume, the cue bar moved. */
-    function unbook() {
+    /** Take back what hasn't sounded yet (more than 30 ms away), to book it again: a new volume, the cue bar moved, other
+     *  headphones. `all` (Stop, new words): what is past its beat goes too; otherwise that one still sounds, late. */
+    function unbook(all) {
       var t = now(), cur = audio ? audio.currentTime : 0;
       s.q = s.q.filter(function (x) {
-        if (x.when <= cur + 0.03) return false;
+        var gone = x.when <= cur + 0.03;   // sent to the headphones. They dropped out before it was heard? Then it's booked again.
+        if (gone && !(tie.off != null && (x.at + tie.off) / 1000 > Math.max(cur, x.when) + SNAP / 1000)) return true;
+        if (!gone && x.at <= t + 5 && all !== true) return true;
         x.parts.forEach(function (n) { try { if (n.stop) n.stop(0); } catch (e) {} try { n.disconnect(); } catch (e) {} });
         if (x.at > t + 5) {
-          var i = log.indexOf(x.log); if (i >= 0) log.splice(i, 1);
+          var i = gone ? -1 : log.indexOf(x.log); if (i >= 0) log.splice(i, 1);
           if (x.word) s.words.push(x.word); else s.booked = Math.min(s.booked, x.n - 1);
         }
         return false;
@@ -204,15 +208,19 @@
       if (measure(a)) live.forEach(function (c) { c.unbook(); });
       var t0 = now(), cur = a.currentTime, V = root.OOT_STAGE_VOICE, spoken = [];
       var at = function (ms) { return (ms + tie.off) / 1000; };   // the one tie: nothing here is read from a clock per click
+      // Sounds are sent early by the headphones' delay, so they're booked that much further ahead. One still to come that
+      // can't be sent early enough (slow headphones just connected) is sent on its beat and heard late. Never left out.
+      var delay = latency(a), reach = t0 + AHEAD + delay;
+      var sent = function (ms, slack) { var w = at(ms); return w >= cur - slack ? w : ms >= t0 - slack * 1000 ? w + delay / 1000 : null; };
       var keep = function (e, ms, when, parts, more) {
         e.at = ms; e.when = when; e.ctxAt = at(t0); e.now = t0; note(e);
         s.q.push(Object.assign({ at: ms, when: when, parts: parts, log: e }, more));
       };
       s.q = s.q.filter(function (x) { return x.when > cur - 0.5; });
       // The spoken cue and count words first, so a click on the same beat can step back under the word.
-      while (s.words.length && s.words[0].at <= t0 + AHEAD) {
-        var w = s.words.shift(), when = at(w.at), v = V && V.get(w.word);
-        if (when < cur - 0.04) continue;   // too late to say on its beat (the screen was asleep): skip it
+      while (s.words.length && s.words[0].at <= reach) {
+        var w = s.words.shift(), when = sent(w.at, 0.04), v = V && V.get(w.word);
+        if (when == null) continue;   // too late to say on its beat (the screen was asleep): skip it
         when = Math.max(when, cur);
         try {
           if (v) {
@@ -226,10 +234,10 @@
       }
       var n = Math.ceil((t0 - s.origin) / beatMs - 1e-6);
       if (s.booked != null) n = Math.max(n - 1, s.booked + 1);
-      for (; s.origin + n * beatMs <= t0 + AHEAD; n++) {
-        var t = s.origin + n * beatMs, go = at(t), down = inBar(n) === 0 && p.accent;   // beat 1 of each bar
+      for (; s.origin + n * beatMs <= reach; n++) {
+        var t = s.origin + n * beatMs, go = sent(t, 0.012), down = inBar(n) === 0 && p.accent;   // beat 1 of each bar
         s.booked = n;
-        if (t < s.from - 1 || go < cur - 0.012) continue;   // a click that can't be on time stays silent
+        if (t < s.from - 1 || go == null || s.q.some(function (x) { return x.n === n; })) continue;   // its beat went by while the phone slept, or it's booked already
         go = Math.max(go, cur);
         var under = spoken.some(function (x) { return Math.abs(x - t) < 2; });
         try { keep({ type: 'click', n: n, down: down }, t, go, beep(a, go, down ? 1500 : 1000, p.volume * (down ? 0.42 : 0.3) * (under ? 0.4 : 1), 0.05), { n: n }); } catch (e) {}
@@ -262,7 +270,8 @@
         if (s.booked != null) s.booked = Math.round((s.origin + s.booked * beatMs - at) / beatMs);
         var by = Math.round((at - s.origin) / beatMs); s.shift = by;
         s.side += by;   // the sides go on taking turns
-        s.q = []; s.origin = at; book(); told();
+        s.q.forEach(function (x) { if (x.n != null) x.n -= by; });
+        s.origin = at; book(); told();
       },
       /** The count-in's last bar, from `from` to `to`: its flashes are green (STAGE-LAST-BAR). */
       last: function (from, to) { s.last = to > from ? { from: from, to: to } : null; told(); },
@@ -270,9 +279,9 @@
       inBar: inBar,
       /** The spoken cue and count: [{ at (ms, on a beat), word ("READY", "1"…), kind: cue|count, down }]. Booked with
        *  the clicks, only when the click is set to Audio or Both. Replaces any words still to come. */
-      say: function (list) { unbook(); s.words = (list || []).slice().sort(function (x, y) { return x.at - y.at; }); book(); },
+      say: function (list) { unbook(true); s.words = (list || []).slice().sort(function (x, y) { return x.at - y.at; }); book(); },
       stop: function () {
-        unbook(); s.origin = null; clearInterval(s.timer); s.timer = null; s.booked = null; s.words = []; s.q = []; s.last = null;
+        unbook(true); s.origin = null; clearInterval(s.timer); s.timer = null; s.booked = null; s.words = []; s.q = []; s.last = null;
         var i = live.indexOf(self); if (i >= 0) live.splice(i, 1);
         told();
       },
