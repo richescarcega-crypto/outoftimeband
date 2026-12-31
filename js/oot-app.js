@@ -16023,7 +16023,7 @@ function _ootRenderShow(){
     (!OOT_EVENT_CANCEL.syncShown({ online: online, syncedAt: synced, pending: _ootSync.pending, pendingSince: _ootSync.since, shown: _ootSync.shown }) ? '' : '<div class="sv-sync" data-online="' + online + '">' + (online ? 'Up to date · last checked ' + when(synced) : 'Offline — showing what this phone last loaded at ' + when(synced) + '. Changes since then aren\'t shown yet.') + ((_ootSync.shown = OOT_EVENT_CANCEL.pendingShown({ online: online, pending: _ootSync.pending, pendingSince: _ootSync.since, shown: _ootSync.shown })) ? '<br>' + _ootSync.pending + ' change' + (_ootSync.pending === 1 ? '' : 's') + ' from you waiting to sync.' : '') + '</div>') +
     (savedLine.text ? '<div class="sv-saved" data-saved="' + savedLine.saved + '">' + _ootE(savedLine.text) + '</div>' : '') +
     (sl && window.OOT_STAGE_TEMPO ? '<div class="sv-notempo" hidden></div>' : '') +   // STAGE-LYRICS: songs with no tempo
-    (sl && window.OOT_STAGE_SETTINGS ? '<button type="button" class="gc-btn sv-stageset" style="display:block;margin:6px 0 12px;"><span class="ss-g" aria-hidden="true">⚙</span><span class="ss-x"><span class="ss-t">Stage settings</span><span class="ss-d">Click, lyric scroll, pedal</span></span></button>' : '') +   // STAGE-LYRICS: set once before the show
+    (sl && window.OOT_STAGE_SETTINGS ? '<button type="button" class="gc-btn sv-stageset" style="display:block;margin:6px 0 12px;"><span class="ss-g" aria-hidden="true">⚙</span><span class="ss-x"><span class="ss-t">Gig setup</span><span class="ss-d">Click, lyric scroll, pedal</span></span></button>' : '') +   // STAGE-LYRICS: set once before the show
     ((ev.canceled || det.canceled) ? '<div class="gc-canceled sv-cxnote"><b>CANCELED</b>' + (det.cancelNote ? ' — ' + _ootE(det.cancelNote) : '') + '</div>' : '') +
     _ootAnnForShow(ev) +
     '<div class="sv-grid"><div><span>Load-in</span><b class="sv-loadin' + (det.loadin ? '">' + _ootE(det.loadin) : ' oot-empty">Not set') + '</b></div>' + (det.sc ? '<div><span>Sound check</span><b class="sv-sc">' + _ootE(det.sc) + '</b></div>' : '') + '<div><span>Show</span><b class="sv-settime">' + _ootE(det.settime || 'Time TBD') + '</b></div></div>' +
@@ -16316,8 +16316,8 @@ function _ootStageUnsent(s, pub){
   var gig = s.linkedGigId && (events || []).some(function(e){ return String(e.id) === String(s.linkedGigId); });
   var can = _ootIsBandAdmin() && gig;
   return appConfirm({ title: 'The band doesn\'t have the latest changes', infoOnly: !can, destructive: false, icon: false,
-    message: can ? 'This setlist was changed after it was sent. Stage mode plays the sent version, on every phone.'
-      : 'This setlist was changed after it was sent. Stage mode plays the sent version. An owner or admin can send the changes.',
+    message: can ? 'This setlist was changed after it was sent. Gig mode plays the sent version, on every phone.'
+      : 'This setlist was changed after it was sent. Gig mode plays the sent version. An owner or admin can send the changes.',
     okLabel: can ? 'Send changes first' : 'OK', cancelLabel: 'Play the sent version' }).then(function(send){
     if(!can || !send) return true;
     _ootOpenPublish(s, function(){ _ootOpenStageMode(s); });
@@ -26608,7 +26608,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
     // `opens` (MENU-SHEET-GAP): the sheet the item opens after loading; the menu stays up until it's in the page.
     var _mk = function(label, sub, icon, fn, opens){ var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.innerHTML = '<span class="songs-sheet-btn-icon">' + icon + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + label + '</span><span class="songs-sheet-btn-sub">' + sub + '</span></span>'; b.onclick = function(e){ e.stopPropagation(); if(opens){ _ootSetlistMenuHandOff(opens, fn); return; } _ootSetlistMenuGo(fn); }; sheet.appendChild(b); };
     // Stage mode is the Stage button in the open setlist's header (js/oot-setlist-stage.js), not here as well.
-    if((s.songs || []).some(function(x){ return !x.divider; }) && window.OOT_STAGE_SETTINGS) _mk('Stage settings', 'Click, lyric scroll and pedal, on this phone or tablet', '⚙', function(){ OOT_STAGE_SETTINGS.open(); }, '#oot-stageset');
+    if((s.songs || []).some(function(x){ return !x.divider; }) && window.OOT_STAGE_SETTINGS) _mk('Gig setup', 'Click, lyric scroll and pedal, on this phone or tablet', '⚙', function(){ OOT_STAGE_SETTINGS.open(); }, '#oot-stageset');
     // STAGE-GIG-DUPES (Dec 25 duplicates review): "Stage setlist" read as a twin of "Stage mode". It is the big-print
     // setlist for the floor or the monitor, so it says so. Find keeps "stage setlist" as a word for it.
     _mk('Printable setlist', 'Big print for the floor, or a phone copy; every page says which version it is', '▤', function(){ return _ootOpenStage(s); }, '#oot-stage');
@@ -27308,6 +27308,10 @@ function previewImportSongs(fileRows){
     var on = (!r.duplicate && !r.dupInPaste) || r.dupChoice === 'update' || r.dupChoice === 'both' || r.dupChoice === 'add';
     row.innerHTML = '<input type="checkbox" class="import-song-check" data-idx="' + idx + '"' + (on ? ' checked' : '') + ' aria-label="Add ' + _escAttr(r.title) + '">' +
       '<span class="ip-fields"><input class="ip-title" value="' + _escAttr(r.title) + '" aria-label="Title, line ' + r.lineNumber + '"><input class="ip-artist" value="' + _escAttr(r.artist) + '" placeholder="Artist" aria-label="Artist, line ' + r.lineNumber + '">' + status(r) + '</span>';
+    if(r.left && r.left.length){   // IMPORT-WORDS: what of its lyrics isn't brought in
+      var lb = document.createElement('span'); lb.className = 'ip-left'; lb.style.cssText = 'font-size:14px;line-height:1.4;overflow-wrap:anywhere';
+      lb.textContent = 'Not brought in: ' + r.left.join(' '); row.querySelector('.ip-fields').appendChild(lb);
+    }
     var re = function(){
       r.title = _normalizeImportSongText(row.querySelector('.ip-title').value); r.artist = _normalizeImportSongText(row.querySelector('.ip-artist').value);
       var wasOut = r.duplicate || r.dupInPaste; _ootPasteFlag(rows);
@@ -27386,11 +27390,13 @@ function _ootChordProRows(files){
     var rows = [], n = 0;
     list.forEach(function(x){
       C.split(x.t).forEach(function(one){
-        var p = C.parse(one); if(!p.parts.length) return;
+        var p = C.parse(one), F = window.OOT_LYRICS_FILES; if(!p.parts.length) return;
+        var big = F && F.limits(p.parts);   // IMPORT-WORDS: too long is said, never cut
         var title = _normalizeImportSongText(p.meta.title || x.f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' '));
         if(!title) return;
         rows.push({ lineNumber: ++n, raw: x.f.name, title: title, artist: _normalizeImportSongText(p.meta.artist || ''), method: 'chordpro',
-          key: p.meta.key || '', bpm: p.meta.tempo || 0, ts: p.meta.time || '', dur: '', lyrics: p.parts });
+          key: p.meta.key || '', bpm: p.meta.tempo || 0, ts: p.meta.time || '', dur: '', lyrics: big ? null : p.parts,
+          left: (big ? ['The lyrics are too long for one song. Add them with Import lyrics files, which says what to change.'] : []).concat(F ? F.leftText(p.left, p.stats.skipped) : []) });
       });
     });
     return rows;

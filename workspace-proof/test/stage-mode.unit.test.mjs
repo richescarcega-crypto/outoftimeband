@@ -23,3 +23,19 @@ test('only breaks: no songs, nothing to show', () => {
 test('STAGE-TIP: the lesson is offered twice, then never; once watched, never again', () => {
   assert.deepEqual([null, '', '1', '2', '3', 'done'].map(S.tipDue), [true, true, true, false, false, false]);
 });
+
+test('STAGE-FULL: the browser\'s own full screen is used on Android and computers, never on an iPad or iPhone; those are told about the Home Screen', () => {
+  const f = (api, apple, standalone) => S.nativeFull({ api, apple, standalone });
+  assert.equal(f(true, false, false), 'use'); assert.equal(f(true, false, true), 'use', 'an Android Home Screen app: its status bar goes');
+  assert.equal(f(false, false, false), 'none', 'a browser without it');
+  assert.equal(f(true, true, false), 'home', 'an iPad has it, but a downward drag would end it'); assert.equal(f(false, true, false), 'home', 'an iPhone has none');
+  assert.equal(f(true, true, true), 'none', 'opened from the Home Screen: no browser bars to lose');
+});
+test('STAGE-FULL: off until chosen, then kept with the other choices for this device', () => {
+  const mem = {}; globalThis.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+  try {
+    const P = require('../../js/oot-stage-settings.js');
+    assert.equal(P.prefs().full, false); P.setPrefs({ songInfo: true }); P.setPrefs({ full: true });
+    assert.deepEqual(P.prefs(), { songInfo: true, lineButtons: false, full: true, awake: true });
+  } finally { delete globalThis.localStorage; }
+});

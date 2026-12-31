@@ -70,7 +70,7 @@ async function setlistMenu(page, name, label) {
   await J.openTab(page, 'sets', '#sll .slc');
   const card = page.locator('#sll .slc', { hasText: name }).first();
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
-  if (label === 'Stage mode') return page.locator('#sc-sets .sl-stage-go').first().click();   // its own button, under the setlist's title
+  if (label === 'Gig mode') return page.locator('#sc-sets .sl-stage-go').first().click();   // its own button, under the setlist's title
   await page.locator('.setlist-expanded-kebab').first().click();
   await page.locator('button.songs-sheet-btn', { hasText: label }).first().click();
 }
@@ -118,7 +118,7 @@ async function bandWithTonight(prefix) {
   return { jess, theo };
 }
 
-test('OS1 no signal at the venue: the installed app reloads to tonight\'s gig, its setlist and Stage mode, keeps an edit, and syncs when the signal is back; sign-out clears it', async () => {
+test('OS1 no signal at the venue: the installed app reloads to tonight\'s gig, its setlist and Gig mode, keeps an edit, and syncs when the signal is back; sign-out clears it', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const { jess, theo } = await bandWithTonight('OS1');
   const p = theo.page;
@@ -162,13 +162,13 @@ test('OS1 no signal at the venue: the installed app reloads to tonight\'s gig, i
   await J.closeOverlays(p);
 
   // Setlists and Stage mode, from what's saved.
-  await setlistMenu(p, 'Mill Night Set', 'Stage mode');
+  await setlistMenu(p, 'Mill Night Set', 'Gig mode');
   await p.waitForSelector('#oot-stagemode');
   assert.equal(await p.innerText('#oot-stagemode .sm-title'), 'Copper Sky');
   assert.equal(await p.locator('#oot-stagemode .sm-draft').count(), 0, 'the sent version');
   assert.match(await p.innerText('#oot-stagemode .sm-note'), /Theo starts the intro alone/);
   assert.match(await p.innerText('#oot-stagemode .sm-saved'), /^No signal · showing what's saved on this phone \(last updated \d{1,2}:\d{2}/);
-  assert.ok(!(await p.isVisible('#oot-offline-note')), 'Stage mode shows its own line, not the top one');
+  assert.ok(!(await p.isVisible('#oot-offline-note')), 'Gig mode shows its own line, not the top one');
   await p.click('#oot-stagemode .sm-fwd');
   assert.equal(await p.innerText('#oot-stagemode .sm-title'), 'Lanterns Down');
   await snap(p, 'os1-offline-stage-412');
@@ -226,7 +226,7 @@ test('OS1 no signal at the venue: the installed app reloads to tonight\'s gig, i
   await jess.ctx.close(); await theo.ctx.close();
 });
 
-test('OS2 Stage mode on tablets uses the screen (820 x 1180, 1180 x 820); on a 412 px phone every size is as before', async () => {
+test('OS2 Gig mode on tablets uses the screen (820 x 1180, 1180 x 820); on a 412 px phone every size is as before', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const { jess, theo } = await bandWithTonight('OS2');
   await jess.ctx.close();
@@ -240,7 +240,7 @@ test('OS2 Stage mode on tablets uses the screen (820 x 1180, 1180 x 820); on a 4
     await p.setViewportSize(size);
     await p.reload();
     await J.homeShows(p, 'Marigold Static');
-    await setlistMenu(p, 'Mill Night Set', 'Stage mode');
+    await setlistMenu(p, 'Mill Night Set', 'Gig mode');
     await p.waitForSelector('#oot-stagemode .sm-title');
     await p.waitForTimeout(300);
     const m = await measure();
@@ -266,9 +266,9 @@ test('OS2 Stage mode on tablets uses the screen (820 x 1180, 1180 x 820); on a 4
   assert.ok(wideAfter.title >= 80, 'sideways tablet title grows: ' + wideAfter.title);
   // Device-neutral wording when the screen may dim (headless Chromium has no screen wake lock to give).
   await openStage(null, PHONE, 'os2-stage-412-after');
-  await setlistMenu(p, 'Mill Night Set', 'Stage mode');
+  await setlistMenu(p, 'Mill Night Set', 'Gig mode');
   await p.click('#oot-stagemode .sm-menu');   // Stage settings says it
-  assert.match(await p.innerText('#oot-stageset .ss-awake'), /^(This device keeps the screen on while Stage mode is open\.|The screen may sleep: set it to stay on for the show\.)$/);
+  assert.match(await p.innerText('#oot-stageset .ss-awake'), /^(This device keeps the screen on while Gig mode is open\.|The screen may sleep: set it to stay on for the show\.)$/);
   await p.click('#oot-stageset .ss-done');
   await p.keyboard.press('Escape');
   await theo.ctx.close();

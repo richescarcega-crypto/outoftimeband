@@ -45,8 +45,8 @@
     var wait = !songs, p = plays(setlist, songs || setlist.songs);
     if (!p.songs.some(function (x) { return x && !x.divider; })) return;   // an empty setlist has nothing to play
     var r = el('div', 'sl-stage'), go = el('button', 'sl-stage-go');
-    go.type = 'button'; go.setAttribute('aria-label', 'Stage mode');
-    go.innerHTML = '<svg width="8" height="10" viewBox="0 0 8 10" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1 1.1v7.8c0 .5.5.7.9.5l5.7-3.9c.3-.2.3-.7 0-.9L1.9.6C1.5.4 1 .6 1 1.1z"/></svg><span>Stage</span>';
+    go.type = 'button'; go.setAttribute('aria-label', 'Gig mode');
+    go.innerHTML = '<svg width="8" height="10" viewBox="0 0 8 10" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1 1.1v7.8c0 .5.5.7.9.5l5.7-3.9c.3-.2.3-.7 0-.9L1.9.6C1.5.4 1 .6 1 1.1z"/></svg><span>Gig mode</span>';
     go.onclick = function () { W._ootOpenStageMode(setlist); }; go.disabled = wait;
     r.onclick = function (e) { e.stopPropagation(); };   // the header around it closes the setlist
     r.appendChild(go); foot.appendChild(r);
@@ -93,7 +93,7 @@
         b.onclick = function () { L.openTiming(s); };
         body.appendChild(b);
       });
-      card.querySelector('.ss-say').textContent = open ? 'Tap a song, then tap along with it once. After that its lyrics scroll by themselves in Stage mode.' : 'All done. Every song with lyrics scrolls by itself in Stage mode.';
+      card.querySelector('.ss-say').textContent = open ? 'Tap a song, then tap along with it once. After that its lyrics scroll by themselves in Gig mode.' : 'All done. Every song with lyrics scrolls by itself in Gig mode.';
     };
     ov._ootDraw(); D.body.appendChild(ov);
     // A bandmate may have done one since this phone looked: check again, and show what is left.

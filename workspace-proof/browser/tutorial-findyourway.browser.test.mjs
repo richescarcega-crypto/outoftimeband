@@ -154,7 +154,7 @@ test('TUT-FINDWAY Find your way around: the tabs, the red marks, the bell, the t
 
   await W.move(sam, tab('sets'), up('.sl-stage-go')); await look('sets');
   R.say(sam, 'sets');
-  await W.ring(sam, 'sets', [[s.locator('.setlist-expanded-song').first(), 'Setlists'], [s.locator('.sl-stage-go').first(), 'Stage']]);
+  await W.ring(sam, 'sets', [[s.locator('.setlist-expanded-song').first(), 'Setlists'], [s.locator('.sl-stage-go').first(), 'Gig mode']]);
 
   await W.move(sam, tab('chat'), up('#sc-chat')); await look('chat');   // with no words, so both chats are ringed as they're said
   R.say(sam, 'chat');

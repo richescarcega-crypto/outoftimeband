@@ -224,6 +224,9 @@ test('TS-QUIET-AUDIO no lesson\'s sound is silent for more than 3.5 s', () => {
 // read on screen at every line while filming). When the app renames one ("Switch" became "Bands"), the stamped word is
 // no longer in the app and the lesson fails here until it is re-filmed. Videos filmed before the stamp existed are
 // listed, not failed: they are covered from their next take.
+// Stage mode became Gig mode while lessons are on hold (GIG-MODE-LESSONS in CHECKLIST.md): these two films still show the
+// button's old word. Allowed for exactly this word in exactly this take; the re-filmed lesson leaves the list.
+const LABELS_PENDING = { 'publish-setlist': { rev: 'c19b4db0', labels: ['Stage'] }, 'republish-setlist': { rev: 'c8079cec', labels: ['Stage'] } };
 test('TS-LABELS every app label a video shows is still the app\'s', async () => {
   const { isAppLabel } = await import('../browser/tutorial-labels.mjs');
   const bad = [], unstamped = [];
@@ -231,7 +234,8 @@ test('TS-LABELS every app label a video shows is still the app\'s', async () => 
     const j = path.join(ROOT, l.file + '.json'); if (!fs.existsSync(j)) continue;
     const s = JSON.parse(fs.readFileSync(j, 'utf8'));
     if (!Array.isArray(s.labels)) { unstamped.push(l.id); continue; }
-    const gone = s.labels.filter((t) => !isAppLabel(t));
+    const old = LABELS_PENDING[l.id], wait = old && old.rev === l.rev ? old.labels : [];
+    const gone = s.labels.filter((t) => !isAppLabel(t) && !wait.includes(t));
     if (gone.length) bad.push(`${l.id}: ${gone.map((t) => JSON.stringify(t)).join(', ')} no longer in the app: re-film`);
   }
   if (unstamped.length) console.log('# TS-LABELS not covered yet (filmed before the label stamp):', unstamped.join(' '));

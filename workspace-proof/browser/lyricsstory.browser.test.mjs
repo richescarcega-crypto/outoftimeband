@@ -98,7 +98,7 @@ const said = (page, text) => page.waitForFunction((t) => (document.querySelector
 /** None left, no signal, or someone who can't edit songs: the button alone. No words, and nothing empty left beside it. */
 const quiet = async (page) => {
   const now = () => { const h = document.querySelector('#sll .expanded-setlist-header'), r = h && h.querySelector('.sl-stage'); return r ? [Array.from(r.children).map((c) => c.className), r.textContent.trim(), Array.from(h.querySelector('.sl-left').children).map((c) => c.className), /gig night|scroll/i.test(h.textContent)] : null; };
-  const want = JSON.stringify([['sl-stage-go'], 'Stage', ['sl-time'], false]);
+  const want = JSON.stringify([['sl-stage-go'], 'Gig mode', ['sl-time'], false]);
   await page.waitForFunction(([f, w]) => JSON.stringify((0, eval)('(' + f + ')')()) === w, [now.toString(), want], { timeout: 15000 });
   await page.waitForTimeout(900);
   assert.equal(JSON.stringify(await page.evaluate(now)), want, 'still only the button a moment later');
@@ -110,7 +110,7 @@ const fits = async (page) => {
       return { go: r('#sll .sl-stage-go'), say: document.querySelector('#sll .sl-stage-say') ? r('#sll .sl-stage-say') : null, head: r('#sll .expanded-setlist-header'), ttl: r('#sll .setlist-expanded-kebab'), side: document.documentElement.scrollWidth <= innerWidth + 1,
         tap: [0, 1, 2].map((i) => { const b = document.querySelector('#sll .sl-stage-go').getBoundingClientRect(), y = i === 0 ? b.top - 7 : i === 1 ? b.top + b.height / 2 : b.bottom + 7; const e = document.elementFromPoint(b.left + b.width / 2, y); return !!(e && e.closest('.sl-stage-go')); }) }; });
     assert.ok(m.side, 'no sideways scroll at ' + w);
-    assert.ok(m.go[4] <= 24.5 && m.go[1] - m.go[0] <= 72, 'the button is small in the header at ' + w + ': ' + m.go[4]);   // the bandleader, Dec 28: "way too big"
+    assert.ok(m.go[4] <= 24.5 && m.go[1] - m.go[0] <= 96, 'the button is small in the header at ' + w + ': ' + m.go[4] + ' high, ' + (m.go[1] - m.go[0]) + ' wide');   // the bandleader, Dec 28: "way too big"
     assert.deepEqual(m.tap, [true, true, true], 'still 44 px to tap at ' + w);
     assert.ok(m.go[0] >= m.head[0] && m.go[1] <= m.head[1] + 1 && m.go[3] <= m.head[3] + 1, 'the button inside the header at ' + w + ': ' + JSON.stringify(m));
     if (m.say) assert.ok(m.say[4] <= 30, 'the words stay on one line at ' + w + ': ' + m.say[4]);
@@ -120,7 +120,7 @@ const fits = async (page) => {
   await page.setViewportSize({ width: 412, height: 915 });
 };
 
-test('LST1 a new song, its lyrics, set to scroll, practiced, into a setlist; the setlist offers Stage mode and says what is left', { timeout: 420000 }, async () => {
+test('LST1 a new song, its lyrics, set to scroll, practiced, into a setlist; the setlist offers Gig mode and says what is left', { timeout: 420000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   kit = await J.phone('LST-kit', [], null, { viewport: { width: 412, height: 915 } });
   await kit.ctx.addInitScript(YT_STUB); await kit.page.evaluate(YT_STUB).catch(() => {});
@@ -173,7 +173,7 @@ test('LST1 a new song, its lyrics, set to scroll, practiced, into a setlist; the
   await k.locator('#sll .setlist-expanded-kebab').click();
   await k.waitForSelector('#setlist-expanded-action-sheet');
   const rows = await k.$$eval('#setlist-expanded-action-sheet .songs-sheet-btn-label', (e) => e.map((x) => x.textContent.trim()));
-  assert.ok(!rows.includes('Stage mode') && rows.includes('Stage settings'), 'Stage mode is offered once: ' + rows);
+  assert.ok(!rows.includes('Gig mode') && rows.includes('Gig setup'), 'Gig mode is offered once: ' + rows);
   await k.click('#setlist-expanded-action-sheet .songs-sheet-x');
 
   // A line added to a song that was done: its taps no longer match, so it counts again.
@@ -200,7 +200,7 @@ test('LST1 a new song, its lyrics, set to scroll, practiced, into a setlist; the
   await k.click('#sll .sl-stage-go'); await k.waitForSelector(SM + ' .sl');
   await shots(k, 'stage');
   await k.click(SM + ' .sm-x'); await k.waitForSelector(SM, { state: 'detached' });
-  assert.ok(await k.isVisible('#sll .sl-stage-go'), 'Stage mode closes onto the setlist');
+  assert.ok(await k.isVisible('#sll .sl-stage-go'), 'Gig mode closes onto the setlist');
   // Sent to the band.
   await k.locator('#sll .setlist-expanded-kebab').click();
   await k.locator('#setlist-expanded-action-sheet .songs-sheet-btn', { hasText: 'Publish for the gig' }).click();
@@ -275,7 +275,7 @@ test('LST4 while the sent setlist is on its way: the button in its place, dimmed
   await r.setViewportSize({ width: 412, height: 915 });
 });
 
-test('LST3 the count is for the version Stage mode plays', { timeout: 240000 }, async () => {
+test('LST3 the count is for the version Gig mode plays', { timeout: 240000 }, async () => {
   const k = kit.page;
   await J.closeOverlays(k);
   if (await k.isVisible('#song-info-modal.on')) await closeSong(k);
@@ -307,12 +307,12 @@ test('LST3b a timing tapped live says only what is true', { timeout: 120000 }, a
   if (await k.isVisible('#oot-lyrtime .lt-ask-skip')) await k.click('#oot-lyrtime .lt-ask-skip');
   for (let i = 0; i < 3; i++) { await k.click('#oot-lyrtime .lt-next'); await k.waitForTimeout(300); }
   await k.click('#oot-lyrtime .lt-save');
-  await waitForToast(k, (t) => t.text === 'Lyrics set to scroll for Copper Kettle Reel, for Stage mode at the gig');
+  await waitForToast(k, (t) => t.text === 'Lyrics set to scroll for Copper Kettle Reel, for Gig mode');
   await k.waitForSelector('#oot-lyrtime', { state: 'detached' }); await k.waitForTimeout(400);
   if (await k.locator('.song-menu').count()) { await k.click('.song-menu .songs-sheet-x'); await k.waitForTimeout(300); }
-  assert.equal(await songMenuText(k, '.sd-lyr-time'), 'Set lyrics to scroll Done for Stage mode only. Tap to redo it');
+  assert.equal(await songMenuText(k, '.sd-lyr-time'), 'Set lyrics to scroll Done for Gig mode only. Tap to redo it');
   await songMenu(k, '.sd-lyr-how');
-  assert.deepEqual(await k.$$eval('#oot-lyrhow .lh-done', (e) => e.map((x) => x.textContent.trim())), ['Done for this song', 'Done for Stage mode, not for Practice']);
+  assert.deepEqual(await k.$$eval('#oot-lyrhow .lh-done', (e) => e.map((x) => x.textContent.trim())), ['Done for this song', 'Done for Gig mode, not for Practice']);
   await shots(k, 'how-live');
   await k.click('#oot-lyrhow .lh-back'); await k.waitForTimeout(400); if (await k.locator('.song-menu').count()) await k.click('.song-menu .songs-sheet-x');
   await closeSong(k);
@@ -361,7 +361,7 @@ test('LST5 a 30-song setlist: lyrics are read from the phone first', { timeout: 
   await k.click('#sll .sl-stage-go'); await k.waitForSelector(SM + ' .sl'); const stage = await reads();
   await k.click(SM + ' .sm-x'); await k.waitForSelector(SM, { state: 'detached' });
   await k.click('#sll .sl-stage-go'); await k.waitForSelector(SM + ' .sl'); const stage2 = await reads();
-  console.log('LYRICS READS, Stage mode: ' + stage + ', opened again ' + stage2);
+  console.log('LYRICS READS, Gig mode: ' + stage + ', opened again ' + stage2);
   assert.equal(stage, 30, 'STAGE-TABLET-2: each song checked once on this device, then only what changes'); assert.equal(stage2, 0);
   await k.click(SM + ' .sm-x');
 });

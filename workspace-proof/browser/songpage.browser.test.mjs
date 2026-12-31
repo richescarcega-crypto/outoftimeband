@@ -162,7 +162,7 @@ test('SPG1 the page reads name, facts, Add to, Notes, links; the ⋮ has the res
   // How lyrics work: what is done for this song; a Watch button only for a filmed lesson; Back returns to the song's menu.
   await songMenu(k, '.sd-lyr-how');
   await k.waitForSelector('#oot-lyrhow .lh-step');
-  assert.deepEqual(await k.$$eval('#oot-lyrhow .lh-text b', (e) => e.map((x) => x.textContent)), ['Add lyrics', 'Set lyrics to scroll', 'Practice this song', 'Stage mode']);
+  assert.deepEqual(await k.$$eval('#oot-lyrhow .lh-text b', (e) => e.map((x) => x.textContent)), ['Add lyrics', 'Set lyrics to scroll', 'Practice this song', 'Gig mode']);
   assert.equal(await k.locator('#oot-lyrhow .lh-done').count(), 1, 'lyrics are in; not set to scroll yet');
   const filmed = await k.evaluate(() => ['lyrics-timing', 'play-along', 'stage-mode'].filter((id) => OOT_HELP.byId(OOT_HELP.TUTORIALS, id).file));
   assert.deepEqual(await k.$$eval('#oot-lyrhow .lh-watch', (e) => e.map((x) => x.getAttribute('data-l'))), filmed);
@@ -230,8 +230,8 @@ test('SPG3 Help says what each thing means and takes you to it', async () => {
   assert.match(await said('youtube link'), /The version your band plays\. Practice uses it\./);
   assert.match(await said('how do lyrics work'), /^How lyrics work\n/);
   assert.match(await said('fix the timing'), /^Set lyrics to scroll\n[^]*Tap along with the song once/);
-  assert.match(await said('stage mode lyrics'), /^Stage mode\n[^]*while the band plays/);
-  assert.match(await said('play along'), /^Practice this song\n[^]*At a gig, use Stage mode\./);   // its old name still finds it
+  assert.match(await said('stage mode lyrics'), /^Gig mode\n[^]*while the band plays/);
+  assert.match(await said('play along'), /^Practice this song\n[^]*At a gig, use Gig mode\./);   // its old name still finds it
   await p.locator('#oot-help .hlp-ff-go').first().click();
   await p.waitForSelector('#sc-songs.on');
   await p.locator('#library-list .song-lib-card', { hasText: 'Midnight Ferry Home' }).first().click();
