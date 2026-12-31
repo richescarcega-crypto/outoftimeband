@@ -193,9 +193,28 @@ export async function toastLine(R, P, s, id, re, result = null, opts = {}) {
   // cross another screen's words lying under it (import-songs, Dec 30: Find missing details opens under the note at
   // once, its title under the note's edge). The note is bright green and its line names it; the reason is logged, and
   // the line is excused from Z NO-RING by the test (L.__noRing).
+  // opts.edge (stage-mode timing review, Dec 29): the ring follows the note's own edge, in its own shape, so it goes round
+  // the whole note (it ran through a two-line note). 2 px in, its dark outline ends on that edge and touches nothing beside it (check A).
   if (opts.bare) console.log(`# NOTE-NOT-RINGED ${id}: ${opts.bare}`);
+  else if (opts.edge) {
+    await t.evaluate((el) => {
+      const pad = window.__ringPad, st = document.createElement('style'); st.id = '__ringEdge';
+      st.textContent = `#__spot{border-radius:${Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 12, el.offsetHeight / 2) - 2}px!important}`;
+      document.head.appendChild(st);
+      window.__ringPad = () => ({ l: -2, t: -2, r: -2, b: -2 });
+      window.__edgeOff = () => { window.__ringPad = pad; st.remove(); window.__edgeOff = null; };
+    });
+    await R.spot(s, t);
+    // Ring and dim go together the frame the note starts to leave (a dim screen was left with nothing lit).
+    await t.evaluate((el) => { const top = el.getBoundingClientRect().top, mine = window.__ringT;
+      (function f() { if (window.__ringT !== mine) return;
+        const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+        if (!el.isConnected || cs.display === 'none' || +cs.opacity < 0.99 || Math.abs(r.top - top) > 0.5) { window.__spot(null, true); return; }
+        requestAnimationFrame(f); })(); });
+  }
   else if ((overTabs && opts.inside) || opts.within) {
-    await t.evaluate((el) => el.setAttribute('data-tut-ring-pad', '-6,-6,-6,-6')); await R.spot(s, t); await dropWithNote();
+    // A number says how far inside (stage-mode, Dec 29: at 6 the ring lay right on a one-line note's edge, a hair outside it).
+    await t.evaluate((el, n) => el.setAttribute('data-tut-ring-pad', [-n, -n, -n, -n].join(',')), typeof opts.within === 'number' ? opts.within : 6); await R.spot(s, t); await dropWithNote();
   }
   else if (!overTabs || process.env.OOT_TUTORIAL_RING_NOTES === '1') { await R.spot(s, t); await dropWithNote(); }
   else if (typeof result === 'function') await result();   // a ring of its own (e.g. a union box)
@@ -208,7 +227,8 @@ export async function toastLine(R, P, s, id, re, result = null, opts = {}) {
   await R.untilWords(-early);
   // Invite take-6 review: the note starts sliding away as its words end; the ring comes off at that moment, then the
   // note is checked still up 0.3 s later.
-  await R.unspot(s);
+  if (opts.edge) await s.page.evaluate(() => { window.__spot(null, true); if (window.__edgeOff) window.__edgeOff(); });
+  else await R.unspot(s);
   if (early) await R.untilWords();
   await s.page.waitForTimeout(300);
   const leftPg = await s.page.evaluate(() => window.__toastLeft);
@@ -242,4 +262,15 @@ export async function scrollMenuThrough(p, anyItem, lastItem, record, opts = {})
   if (!(lb && lb.y + lb.height <= vh + 1)) throw new Error('the menu\'s last option did not come into view');
   for (let i = 0; i < 12; i++) { await p.mouse.wheel(0, -40); await p.waitForTimeout(record ? 60 : 10); }
   return true;
+}
+
+/** Leaves a..b (phone-clock seconds) of one phone's footage out of the cut: its section becomes two, joined there. For a
+ *  wait with nothing moving on screen; the test picks a and b, and the frames on each side are compared by eye. */
+export function dropPart(segs, who, a, b) {
+  const i = segs.findIndex((g) => g.who === who && g.s < a && g.e > b);
+  if (i < 0 || !(b > a)) throw new Error(`dropPart ${who}: ${a}-${b} s isn't inside one section`);
+  const { startMark, splash, endMark, ...g } = segs[i];
+  const lead = { startMark, splash }, tail = { endMark };
+  segs.splice(i, 1, { ...g, ...(startMark ? lead : { splash }), e: a }, { ...g, s: b, ...(endMark ? tail : {}) });
+  return segs;
 }

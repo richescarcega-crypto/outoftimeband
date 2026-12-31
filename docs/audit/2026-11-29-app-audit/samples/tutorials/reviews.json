@@ -100,6 +100,11 @@
    "rev": "6d1213ad",
    "timing": "2026-12-30",
    "truth": "2026-12-30"
+  },
+  "assistant": {
+   "rev": "adb85d54",
+   "timing": "2026-12-30",
+   "truth": "2026-12-30"
   }
  },
  "earlier": {
@@ -117,11 +122,5 @@
   "settle-up": "ad89a367",
   "second-band": "fad5d126"
  },
- "bandleader": {
-  "assistant": {
-   "rev": "824dc46d",
-   "day": "2026-12-30",
-   "why": "put in on the bandleader's word before its two film reviews"
-  }
- }
+ "bandleader": {}
 }

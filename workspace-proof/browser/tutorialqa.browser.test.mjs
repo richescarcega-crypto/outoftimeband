@@ -3,6 +3,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import fs from 'node:fs';
 import { QA_PAGE, qaProblems, menuSeenProblems } from './tutorial-qa.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -49,6 +50,32 @@ test('A RING-TEXT leaves out words kept for screen readers only, clipped to a 1 
 test('A RING-TEXT still lists the same words when they show, and when only a small box that clips nothing holds them', async () => {
   assert.match((await crossed(gigLine(''), CARD)).join(), /the ring crosses "Thu, Dec 31"/);
   assert.match((await crossed(gigLine('width:1px;height:1px'), CARD)).join(), /the ring crosses "Thu, Dec 31"/);
+});
+
+// A RING-LABEL (musicians timing review, Dec 30): Cash App, PayPal.me and Zelle ringed without the "Cash App" label. The labels wrap their
+// boxes, as How to pay me's do, and __fieldLabel is the kit's own, read from its source.
+const FIELD_LABEL = fs.readFileSync(new URL('./tutorial-kit.mjs', import.meta.url), 'utf8').match(/window\.__fieldLabel = function[\s\S]*?\n\};/)[0];
+async function unlabelled(ring, html) {
+  const page = await browser.newPage({ viewport: { width: 412, height: 890 } });
+  await page.setContent(`<body style="margin:0;font:12px/16px Arial">${html}</body>`);
+  await page.evaluate(FIELD_LABEL); await page.evaluate(QA_PAGE);
+  await page.evaluate((r) => { const d = document.createElement('div'); d.id = '__spot';
+    d.style.cssText = `position:fixed;box-sizing:border-box;pointer-events:none;border:3px solid gold;left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`; document.body.appendChild(d);
+    window.__ringAsk = window.__ringR = { x: r.x + 5, y: r.y + 5, width: r.w - 10, height: r.h - 10 }; }, ring);
+  await page.waitForTimeout(400);
+  const got = await page.evaluate(() => window.__qaDrain().filter((x) => x.k === 'label').map((x) => x.info));
+  await page.close();
+  return got;
+}
+const field = (t, y) => `<label style="position:absolute;left:20px;top:${y}px;width:300px">${t}<input style="display:block;box-sizing:border-box;width:300px;height:40px;margin-top:4px"></label>`;
+const WAYS = field('Venmo', 100) + field('Cash App', 180) + field('PayPal.me', 260);   // each box starts 20 px under its label
+test('A RING-LABEL lists a field ringed without its label, and only that one', async () => {
+  const got = await unlabelled({ x: 13, y: 194, w: 314, h: 132 }, WAYS);
+  assert.equal(got.length, 1, got.join('; ')); assert.match(got[0], /leaves out its label "Cash App"/);
+});
+test('A RING-LABEL leaves out a ring that takes the labels in, and one round something with no field', async () => {
+  assert.deepEqual(await unlabelled({ x: 13, y: 172, w: 314, h: 154 }, WAYS), []);
+  assert.deepEqual(await unlabelled({ x: 13, y: 93, w: 100, h: 28 }, WAYS), []);
 });
 
 // B DIM-UNLIT (stage-setlist timing review, Dec 29): the recorder took the ring away and drew its own plain dim while the sheet

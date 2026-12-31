@@ -33,7 +33,7 @@
 // so the Share button a Galaxy shows appears. Template 2 also sets the phones' clock with an init script (both runs).
 // Seeding: template 2's phones (L.INIT) start with Home's "New here?" banner already dismissed (localStorage
 // oot_newhere_off, as its ✕ leaves it), so it never covers a lesson; a lesson that shows the banner opts out with L.INIT_NEWHERE.
-import { flashProblems, lateAnswers, markerProblems, withNext } from './tutorial-flash.mjs';
+import { flashProblems, lateAnswers, markerProblems, phoneAnswered, withNext } from './tutorial-flash.mjs';
 import { ringFilm } from './tutorial-ringfilm.mjs';
 import { readTapped, saidReport } from './tutorial-saidlabel.mjs';
 import { readScene, fontProblems, fitChanges } from './appfonts.mjs';
@@ -468,7 +468,7 @@ export function recorder(L) {
     const b = await el.boundingBox();
     const small = b && Math.min(b.width, b.height) < 32;
     const z = small ? { who: LINE[cur.id].who, a: at(s), z: Math.min(b.width, b.height) < 20 ? 2 : 1.6, cx: b.x + b.width / 2, cy: b.y + b.height / 2 } : null;
-    t(await performLessonTap(s.page, el, finish, settleFn, rung));
+    t(await performLessonTap(s.page, el, finish, settleFn, rung, !!L.steadyTaps));
     if (z) { await s.page.waitForTimeout(500); z.b = at(s); zooms.push(z); }
   };
   // Every tap on camera, by the line it was said under (one line, one tap: no tap happens in silence).
@@ -1396,6 +1396,7 @@ export function cut2(L, src, cues, plan, zooms = []) {
     const more = untimedTaps(timed, new Set((L.__tapRaw || []).map((x) => x.line)), presses, (id) => LINE[id].text, (c) => c.at + spoken(c.id));
     if (more.length) console.log(`# TAP-UNTIMED ${slug} ${more.map((x) => x.line + ' ' + x.t.toFixed(2)).join(', ')}`);
     namedTaps.push(...more);
+    for (const x of namedTaps) if ((L.tapUnder || {})[x.line]) { x.under = L.tapUnder[x.line]; console.log(`# TAP-UNDER ${slug} ${x.line}: its mark is looked for below ${x.under} px (the screen flashes above)`); }
   }
   if (VOICES.length && namedTaps.length) {
     const first = path.join(VID, 'first-mix.mp4'); mixTo(silent, first);
@@ -1441,7 +1442,9 @@ export function cut2(L, src, cues, plan, zooms = []) {
     const onFilm = (kind) => (L.__qaC ? [...L.__qaC.items.values()] : []).filter((x) => x.k === kind).map((x) => { const who = L.__qaC.whoOf.get(x.s), g = plan.find((y) => y.who === who && x.a >= y.s && x.a < y.e); return g ? g.off + (x.a - g.s) : null; }).filter((x) => x != null);
     const tapsSeen = VOICES.length ? measureTaps(final, timed, namedTaps, dur) : [];
     console.log(`# TAP-SEEN ${slug} ${tapsSeen.map((m) => `${m.line} ${m.d == null ? '?' : (m.d >= 0 ? '+' : '') + m.d.toFixed(2)}`).join(', ')}`);
-    const kl = [...flashProblems(final), ...markerProblems(final), ...lateAnswers(final, withNext(taps, onFilm('press').concat(taps.map((x) => x.t)), onFilm('span'))), ...lateTapProblems(tapsSeen)];
+    // When words of a line end on the film (PHONE_ANSWERS' ceiling); null, and so no exception, when they aren't in the line.
+    const saidBy = (id, words) => { const c = timed.find((x) => x.id === id), k = LINE[id] ? LINE[id].text.indexOf(words) : -1, e = k < 0 ? null : L.wordEnd(id, k + words.length); return c && e != null ? c.at + e : null; };
+    const kl = [...flashProblems(final), ...markerProblems(final), ...lateAnswers(final, phoneAnswered(slug, withNext(taps, onFilm('press').concat(taps.map((x) => x.t)), onFilm('span')), saidBy)), ...lateTapProblems(tapsSeen)];
     for (const x of kl) console.log('# ' + x);
     for (const m of tapsSeen) if (m.d != null && Math.abs(m.d) > WARN_TAP && Math.abs(m.d) <= LATE_TAP) console.log(`# WARN LATE-TAP ${m.line} ${m.d.toFixed(2)} s`);
     takeCheck(kl, `TAKE-QA ${slug}: the film blinks (K), a tap isn't answered on screen (L) or lands off its words (Y) or the drift marker shows (X) (tutorial-flash.mjs)`); }

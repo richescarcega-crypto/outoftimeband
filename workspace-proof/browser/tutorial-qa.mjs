@@ -1,6 +1,7 @@
 // TAKE-QA (request 480, the Dec 27 timing review of 14 lessons): checks run while a lesson is filmed, for the faults the
 // reviewers found again and again. Footage only: the page part is added to the footage script (FOOTAGE2), and the kit
 // reads its log as the lesson runs; the cut (cut2) fails a take whose kept footage shows any of them.
+//   A  RING-LABEL  the ring goes round a form field but leaves the field's own label out.
 //   A  RING-TEXT   the gold ring's border (or its dark outline) crosses words that aren't inside the ring: a label above,
 //                  a time beside, the line below. The ring's padding now shrinks, side by side, to the free gap (0–7 px);
 //                  when even that crosses words, ring the whole row or card instead.
@@ -538,6 +539,17 @@ export const QA_PAGE = String.raw`
       }
       // W RING-BRIEF (same review: place and directions were ringed for 0.4–0.5 s): each ring's time up, by its box.
       var q2 = window.__ringR;
+      // A RING-LABEL: a field inside the ring whose own label the ring leaves out (musicians timing review, Dec 30, 2:09.9: the
+      // other ways to be paid were ringed from the first box down, with "Cash App" dimmed just above it).
+      var qk = [q2.x, q2.y, q2.width, q2.height].map(Math.round).join(',');
+      if (window.__labelAt !== qk) { window.__labelAt = qk; window.__labelOut = !window.__fieldLabel ? [] : Array.prototype.filter.call(document.querySelectorAll('input, textarea, select'), function (e) {
+        var r = e.getBoundingClientRect(), l = shown(e) && window.__fieldLabel(e); if (!l || r.width < 4 || r.height < 4) return false;
+        if (r.left < q2.x - 2 || r.right > q2.x + q2.width + 2 || r.top < q2.y - 2 || r.bottom > q2.y + q2.height + 2) return false;
+        // A label that wraps its field: where its first words are, not the whole box.
+        var g = document.createRange(), t = document.createTreeWalker(l, 4), n; while ((n = t.nextNode()) && !n.textContent.trim()); if (!n) return false;
+        g.selectNodeContents(n); var w = g.getBoundingClientRect(); return w.height > 0 && w.bottom <= r.top + 4 && w.top < q2.y - 2;
+      }).map(function (e) { return (window.__fieldLabel(e).innerText || '').trim().split(String.fromCharCode(10))[0].trim(); }); }
+      window.__labelOut.forEach(function (t) { begin('label:' + t, 'label', 'the ring goes round a field but leaves out its label "' + t + '"'); });
       begin('span:' + Math.round(q2.x) + ',' + Math.round(q2.y) + ',' + Math.round(q2.width) + ',' + Math.round(q2.height), 'span', 'the ring at ' + Math.round(q2.x) + ',' + Math.round(q2.y) + ' (' + Math.round(q2.width) + '×' + Math.round(q2.height) + ' px)');
     }
     // M SCROLL-UNDER-RING (sub-gig review, Dec 28: Rosa's gig page glided while "place" was lit): nothing scrolls while
@@ -561,8 +573,8 @@ export const QA_PAGE = String.raw`
 // How long a fault may show in the kept footage before the take fails (s).
 // B: a ring taken away keeps its dim 0.26 s (TUT-RING-FLICKER), so 0.35 s; the book-gig review (Dec 27) flagged 0.53 s.
 // S: no frame of a save's or pick's old screen may stay after the press.
-const LIMIT = { noteleft: 0.001, bars: 0.001, addr: 0.001, setup: 0.001, scrollring: 0.1, jump: 0.05, ring: 0.1, clip: 0.25, dim: 0.35, pop: 0.07, swap: 0.07, loading: 0.07, stale: 0.001, short: 0.1, tabs: 0.1, noteover: 0.1 };
-const NAME = { noteleft: 'O RING-AFTER-NOTE', bars: 'P PHOTO-BARS', addr: 'U ADDRESS-SHOWN', setup: 'I SETUP-TEXT', scrollring: 'M SCROLL-UNDER-RING', jump: 'M JUMP', ring: 'A RING-TEXT', clip: 'D RING-CLIPPED', dim: 'B DIM-UNLIT', pop: 'C NOT-LOADED', swap: 'C NOT-LOADED', loading: 'C NOT-LOADED', stale: 'S STALE-AFTER-SAVE', short: 'H RING-SHORT', tabs: 'T RING-ON-TABS', noteover: 'N RING-ON-NOTE' };
+const LIMIT = { noteleft: 0.001, bars: 0.001, addr: 0.001, setup: 0.001, scrollring: 0.1, jump: 0.05, ring: 0.1, clip: 0.25, dim: 0.35, pop: 0.07, swap: 0.07, loading: 0.07, stale: 0.001, short: 0.1, tabs: 0.1, noteover: 0.1, label: 0.1 };
+const NAME = { noteleft: 'O RING-AFTER-NOTE', bars: 'P PHOTO-BARS', addr: 'U ADDRESS-SHOWN', setup: 'I SETUP-TEXT', scrollring: 'M SCROLL-UNDER-RING', jump: 'M JUMP', ring: 'A RING-TEXT', clip: 'D RING-CLIPPED', dim: 'B DIM-UNLIT', pop: 'C NOT-LOADED', swap: 'C NOT-LOADED', loading: 'C NOT-LOADED', stale: 'S STALE-AFTER-SAVE', short: 'H RING-SHORT', tabs: 'T RING-ON-TABS', noteover: 'N RING-ON-NOTE', label: 'A RING-LABEL' };
 
 /** The kit's side: read each phone's log as the lesson runs (fire and forget; `wait` to await it). */
 /** A page-clock time (ms) read now, in the kit's clock (ms). */

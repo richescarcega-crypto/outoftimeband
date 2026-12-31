@@ -4,7 +4,10 @@
 export const HOLD_MS = 1800, AFTER_MS = 2000;
 /** `settle`, when given, replaces the AFTER_MS hold: e.g. wait only until the toast the tap brings is up, so its line
  *  can start at once (Rich: a toast is spoken about while it's up). */
-export async function performLessonTap(page, target, finishLine, settle = null, onRing = null) {
+/** STEADY-TAP (Riffley trial, Dec 30: nine taps 0.13 to 0.45 s late, as the page was asked five things between the words' end and
+ *  the press, each slow over a blurred sheet): with `steady`, one question finds where to press, checks nothing covers it and
+ *  puts the mark down; the press follows 0.11 s later. A lesson asks for it with L.steadyTaps. */
+export async function performLessonTap(page, target, finishLine, settle = null, onRing = null, steady = false) {
 
   await target.scrollIntoViewIfNeeded();
   // RING-INSET (Dec 28, phone-calendar's key beside the logo): a footage-only data-tut-ring-inset="N" on the target rings
@@ -28,6 +31,22 @@ export async function performLessonTap(page, target, finishLine, settle = null, 
     // has been up 1 s (a viewer still finds it), and never more than 0.15 s past the words.
     await finishLine();
     const up = Date.now() - ringAt;
+    if (steady) {
+      if (up < 1000) await page.waitForTimeout(1000 - up);   // a viewer finds the ring first
+      const t0 = Date.now();
+      const at = await target.evaluate((el) => {
+        const o = el.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(el); const t = r.getBoundingClientRect();
+        const w = t.width && t.height && t.width <= o.width * 0.7 ? t : o, x = w.left + w.width / 2, y = w.top + w.height / 2, h = document.elementFromPoint(x, y);
+        if (!h || !(el === h || el.contains(h) || h.contains(el))) return null;
+        if (window.__premark) window.__premark(x, y);
+        return [x, y];
+      });
+      if (!at) throw new Error('STEADY-TAP: something covers the control');
+      await page.waitForTimeout(Math.max(40, 130 - (Date.now() - t0)));
+      tapAt = Date.now();
+      await page.mouse.click(at[0], at[1]);
+      await page.mouse.move(0, 0);
+    } else {
     await page.waitForTimeout(Math.max(0, Math.min(HOLD_MS - 180 - up, Math.max(1000 - up, 150))));
     await pointAtTarget();
     await page.waitForTimeout(60);
@@ -48,6 +67,7 @@ export async function performLessonTap(page, target, finishLine, settle = null, 
     // A finger leaves the screen: the pointer goes to the corner, so nothing the tap opens under it takes a hover (the
     // day sheet's Blackout row sat 2 px over, Dec 28).
     await page.mouse.move(0, 0);
+    }
   } finally {
     await page.evaluate(() => window.__spot(null));
   }
