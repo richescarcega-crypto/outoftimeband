@@ -8,9 +8,11 @@ export const LATE_TAP = 0.15, WARN_TAP = 0.12, MAX_SHIFT = 0.3, SOUND_DB = -45;
 const ff = (args) => execFileSync('ffmpeg', ['-loglevel', 'error', ...args], { maxBuffer: 1 << 28 });
 /** The film second at which a tap's mark first shows near `t` (the press, film s): the first frame in which any part of
  *  the phone changes and stays changed (the mark is drawn and the ring's dimming goes in the same frame). null: not seen. */
-export function tapMark(file, t, { before = 0.45, after = 0.5, fps = 30 } = {}) {
+// `under` (stage-mode, Dec 29): film px from the top left out as well as the badge. Stage mode's two boxes there flash on
+// every beat (0.28 s lit, 0.34 s dark), so one always changed in the 0.45 s before a tap and was taken for its mark.
+export function tapMark(file, t, { before = 0.45, after = 0.5, fps = 30, under = 80 } = {}) {
   const from = Math.max(0, Math.round((t - before) * fps) / fps), n = Math.round((before + after) * fps) + 2;
-  const raw = ff(['-ss', from.toFixed(4), '-i', file, '-frames:v', String(n), '-vf', `crop=iw:ih-80:0:80,scale=${W}:${H}:flags=area,format=gray`, '-f', 'rawvideo', '-']);
+  const raw = ff(['-ss', from.toFixed(4), '-i', file, '-frames:v', String(n), '-vf', `crop=iw:ih-${under}:0:${under},scale=${W}:${H}:flags=area,format=gray`, '-f', 'rawvideo', '-']);
   const N = Math.floor(raw.length / (W * H)), px = (i, k) => raw[i * W * H + k];
   const moved = (a, b) => { let top = 0; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { let s = 0, m = 0;
     for (let y = Math.floor(r * H / ROWS); y < Math.floor((r + 1) * H / ROWS); y++) for (let x = Math.floor(c * W / COLS); x < Math.floor((c + 1) * W / COLS); x++) { s += Math.abs(px(a, y * W + x) - px(b, y * W + x)); m++; }
@@ -30,7 +32,7 @@ export function measureTaps(file, timed, taps, dur) {
   return taps.map((tp) => {
     const i = timed.findIndex((c) => c.id === tp.line); if (i < 0) return null;
     const c = timed[i], next = i + 1 < timed.length ? timed[i + 1].at - 0.01 : Infinity;
-    const mark = tapMark(file, tp.t), word = soundEnd(file, c.at, Math.min(next, c.at + dur(c.id) + 0.3));
+    const mark = tapMark(file, tp.t, tp.under ? { under: tp.under } : {}), word = soundEnd(file, c.at, Math.min(next, c.at + dur(c.id) + 0.3));
     return { line: tp.line, mark, word, d: mark != null && word != null ? mark - word : null };
   }).filter(Boolean);
 }

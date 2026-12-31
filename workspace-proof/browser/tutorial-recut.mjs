@@ -127,6 +127,15 @@ export async function toastTap(R, P, s, sel, label, id, re, labelSel, opts = {})
   await P.tap(s, sel, label, labelSel);
   await toastLine(R, P, s, id, re, null, opts);
 }
+/** TOAST-HELD (the rule: a note stays up at least `hold` ms past its line's words). Decided on times, not on a look at
+ *  the screen: `leftAt` is when the note left (ms on the recorder's clock; null while it's still up), `wordsEnd` when
+ *  the line's words ended. A check that runs late on a busy machine no longer fails a note that stayed long enough,
+ *  and a note that left early still fails however soon the check runs. Returns null when held, else the reason. */
+export function toastHeldProblem({ leftAt, wordsEnd, hold = 300 }) {
+  if (leftAt == null || wordsEnd == null) return null;
+  const past = leftAt - wordsEnd;
+  return past >= hold ? null : `left ${(past / 1000).toFixed(2)} s after the words ended (at least ${(hold / 1000).toFixed(1)} s asked)`;
+}
 /** toastTap for a tap that saves (TAKE-QA S): the film cuts from the press to the updated screen with the app's note up,
  *  then the note's line. `fresh` is a page function with no closure, true once the screen shows the change. `holder.g`
  *  is the segment (saveCut starts a new one). */
@@ -142,6 +151,16 @@ export async function toastLine(R, P, s, id, re, result = null, opts = {}) {
   const t = s.page.locator('#app-toast').filter({ hasText: re });
   await t.waitFor({ state: 'visible', timeout: 10000 });
   R.say(s, id);
+  // TOAST-HELD on the page's clock (Dec 31): the page notes the frame the note leaves (hidden, gone, or another note in
+  // its place); the page clock is tied to the recorder's by a round trip, so the check compares times.
+  const tie = await (async () => { if (!process.env.OOT_RECORD_TUTORIAL) return null;
+    const a0 = Date.now(), pg = await s.page.evaluate(([src, fl]) => { const rx = new RegExp(src, fl), W = window;
+      W.__toastLeft = null; const mine = W.__toastWatch = {};
+      (function f() { if (W.__toastWatch !== mine) return; const e = document.getElementById('app-toast');
+        const up = !!e && e.isConnected && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05 && rx.test(e.textContent.trim());   // the note may grow (import: "… Now looking up their details"); another note is not it
+        if (!up) { W.__toastLeft = performance.now(); return; } requestAnimationFrame(f); })();
+      return performance.now(); }, [re.source, re.flags]), a1 = Date.now();
+    return (a0 + a1) / 2 - pg; })();
   // Timing review (Dec 28): a ring round a note floating over the tab bar crossed the bar's words ("Home", "Pay"). The
   // note is bright green and its line names it, so it isn't ringed there (TAKE-QA T). The note isn't moved: the app
   // shows it there.
@@ -170,8 +189,32 @@ export async function toastLine(R, P, s, id, re, result = null, opts = {}) {
       if (!el.isConnected || cs.display === 'none' || +cs.opacity < 0.99 || Math.abs(r.top - r0) > 0.5) { if (window.__spot) window.__spot(null); return; }
       requestAnimationFrame(f); })(); });
   // opts.within: the same inside ring for a note floating over a card, whose edge an outside ring would cross.
-  if ((overTabs && opts.inside) || opts.within) {
-    await t.evaluate((el) => el.setAttribute('data-tut-ring-pad', '-6,-6,-6,-6')); await R.spot(s, t); await dropWithNote();
+  // opts.bare (why): the note isn't ringed, as over the tab bar (TAKE-QA T), when a ring round it, inside or out, would
+  // cross another screen's words lying under it (import-songs, Dec 30: Find missing details opens under the note at
+  // once, its title under the note's edge). The note is bright green and its line names it; the reason is logged, and
+  // the line is excused from Z NO-RING by the test (L.__noRing).
+  // opts.edge (stage-mode timing review, Dec 29): the ring follows the note's own edge, in its own shape, so it goes round
+  // the whole note (it ran through a two-line note). 2 px in, its dark outline ends on that edge and touches nothing beside it (check A).
+  if (opts.bare) console.log(`# NOTE-NOT-RINGED ${id}: ${opts.bare}`);
+  else if (opts.edge) {
+    await t.evaluate((el) => {
+      const pad = window.__ringPad, st = document.createElement('style'); st.id = '__ringEdge';
+      st.textContent = `#__spot{border-radius:${Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 12, el.offsetHeight / 2) - 2}px!important}`;
+      document.head.appendChild(st);
+      window.__ringPad = () => ({ l: -2, t: -2, r: -2, b: -2 });
+      window.__edgeOff = () => { window.__ringPad = pad; st.remove(); window.__edgeOff = null; };
+    });
+    await R.spot(s, t);
+    // Ring and dim go together the frame the note starts to leave (a dim screen was left with nothing lit).
+    await t.evaluate((el) => { const top = el.getBoundingClientRect().top, mine = window.__ringT;
+      (function f() { if (window.__ringT !== mine) return;
+        const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+        if (!el.isConnected || cs.display === 'none' || +cs.opacity < 0.99 || Math.abs(r.top - top) > 0.5) { window.__spot(null, true); return; }
+        requestAnimationFrame(f); })(); });
+  }
+  else if ((overTabs && opts.inside) || opts.within) {
+    // A number says how far inside (stage-mode, Dec 29: at 6 the ring lay right on a one-line note's edge, a hair outside it).
+    await t.evaluate((el, n) => el.setAttribute('data-tut-ring-pad', [-n, -n, -n, -n].join(',')), typeof opts.within === 'number' ? opts.within : 6); await R.spot(s, t); await dropWithNote();
   }
   else if (!overTabs || process.env.OOT_TUTORIAL_RING_NOTES === '1') { await R.spot(s, t); await dropWithNote(); }
   else if (typeof result === 'function') await result();   // a ring of its own (e.g. a union box)
@@ -184,13 +227,18 @@ export async function toastLine(R, P, s, id, re, result = null, opts = {}) {
   await R.untilWords(-early);
   // Invite take-6 review: the note starts sliding away as its words end; the ring comes off at that moment, then the
   // note is checked still up 0.3 s later.
-  await R.unspot(s);
+  if (opts.edge) await s.page.evaluate(() => { window.__spot(null, true); if (window.__edgeOff) window.__edgeOff(); });
+  else await R.unspot(s);
   if (early) await R.untilWords();
   await s.page.waitForTimeout(300);
-  if (!(await t.isVisible())) {
+  const leftPg = await s.page.evaluate(() => window.__toastLeft);
+  const wordsEnd = R.wordsEndMs(), leftAt = leftPg == null || tie == null ? null : leftPg + tie;
+  const why = tie == null ? (await t.isVisible() ? null : 'gone at the check (no page clock tie)') : toastHeldProblem({ leftAt, wordsEnd });
+  console.log(`# TOAST-HELD ${id}: ${leftAt == null ? 'still up at the check' : 'left ' + ((leftAt - wordsEnd) / 1000).toFixed(2) + ' s after the words'}${why ? ' (FAIL)' : ''}`);
+  if (why) {
     // Say what replaced it, so a failed take shows the cause (another note, or the note hidden).
     const now = await s.page.evaluate(() => { const e = document.getElementById('app-toast'); return e ? [e.innerText, e.style.display, getComputedStyle(e).opacity].join(' | ') : 'no toast'; });
-    assert.fail(`TOAST-HELD: the toast is still up 0.3 s after "${id}" ends (now: ${now})`);
+    assert.fail(`TOAST-HELD: the toast is still up 0.3 s after "${id}" ends: it ${why} (now: ${now})`);
   }
   await R.until(1, 0);
   await P.settle(s);
@@ -214,4 +262,15 @@ export async function scrollMenuThrough(p, anyItem, lastItem, record, opts = {})
   if (!(lb && lb.y + lb.height <= vh + 1)) throw new Error('the menu\'s last option did not come into view');
   for (let i = 0; i < 12; i++) { await p.mouse.wheel(0, -40); await p.waitForTimeout(record ? 60 : 10); }
   return true;
+}
+
+/** Leaves a..b (phone-clock seconds) of one phone's footage out of the cut: its section becomes two, joined there. For a
+ *  wait with nothing moving on screen; the test picks a and b, and the frames on each side are compared by eye. */
+export function dropPart(segs, who, a, b) {
+  const i = segs.findIndex((g) => g.who === who && g.s < a && g.e > b);
+  if (i < 0 || !(b > a)) throw new Error(`dropPart ${who}: ${a}-${b} s isn't inside one section`);
+  const { startMark, splash, endMark, ...g } = segs[i];
+  const lead = { startMark, splash }, tail = { endMark };
+  segs.splice(i, 1, { ...g, ...(startMark ? lead : { splash }), e: a }, { ...g, s: b, ...(endMark ? tail : {}) });
+  return segs;
 }

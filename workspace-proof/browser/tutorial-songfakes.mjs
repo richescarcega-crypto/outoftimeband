@@ -1,18 +1,24 @@
-// Stand-ins for the song lookup in the lesson "Import your song list" (named shortcut, per CLAUDE.md): MusicBrainz,
-// GetSongBPM and YouTube are answered by the test (context.route) with fictional songs by fictional artists, and the
-// lookup keys are injected (addInitScript) as a build configures them. Nothing leaves the machine.
-// Request 480 (F4): each length is the lesson band's own (lesson-band.mjs ORIGINALS: Harbor Lights 4:12), so no lesson shows another.
+// Stand-ins for the song lookup in the lessons "Import your song list" and "Fill in missing song details" (named shortcut,
+// per CLAUDE.md): the band's song helper and YouTube are answered by the test (context.route) with fictional songs by
+// fictional artists, and the YouTube key and the helper's address are injected (addInitScript) as a build configures
+// them. Nothing leaves the machine.
+// Truth review of Dec 30 (add-song 709bf905): these stand-ins answered MusicBrainz and GetSongBPM, the old route; the live
+// app always has the band's helper, whose /song (ver 3) gives the length and tempo from Deezer and the lyrics page from
+// Genius, and asks MusicBrainz for nothing (LOOK10). The helper is answered here as it answers live; a call to
+// MusicBrainz or GetSongBPM is refused and counted (oldRoute), and the lessons fail on any.
 export const SONGS = [
   { title: 'Harbor Lights', artist: 'The Tidewaters', ms: 252000, bpm: '96', work: 'harbor-lights', vid: 'sws4H4ELXD3' },
   { title: 'Paper Moon Waltz', artist: 'The Tidewaters', ms: 198000, bpm: '84', work: 'paper-moon-waltz', vid: '4L2hbw8nuYL' },
   { title: 'Lighthouse Road', artist: 'June Calloway', ms: 224000, bpm: '118', work: 'lighthouse-road', vid: 'hdad4gVS54X' },
   { title: 'Saltwater Radio', artist: 'The Gulls', ms: 187000, bpm: '132', work: 'saltwater-radio', vid: 'nw6GcrXNeia' }
 ];
-const rel = { title: 'Fictional Album', status: 'Official', date: '2019-05-03', 'release-group': { 'primary-type': 'Album', 'secondary-types': [] } };
-// opts.noTempo: titles GetSongBPM has no tempo for (a detail that isn't found, as for a real obscure song).
+export const HELPER = 'https://lyrics-helper.example.test';
+export const oldRoute = [];   // MusicBrainz / GetSongBPM calls, refused (a lesson that sees any fails)
+export const lyricsOf = (s) => 'https://genius.com/' + (s.artist[0] + s.artist.slice(1).toLowerCase()).replace(/\s+/g, '-') + '-' + s.work + '-lyrics';
+// opts.noTempo: titles Deezer lists with no tempo (a detail that isn't found, as for a real obscure song).
 export async function songStandIns(ctx, opts = {}) {
   const noTempo = (opts.noTempo || []).map((t) => t.toLowerCase());
-  await ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'demo-yt-key-0000000000'; window.OOT_BPM_KEY = 'demo-bpm-key-00000000'; });
+  await ctx.addInitScript((u) => { window.OOT_YT_SEARCH_KEY = 'demo-yt-key-0000000000'; window.OOT_LYRICS_URL = u; }, HELPER);
   // YouTube: a search finds the song's (fictional) video; the video's runtime is the recording's length.
   await ctx.route('https://www.googleapis.com/youtube/v3/**', (route) => {
     const u = new URL(route.request().url());
@@ -33,21 +39,21 @@ export async function songStandIns(ctx, opts = {}) {
   });
   await ctx.route('https://i.ytimg.com/**', (route) => route.fulfill({ status: 404, body: '' }));
   await ctx.route('https://www.wikidata.org/**', (route) => route.fulfill({ json: { entities: {} } }));
-  await ctx.route('https://musicbrainz.org/ws/2/**', (route) => {
-    const u = new URL(route.request().url());
-    const m = u.pathname.match(/\/ws\/2\/(recording|work)(?:\/([^/]+))?$/);
-    if (m && m[1] === 'recording' && !m[2]) {
-      const q = (u.searchParams.get('query') || '').toLowerCase();
-      const s = SONGS.find((x) => q.includes('"' + x.title.toLowerCase() + '"'));
-      return route.fulfill({ json: { recordings: s ? [{ id: 'demo-rec-' + s.work, score: 100, title: s.title, length: s.ms, 'artist-credit': [{ name: s.artist, artist: { name: s.artist } }], releases: [rel] }] : [] } });
-    }
-    if (m && m[1] === 'recording') return route.fulfill({ json: { relations: [{ work: { id: 'demo-work-' + m[2].replace(/^demo-rec-/, '') } }] } });
-    if (m && m[1] === 'work') { const k = m[2].replace(/^demo-work-/, ''), s = SONGS.find((x) => x.work === k); return route.fulfill({ json: { relations: s ? [{ type: 'lyrics', url: { resource: 'https://genius.com/' + (s.artist[0] + s.artist.slice(1).toLowerCase()).replace(/\s+/g, '-') + '-' + s.work + '-lyrics' } }] : [] } }); }
-    route.fulfill({ json: { relations: [] } });
+  // The band's helper, in its own format (as LOOK10 in songlookup.browser.test.mjs): one /song call per song.
+  await ctx.route(HELPER + '/**', (route) => {
+    const u = new URL(route.request().url()), cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (!/^Bearer \S+/.test(route.request().headers().authorization || '')) return route.fulfill({ status: 401, headers: cors, json: { ok: false, error: 'sign-in' } });
+    const t = (u.searchParams.get('title') || '').toLowerCase(), s = SONGS.find((x) => x.title.toLowerCase() === t);
+    if (u.pathname === '/bpm') return route.fulfill({ headers: cors, json: s && !noTempo.includes(t) ? { ok: true, source: 'deezer', ver: 2, found: true, bpm: +s.bpm, url: 'https://www.deezer.com/track/' + s.vid } : { ok: true, source: 'deezer', ver: 2, found: false, why: s ? 'no-tempo' : 'no-match' } });
+    if (u.pathname !== '/song') return route.fulfill({ headers: cors, json: { ok: true, found: false } });
+    if (!s) return route.fulfill({ headers: cors, json: { ok: true, source: 'deezer', ver: 3, found: false, why: 'no-match', lyrics: { state: 'none', why: 'no-match' } } });
+    route.fulfill({ headers: cors, json: { ok: true, source: 'deezer', ver: 3, found: true,
+      match: { title: s.title, artist: s.artist, url: 'https://www.deezer.com/track/' + s.vid }, artist: { state: 'same', value: s.artist },
+      dur: { state: 'found', value: Math.round(s.ms / 1000) },
+      bpm: noTempo.includes(t) ? { state: 'none', why: 'no-tempo' } : { state: 'found', value: +s.bpm },
+      lyrics: { state: 'found', url: lyricsOf(s) } } });
   });
-  await ctx.route('https://api.getsong.co/**', (route) => {
-    const look = (new URL(route.request().url()).searchParams.get('lookup') || '').toLowerCase();
-    const s = SONGS.find((x) => look.includes('song:' + x.title.toLowerCase()) && !noTempo.includes(x.title.toLowerCase()));
-    route.fulfill({ json: s ? { search: [{ title: s.title, tempo: s.bpm, uri: 'https://getsongbpm.com/song/' + s.work + '/demo', artist: { name: s.artist } }] } : { search: { error: 'no result' } } });
-  });
+  // The old route is refused, and counted.
+  for (const host of ['https://musicbrainz.org/**', 'https://api.getsong.co/**']) await ctx.route(host, (route) => { oldRoute.push(route.request().url()); route.abort(); });
 }

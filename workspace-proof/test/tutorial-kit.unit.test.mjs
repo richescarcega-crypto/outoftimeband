@@ -1,6 +1,7 @@
 // The tutorial kit's script lint (checkScript): the rules a lesson's script.json must follow before it is filmed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { toastHeldProblem } from '../browser/tutorial-recut.mjs';
 import { calendarUnqualified, checkScript, closeXWrong, splashProblems, SPLASH_PREROLL_MS , layCues, quietGaps, QUIET_WARN } from '../browser/tutorial-kit.mjs';
 
 const script = (...texts) => ({ lines: texts.map((text, i) => ({ id: 'l' + i, who: 'pat', text })) });
@@ -331,7 +332,7 @@ test('FAILED-KEEP a failing F still fails the run and leaves a usable cut.json m
   fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(d2, { recursive: true, force: true });
 });
 
-import { lateAnswersIn, withNext } from '../browser/tutorial-flash.mjs';
+import { lateAnswersIn, phoneAnswered, PHONE_ANSWERS, withNext } from '../browser/tutorial-flash.mjs';
 test('L TAP-NO-ANSWER times the first answer, a redrawn part of the screen too, and still lists a tap left unanswered', () => {
   // Made-up films, 32 × 66 grey, 30 frames a second, a tap at 1 s. A "screen" is fixed blocks from a seed.
   const W = 32, H = 66, noise = (s) => { let x = s; return () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648; };
@@ -358,6 +359,15 @@ test('L TAP-NO-ANSWER times the first answer, a redrawn part of the screen too, 
   assert.match(at(undefined, 2.43, [1, mark(A)], [2.43, B]).join(), /1.43 s later/);   // a whole new screen as the ring goes up is still late
   assert.match(at(3.2, undefined, [1, mark(A)], [2.43, B]).join(), /1.43 s later/);   // late, before the next tap
   assert.deepEqual(withNext([{ t: 1, line: 'a' }], [1.02, 0.5, 3.2, 4], [0.4, 3.36]), [{ t: 1, line: 'a', next: 3.2, ring: 3.36 }]);
+  // PHONE_ANSWERS (Dec 30): stage-mode's "Choose a file" alone, and only up to 1 s after "pick the lyrics file" ends.
+  assert.deepEqual(Object.entries(PHONE_ANSWERS).map(([k, v]) => [k, Object.keys(v)]), [['stage-mode', ['file']]]);
+  const said = (id, w) => (id === 'pick' && w === 'pick the lyrics file' ? 2.6 : null), ph = (slug, line, ...steps) => lateAnswersIn(film(steps), phoneAnswered(slug, [{ t: 1, line }], said));
+  assert.deepEqual(ph('stage-mode', 'file', [1, mark(A)], [3.5, B]), []);   // 2.5 s after the tap, 0.9 s after the words
+  assert.match(ph('stage-mode', 'file', [1, mark(A)], [3.8, B]).join(), /file at 1.00 s: the screen only answers the tap 2.80 s later/);   // past its ceiling
+  assert.match(ph('stage-mode', 'file', [1, mark(A)]).join(), /nothing answers it by its ceiling, 3.60 s/);
+  assert.match(ph('stage-mode', 'import', [1, mark(A)], [3.5, B]).join(), /import at 1.00 s: .* 2.50 s later/);   // any other tap of the lesson
+  assert.match(ph('play-along', 'file', [1, mark(A)], [3.5, B]).join(), /2.50 s later/);   // any other lesson
+  assert.match(lateAnswersIn(film([[1, mark(A)], [3.5, B]]), phoneAnswered('stage-mode', [{ t: 1, line: 'file' }], () => null)).join(), /2.50 s later/);   // the words gone from the line: no exception
 });
 
 // ROLL-LENGTH (notifications take, Dec 29): a recording closed without its length written is measured from its frames.
@@ -452,4 +462,60 @@ test('HAND-SHIFT every earlyNextTap says it was measured with TAP_EARLY on', asy
     if (n && SHIFT_PENDING[f] !== n) bad.push(`${f}: ${n} untagged`);
   }
   assert.deepEqual(bad, []);
+});
+
+import { ringLostProblems } from '../browser/tutorial-qa.mjs';
+// Z RING-LOST (timing review of add-song 709bf905, Dec 30): "It's in Songs now…" asked for a ring on its song, none
+// showed, and every check passed (Z NO-RING allows 3 s unringed; the line was 2.9 s).
+test('Z RING-LOST: a ring asked for and never shown fails; one up to its words end, or taken away, passes', () => {
+  const pat = {}, qa = (lit) => ({ whoOf: new Map([[pat, 'pat']]), items: new Map(lit.map(([a, b], i) => ['k' + i, { k: 'lit', a, b, s: pat }])) });
+  const cues = [{ id: 'result', who: 'pat', t: 10 }], spoken = () => 2.9;
+  assert.equal(ringLostProblems(qa([]), [{ s: pat, t: 10.05 }], cues, spoken).length, 1, 'never shown: fails');
+  assert.match(ringLostProblems(qa([]), [{ s: pat, t: 10.05 }], cues, spoken)[0], /^Z RING-LOST pat result: the ring asked at 10\.1 s is up 0\.0 of 2\.5 s/);
+  assert.deepEqual(ringLostProblems(qa([[10.1, 13]]), [{ s: pat, t: 10.05 }], cues, spoken), [], 'up to the words end: passes');
+  assert.equal(ringLostProblems(qa([[10.1, 11]]), [{ s: pat, t: 10.05 }], cues, spoken).length, 1, 'gone 1.9 s before the words end: fails');
+  assert.deepEqual(ringLostProblems(qa([[10.1, 11]]), [{ s: pat, t: 10.05 }, { s: pat, t: 11, off: true }], cues, spoken), [], 'taken away on purpose: passes');
+  assert.deepEqual(ringLostProblems(qa([[9.6, 13]]), [{ s: pat, t: 9.5 }], cues, spoken), [], 'put up just before its line: passes');
+});
+
+test('TAP-UNDER a tap under a screen that flashes along its top is timed by its own mark, only where a lesson asks', async (t) => {
+  const { tapMark } = await import('../browser/tutorial-align.mjs');
+  const { execFileSync } = await import('node:child_process');
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tapunder-')), f = path.join(dir, 'a.mp4');
+  // A box at the top lights at 0.7 s; the tap's own change, lower down, is at 1.0 s.
+  try { execFileSync('ffmpeg', ['-loglevel', 'error', '-f', 'lavfi', '-i', "color=c=black:s=824x1780:r=30:d=2,drawbox=x=20:y=95:w=70:h=70:color=white:t=fill:enable='gte(t,0.7)',drawbox=x=100:y=900:w=600:h=120:color=white:t=fill:enable='gte(t,1)'", '-pix_fmt', 'yuv420p', f]); }
+  catch (e) { if (e.code === 'ENOENT') { t.skip('no ffmpeg here'); return; } throw e; }
+  try {
+    assert.ok(Math.abs(tapMark(f, 1) - 0.7) < 0.05, 'as before, any change counts');
+    assert.ok(Math.abs(tapMark(f, 1, { under: 190 }) - 1) < 0.05, 'below the boxes: the tap');
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
+// Z RING-ON-FILM (Dec 30): a ring on film is gold on all four sides; a list card's gold underline alone is not a ring.
+test('RING-ON-FILM: edgeLit sees a gold ring and not a card underline; filmBox maps page px to the film', async () => {
+  const { edgeLit, filmBox } = await import('../browser/tutorial-ringfilm.mjs');
+  const W = 200, H = 120, px = new Uint8Array(W * H * 3).fill(20);
+  const put = (x, y) => { const k = (y * W + x) * 3; px[k] = 245; px[k + 1] = 197; px[k + 2] = 24; };
+  const box = { x: 40, y: 30, w: 120, h: 60 };
+  for (let x = 30; x < 170; x++) for (let d = 0; d < 6; d++) put(x, 22 + d);   // top, drawn 8 px out (the ring's padding)
+  for (let x = 30; x < 170; x++) for (let d = 0; d < 6; d++) put(x, 94 + d);   // bottom
+  assert.equal(edgeLit(px, W, H, box) < 0.5, true, 'top and bottom only: not a ring');
+  for (let y = 22; y < 100; y++) for (let d = 0; d < 6; d++) { put(32 + d, y); put(162 + d, y); }
+  assert.equal(edgeLit(px, W, H, box), 1, 'all four sides: a ring');
+  assert.deepEqual(filmBox('the ring at 4,622 (404×52 px)'), { x: 8, y: 1324, w: 808, h: 104 });
+});
+
+test('TK-TOAST-HELD the note must stay 0.3 s past its words, judged on the clock, not on when the check looks', () => {
+  const wordsEnd = 100000;
+  // A late look (the check ran 0.9 s after the words) at a note that stayed 0.47 s: held (it used to fail, take of Dec 30).
+  assert.equal(toastHeldProblem({ leftAt: wordsEnd + 470, wordsEnd }), null);
+  // Still up when the check looked: held.
+  assert.equal(toastHeldProblem({ leftAt: null, wordsEnd }), null);
+  // Exactly 0.3 s: held.
+  assert.equal(toastHeldProblem({ leftAt: wordsEnd + 300, wordsEnd }), null);
+  // Left 0.2 s after the words: fails, however soon the check runs.
+  assert.match(toastHeldProblem({ leftAt: wordsEnd + 200, wordsEnd }), /^left 0\.20 s after the words ended/);
+  // Left before the words ended: fails.
+  assert.match(toastHeldProblem({ leftAt: wordsEnd - 400, wordsEnd }), /^left -0\.40 s/);
 });

@@ -31,6 +31,15 @@ export function flashProblems(file) {
  *  only changes wholly more than MAX_LAG later (a viewer reads a tap that didn't work). taps: [{ t (film s, the press),
  *  line }] from the take's own tap log. A tap that changes nothing big (a toggle) never trips it. */
 export const LATE_S = 3;
+/** A tap answered by the phone, not the app, by name (the coordinator's yes, Dec 30, for this one tap only): on a real phone the
+ *  words can't show before a file is picked, and the phone's own file list can't be filmed. The line said after it (`line`) says
+ *  so; the app's answer must be up within MAX_LAG of the end of its words `upTo`, or L fails it like any other tap. */
+export const PHONE_ANSWERS = { 'stage-mode': { file: { line: 'pick', upTo: 'pick the lyrics file', why: 'the phone\'s own file list can\'t be filmed' } } };
+/** The taps of lesson `slug`, the named one with its ceiling `by` (film s). said(line, words): when those words end on film. */
+export const phoneAnswered = (slug, taps, said) => taps.map((x) => {
+  const e = (PHONE_ANSWERS[slug] || {})[x.line], end = e ? said(e.line, e.upTo) : null;
+  return end == null || !(end > x.t) ? x : { ...x, by: end + MAX_LAG, why: e.why };
+});
 export function lateAnswers(file, taps) { return lateAnswersIn(frames(file), taps); }
 /** Each tap with the next tap's time (`next`) and the next ring's (`ring`) on the film, where there are any. */
 export const withNext = (taps, presses, rings) => taps.map((x) => {
@@ -41,19 +50,21 @@ export const withNext = (taps, presses, rings) => taps.map((x) => {
 export function lateAnswersIn({ fps, fr }, taps) {
   const out = [];
   for (const tp of taps) {
-    const i0 = Math.round((tp.t - 0.15) * fps), base = fr(i0);
+    const i0 = Math.round((tp.t - 0.15) * fps), base = fr(i0); let answeredAt = null;
     // Whose change is it? (lyrics-timing, Dec 29: Pause and Play answered at once in small parts of a dark screen, then the
     // next ring, and the next tap on the beat, were read as answers 2.4 s late.) From the next tap on (its log runs up to 0.1 s late), a change is that
     // tap's. From the next ring on, the ring itself redraws parts, so only a whole new screen counts as this tap's answer.
-    const end = Math.min(tp.t + LATE_S, (tp.next ?? Infinity) - 0.1), ringAt = tp.ring == null ? Infinity : tp.ring - 0.2;   // its log runs late too
+    const end = Math.min(Math.max(tp.t, tp.by ? tp.by - MAX_LAG : 0) + LATE_S, (tp.next ?? Infinity) - 0.1), ringAt = tp.ring == null ? Infinity : tp.ring - 0.2;   // its log runs late too
     const ans = (i) => (i / fps >= ringAt ? shape(base, fr(i)) >= ANSWER : answered(base, fr(i)));
     for (let i = i0 + 1; i <= Math.round(end * fps); i++) {
       if (ans(i) && ans(i + 1) && ans(i + 2)) {
         const lag = i / fps - tp.t;
-        if (lag > MAX_LAG) out.push(`L TAP-NO-ANSWER ${tp.line} at ${tp.t.toFixed(2)} s: the screen only answers the tap ${lag.toFixed(2)} s later`);
-        break;
+        if (tp.by != null ? i / fps > tp.by : lag > MAX_LAG) out.push(`L TAP-NO-ANSWER ${tp.line} at ${tp.t.toFixed(2)} s: the screen only answers the tap ${lag.toFixed(2)} s later`);
+        answeredAt = i / fps; break;
       }
     }
+    if (tp.by != null && answeredAt == null) out.push(`L TAP-NO-ANSWER ${tp.line} at ${tp.t.toFixed(2)} s: nothing answers it by its ceiling, ${tp.by.toFixed(2)} s`);
+    else if (tp.by != null && answeredAt <= tp.by) console.log(`# PHONE-ANSWERS ${tp.line} at ${tp.t.toFixed(2)} s: ${tp.why}; answered at ${answeredAt.toFixed(2)} s, its ceiling ${tp.by.toFixed(2)} s`);
   }
   return out;
 }

@@ -20,6 +20,8 @@
 //   - the words are typed into the bar (a phone's speech recognition can't be filmed here);
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
+//   - Sam's phone is without signal from Pat's Add gig until Pat's next line is over (setOffline), so the banner comes a few
+//     seconds after the gig is added; with signal it comes at once;
 //   - footage only: the gold ring and dim, tap ripples (page.evaluate), badges in the cut.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -99,8 +101,7 @@ test('TUT-ASSIST Ask Riffley: Pat types a booked gig, the New gig form fills its
   // ── Pat asks Riffley. ──
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
-  R.say(pat, 'hook');   // the opening line: no ring
-  await P.settle(pat);
+  // Timing review of 824dc46d (B3): 6 s of plain Home with nothing ringed before Riffley came up. One line now, its ring from the start.
   R.say(pat, 'dots');
   const asItem = await homeMenuItem(p, 'Ask Riffley');
   // Timing review (8.5 s): the menu opened with an empty header, its logo 0.1 s later; the film cuts to the drawn menu.
@@ -110,8 +111,9 @@ test('TUT-ASSIST Ask Riffley: Pat types a booked gig, the New gig form fills its
   // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   await still('menu');
   R.say(pat, 'open');
-  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-assist .as-step-find:not([hidden]) .as-find'); await imagesReady(p); await clearTapRing(p); await p.waitForTimeout(500); });
-  await P.tap(pat, asItem, 'Ask Riffley', asItem.getByText('Ask Riffley', { exact: true }).first());
+  // Timing review of 824dc46d (B6): the logo came up 3 frames after the screen; the film cuts to the drawn screen.
+  { const h = { g }; trimNextTap(R, pat, h, async () => { await p.waitForSelector('#oot-assist .as-step-find:not([hidden]) .as-find'); await imagesReady(p); await clearTapRing(p); await p.waitForTimeout(400); });
+    await P.tap(pat, asItem, 'Ask Riffley', asItem.getByText('Ask Riffley', { exact: true }).first()); g = h.g; }
   await p.waitForSelector('#oot-assist .as-step-find:not([hidden]) .as-find');
   // TRUTH: the first opening, so Riffley's hello and logo are there ("the AI assistant that fills in forms for you").
   assert.equal(flat(await p.innerText('#oot-assist .as-hello')), 'Hi, I’m Riffley, your GigLine AI Assistant. Tell me what you need, and I’ll fill in the form.');
@@ -121,9 +123,12 @@ test('TUT-ASSIST Ask Riffley: Pat types a booked gig, the New gig form fills its
   const bar = p.locator('#oot-assist .as-find'), mic = p.locator('#oot-assist .as-mic');
   assert.equal(await bar.getAttribute('placeholder'), 'What do you want to do?');
   assert.equal(flat(await p.innerText('#oot-assist .as-mic-hint')), 'Tap the mic and say it, or type it.');
-  R.say(pat, 'bar');   // the screen's own words: the mic, then the bar, each ringed as it's named
-  // Request 480 (T3): the mic is ringed from the line's first word until "or type it", then the bar.
-  await RR.along(pat, 'bar', [[mic, 'Tap'], [ringNow(bar), 'or type it']]);
+  R.say(pat, 'bar');   // the bar, then the mic, each ringed as it's named
+  await RR.along(pat, 'bar', [[ringNow(bar), 'Type what'], [ringNow(mic), 'tap the mic']], 0, true);
+  // Truth review of 824dc46d (A1): in the app installed on an iPhone the gold mic only puts the cursor in the box (iosApp in
+  // js/oot-assist-ui.js); the keyboard's own mic works on every iPhone.
+  R.say(pat, 'iphone');
+  await RR.along(pat, 'iphone', [[ringNow(bar), 'On an iPhone']]);
   // No ring while typing (overview take-2 review: a ring on the bar stayed behind when the sheet shrank).
   R.noResultRing('type', 'the words are being typed: the moving text is what to watch, and a ring would be left where the bar was');
   R.say(pat, 'type');
@@ -140,15 +145,18 @@ test('TUT-ASSIST Ask Riffley: Pat types a booked gig, the New gig form fills its
   assert.match(flat(await best.innerText()), /Start 8:00 PM/);
   await still('best');
   R.say(pat, 'best');
-  await R.show(pat, best);
-  await R.settle();
+  await RR.along(pat, 'best', [[best, 'Riffley']], 0, true);   // the ring stays from line to line: no blink between them
+  R.say(pat, 'who');
+  await RR.along(pat, 'who', [[best, 'Only owners']], 0, true);
   const others = p.locator('#oot-assist .as-results button.as-rcard');
   assert.ok(await others.count() >= 1, 'Or did you mean lists another form');
   // Request 480 (T3): "pick one of these" rings every other form listed, together, not only the first.
   const otherList = await others.all();
   R.say(pat, 'others');
-  await RR.along(pat, 'others', [[otherList, 'one of these']]);
-  await R.settle();
+  await RR.along(pat, 'others', [[otherList, 'one of these']], 0, true);
+  // Truth review of 824dc46d (B3): the film never said the words leave the phone (js/oot-legal.js says so in full).
+  R.say(pat, 'ai');
+  await RR.along(pat, 'ai', [[p.locator('#oot-assist .as-open'), 'For most forms']], 0, true);
   R.say(pat, 'opengig');
   const conf = p.locator('#oot-assist .as-confirm');
   // Timing review of 24610b20 (31.6 s): the button read "Preparing…" for a moment. The film cuts from the tap to the card.
@@ -166,18 +174,16 @@ test('TUT-ASSIST Ask Riffley: Pat types a booked gig, the New gig form fills its
   if (RECORD) await conf.locator('.as-card-items').evaluate((el) => {
     const q = document.querySelector('#oot-assist .as-confirm .as-q').getBoundingClientRect(), r = el.getBoundingClientRect(), li = el.querySelector('li:last-child').getBoundingClientRect();
     el.setAttribute('data-tut-ring-pad', [Math.round(r.top - q.top), 0, Math.round(li.bottom - r.bottom), Math.max(0, Math.round(r.left - q.left))].join(',')); });
-  await R.show(pat, conf.locator('.as-card-items'));
-  await R.settle();
+  await RR.along(pat, 'check', [[conf.locator('.as-card-items'), 'Riffley']], 0, true);
   const notQuite = conf.locator('.as-notquite');
   assert.equal(flat(await notQuite.innerText()), 'Not quite: change type');
   R.say(pat, 'notquite');
-  await RR.along(pat, 'notquite', [[notQuite, 'Not quite']]);   // named and ringed, not tapped
+  await RR.along(pat, 'notquite', [[notQuite, 'Not quite']], 0, true);   // named and ringed, not tapped
   // Truth review of 24610b20: Not quite changes only the kind of form; a wrong date or time is changed in the form.
   const checkNote = conf.locator('.as-hint', { hasText: 'Check it, then tap Open the form.' });
   assert.equal(flat(await checkNote.innerText()), 'Check it, then tap Open the form. You can change anything there.');
   R.say(pat, 'detail');
-  await R.show(pat, checkNote);
-  await R.settle();
+  await RR.along(pat, 'detail', [[checkNote, 'If a detail']], 0, true);
   R.say(pat, 'openform');
   const note = p.locator('#gig-detail-modal.on #gd-body .oot-af-note').first();
   // Polish: the filled fields light up gold for 1.6 s as the form opens; the film cuts to the form once that has faded.
@@ -188,14 +194,12 @@ test('TUT-ASSIST Ask Riffley: Pat types a booked gig, the New gig form fills its
   assert.equal(flat(await note.innerText()), 'Tap any field to edit.');
   assert.equal(await p.inputValue('#gd-venue'), 'Lantern Room');
   await still('form');
-  R.say(pat, 'form');
-  // Timing review polish (42.1 s): the filled-in fields are ringed first ("is filled in"), then the note ("Tap any").
+  // Timing review of 824dc46d (B4): "The form is filled in" had one field lit and the rest dimmed. The whole form is left lit.
+  R.noResultRing('form', 'the whole filled-in form is what the line is about: no one part is ringed, and nothing is dimmed');
   const filled = [];
   for (const id of ['gd-date', 'gd-venue', 'gd-loadin', 'gd-settime']) { const f = p.locator('#gig-detail-modal.on #' + id); if (await f.isVisible().catch(() => false) && await f.inputValue().catch(() => '')) filled.push(f); }
   assert.ok(filled.length >= 2, 'Riffley filled in fields on screen');
-  const shownFilled = [];
-  for (const f of filled) if (await inView(f)) shownFilled.push(f);
-  await RR.along(pat, 'form', [[shownFilled.length ? shownFilled : filled, 'is filled in'], [ringNow(note), 'Tap any']]);
+  R.say(pat, 'form');
   await R.settle();
   const street = p.locator('#gd-street');
   assert.equal(await street.getAttribute('placeholder'), '+ Add street address');
@@ -227,25 +231,35 @@ test('TUT-ASSIST Ask Riffley: Pat types a booked gig, the New gig form fills its
   // at the alert (set below).
   const samSeg = R.seg.start(sam, 'sam');
   await still('named');
+  // SAM-SIGNAL (named above; trial of Dec 31): Sam's banner is up 5 s from when the news comes, and "The gig is added." comes
+  // first. Sam's phone has no signal while Pat saves and gets it back once Pat's line is over, so the banner has its whole line.
+  await sam.ctx.setOffline(true);
   R.say(pat, 'add');
   if (RECORD) { await glide(p, addBtn, { margin: 16, ms: 800 }); await p.waitForTimeout(250); }   // stopped before its ring comes up (trial of Dec 30: 0.1 s too close)
   // TAKE-QA S and polish (64 s): the film cuts from the tap to Pat's screen once the gig is added, and holds it 1.5 s.
   { const h = { g }; saveCut(R, pat, h, () => !document.querySelector('#gig-detail-modal.on'), null, async () => { await clearTapRing(p); });
     await P.tap(pat, addBtn, 'Add gig'); g = h.g; }
   await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 });
-  // TRUTH: one gig on Dec 26, named Winter Ball, at the Lantern Room, load-in 6:00 PM, set 8:00 PM.
-  let gigs = [];
-  for (let k = 0; k < 20 && !gigs.length; k++) { gigs = (await onDay()).filter((e) => e.type === 'gig'); if (!gigs.length) await p.waitForTimeout(250); }
-  assert.equal(gigs.length, 1, 'the gig is on the band\'s Calendar');
-  console.log('[TUT-ASSIST gig]', JSON.stringify(gigs[0]).slice(0, 400));
-  const cell = (pg) => pg.locator('#sc-cal .dc', { has: pg.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first();
+  // Timing review of 824dc46d (B1): the app's own note was up 0.9 s, unsaid. It's said and ringed now; short, as Sam's banner is
+  // already up (5 s) and has its line next.
+  const toast = p.locator('#app-toast');
+  await p.waitForFunction(() => { const e = document.getElementById('app-toast'); return !!e && getComputedStyle(e).display !== 'none' && /^Gig added/.test(e.textContent.trim()); }, null, { timeout: 10000 });
+  R.say(pat, 'added');
+  if (RECORD) await R.spot(pat, toast);
+  await R.until(1, 0.1);
+  if (RECORD) assert.ok(await toast.isVisible(), 'the note is still up when its line ends');
   R.seg.end(g, pat);
+  const cell = (pg) => pg.locator('#sc-cal .dc', { has: pg.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first();
 
   // ── Sam's phone: the alert (the app's own banner, up for 5 s from when the gig is added), then the Calendar. ──
   const banner = sp.locator('#app-banner');
+  assert.equal(await banner.isVisible(), false, 'nothing has come to Sam\'s phone yet');
+  const backAt = Date.now();
+  await sam.ctx.setOffline(false);
   await banner.waitFor({ state: 'visible', timeout: 15000 });
   assert.match(flat(await sp.innerText('#app-banner-title')), /New gig/);
-  console.log('[TUT-ASSIST banner]', flat(await banner.innerText()));
+  console.log('[TUT-ASSIST banner]', flat(await banner.innerText()), Date.now() - backAt, 'ms after the signal');
+  assert.equal(await sp.locator('#oot-offline-note:visible').count(), 0, 'the no-signal note has gone');
   g = samSeg;
   if (RECORD) { g.s = R.at(sam) - 0.05; await sp.waitForTimeout(300); }
   R.say(sam, 'alert');
@@ -256,10 +270,15 @@ test('TUT-ASSIST Ask Riffley: Pat types a booked gig, the New gig form fills its
   await R.until(1, 0.1);
   if (RECORD) assert.ok(await banner.isVisible(), 'the alert is still up when its line ends');
   await sp.evaluate(() => { if (!window.__spot) return; window.__spot(null, true); const st = document.getElementById('__ringEdge'); if (st) { window.__ringPad = window.__padWas; st.remove(); } });
-  R.say(sam, 'sam');   // the alert is still up at the top; Calendar is at the bottom
+  R.say(sam, 'sam');
   { const h = { g }; trimNextTap(R, sam, h, async () => { await sp.waitForSelector('#sc-cal.on .dc'); await banner.waitFor({ state: 'hidden', timeout: 8000 }); await imagesReady(sp); await sp.waitForTimeout(150); });
     await P.tap(sam, '#tb-cal', 'Calendar'); g = h.g; }
   await sp.waitForSelector('#sc-cal .dc');
+  // TRUTH: one gig on Dec 26, named Winter Ball, at the Lantern Room, load-in 6:00 PM, set 8:00 PM.
+  let gigs = [];
+  for (let k = 0; k < 20 && !gigs.length; k++) { gigs = (await onDay()).filter((e) => e.type === 'gig'); if (!gigs.length) await p.waitForTimeout(250); }
+  assert.equal(gigs.length, 1, 'the gig is on the band\'s Calendar');
+  console.log('[TUT-ASSIST gig]', JSON.stringify(gigs[0]).slice(0, 400));
   if (await sp.locator('#cal-drawer').isVisible()) await J.closeOverlays(sp);
   R.say(sam, 'sam2');
   await RR.along(sam, 'sam2', [[cell(sp), 'Saturday, December 26']]);
@@ -293,12 +312,15 @@ test('TUT-ASSIST Ask Riffley: Pat types a booked gig, the New gig form fills its
     assert.equal(new Set(at.map((x) => x[1])).size, 1, 'every row of the list starts at the same place'); }
   await still('link', sp);
   R.say(sam, 'link');
-  await R.show(sam, link);
-  await R.settle();
-  // TRUTH, on a plain run only: it does open Riffley (the film says so and stays on the link).
-  if (!RECORD) { await link.click(); await sp.waitForSelector('#oot-assist .as-logo'); await still('link-opens', sp); await sp.locator('#oot-assist .as-close').click(); await link.waitFor({ state: 'visible' }); }
+  await RR.along(sam, 'link', [[link, 'When you add']], 0, true);
+  // Timing review of 824dc46d (B5, B2): "It opens Riffley" was never seen, and the ring blinked between the two lines.
+  R.say(sam, 'linktap');
+  { const h = { g }; trimNextTap(R, sam, h, async () => { await sp.waitForSelector('#oot-assist .as-step-find:not([hidden]) .as-find'); await imagesReady(sp); await clearTapRing(sp); await sp.waitForTimeout(400); });
+    await P.tap(sam, link, 'Auto-fill form'); g = h.g; }
+  await sp.waitForSelector('#oot-assist .as-logo');
+  await still('link-opens', sp);
   R.say(sam, 'last');
-  await R.show(sam, link);   // ends on the way in
+  await R.show(sam, sp.locator('#oot-assist .as-find'));   // ends on Riffley, ready
   await P.hold(sam, 1500);   // about 2 s after the last word (2.6 s was long)
   R.seg.end(g, sam);
   R.allQuotedChecked();

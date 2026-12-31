@@ -18,14 +18,9 @@
   ],
   "lines": [
     {
-      "id": "hook",
-      "who": "pat",
-      "text": "Meet Riffley, the AI assistant that fills in forms for you."
-    },
-    {
       "id": "dots",
       "who": "pat",
-      "text": "On Home, tap the three dots."
+      "text": "Riffley, the AI assistant, fills in forms for you. Tap the three dots."
     },
     {
       "id": "open",
@@ -38,22 +33,37 @@
     {
       "id": "bar",
       "who": "pat",
-      "text": "Tap the mic and say it, or type it, like you'd tell a bandmate."
+      "text": "Type what you need, or tap the mic and say it."
+    },
+    {
+      "id": "iphone",
+      "who": "pat",
+      "text": "On an iPhone or iPad, tap the box and use your keyboard's mic."
     },
     {
       "id": "type",
       "who": "pat",
-      "text": "Here, Pat types a gig the band just booked. Owners and admins can add gigs."
+      "text": "Here, Pat types a gig the band just booked."
     },
     {
       "id": "best",
       "who": "pat",
-      "text": "Riffley picked New gig, with the details Pat typed."
+      "text": "Riffley picked New gig and pulled out the details."
+    },
+    {
+      "id": "who",
+      "who": "pat",
+      "text": "Only owners and admins can add gigs. Other bandmates can use Riffley for other forms."
     },
     {
       "id": "others",
       "who": "pat",
       "text": "If the guess is wrong, pick one of these instead."
+    },
+    {
+      "id": "ai",
+      "who": "pat",
+      "text": "For most forms, your words go to an AI service after you pick one."
     },
     {
       "id": "opengig",
@@ -71,7 +81,7 @@
     {
       "id": "notquite",
       "who": "pat",
-      "text": "If it picked the wrong form, tap Not quite: change type."
+      "text": "You can still switch forms here: tap Not quite: change type."
     },
     {
       "id": "detail",
@@ -94,12 +104,12 @@
     {
       "id": "gold",
       "who": "pat",
-      "text": "The gold fields are still empty. You can skip any marked optional."
+      "text": "The gold fields are still empty. You can skip the ones marked optional."
     },
     {
       "id": "name",
       "who": "pat",
-      "text": "To change what the gig is called, tap Gig name."
+      "text": "Riffley named the gig after the venue. To change that, tap Gig name."
     },
     {
       "id": "nametype",
@@ -109,20 +119,25 @@
     {
       "id": "add",
       "who": "pat",
-      "text": "To save the gig and alert bandmates with alerts on, tap Add gig.",
+      "text": "When you save, bandmates with alerts on are notified. Tap Add gig.",
       "taps": [
         "Add gig"
       ]
     },
     {
+      "id": "added",
+      "who": "pat",
+      "text": "The gig is added."
+    },
+    {
       "id": "alert",
       "who": "sam",
-      "text": "On Sam's phone, here's the alert."
+      "text": "Sam has the app open, so a banner shows."
     },
     {
       "id": "sam",
       "who": "sam",
-      "text": "To find the gig, Sam taps Calendar at the bottom.",
+      "text": "To find the gig, Sam taps the Calendar tab.",
       "taps": [
         "Calendar"
       ]
@@ -130,7 +145,7 @@
     {
       "id": "sam2",
       "who": "sam",
-      "text": "Here's the Winter Ball, on Saturday, December 26."
+      "text": "The new gig is on Saturday, December 26."
     },
     {
       "id": "sam3",
@@ -140,7 +155,7 @@
     {
       "id": "sam4",
       "who": "sam",
-      "text": "Load-in is 6:00 PM and the show is 8:00 PM, at the Lantern Room."
+      "text": "Here's the Winter Ball: load-in 6:00 PM, show 8:00 PM, at the Lantern Room."
     },
     {
       "id": "samadd",
@@ -153,7 +168,15 @@
     {
       "id": "link",
       "who": "sam",
-      "text": "When you add an event, song or contact, look for Auto-fill form. It opens Riffley."
+      "text": "When you add an event, song or contact, look for Auto-fill form at the top."
+    },
+    {
+      "id": "linktap",
+      "who": "sam",
+      "text": "To open Riffley, Sam taps Auto-fill form.",
+      "taps": [
+        "Auto-fill form"
+      ]
     },
     {
       "id": "last",

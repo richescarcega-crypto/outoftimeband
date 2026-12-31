@@ -118,7 +118,7 @@ export function richRules(R, L) {
         const bs = await Promise.all(l.map(async (x) => (await x.evaluate((el) => window.__ringBox && window.__fieldLabel(el) ? window.__ringBox(el) : null)) || x.boundingBox()));   // RING-FIELD: a field with its label
         const x0 = Math.min(...bs.map((b) => b.x)), y0 = Math.min(...bs.map((b) => b.y));
         const box = { x: x0, y: y0, width: Math.max(...bs.map((b) => b.x + b.width)) - x0, height: Math.max(...bs.map((b) => b.y + b.height)) - y0 };
-        await s.page.evaluate((b) => window.__spot(b), box); R.commit(true);
+        await s.page.evaluate((b) => window.__spot(b), box); R.commit(true); if (R.ringAsked) R.ringAsked(s);
       }
       LAST_RING.set(s.page, Date.now());
     };
