@@ -255,6 +255,9 @@ html.oot-tablet #cmsgs .chat-react{position:relative !important;min-width:48px !
 html.oot-tablet #cmsgs .chat-react::after{content:"" !important;position:absolute !important;inset:-7px -1px !important;}
 html.oot-tablet #cmsgs .msg-time{font-size:13px !important;}
 html.oot-tablet #cmsgs .chat-day-sep{font-size:14px !important;padding:4px 16px !important;border-radius:14px !important;letter-spacing:.3px !important;}
+/* The small buttons in the conversation look as they do and take a finger's tap. */
+html.oot-tablet #cmsgs :is(.chat-export-btn,.gc-chat-update){position:relative !important;overflow:visible !important;}
+html.oot-tablet #cmsgs :is(.chat-export-btn,.gc-chat-update)::after{content:'' !important;position:absolute !important;inset:-9px 0 !important;height:auto !important;min-height:44px !important;}
 html.oot-tablet #chat-thread-screen .chat-input-bar{padding:12px 14px !important;gap:10px !important;}
 html.oot-tablet #cin{min-height:50px !important;max-height:150px !important;border-radius:25px !important;padding:13px 20px !important;font-size:17px !important;line-height:22px !important;}
 html.oot-tablet #send-btn{width:50px !important;height:50px !important;}
@@ -272,7 +275,7 @@ html.oot-tablet body.oot-band-mode #sc-cal>:is(.cal-legend-row,#cal-this-week:em
 html.oot-tablet body.oot-band-mode #sc-cal #cal-this-week{display:none !important;}
 html.oot-tablet body.oot-band-mode #sc-cal.on:not(:has(#proposals-list[style*="display: block"]))::after{display:none !important;}
 html.oot-tablet #sc-cal.on:has(#proposals-list[style*="display: block"])::after{inset:0 !important;}   /* Rehearsal proposals: the whole screen dims, the tabs and the band's bar too */
-html.oot-tablet #sc-cal.on:has(#proposals-list[style*="display: block"]) :is(#cal-drawer,#calendar-hero-menu-btn,#calendar-hero-today){visibility:visible !important;opacity:1 !important;z-index:auto !important;}
+html.oot-tablet #sc-cal.on:has(#proposals-list[style*="display: block"]) :is(#cal-drawer,.oot-hero-actions,#calendar-hero-menu-btn,#calendar-hero-today){visibility:visible !important;opacity:1 !important;z-index:auto !important;}
 html.oot-tablet #sc-cal.on.cal-header-fit:has(#proposals-list[style*="display: block"]) #proposals-list{left:max(10px,calc((100vw - 480px) / 2)) !important;right:max(10px,calc((100vw - 480px) / 2)) !important;}   /* in the middle of what it dims, as every other window */
 
 html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on{--tab-cal-row:84px;grid-template-columns:minmax(0,1fr) !important;grid-template-rows:repeat(6,auto) minmax(min-content,1fr) !important;row-gap:0 !important;overflow-x:hidden !important;overflow-y:auto !important;scrollbar-width:none !important;}
@@ -639,6 +642,7 @@ html.oot-tablet #sc-songs>:is(#songs-hero,#song-search-wrap,#songs-find-missing,
 html.oot-tablet.oot-side #cnt>#sc-songs.on{--tab-col:calc(var(--tab-w) - var(--tab-gap) - max(384px,var(--tab-w) * .4));}   /* the list is the wider side; Song details takes 40%, and never less than its boxes need */
 html.oot-tablet #cnt #sc-songs>#songs-hero{margin:0 !important;}
 html.oot-tablet #sc-songs>#song-search-wrap{flex:0 0 52px !important;height:52px !important;min-height:52px !important;}
+html.oot-tablet #sc-songs #song-search{box-sizing:border-box !important;height:44px !important;}   /* a tap anywhere in the box, not only on its words */
 html.oot-tablet #song-search-go,html.oot-tablet #song-search-cancel{min-height:44px !important;font-size:15px !important;padding:0 14px !important;border-radius:10px !important;}
 html.oot-tablet #sc-songs>#songs-find-missing:not([hidden]){flex:0 0 auto !important;min-height:44px !important;font-size:15px !important;}
 html.oot-tablet #sc-songs>#library-list{flex:1 1 auto !important;min-height:0 !important;width:calc(var(--tab-col) + 8px) !important;margin:-4px !important;padding:4px 4px 14px !important;overflow-x:hidden !important;overflow-y:auto !important;scrollbar-width:none !important;overscroll-behavior:contain !important;}
@@ -1025,7 +1029,7 @@ html.oot-tablet:not(.oot-side) :is(#contacts-pane>.cp-head,#mate-pane>.mp-head){
 html.oot-tablet:not(.oot-side) #sc-band.contacts-open #contacts-pane>#contacts-list{flex:0 1 auto !important;padding-bottom:14px !important;}
 html.oot-tablet:not(.oot-side) #mate-pane>.mp-body{flex:0 1 auto !important;}
 html.oot-tablet:not(.oot-side) #mate-pane .mp-photo:not(.none){flex:0 0 auto !important;height:clamp(260px,42dvh,560px) !important;}
-html.oot-tablet :is(.cp-head,.mp-head)>.mates-x{order:9 !important;box-sizing:border-box !important;position:static !important;flex:0 0 44px !important;width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;margin:0 !important;}
+html.oot-tablet :is(.cp-head,.mp-head)>.mates-x{order:9 !important;box-sizing:border-box !important;position:relative !important;flex:0 0 44px !important;width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;margin:0 !important;}
 html.oot-tablet :is(.cp-head,.mp-head) h2{flex:1 1 0 !important;min-width:0 !important;margin:0 !important;font:400 26px/30px 'Russo One',sans-serif !important;color:var(--tab-gold) !important;overflow-wrap:anywhere !important;display:-webkit-box !important;-webkit-box-orient:vertical !important;-webkit-line-clamp:2 !important;overflow:hidden !important;}
 html.oot-tablet #ml>.mc.sel{background:var(--tab-sel) !important;border-color:var(--tab-ring) !important;box-shadow:0 0 0 3px var(--tab-ring),0 4px 14px rgba(0,0,0,.3) !important;}
 html.oot-tablet #sc-band #band-body{padding-left:4px !important;padding-right:4px !important;margin-left:-4px !important;width:calc(var(--tab-col) + 8px) !important;}   /* room for the ring */
@@ -1092,6 +1096,7 @@ html.oot-tablet #pay-pane .pp-t>.onb-brand{margin:0 !important;color:var(--sh-ti
 html.oot-tablet #pay-pane .pp-t>.onb-muted{margin:3px 0 0 !important;font-size:16px !important;line-height:20px !important;color:var(--tab-soft) !important;}
 html.oot-tablet #pay-pane .pp-acts{flex:0 0 auto !important;display:flex !important;gap:10px !important;}
 html.oot-tablet #pay-pane .pp-acts>button{box-sizing:border-box !important;width:auto !important;min-width:0 !important;height:48px !important;min-height:48px !important;margin:0 !important;padding:0 14px !important;border:1px solid var(--sh-secondary-line) !important;border-radius:14px !important;background:transparent !important;color:var(--sh-secondary-ink) !important;font:600 16px 'Exo 2',sans-serif !important;text-decoration:none !important;white-space:nowrap !important;}
+html.oot-tablet #pay-pane .pp-head>.ps-close{box-sizing:border-box !important;flex:0 0 44px !important;width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;}
 html.oot-tablet #pay-pane .pp-head:has(.pp-acts>button+button){flex-wrap:wrap !important;}
 html.oot-tablet #pay-pane .pp-acts:has(button+button){flex:1 1 100% !important;}
 html.oot-tablet #pay-pane .pp-acts:has(button+button)>button{flex:1 1 0 !important;}

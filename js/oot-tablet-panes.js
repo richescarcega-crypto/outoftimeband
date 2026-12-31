@@ -345,6 +345,7 @@
   function songFloat() { songPage(false); song.last = ''; if (!docked()) return; songKeep(); W._ootSaveForget('song-info-modal'); move(false); page().classList.remove('on'); }
   function songClosed() {
     songPage(false); if (!on('songs')) return;
+    song.touched = false;   // closed: turned sideways one is only on show again
     var last = song.last; song.last = '';
     setTimeout(function () { if (!on('songs') || !W._ootTab()) return; songFill(); if (last && !side()) wasOpen(last); }, 0);
   }

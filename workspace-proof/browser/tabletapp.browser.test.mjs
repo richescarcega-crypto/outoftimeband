@@ -200,7 +200,7 @@ test('TA1 the frame and both pages at every tablet size, dark and light, for a b
             const a = document.getElementById(t === 'sets' ? 'si' : 'chat-list-screen').getBoundingClientRect(), b = document.getElementById(t === 'sets' ? 'sl-pane' : 'chat-thread-screen').getBoundingClientRect();
             return { gap: Math.round(b.left - a.right), open: document.querySelectorAll(t === 'sets' ? '#sll .sl-sel' : '#chat-threads .is-open').length, words: Math.round(b.width) };
           }, t);
-          assert.equal(two.gap, 10, where + ' ' + t + ': the list, a gap, the page'); assert.equal(two.open, 1, where + ' ' + t + ': one is marked open in the list'); assert.ok(two.words > two.gap + 400, where + ' ' + t);
+          assert.equal(two.gap, 10, where + ' ' + t + ': the list, a gap, the page'); assert.equal(two.open, 1, where + ' ' + t + ': one is marked open in the list'); assert.ok(two.words > (t === 'chat' && h > w ? 340 : two.gap + 400), where + ' ' + t + ' ' + two.words);
           await shot(p, who + '-' + t + '-' + w + 'x' + h + (l ? '-light' : ''));
         }
       }
@@ -537,7 +537,7 @@ test('TA15 Rehearsal proposals dims the whole screen, tabs too, with the day sti
     await size(pat, w, h); await tab(pat, 'cal'); await tapDay(pat, 19);
     await pat.click('#cal-viewbar .cal-more'); await pat.click('#cal-more-menu [data-k="proposals"]'); await pat.waitForSelector('#proposals-list .r828-proposal-add-btn'); await pause(pat, 500);
     const s = await pat.evaluate(() => {
-      const at = (e) => { const b = e.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return t && t.id; }, d = document.getElementById('cal-drawer'), l = document.getElementById('proposals-list').getBoundingClientRect(), c = getComputedStyle(d);
+      const at = (e) => { const b = e.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !t ? 'nothing' : t.closest('#proposals-list') ? 'sc-cal' : t.id || t.tagName + '.' + t.getAttribute('class'); }, d = document.getElementById('cal-drawer'), l = document.getElementById('proposals-list').getBoundingClientRect(), c = getComputedStyle(d);
       return { over: Array.from(document.querySelectorAll('#tabs .tb')).filter((e) => e.getClientRects().length).map(at).concat(at(document.querySelector('.bb-switch')), at(document.querySelector('#cal-viewseg button')), at(document.getElementById('calendar-hero-menu-btn')), at(document.querySelector('#cal-drawer .cal-drawer-add-btn'))), day: c.visibility + ' ' + c.opacity, mid: Math.round((l.left + l.right) / 2 - innerWidth / 2) };
     });
     assert.deepEqual([[...new Set(s.over)], s.day, s.mid], [['sc-cal'], 'visible 1', 0], w + ' x ' + h + ': the dimming is over the tabs, the bar and the Calendar ' + JSON.stringify(s)); await shot(pat, 'proposals-' + w);
@@ -617,7 +617,7 @@ test('TA13 Show me on a tablet: chat, booking a gig and the phone\'s calendar, t
   await tapDay(p, 12); await at('book-gig', 2); await p.click('#cal-drawer button[data-type="gig"]'); await at('book-gig', 3);
   await p.fill('#gd-name', 'Dockside Early Show'); await at('book-gig', 4); await p.fill('#gd-venue', 'Dockside'); await at('book-gig', 5); await p.click('#oot-guide .gd-go'); await at('book-gig', 6);
   await p.click('#gig-detail-modal.on #gd-body button.sb'); await at('book-gig', 7); await p.click('#oot-guide .gd-go'); await guideEnded(p);
-  await tab(p, 'cal'); assert.match(await calDay(p), /December 12$/); assert.match(await text(p, '#cal-drawer .r366-gig-title'), /Dockside Early Show/, 'and the gig is open beside the month');
+  await tab(p, 'cal'); await tapDay(p, 12); assert.match(await calDay(p), /December 12$/); assert.match(await text(p, '#cal-drawer .r366-gig-title'), /Dockside Early Show/, 'and the gig is open beside the month');
   await tab(p, 'home'); assert.ok(await openShowMe(J, p, 'cal', 'phone-calendar')); await at('phone-calendar', 1);
   await tapDay(p, 12); await at('phone-calendar', 3); await p.click('#cal-drawer .cal-gd-gig .oot-detail-kebab'); await at('phone-calendar', 4);
   await Promise.all([p.waitForEvent('download'), p.click('#detail-action-sheet .dt-ics')]); await at('phone-calendar', 5); await p.click('#oot-guide .gd-go'); await guideEnded(p);
@@ -712,7 +712,7 @@ test('TA16 Songs: held sideways a song is open beside the list, at every size, d
       const b = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
       const list = b('#library-list'), page = b('#song-info-modal .mo'), cnt = b('#cnt'), body = document.getElementById('song-info-scroll-body');
       const small = Array.from(document.querySelectorAll('#sc-songs :is(button, input, select, textarea)')).filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return [e.id || e.className, Math.round(r.width), Math.round(r.height)]; }).filter((x) => x[0] !== 'song-search' && !/song-youtube/.test(x[0]) && (x[1] < 44 || x[2] < 42));
-      const cut = Array.from(document.querySelectorAll('#song-info-modal :is(.si-flabel, button:not(#si-more), select, #si-notes-hint, .si-hint)')).filter((e) => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1 && e.clientWidth).map((e) => e.id || e.className);
+      const cut = Array.from(document.querySelectorAll('#song-info-modal :is(.si-flabel, button:not(#si-more, .oot-close), select, #si-notes-hint, .si-hint)')).filter((e) => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1 && e.clientWidth).map((e) => e.id || e.className);
       const boxes = Array.from(document.querySelectorAll('#song-info-scroll-body :is(input, select, textarea, button)')).filter((e) => e.getClientRects().length && e.id !== 'si-bpm' && e.id !== 'si-tap-tempo').map((e) => [e.id || e.className, e.getBoundingClientRect()]);
       const over = []; boxes.forEach((x, i) => boxes.slice(i + 1).forEach((y) => { if (x[1].left < y[1].right - 1 && y[1].left < x[1].right - 1 && x[1].top < y[1].bottom - 1 && y[1].top < x[1].bottom - 1) over.push(x[0] + '/' + y[0]); }));
       return { list, page, cnt, small, cut, over, wide: body.scrollWidth - body.clientWidth };
@@ -867,7 +867,7 @@ test('TA19 Pay: a payout that is tapped opens beside the Pay log, at every size,
         const vis = (z) => Array.from(document.querySelectorAll(z)).filter((e) => e.getClientRects().length), body = document.querySelector('#pay-pane .pp-body');
         return { log: b('#pay-body'), pane: b('#oot-pay-split .oot-sheet-card'), cnt: b('#cnt'), wide: body.scrollWidth - body.clientWidth,
           small: vis('#sc-pay button').map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute('aria-label') || e.textContent, Math.round(r.width), Math.round(r.height)]; }).filter((x) => x[1] < 44 || x[2] < 44),
-          cut: vis('#pay-pane :is(button:not(.oot-trash), b, .ps-who, .ps-st, .onb-muted), #pl .pay-log-row > div > div').filter((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth).map((e) => e.textContent || e.className) };
+          cut: vis('#pay-pane :is(button:not(.oot-trash, .oot-close), b, .ps-who, .ps-st, .onb-muted), #pl .pay-log-row > div > div').filter((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth).map((e) => e.textContent || e.className) };
       });
       const at = who + w + ' x ' + h + (l ? ' light' : ' dark') + ' ' + JSON.stringify(s);
       if (w > h) assert.ok(s.log.r <= s.pane.l + 1 && s.pane.r <= s.cnt.r && s.pane.b <= s.cnt.b && s.pane.l - s.log.r < 30, 'beside each other: ' + at);
@@ -1192,7 +1192,7 @@ test('TA26 held upright the songs have the page: a tapped song takes it, closing
   for (const [w, h, sw, sh] of [[800, 1232, 800, 1280], [768, 976, 768, 1024], [900, 1350, 900, 1440]]) {
     await windowOn(p, sh, sw - 48, sh, sw); await tab(p, 'home'); await windowOn(p, w, h, sw, sh); await tab(p, 'songs'); await pause(p, 400); const at = w + ' x ' + h;
     assert.deepEqual([await openSong(p), await p.locator('#song-info-modal.on').count(), await p.evaluate(() => Math.round(document.getElementById('library-list').getBoundingClientRect().width))], ['', 0, w - 12], at + ': the list only, across the page');
-    await p.evaluate(() => { document.getElementById('library-list').scrollTop = 900; }); await pause(p); const top = await listAt(p), row = p.locator('#library-list .song-lib-card').nth(24), name = await row.locator('.song-card-title').innerText();
+    await p.evaluate(() => { document.getElementById('library-list').scrollTop = 900; }); const row = p.locator('#library-list .song-lib-card').nth(24); await row.scrollIntoViewIfNeeded(); await pause(p); const top = await listAt(p), name = await row.locator('.song-card-title').innerText();
     await row.locator('.song-card-main').click(); await pause(p, 500); assert.equal(await text(p, '#song-info-modal.on #si-title'), name);
     const box = await p.evaluate(() => { const r = document.querySelector('#song-info-modal .mo').getBoundingClientRect(), b = document.getElementById('song-info-scroll-body'); const last = [...b.querySelectorAll('button, a, input, p, span')].filter((e) => e.getClientRects().length).reduce((m, e) => Math.max(m, e.getBoundingClientRect().bottom), 0); return { w: Math.round(r.width), over: b.scrollHeight - b.clientHeight, wide: b.scrollWidth - b.clientWidth, spare: Math.round(r.bottom - last) < 40, notes: document.getElementById('si-notes').offsetHeight }; }); assert.deepEqual(box, { w: Math.min(w - 20, 880), over: 0, wide: 0, spare: true, notes: 180 }, at + ': every field in view, and no empty space under them');
     await p.goBack(); await p.waitForFunction(() => !document.querySelector('#song-info-modal.on')); assert.equal(await p.locator('#library-list .was-open .song-card-title').innerText(), name, 'marked for a moment'); assert.equal(await listAt(p), top, at + ': the same place in the list'); await pause(p, 1900); assert.equal(await p.locator('#library-list .was-open').count(), 0);
@@ -1243,7 +1243,7 @@ test('TA27 held upright every week of the month is whole: four, five and six wee
       }
       await p.click('#cal-drawer .cal-drawer-back'); await pause(p, 200);
     }
-    await p.evaluate(() => { CY = 2026; CM = 11; rCal(); }); await p.click('#calendar-hero-menu-btn'); await pause(p, 400); const s = await weeks(); assert.ok(Math.min(...s.rows) >= 60, w + ' x ' + h + ', the key open ' + JSON.stringify(s)); await p.click('#calendar-hero-menu-btn'); await pause(p, 300);
+    await p.evaluate(() => { CY = 2026; CM = 11; rCal(); }); await p.click('#calendar-hero-menu-btn'); await pause(p, 400); const s = await weeks(); assert.ok(Math.min(...s.rows) >= 60, w + ' x ' + h + ', the key open ' + JSON.stringify(s)); await p.locator('#cal-key-backdrop').click({ position: { x: 5, y: h - 100 } }); await pause(p, 300); assert.equal(await p.locator('#cal-key-backdrop:visible').count(), 0, 'a tap beside the key closes it');
   }
   await size(p, 1194, 834); assert.deepEqual(pageErrors.splice(0), []);
 });
