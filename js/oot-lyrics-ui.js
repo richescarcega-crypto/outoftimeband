@@ -253,6 +253,7 @@
       '#oot-chopro .lyr-part.inst{border-left-style:dashed;}',
       '#oot-chopro .lyr-pline{font-size:15px;line-height:1.4;color:var(--sh-value,#fff);white-space:pre-wrap;overflow-wrap:anywhere;}',
       '#oot-chopro .lyr-pinst{font-size:14px;font-style:italic;color:var(--sh-muted,#d8e4f8);}',
+      '#oot-chopro .cp-left{font-size:14px;line-height:1.4;color:var(--sh-value,#fff);margin-top:8px;overflow-wrap:anywhere}#oot-chopro .cp-left b{display:block;font-weight:600}',
       '#oot-chopro .cp-sum{font-size:13px;color:var(--sh-muted,#d8e4f8);margin-top:8px;}',
       '#oot-chopro .cp-foot{display:flex;gap:8px;margin-top:14px;position:sticky;bottom:-1px;padding-top:8px;background:inherit;}',
       '#oot-chopro .cp-foot button{flex:1;}'
@@ -530,11 +531,12 @@
     var res = null, facts = [], from = {}, turn = 0;
     function draw() {
       out.textContent = '';
-      res = !ta.value.trim() ? null : from.chordPro || C.looksLike(ta.value) ? C.parse(ta.value) : { meta: {}, parts: L.parse(ta.value), stats: {} };
+      var imp = { left: [] };
+      res = !ta.value.trim() ? null : from.chordPro || C.looksLike(ta.value) ? C.parse(ta.value) : { meta: {}, parts: L.parse(ta.value, imp), stats: {}, left: imp.left };
       if (res && !res.meta.title && from.title) { res.meta.title = from.title; res.meta.artist = res.meta.artist || from.artist; }
       use.disabled = !(res && res.parts.length);
       if (!res) return;
-      if (!res.parts.length) { warn('No lyrics found in it.'); return; }
+      if (!res.parts.length) { warn(['No lyrics found in it.'].concat(F.leftText(res.left)).join(' ')); return; }
       var big = F.limits(res.parts);
       if (big) { use.disabled = true; warn(big.why === 'line' ? 'One line is too long to show on stage. Put each line of the song on its own line, then try again.' : 'This is too long to be one song\u2019s lyrics. Remove what isn\u2019t part of the song, then try again.'); }
       var m = res.meta;
@@ -575,6 +577,8 @@
       if (res.stats.chords) bits.push('chords kept for later, not shown yet');
       if (res.stats.skipped) bits.push(res.stats.skipped + ' tab or grid section' + (res.stats.skipped === 1 ? '' : 's') + ' left out');
       out.appendChild(el('div', 'cp-sum', bits.join(' · ')));
+      var lt = F.leftText(res.left);
+      if (lt.length) { var lb = el('div', 'cp-left'); lb.appendChild(el('b', '', 'Not brought in')); lt.forEach(function (t) { lb.appendChild(el('div', '', t)); }); out.appendChild(lb); }
     }
     function warn(t) { out.appendChild(el('div', 'cp-warn', t)); }
     function norm(x) { return String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }

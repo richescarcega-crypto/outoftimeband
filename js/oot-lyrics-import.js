@@ -59,6 +59,7 @@
       '#oot-lyrimp .li-rep small{display:block;color:var(--sh-muted,#d8e4f8);font-size:12.5px}',
       '#oot-lyrimp .li-prev{font-size:14px;line-height:1.4;color:var(--sh-muted,#d8e4f8);font-style:italic;border-left:3px solid var(--sh-label,#f5c518);padding-left:8px;white-space:pre-wrap;overflow-wrap:anywhere}',
       '#oot-lyrimp .li-prev b{font-style:normal;font-weight:600;color:var(--sh-value,#fff);display:block;font-size:12.5px;letter-spacing:.3px}',
+      '#oot-lyrimp .li-left{font-size:14px;line-height:1.4;color:var(--sh-value,#fff);overflow-wrap:anywhere}#oot-lyrimp .li-left b{display:block;font-weight:600}',
       '#oot-lyrimp .li-group{font-family:"Russo One",sans-serif;font-size:11px;letter-spacing:1.5px;color:var(--sh-label,#f5c518);text-transform:uppercase;margin:14px 0 0}',
       '#oot-lyrimp .li-foot{position:sticky;bottom:-20px;margin:12px -20px -20px;padding:2px 20px 16px;background:var(--sh-bg,#0d2050);border-top:1px solid var(--sh-line,#344862);display:flex;flex-direction:column;z-index:1;border-radius:0 0 18px 18px}',
       '#oot-lyrimp .li-prog{font-size:14px;color:var(--sh-value,#fff);min-height:1.2em}',
@@ -207,7 +208,8 @@
           done++; prog.textContent = 'Reading ' + done + ' of ' + files.length + '…'; fill.style.width = Math.round(done / files.length * 100) + '%';
           if (r.bad) { st.bad.push({ name: f.name, why: r.bad }); return; }
           var items = (r.items || []).filter(function (x) { return x.parts && x.parts.length; });
-          if (!items.length) { st.bad.push({ name: f.name, why: 'No words found in it.' }); return; }
+          if (!items.length) { st.bad.push({ name: f.name, why: ['No words found in it.'].concat(F.leftText([].concat.apply([], (r.items || []).map(function (x) { return x.left || []; })))).join(' ') }); return; }
+          (r.items || []).forEach(function (x) { if (items.indexOf(x) < 0) st.bad.push({ name: f.name + (x.title ? ' · ' + x.title : ''), why: 'No words found in it.' }); });
           items.forEach(function (it, k) { st.rows.push(rowFor(f.name, it, items.length > 1 ? k + 1 : 0)); });
         });
       });
@@ -229,7 +231,7 @@
       var m = F.match(cands, lib());
       var title = it.title || F.cleanName(name).split(/\s+[-–—]\s+/).pop();
       var r = { name: name + (nth ? ' · song ' + nth : ''), parts: it.parts, title: title, artist: it.artist || '', match: m, score: m.score,
-        guess: m.guess, songId: m.sure ? String(m.song.id) : '', choice: m.sure ? String(m.song.id) : '', newTitle: title, replace: false, had: null, limit: F.limits(it.parts), chordPro: it.chordPro };
+        guess: m.guess, songId: m.sure ? String(m.song.id) : '', choice: m.sure ? String(m.song.id) : '', newTitle: title, replace: false, had: null, limit: F.limits(it.parts), chordPro: it.chordPro, left: F.leftText(it.left, it.tabs) };
       return r;
     }
     function setChoice(r, v) {
@@ -289,6 +291,11 @@
       p.appendChild(document.createTextNode(first.join('\n') + (sm.lines > 3 ? '\n…' : '')));
       return p;
     }
+    function leftBox(list) {
+      var b = el('div', 'li-left'); b.appendChild(el('b', '', 'Not brought in'));
+      list.forEach(function (t) { b.appendChild(el('div', '', t)); });
+      return b;
+    }
     function draw() {
       if (!listBox) return;
       var keepY = card.scrollTop;
@@ -335,6 +342,7 @@
           lab.appendChild(cb); lab.appendChild(tx); row.appendChild(lab);
         }
         row.appendChild(preview(r));
+        if (r.left.length) row.appendChild(leftBox(r.left));
         list.appendChild(row);
       });
       listBox.appendChild(list);
@@ -421,6 +429,8 @@
       if (st.bad.length) li(plural(st.bad.length, 'file') + ' couldn\'t be read: ' + st.bad.map(function (b) { return b.name; }).join(', ') + '.');
       if (c.pick) li(plural(c.pick, 'file') + ' had no song picked: ' + st.rows.filter(function (r) { return fate(r) === 'pick'; }).map(function (r) { return r.name; }).join(', ') + '. Import ' + (c.pick === 1 ? 'it' : 'them') + ' again and pick the song.');
       if (failed.length) li(plural(failed.length, 'song') + ' not saved (check the connection and import ' + (failed.length === 1 ? 'it' : 'them') + ' again): ' + failed.map(function (r) { return (r.target && r.target.title) || r.name; }).join(', ') + '.');
+      var part = st.rows.filter(function (r) { return r.saved && r.left.length; });
+      if (part.length) li('Some lines weren\'t brought in: ' + part.map(function (r) { return r.target.title + ' (' + r.left.join(' ') + ')'; }).join('; ') + '');
       if (ok) li('Open a song in Songs to see its lyrics, match them to the song, or practice with its recording.');
       body.appendChild(ul);
       var doneB = btn('onb-primary li-close', 'Done'); doneB.onclick = close; body.appendChild(doneB);

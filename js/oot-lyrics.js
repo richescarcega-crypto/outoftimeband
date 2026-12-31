@@ -33,6 +33,23 @@
   function cap(s) { s = str(s).trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
   function norm(l) { return str(l).toLowerCase().replace(/\s+/g, ' ').replace(/[^a-z0-9 ]/g, '').trim(); }
 
+  var RE_SHORT_PART = /^(?:v|vs|vrs|ch|chs|pc|br|brg|br?dg|inst|instr|instrmntl|gtr|rpt|trn)\d{0,2}$/i;
+  var RE_SUNG_CAPS = /^(?:HM+|MM+|SH+|PS+T|TSK|GR+|BR+)$/;
+  /** IMPORT-WORDS: a performer's own mark, [RD] or [HH]: a few capitals that make no word and aren't a part's short name
+   *  or a chord. Alone on a line it's a note there, not a part. */
+  function isMark(inner) {
+    var t = str(inner).trim();
+    return /^[B-DF-HJ-NP-TV-Z]{2,4}\d?$/.test(t) && !RE_SHORT_PART.test(t) && !RE_SUNG_CAPS.test(t);
+  }
+  /** IMPORT-WORDS: "[Chorus: Mira Holt]" is the Chorus, and " Mira Holt" is what the name leaves out. In "[Harbor: lights]"
+   *  nothing names a part, so the name keeps every word. → { label, left } or null when there is nothing after a colon. */
+  function labelTail(line, label) {
+    var m = str(line).match(RE_BRACKET), i = m ? m[1].indexOf(':') : -1;
+    if (i < 0 || !m[1].slice(i + 1).trim() || /^repeat\s/i.test(m[1])) return null;
+    if (RE_WORD.test(m[1].slice(0, i))) return { label: label, left: m[1].slice(i + 1).trim() };
+    return { label: cap(m[1].replace(/:/g, ',')), left: '' };
+  }
+
   /** One line of pasted text as a label: { label, times, repeat, rest } or null when it's a sung line. */
   function labelOf(line) {
     var m = line.match(RE_REPEAT);
@@ -63,21 +80,33 @@
    * other label on its own is an instrumental line (a solo, an intro). Parts without a label are named: a block sung
    * twice is the Chorus, the others Verse 1, Verse 2… "x2" is kept as `times` so the editor can offer to write it out.
    */
-  function parse(text) {
+  /** imp (an import only, IMPORT-WORDS): { left: [] } collects what isn't brought in ({ why, text }), [RD] alone on a line
+   *  becomes a note, and nothing is cut at a limit (the import page names the limit instead). */
+  function parse(text, imp) {
+    var pend = [];
     var rows = str(text).replace(/\r\n?/g, '\n').split('\n').map(clean);
     var raw = [], cur = null;
     function flush() { if (cur && (cur.lines.length || cur.label)) raw.push(cur); cur = null; }
+    function begin(o) { if (pend.length) o.notes = pend.splice(0); return o; }
     rows.forEach(function (line) {
       if (!line.trim()) { flush(); return; }
-      if (JUNK.some(function (re) { return re.test(line.trim()); })) return;
+      if (JUNK.some(function (re) { return re.test(line.trim()); })) { if (imp) imp.left.push({ why: 'site', text: line.trim() }); return; }
+      var mk = imp && line.match(/^\s*\[([^\]]+)\]\s*$/);
+      if (mk && isMark(mk[1])) {
+        var n = { at: cur ? cur.lines.length : 0, text: mk[1].trim() };
+        if (cur) (cur.notes = cur.notes || []).push(n); else pend.push(n);
+        return;
+      }
       var lab = labelOf(line);
       if (lab) {
+        var tail = imp && labelTail(line, lab.label);
+        if (tail) { lab.label = tail.label; if (tail.left) imp.left.push({ why: 'label', text: tail.left }); }
         flush();
-        cur = { label: lab.label, lines: [], times: lab.times, repeat: !!lab.repeat, labelled: true };
+        cur = begin({ label: lab.label, lines: [], times: lab.times, repeat: !!lab.repeat, labelled: true });
         if (lab.rest) cur.lines.push(lab.rest.trim());
         return;
       }
-      if (!cur) cur = { label: '', lines: [], times: 1, labelled: false };
+      if (!cur) cur = begin({ label: '', lines: [], times: 1, labelled: false });
       cur.lines.push(line.replace(/^\s+/, ''));
     });
     flush();
@@ -89,8 +118,8 @@
         var src = null;
         for (var i = out.length - 1; i >= 0; i--) if (!out[i].inst && out[i].lines.length && norm(out[i].label) === want) { src = out[i]; break; }
         if (!src) for (var j = out.length - 1; j >= 0; j--) if (!out[j].inst && out[j].lines.length && norm(out[j].label).replace(/\s*\d+$/, '') === want.replace(/\s*\d+$/, '')) { src = out[j]; break; }
-        if (src) { out.push({ label: src.label, lines: src.lines.slice(), times: p.times, labelled: true }); return; }
-        out.push({ label: p.label, lines: [], inst: true, times: 1, labelled: true });
+        if (src) { out.push({ label: src.label, lines: src.lines.slice(), times: p.times, labelled: true, notes: p.notes }); return; }
+        out.push({ label: p.label, lines: [], inst: true, times: 1, labelled: true, notes: p.notes });
         return;
       }
       out.push(p);
@@ -106,9 +135,14 @@
       else if (same.length) { p.label = 'Chorus'; same.forEach(function (q) { if (!q.labelled) q.label = 'Chorus'; }); }
       else p.label = 'Verse ' + (++verses);
     });
-    return out.slice(0, MAX_PARTS).map(function (p) {
-      var o = { label: str(p.label).slice(0, 60), lines: p.lines.slice(0, MAX_LINES) };
+    if (pend.length) {   // marks after the last line
+      var lp = out[out.length - 1];
+      pend.forEach(function (n) { if (lp) (lp.notes = lp.notes || []).push({ at: lp.lines.length, text: n.text }); else imp.left.push({ why: 'note', text: n.text }); });
+    }
+    return (imp ? out : out.slice(0, MAX_PARTS)).map(function (p) {
+      var o = { label: str(p.label).slice(0, 60), lines: imp ? p.lines : p.lines.slice(0, MAX_LINES) };
       if (p.inst) o.inst = true;
+      if (p.notes) o.notes = p.notes;
       if (p.times > 1) o.times = Math.min(p.times, 9);
       return o;
     });
@@ -376,7 +410,7 @@
   }
 
   var api = { parse: parse, toText: toText, expandRepeats: expandRepeats, keepOnce: keepOnce, copyPart: copyPart, carry: carry, lines: lines, partStarts: partStarts, summary: summary,
-    timingFor: timingFor, timesAt: timesAt, mapFromTaps: mapFromTaps, countIn: countIn, countBarsFor: countBarsFor, COUNT_BARS: COUNT_BARS, durSec: durSec, evenTimes: evenTimes, cueWords: cueWords, record: record, follower: follower, fmtTime: fmtTime, labelOf: labelOf, MAX_TEXT: MAX_TEXT, MAX_PARTS: MAX_PARTS, MAX_LINES: MAX_LINES };
+    isMark: isMark, labelTail: labelTail, timingFor: timingFor, timesAt: timesAt, mapFromTaps: mapFromTaps, countIn: countIn, countBarsFor: countBarsFor, COUNT_BARS: COUNT_BARS, durSec: durSec, evenTimes: evenTimes, cueWords: cueWords, record: record, follower: follower, fmtTime: fmtTime, labelOf: labelOf, MAX_TEXT: MAX_TEXT, MAX_PARTS: MAX_PARTS, MAX_LINES: MAX_LINES };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.OOT_LYRICS = Object.assign(root.OOT_LYRICS || {}, api);
 })(typeof self !== 'undefined' ? self : this);
