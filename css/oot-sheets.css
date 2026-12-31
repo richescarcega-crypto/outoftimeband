@@ -264,6 +264,15 @@ body.light{
 :root:not(#_1):not(#_2):not(#_3):not(#_4) body.light #oot-show .gc-mine .gc-line{ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) body.light #oot-show .gc-mine .ns-note{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
 
+/* GIG-LATEST-LIGHT: the leader's "Latest change" box (who has seen it) kept its dark background in light mode while its
+   words turned dark. In light it is a white card with the light look's inks. Dark is unchanged. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) body.light :is(#gig-detail-modal, #oot-show) .gc-status{ background: #fff !important; border-color: var(--sh-input-line) !important; color: var(--sh-value) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) body.light :is(#gig-detail-modal, #oot-show) .gc-status :is(.gc-line, .gc-name){ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) body.light :is(#gig-detail-modal, #oot-show) .gc-status .gc-name{ background: #e6eefb !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) body.light :is(#gig-detail-modal, #oot-show) .gc-status .gc-group b{ color: #1d4f9e !important; -webkit-text-fill-color: #1d4f9e !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) body.light :is(#gig-detail-modal, #oot-show) .gc-status .gc-group[data-group="acknowledged"] b{ color: var(--sh-ok) !important; -webkit-text-fill-color: var(--sh-ok) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) body.light :is(#gig-detail-modal, #oot-show) .gc-status .gc-group[data-group="waiting"] b{ color: var(--sh-bad) !important; -webkit-text-fill-color: var(--sh-bad) !important; }
+
 /* ── 12. Exceptions to the lists above (three IDs more, so they win over the :is() lists, which take the
          specificity of their most specific member) ─────────────────────────────────────────────────────────── */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .ov .moh > *{ position: relative !important; transform: none !important; inset: auto !important; }

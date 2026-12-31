@@ -108,5 +108,6 @@
  "browser/riffley-forms.browser.test.mjs": 420,
  "browser/phonesame.browser.test.mjs": 3000,
  "browser/tabletapp.browser.test.mjs": 1000,
- "browser/tablet-states.browser.test.mjs": 900
+ "browser/tablet-states.browser.test.mjs": 900,
+ "browser/readable-light.browser.test.mjs": 120
 }

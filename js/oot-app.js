@@ -19279,31 +19279,32 @@ function _renderRehearsalForm(container, initial, opts){
       nm.style.cssText = 'flex:1;font-size:13px;color:#e8f0ff;min-width:0;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.32;word-break:break-word;padding-top:1px;';
       nm.textContent = songName;
       // Up / down / remove buttons
-      function smallBtn(label, color, fn){
+      row.className = 'ag-song'; num.className = 'ag-num'; nm.className = 'ag-name';   // their look: css/oot-menu-consistency.css
+      function smallBtn(label, say, fn){
         var b = document.createElement('button');
-        b.type = 'button';
-        b.style.cssText = 'background:transparent;border:1px solid '+color+';border-radius:4px;color:'+color+';width:24px;height:24px;font-size:11px;cursor:pointer;flex-shrink:0;padding:0;line-height:1;';
+        b.type = 'button'; b.className = 'ag-btn';
+        b.setAttribute('aria-label', say + ' ' + songName);
         b.innerHTML = label;
         b.onclick = fn;
         return b;
       }
       if(i > 0){
-        row.appendChild(smallBtn('&#9650;', '#4a9eff', function(){
+        row.appendChild(smallBtn('&#9650;', 'Move up:', function(){
           var tmp = songsState[i-1]; songsState[i-1] = songsState[i]; songsState[i] = tmp;
           renderSongsList(); if(opts.onSongsChange) opts.onSongsChange(songsState);
         }));
       } else {
-        var spacer = document.createElement('span'); spacer.style.cssText='width:24px;flex-shrink:0;'; row.appendChild(spacer);
+        var spacer = document.createElement('span'); spacer.className = 'ag-gap'; row.appendChild(spacer);
       }
       if(i < songsState.length - 1){
-        row.appendChild(smallBtn('&#9660;', '#4a9eff', function(){
+        row.appendChild(smallBtn('&#9660;', 'Move down:', function(){
           var tmp = songsState[i+1]; songsState[i+1] = songsState[i]; songsState[i] = tmp;
           renderSongsList(); if(opts.onSongsChange) opts.onSongsChange(songsState);
         }));
       } else {
-        var spacer2 = document.createElement('span'); spacer2.style.cssText='width:24px;flex-shrink:0;'; row.appendChild(spacer2);
+        var spacer2 = document.createElement('span'); spacer2.className = 'ag-gap'; row.appendChild(spacer2);
       }
-      row.appendChild(smallBtn('&#10005;', '#ff4757', function(){
+      row.appendChild(smallBtn('&#10005;', 'Remove', function(){
         songsState.splice(i, 1);
         renderSongsList(); if(opts.onSongsChange) opts.onSongsChange(songsState);
       }));
