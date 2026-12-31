@@ -1,10 +1,10 @@
 {
- "seconds": 104.3,
+ "seconds": 104.5,
  "voices": [
   "af_bella"
  ],
  "len": "1:44",
- "rev": "3f810a64",
+ "rev": "6d1213ad",
  "logo": "786adb65",
  "photo": "ae908326",
  "cues": 24,
@@ -13,14 +13,47 @@
   {
    "who": "pat",
    "off": 0,
-   "len": 93,
+   "len": 84.3,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 84.3,
+   "len": 9.5,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 93,
-   "len": 11.3,
+   "off": 93.8,
+   "len": 10.7,
    "zooms": 0
   }
+ ],
+ "labels": [
+  "Artist",
+  "Auto-fill form",
+  "BPM",
+  "Band",
+  "Bands",
+  "Change recording",
+  "Deezer",
+  "Find",
+  "Genius",
+  "Key",
+  "Lead vocal",
+  "Length",
+  "Lyrics link",
+  "Mates",
+  "Mine",
+  "More results",
+  "Musician",
+  "Owner",
+  "Save",
+  "Search",
+  "Tap",
+  "Title",
+  "YouTube",
+  "YouTube link",
+  "▶ Listen"
  ]
 }

@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional; lesson-band.mjs): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs (the band's 44 songs, from the lesson band, lesson-band.mjs, added off camera) → the three dots (the menu seen, its options neither listed nor ringed: HARD RULE 1) → Add new song → Find \"saltwater shuffle tidewaters\" → three versions with their running times → each play button ringed (it opens that version on YouTube, outside the band app; not tapped, nothing outside the app is filmed) → the version the band will cover → title, artist, length for setlists and lyrics page fill in with their sources, the video's own running time kept apart → the length is the studio recording's 3:29 → the key typed in → Tap tempo on the beat (96 BPM) → Save. Sam: the song is in their Songs (song 45). Ends: \"Next: Fill in missing song details (autofill and Tap tempo).\" The songs, artists and recordings are fictional; YouTube and the song lookup are answered by the test.",
+ "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs (the band's 44 songs, from the lesson band, lesson-band.mjs, added off camera) → who may add songs (everyone but subs) → the three dots (the menu seen, its options neither listed nor ringed: HARD RULE 1) → Add new song → Find \"saltwater shuffle tidewaters\" → three versions with their running times → each play button ringed (it opens that version on YouTube, outside the band app; not tapped, nothing outside the app is filmed) → the version the band plays → the length, tempo and lyrics page fill in from the band's song helper (Deezer and Genius), each with its source; the video (3:33) is within 8 s of the studio recording, so the length is the studio recording's 3:29 → the key typed in → the found tempo (96), with Tap for a band that plays it at another speed → Save. Sam: the song is in their Songs (song 45). Ends: \"Next: Fill in missing song details.\" Retaken Dec 30 (truth review of 709bf905): the live lookup route, the helper's /song; the film showed the old MusicBrainz route. This film goes live with or after the song search fix 67f0823f (js/oot-song-lookup.js, js/oot-song-panel.js and js/oot-app.js) (no \"Not found in MusicBrainz\" when MusicBrainz wasn't asked; \"Found with YouTube, Deezer and Genius.\"). The songs, artists and recordings are fictional; YouTube and the song helper are answered by the test.",
  "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
  "lines": [
   {
@@ -17,6 +17,11 @@
    "id": "tab",
    "who": "pat",
    "text": "Your band's songs are kept in Songs. At the bottom, tap Songs."
+  },
+  {
+   "who": "pat",
+   "id": "who",
+   "text": "Everyone in the band can add songs, except subs."
   },
   {
    "id": "add",
@@ -34,7 +39,7 @@
   {
    "id": "find",
    "who": "pat",
-   "text": "Type the song and who plays it."
+   "text": "Type the song and who plays it, or let Riffley fill in the form."
   },
   {
    "id": "go",
@@ -54,7 +59,7 @@
   {
    "id": "pick",
    "who": "pat",
-   "text": "Then tap the version your band will cover."
+   "text": "Tap the version your band plays."
   },
   {
    "id": "lookup",
@@ -64,7 +69,7 @@
   {
    "id": "details",
    "who": "pat",
-   "text": "It fills in the length, lyrics page, title and artist."
+   "text": "It fills in what it finds: here, the length, tempo and lyrics page."
   },
   {
    "id": "sources",
@@ -72,34 +77,29 @@
    "text": "Each detail says where it came from."
   },
   {
-   "id": "runtime",
-   "who": "pat",
-   "text": "The YouTube video runs 3:41, but videos often add an intro."
-  },
-  {
    "id": "length",
    "who": "pat",
-   "text": "So the app uses the studio recording's length, 3:29. Your band can change it."
+   "text": "The app uses the studio recording's length, 3:29. Your band can change it."
   },
   {
    "id": "miss",
    "who": "pat",
-   "text": "The app doesn't look up a song's key, so its box stays empty."
+   "text": "The app doesn't look up the key, so that box stays empty."
   },
   {
    "id": "typein",
    "who": "pat",
-   "text": "Type the key yourself: tap the Key box and type A."
+   "text": "To add it, tap the Key box and type A."
   },
   {
    "id": "tempo",
    "who": "pat",
-   "text": "The beats per minute box is empty too, so use the Tap button."
+   "text": "The app found the recording's tempo, 96 beats per minute."
   },
   {
    "id": "tapping",
    "who": "pat",
-   "text": "Tap along on the beat. After a few taps, the tempo shows 96."
+   "text": "If your band plays it faster or slower, tap the Tap button with the beat."
   },
   {
    "id": "save",
@@ -109,12 +109,12 @@
   {
    "id": "tapsave",
    "who": "pat",
-   "text": "To add it to Songs, tap Save."
+   "text": "To add the song to your band's list, tap Save."
   },
   {
    "id": "added",
    "who": "pat",
-   "text": "A green note says Saltwater Shuffle added, 3:29."
+   "text": "A green note says Saltwater Shuffle was added."
   },
   {
    "id": "result",

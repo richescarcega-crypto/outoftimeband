@@ -227,7 +227,7 @@
       ] },
       { id: 'songs', title: 'Songs', lessons: [
         { id: 'import-songs', title: 'Import or paste songs', aud: ALL, file: 'tutorials/import-songs', len: '2:16', rev: '55ee1539', burned: false },
-        { id: 'add-song', title: 'Add a song with its recording and lyrics', aud: ALL, file: 'tutorials/add-song', len: '1:44', rev: '3f810a64', burned: false },
+        { id: 'add-song', title: 'Add a song with its recording and lyrics', aud: ALL, file: 'tutorials/add-song', len: '1:44', rev: '6d1213ad', burned: false },
         { id: 'fill-details', title: 'Fill in missing song details', aud: ALL, file: 'tutorials/fill-details', len: '1:31', rev: '27c397c2', burned: false },
         // SUGGEST-SONG-TITLE: the Songs ⋮ menu's own label.
         { id: 'propose-song', title: 'Suggest a song', aud: ALL, file: 'tutorials/propose-song', len: '2:24', rev: '9cf0b6fc', burned: false },

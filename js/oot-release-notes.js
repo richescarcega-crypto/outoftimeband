@@ -25,7 +25,8 @@
       'A new gig, rehearsal or blackout always opens at the top of its form, even after you scrolled down in the last one.',
       'After you mark someone paid, their new balance shows right away. The old one could flash first.',
       'A canceled gig now has a red Canceled tag beside its name. It used to go on saying Confirmed.',
-      'Error messages, the line that asks for your rehearsal vote, the Agenda\u2019s filter line and a few other pale words are easy to read in light mode. The vote and filter lines are clearer in dark mode too.'] },
+      'Error messages, the line that asks for your rehearsal vote, the Agenda\u2019s filter line and a few other pale words are easy to read in light mode. The vote and filter lines are clearer in dark mode too.',
+      'In Help, the lesson Add a song with its recording and lyrics is made again: it shows where Riffley can fill in the form for you.'] },
     { date: '2026-12-30-7', notes: [
       'Meet Riffley, your ' + BRAND.name + ' AI Assistant: the Assistant has a name and a logo. Home \u22ee \u2192 Ask Riffley. Say or type what you need, and Riffley fills in the form; nothing goes to the band until you send it.',
       'Riffley fills the form you have open: tap the blue Riffley link, Auto-fill form, then say or paste the details. Nothing is saved until you tap the form\u2019s own button.',

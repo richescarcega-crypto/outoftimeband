@@ -1,6 +1,7 @@
 // The tutorial kit's script lint (checkScript): the rules a lesson's script.json must follow before it is filmed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { toastHeldProblem } from '../browser/tutorial-recut.mjs';
 import { calendarUnqualified, checkScript, closeXWrong, splashProblems, SPLASH_PREROLL_MS , layCues, quietGaps, QUIET_WARN } from '../browser/tutorial-kit.mjs';
 
 const script = (...texts) => ({ lines: texts.map((text, i) => ({ id: 'l' + i, who: 'pat', text })) });
@@ -452,4 +453,46 @@ test('HAND-SHIFT every earlyNextTap says it was measured with TAP_EARLY on', asy
     if (n && SHIFT_PENDING[f] !== n) bad.push(`${f}: ${n} untagged`);
   }
   assert.deepEqual(bad, []);
+});
+
+import { ringLostProblems } from '../browser/tutorial-qa.mjs';
+// Z RING-LOST (timing review of add-song 709bf905, Dec 30): "It's in Songs now…" asked for a ring on its song, none
+// showed, and every check passed (Z NO-RING allows 3 s unringed; the line was 2.9 s).
+test('Z RING-LOST: a ring asked for and never shown fails; one up to its words end, or taken away, passes', () => {
+  const pat = {}, qa = (lit) => ({ whoOf: new Map([[pat, 'pat']]), items: new Map(lit.map(([a, b], i) => ['k' + i, { k: 'lit', a, b, s: pat }])) });
+  const cues = [{ id: 'result', who: 'pat', t: 10 }], spoken = () => 2.9;
+  assert.equal(ringLostProblems(qa([]), [{ s: pat, t: 10.05 }], cues, spoken).length, 1, 'never shown: fails');
+  assert.match(ringLostProblems(qa([]), [{ s: pat, t: 10.05 }], cues, spoken)[0], /^Z RING-LOST pat result: the ring asked at 10\.1 s is up 0\.0 of 2\.5 s/);
+  assert.deepEqual(ringLostProblems(qa([[10.1, 13]]), [{ s: pat, t: 10.05 }], cues, spoken), [], 'up to the words end: passes');
+  assert.equal(ringLostProblems(qa([[10.1, 11]]), [{ s: pat, t: 10.05 }], cues, spoken).length, 1, 'gone 1.9 s before the words end: fails');
+  assert.deepEqual(ringLostProblems(qa([[10.1, 11]]), [{ s: pat, t: 10.05 }, { s: pat, t: 11, off: true }], cues, spoken), [], 'taken away on purpose: passes');
+  assert.deepEqual(ringLostProblems(qa([[9.6, 13]]), [{ s: pat, t: 9.5 }], cues, spoken), [], 'put up just before its line: passes');
+});
+
+// Z RING-ON-FILM (Dec 30): a ring on film is gold on all four sides; a list card's gold underline alone is not a ring.
+test('RING-ON-FILM: edgeLit sees a gold ring and not a card underline; filmBox maps page px to the film', async () => {
+  const { edgeLit, filmBox } = await import('../browser/tutorial-ringfilm.mjs');
+  const W = 200, H = 120, px = new Uint8Array(W * H * 3).fill(20);
+  const put = (x, y) => { const k = (y * W + x) * 3; px[k] = 245; px[k + 1] = 197; px[k + 2] = 24; };
+  const box = { x: 40, y: 30, w: 120, h: 60 };
+  for (let x = 30; x < 170; x++) for (let d = 0; d < 6; d++) put(x, 22 + d);   // top, drawn 8 px out (the ring's padding)
+  for (let x = 30; x < 170; x++) for (let d = 0; d < 6; d++) put(x, 94 + d);   // bottom
+  assert.equal(edgeLit(px, W, H, box) < 0.5, true, 'top and bottom only: not a ring');
+  for (let y = 22; y < 100; y++) for (let d = 0; d < 6; d++) { put(32 + d, y); put(162 + d, y); }
+  assert.equal(edgeLit(px, W, H, box), 1, 'all four sides: a ring');
+  assert.deepEqual(filmBox('the ring at 4,622 (404×52 px)'), { x: 8, y: 1324, w: 808, h: 104 });
+});
+
+test('TK-TOAST-HELD the note must stay 0.3 s past its words, judged on the clock, not on when the check looks', () => {
+  const wordsEnd = 100000;
+  // A late look (the check ran 0.9 s after the words) at a note that stayed 0.47 s: held (it used to fail, take of Dec 30).
+  assert.equal(toastHeldProblem({ leftAt: wordsEnd + 470, wordsEnd }), null);
+  // Still up when the check looked: held.
+  assert.equal(toastHeldProblem({ leftAt: null, wordsEnd }), null);
+  // Exactly 0.3 s: held.
+  assert.equal(toastHeldProblem({ leftAt: wordsEnd + 300, wordsEnd }), null);
+  // Left 0.2 s after the words: fails, however soon the check runs.
+  assert.match(toastHeldProblem({ leftAt: wordsEnd + 200, wordsEnd }), /^left 0\.20 s after the words ended/);
+  // Left before the words ended: fails.
+  assert.match(toastHeldProblem({ leftAt: wordsEnd - 400, wordsEnd }), /^left -0\.40 s/);
 });

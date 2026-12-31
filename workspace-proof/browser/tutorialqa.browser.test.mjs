@@ -39,6 +39,17 @@ test('A RING-TEXT still lists plain words on screen that the ring crosses', asyn
   const got = await crossed('<div style="position:absolute;left:40px;top:100px">Send as a message</div>', { x: 33, y: 80, w: 200, h: 34 });
   assert.match(got.join(), /the ring crosses "Send as a message"/);
 });
+// A closed setlist keeps its gig's line for screen readers only, in a 1 px box that clips it all; the date is drawn in a strip above
+// (stage-mode trial, Dec 30: "the ring crosses "Thu, Dec 31"", where no such words were on the ring).
+const gigLine = (css) => `<div style="position:absolute;left:6px;top:100px;width:400px;height:90px;background:#123"><div class="g" style="position:absolute;left:12px;top:84px;white-space:nowrap;${css}"><span>Thu, Dec 31</span></div></div>`;
+const HIDE = 'width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)', CARD = { x: 2, y: 96, w: 408, h: 98 };
+test('A RING-TEXT leaves out words kept for screen readers only, clipped to a 1 px box', async () => {
+  assert.deepEqual(await crossed(gigLine(HIDE), CARD), []);
+});
+test('A RING-TEXT still lists the same words when they show, and when only a small box that clips nothing holds them', async () => {
+  assert.match((await crossed(gigLine(''), CARD)).join(), /the ring crosses "Thu, Dec 31"/);
+  assert.match((await crossed(gigLine('width:1px;height:1px'), CARD)).join(), /the ring crosses "Thu, Dec 31"/);
+});
 
 // B DIM-UNLIT (stage-setlist timing review, Dec 29): the recorder took the ring away and drew its own plain dim while the sheet
 // scrolled, 36.80 to 37.70 s of the film. The check knew only the shared kit's dim by its name, so it listed nothing.

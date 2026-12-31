@@ -95,6 +95,11 @@
    "rev": "c17a8079",
    "timing": "2026-12-30",
    "truth": "2026-12-30"
+  },
+  "add-song": {
+   "rev": "6d1213ad",
+   "timing": "2026-12-30",
+   "truth": "2026-12-30"
   }
  },
  "earlier": {
@@ -104,7 +109,6 @@
   "share-rehearsal": "c04b2f6a",
   "flyer": "fb3889c8",
   "import-songs": "55ee1539",
-  "add-song": "3f810a64",
   "propose-song": "9cf0b6fc",
   "build-setlist": "eaf0c78d",
   "gig-day": "38651dd2",
