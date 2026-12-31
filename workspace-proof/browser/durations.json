@@ -22,6 +22,7 @@
  "browser/multiband.browser.test.mjs": 33,
  "browser/gigchange.browser.test.mjs": 96,
  "browser/tapsafety.browser.test.mjs": 41,
+ "browser/subtold.browser.test.mjs": 99,
  "browser/showday.browser.test.mjs": 25,
  "browser/setlist-publish.browser.test.mjs": 304,
  "browser/social-prefs.browser.test.mjs": 35,
