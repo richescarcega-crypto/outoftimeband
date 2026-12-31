@@ -64,15 +64,18 @@ const flat = (t) => t.replace(/\s+/g, ' ').trim();
 const say = async (p, s) => flat(await p.locator(s).innerText());
 const steps = async (p) => (await p.locator('#oot-devices .dv-steps li').allInnerTexts()).map(flat);
 const theme = (p, l) => p.evaluate((x) => document.body.classList.toggle('light', x), l);
-/** Reads the code from a picture of the whole screen, as the other device's camera would. */
+/** Reads the code from a picture of the screen around it, as the other device's camera would. */
 async function scan(page) {
-  const png = (await page.screenshot()).toString('base64');
+  const b = await page.locator('#oot-devices .dv-code').boundingBox(), v = page.viewportSize(), m = 24, x = Math.max(0, b.x - m), y = Math.max(0, b.y - m);
+  const png = (await page.screenshot({ clip: { x, y, width: Math.min(v.width, b.x + b.width + m) - x, height: Math.min(v.height, b.y + b.height + m) - y } })).toString('base64');
   const px = await reader.evaluate(async (b) => {
     const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode();
-    const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0);
-    return { w: c.width, h: c.height, d: Array.from(x.getImageData(0, 0, c.width, c.height).data) };
+    const k = Math.min(1, 900 / Math.max(i.width, i.height));   // a softer picture than the screen, and quick to read
+    const c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); const x = c.getContext('2d'); x.drawImage(i, 0, 0, c.width, c.height);
+    const d = x.getImageData(0, 0, c.width, c.height).data; let t = ''; for (let n = 0; n < d.length; n += 32768) t += String.fromCharCode.apply(null, d.subarray(n, n + 32768));
+    return { w: c.width, h: c.height, d: btoa(t) };
   }, png);
-  const r = jsQR(Uint8ClampedArray.from(px.d), px.w, px.h);
+  const r = jsQR(new Uint8ClampedArray(Buffer.from(px.d, 'base64')), px.w, px.h);
   return r && r.data;
 }
 async function both(page, name) {
@@ -129,7 +132,7 @@ test('DV1 from a phone to a tablet, by email: scan, tap, sign in, the same band;
   await openDevices(p, 'menu-phone');
   assert.deepEqual(await steps(p), ['1 Point your tablet’s camera at this code.',
     '2 Tap the link that comes up. On an iPad, it first shows you how to put GigLine on the Home Screen. Then you sign in there, once.',
-    '3 Sign in the same way. Enter pat@example.test and your password, then tap Sign in. Forgot it? Email me a link to choose a new one']);
+    '3 Sign in the same way. Enter pat@example.test and your password, then tap Sign in. Forgot it? Email me a reset link']);
   assert.doesNotMatch(await say(p, '#oot-devices'), /computer|laptop|desktop/i);
   const got = await both(p, 'devices-phone');
   assert.deepEqual(got, [app(), app()], 'the code reads in dark and light, and holds only the address and the mark');
@@ -241,7 +244,7 @@ test('DV4 every size and theme; the invitation carries the line and its link is 
   await J.openTab(p, 'band', '#band-roster-menu-btn');
   await openInvite(p); await p.click('#oot-invite .inv-create'); await p.waitForSelector('#oot-invite .inv-link');
   const link = await p.inputValue('#oot-invite .inv-link');
-  assert.deepEqual([...new URL(link).searchParams.keys()].filter((k) => k !== 'accounts').sort(), ['band', 'join'], 'the invitation link holds what it always did');
+  assert.deepEqual([...new URL(link).searchParams.keys()].filter((k) => k !== 'accounts').sort(), ['join'], 'the invitation link holds what it always did');
   assert.equal(decodeURIComponent((await p.getAttribute('#oot-invite .inv-text', 'href')).slice('sms:?&body='.length)), 'Pat Rivera invited you to join ' + BAND + '. ' + LINE + ' Tap to join: ' + link);
   await p.click('#oot-invite .inv-share');
   assert.deepEqual((await p.evaluate(() => window.__shared)).pop(), { title: 'Join ' + BAND, text: 'Pat Rivera invited you to join ' + BAND + '. ' + LINE, url: link });

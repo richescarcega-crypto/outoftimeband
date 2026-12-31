@@ -59,7 +59,7 @@
       '<div class="dv-body"><div class="dv-code" role="status"><span>Drawing the code…</span></div><ol class="dv-steps">' +
         step(1, 'Point your ' + o + '’s camera at this code.') +
         step(2, 'Tap the link that comes up.', '<small>On an ' + apple + ', it first shows you how to put ' + esc(NAME) + ' on the Home Screen. Then you sign in there, once.</small>') +
-        step(3, 'Sign in the same way. ' + signInWords(h), !h.google && h.password ? '<button type="button" class="onb-link dv-forgot">Forgot it? Email me a link to choose a new one</button><small class="dv-sent" role="status" hidden></small>' : '') +
+        step(3, 'Sign in the same way. ' + signInWords(h), !h.google && h.password ? '<button type="button" class="onb-link dv-forgot">Forgot it? Email me a reset link</button><small class="dv-sent" role="status" hidden></small>' : '') +
         (bands.length > 1 && band ? step(4, 'Tap <b>' + esc(band) + '</b>.', '<small>You’re in ' + bands.length + ' bands, so it asks which one to open.</small>') : '') +
       '</ol></div>' +
       '<div class="dv-alt"><div class="dv-h">Can’t scan? Send yourself the link</div><input class="onb-input dv-link" readonly aria-label="The link" value="' + esc(url) + '">' +
