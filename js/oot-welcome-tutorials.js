@@ -209,5 +209,5 @@
   document.head.appendChild(css);
   OOT_FEATURES.css(document);
   setInterval(function () { try { tick(); } catch (e) {} }, 800);
-  window._ootWelcomeTut = { due: due, open: open, preview: function () { open({ preview: true }); }, lengthLine: lengthLine, film: film, KEY: KEY, VERSION: VERSION, SHOWS: SHOWS, TIMES: TIMES, SUB: SUB };
+  window._ootWelcomeTut = { due: due, open: open, preview: function () { open({ preview: true }); }, lengthLine: lengthLine, film: film, KEY: KEY, VERSION: VERSION, SHOWS: SHOWS, TIMES: TIMES };
 })();
