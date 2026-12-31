@@ -185,7 +185,7 @@
   });
   /** Just after a tap: what is being done is what the person asked for. */
   function tapped() { return Date.now() - lastTap < 3000; }
-  var lastStep = 0;   // when a save that may have a next step was last answered
+  var lastStep = 0;   // when a save the person tapped for, and that may have a next step, was last answered
   var sentinel = function (v) { return marks && marks.get(v) || null; };
   /** An operation as plain data, or one marked "can't be repeated". */
   function op(kind, ref, args) {
@@ -210,7 +210,7 @@
     if (tapped()) w.tap = 1;
     if (ops.some(function (o) { return o.no; })) w.no = 1;
     pending.push(w);
-    var done = function () { var i = pending.indexOf(w); if (i >= 0) pending.splice(i, 1); if (!whole(w)) lastStep = Date.now(); };
+    var done = function () { var i = pending.indexOf(w); if (i >= 0) pending.splice(i, 1); if (w.tap && !whole(w)) lastStep = Date.now(); };
     if (dead) { notice(true); return never(); }
     var p;
     try { p = run(); } catch (e) { if (!crashed(e)) { done(); throw e; } notice(true); return never(); }
@@ -372,10 +372,10 @@
     var me = uid(), left = open && (!me || me === open.uid) ? open : null;   // died again before the last reconnect had finished: carry its saves on
     var writes = (left ? left.writes : []).concat(pending);
     writes.forEach(function (w) { if (Date.now() - w.at > FRESH_MS) w.old = 1; });   // compared, never repeated: a bandmate may have changed it since
-    var rec = { at: Date.now(), uid: me || (left ? left.uid : ''), writes: writes, lost: running > 0 || !!(left && left.lost), check: cut || !!(left && left.check), chat: inChat(), onb: shown(doc.getElementById('oot-onboard')), keep: {},
+    var rec = { at: Date.now(), uid: me || (left ? left.uid : ''), writes: writes, lost: running > 0 || !!(left && left.lost), check: cut || !!(left && left.check), chat: inChat(), onb: !left && lastTap > 0 && shown(doc.getElementById('oot-onboard')), keep: {},
       tab: (left && left.tab) || (safely(function () { return doc.querySelector('.sc.on').id; }, '') || '').replace(/^sc-/, ''),
       // words that are part of a save being finished aren't shown again
-typed: (left && left.typed || []).concat(unsaved().filter(function (el) { return el.id !== 'cin'; }).map(function (el) { return { n: nameOf(el), t: words(el) }; })) };   // chat's own box keeps its draft by itself (js/oot-drafts.js)
+      typed: (left && left.typed || []).concat(unsaved().filter(function (el) { return el.id !== 'cin'; }).map(function (el) { return { n: nameOf(el), t: words(el) }; })) };   // chat's own box keeps its draft by itself (js/oot-drafts.js)
     if (left) Object.keys(keepers).forEach(function (k) { rec.keep[k] = keepers[k]; });
     hooks.forEach(function (h) { var v = safely(h[1]); if (v) rec.keep[h[0]] = v; });
     // The count first: without it a page that dies on every load would reload for ever. Neither kept → no reload by itself.
@@ -454,7 +454,7 @@ typed: (left && left.typed || []).concat(unsaved().filter(function (el) { return
     // "Saved" only when all of it is proven. Otherwise they are asked to look.
     var mine = (rec.personal ? 'Please check your personal event: your bands may still see you as busy.' : '');
     if (!r.ok) say('Reconnected. ' + (mine || 'We couldn\'t tell if your last change was saved. Please check it.'), { tone: 'error', duration: 8000 });
-    else if (rec.onb) say = null;   // signing up: the screen they are on shows where they are
+    else if (rec.onb) say = null;   // they were signing up (not just the app's opening screen): the screen they are on shows where they are
     else if (rec.check || !r.whole) say('Reconnected. Please check your last change.', { tone: 'info', duration: 8000 });
     else if (r.n) say('Reconnected. Your last change is saved.', { tone: 'success', duration: 5000 });
     else say('Reconnected.', { tone: 'success', duration: 3000 });

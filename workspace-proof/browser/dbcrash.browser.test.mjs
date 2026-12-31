@@ -225,7 +225,7 @@ test('DBG7 dying again after every reload: it stops after three, says so, keeps 
   await both(p, 'dbg7-stopped');
   await p.evaluate(() => localStorage.removeItem('kill'));
   await p.click('#oot-dbg button'); await reloaded(s, stopped);
-  await waitForToast(p, (t) => /^Reconnected\. (Your last change is saved|Please check your last change)\.$/.test(t.text), 25000);   // it asks when the app's own saves were waiting too
+  await waitForToast(p, (t) => /^Reconnected\. Your last change is saved\.$/.test(t.text), 25000);
   const msgs = Object.values(await listDocs(testEnv, 'bands/' + await bandId() + '/messages')).filter((m) => /Van leaves/.test(JSON.stringify(m)));
   assert.equal(msgs.length, 1, 'the message survived four reloads and was sent once');
   await s.ctx.close();
@@ -253,6 +253,7 @@ test('DBG8 Stage mode is never interrupted, even with a save waiting; closing it
   await p.click('.setlist-edit-x-r886');
   const card = p.locator('#sll .slc', { hasText: 'Pier Set' }).first();
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
+  await p.waitForTimeout(3200);   // the setlist save is done with: a crash right after one asks them to check it
   await p.locator('#sc-sets .sl-stage-go').first().click(); await p.waitForSelector('#oot-stagemode');
   const was = s.loads;
   // SHORTCUT: a chat message sent from under Stage mode (page.evaluate), so a save is waiting while the song is up.
@@ -265,7 +266,7 @@ test('DBG8 Stage mode is never interrupted, even with a save waiting; closing it
   assert.match(await p.innerText('#oot-stagemode'), /Northbound Train/, 'the setlist still turns');
   await p.click('#oot-stagemode .sm-x');
   await reloaded(s, was);
-  await waitForToast(p, (t) => /^Reconnected\. (Your last change is saved|Please check your last change)\.$/.test(t.text), 25000);   // closing it was a tap too, so it may ask
+  await waitForToast(p, (t) => /^Reconnected\. Your last change is saved\.$/.test(t.text), 25000);
   assert.equal(Object.values(await listDocs(testEnv, 'bands/' + await bandId() + '/messages')).filter((m) => /Two more songs/.test(JSON.stringify(m))).length, 1);
   await s.ctx.close();
 });
@@ -415,14 +416,14 @@ test('DBG16 no longer sharing a personal event: if the library dies at Save, ban
   const uid = await p.evaluate(() => firebase.auth().currentUser.uid), id = Object.keys(await listDocs(testEnv, 'users/' + uid + '/personal'))[0];
   await open(id); await p.uncheck('#oot-personal .ps-band');
   const was = s.loads; await kill(p, "document.querySelector('#oot-personal .ps-save').click();"); await reloaded(s, was);
-  await toastLike(p, /^Reconnected\. (Your last change is saved|Please check your last change)\.$/);   // it asks when anything else was still under way
+  await toastLike(p, /^Reconnected\. Your last change is saved\.$/);
   assert.equal(await busy(), 0, 'the busy time is gone from the band');
   assert.deepEqual((await listDocs(testEnv, 'users/' + uid + '/personal'))[id].shareWith, []);
   // and Delete, the same way
   await open(id); await p.check('#oot-personal .ps-band'); await p.click('#oot-personal .ps-save'); await p.waitForFunction(() => !document.getElementById('oot-personal')); assert.equal(await busy(), 1);
   await open(id); await p.click('#oot-personal .ps-delete'); await p.waitForSelector('#app-confirm-ok', { state: 'visible' });
   const then = s.loads; await kill(p, "document.getElementById('app-confirm-ok').click();"); await reloaded(s, then);
-  await toastLike(p, /^Reconnected\. (Your last change is saved|Please check your last change)\.$/);   // it asks when anything else was still under way
+  await toastLike(p, /^Reconnected\. Your last change is saved\.$/);
   assert.equal(await busy(), 0); assert.deepEqual(await listDocs(testEnv, 'users/' + uid + '/personal'), {});
   await s.ctx.close();
 });
