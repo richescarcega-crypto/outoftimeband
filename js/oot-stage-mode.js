@@ -141,11 +141,13 @@
       '#oot-stagemode .sm-prog i{display:block;height:100%;width:100%;background:#ffd84a;opacity:.7;transform:scaleX(0);transform-origin:0 50%;transition:transform .3s linear}',
       // Mid-song: ‹ Previous and Next song over the last, faded lines, after a tap; the words behind never move.
       '#oot-stagemode.sm-full.sm-running.sm-ctls .sm-nav{display:flex;position:absolute;left:0;right:0;bottom:0;z-index:4;background:#000;border-top:1px solid #1d2a44;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px);padding-left:max(5vw,18px,env(safe-area-inset-left,0px));padding-right:max(5vw,18px,env(safe-area-inset-right,0px))}',
-      '#oot-stagemode.sm-full.sm-running.sm-ctls .sm-nav button{flex:1 1 0;min-width:0;line-height:1.15}',   // two lines on a phone
+      '#oot-stagemode.sm-full.sm-running.sm-ctls .sm-nav button{flex:1 1 0;min-width:0;padding:0 8px;line-height:1.15}',
+      '#oot-stagemode.sm-full.sm-running.sm-ctls .sm-nav .sm-fwd{flex:1.4 1 0}',
+      '@media (max-width:600px){#oot-stagemode.sm-full.sm-running.sm-ctls .sm-nav button{font-size:19px}}',   // Next on one row; Previous takes two
       '#oot-stagemode .sm-nav button{position:relative;overflow:hidden;touch-action:manipulation;-webkit-touch-callout:none}',
       '#oot-stagemode .sm-nav button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:#ffd84a;transform:scaleX(0);transform-origin:0 50%}',
       '#oot-stagemode .sm-nav button.sm-holding::after{transform:scaleX(1);transition:transform ' + HOLD_MS + 'ms linear}',
-      '#oot-stagemode .sm-toast.sm-long{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + clamp(96px,17vmin,150px));white-space:normal;width:max-content;max-width:min(86vw,560px);text-align:center;border-radius:18px;line-height:1.35;box-sizing:border-box}',
+      '#oot-stagemode .sm-toast.sm-long{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + clamp(96px,17vmin,150px));white-space:normal;width:max-content;max-width:min(86vw,560px);text-align:center;text-wrap:balance;border-radius:18px;line-height:1.35;box-sizing:border-box}',
       '@media (max-height:500px){#oot-stagemode .sm-toast.sm-long{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 3px);max-width:46vw;padding:5px 14px;font-size:16px;line-height:1.3}}',   // a phone on its side: in the top bar, clear of the words
       '#oot-stagemode .sm-body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:12px max(5vw,18px);overflow-y:auto}',
       '#oot-stagemode .sm-num{font-family:"Russo One",sans-serif;font-size:calc(20px*var(--sm-scale,1));color:#8fb4ff;letter-spacing:1px}',

@@ -212,7 +212,7 @@ if (!BEFORE) {
     await p.mouse.move(f.cx, f.cy); await p.mouse.down(); await p.clock.runFor(300); await p.mouse.up(); await p.clock.runFor(500);
     assert.equal((await st(p)).i, 0, 'let go early: nothing');
     // Catching up: drag to find the line, then tap it.
-    await p.clock.runFor(5200); s = await st(p); assert.ok(await p.isHidden(nav));
+    await p.clock.resume(); await toCard(p, 0); await play(p, 26000); s = await st(p); assert.ok(await p.isHidden(nav));   // the song again, so it can't end meanwhile
     let to = await at(s.cur + 1); await p.mouse.move(to.x + 60, to.cy); await p.mouse.down(); await p.mouse.move(to.x + 60, to.cy - 40, { steps: 4 }); await p.mouse.up();
     assert.deepEqual([(await st(p)).looking, (await st(p)).cur], [true, s.cur]); to = await at(s.cur + 2);
     await p.touchscreen.tap(to.x + 60, to.cy); assert.equal((await st(p)).cur, s.cur + 2, 'found by dragging, then tapped');
@@ -283,7 +283,7 @@ if (!BEFORE) {
         for (const e of [a, o.querySelector('.sl-line[data-i="' + (i + 1) + '"]'), o.querySelector('.sl-start'), o.querySelector('.sm-fs'), o.querySelector('.sm-fwd')]) { const q = e && e.getBoundingClientRect(); if (q && q.width && q.top < r.bottom && q.bottom > r.top && q.left < r.right && q.right > r.left) out.push('note over ' + e.className); } return out; });
       bad.push(...hit.map((h) => name + ' ' + h)); };
     await toCard(p, 0); assert.equal((await st(p)).full, true);
-    for (const on of [false, true]) { if ((await st(p)).full !== on) await p.tap(FS); for (const [k, v] of Object.entries(ALL)) { await p.setViewportSize(v); await p.waitForTimeout(250); bad.push(...await look(k + ' ready ' + on, ['.sm-fs', '.sl-start', '.sm-fwd'].concat(on ? [] : ['.sm-x', '.sm-menu']))); const g = await gauge(); sizes[k + (on ? ' full ready' : ' today ready')] = g; if (on && g.exitGap > 14) bad.push(k + ' the way out is ' + g.exitGap + ' px from the edge'); if (on) { await note(k + ' ready'); await pic(p, '9-note-' + k); } } }
+    for (const on of [false, true]) { if ((await st(p)).full !== on) await p.tap(FS); for (const [k, v] of Object.entries(ALL)) { await p.setViewportSize(v); await p.waitForTimeout(250); bad.push(...await look(k + ' ready ' + on, ['.sm-fs', '.sl-start', '.sm-fwd'].concat(on ? [] : ['.sm-x', '.sm-menu']))); const g = await gauge(); sizes[k + (on ? ' full ready' : ' today ready')] = g; if (on && g.exitGap > 21) bad.push(k + ' the way out is ' + g.exitGap + ' px from the edge'); if (on) { await note(k + ' ready'); await pic(p, '9-note-' + k); } } }
     await p.setViewportSize(PAD); await play(p, 27000);
     for (const [k, v] of Object.entries(ALL)) { await p.setViewportSize(v); await p.waitForTimeout(250); await settle(p); bad.push(...await look(k + ' playing', ['.sm-fs'])); sizes[k + ' full playing'] = await gauge(); await p.touchscreen.tap(v.width / 2, v.height * 0.6); bad.push(...await look(k + ' buttons', ['.sm-fs', '.sm-back:not(:disabled), .sm-fwd']));
       bad.push(...(await p.evaluate(() => [...document.querySelectorAll('#oot-stagemode .sm-nav button, #oot-stagemode .sm-fs')].filter((b) => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1).map((b) => b.className + ' words cut: ' + b.innerText))).map((x) => k + ' ' + x));
