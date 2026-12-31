@@ -2189,6 +2189,10 @@ it in other places too: sentence structure and word choice.
 - **576. Each band chooses whether to hide details** (Dec 31 UTC): "some bands, like mine, don't conceal any info… other bands might enjoy the ability to hide certain info. We need the option to elect. Figure out where and how to professionally place and phrase this election."
 - **577. The page is called "Member Access Settings"** (Dec 31 UTC): his name for the band choice in 576.
 - **578. Private notes: use our recommendation** (Dec 31 UTC): "go with your opinions / recommendation". Notes in { } start out visible only to the person who imported them, sharing one is their choice; we pick the best design after the three alternatives are judged, then build it. The database permission change still needs his separate yes before live.
+- **579. "Build the questions"** (Dec 31 UTC): the Riffley question screens are approved to build as pictured. Going live needs a separate yes.
+- **580. "Yes"** (Dec 31 UTC): the lyrics import fix goes live with the Gig mode update, once it passes review and the full test.
+- **581. Each band decides who sees what admins see** (Dec 31 UTC): the Member Access Settings page holds that choice, and the gig offer's contact, phone and answer day follow "Who sees booking details?". Build it; live and the database permission change each need a yes. Missed here: a settled choice was asked again as a fixed rule. Check the approved design before asking.
+- **582. "Yes build it"** (Dec 31 UTC, said twice): private notes screens, as the six pictures show. Live and the database permission change each need a yes.
 
 ## 551 — Dec 30: full screen in Stage mode
 

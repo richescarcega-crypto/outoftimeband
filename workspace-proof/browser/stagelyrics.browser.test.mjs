@@ -799,6 +799,7 @@ test('LYR5 Gig setup on a phone: the click Visual / Audio / Both / Off with the 
   // (Shortcut: the page's clock is the test's, so the sound's clock is made to follow it; a real one kept its own time and
   // the click rightly left out what it could no longer play on the beat.)
   await p.evaluate(() => Object.defineProperty(BaseAudioContext.prototype, 'currentTime', { configurable: true, get() { return performance.now() / 1000; } }));
+  await p.clock.fastForward(6000);   // readings of the real sound clock, taken a moment ago, count for 5 s
   for (const [title, beats, bpm] of [['Salt and Rain', 4, 60], ['Lantern Waltz', 3, 60], ['Salt and Rain', 4, 180], ['Lantern Waltz', 3, 180]]) {
     await setBpm(p, title, bpm);
     await stageAt(p, title);

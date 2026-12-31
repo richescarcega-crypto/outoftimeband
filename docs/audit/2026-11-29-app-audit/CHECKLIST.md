@@ -7755,6 +7755,8 @@ Built so far, on a local branch: the size rule, the shared frame (tabs down the 
   load-in at 8 PM. Speech has no commas, so any leader who talks an offer in can send the band a wrong load-in.
   Live today. Proof: 60 spoken sentences without punctuation, old beside new, no wrong time filled silently.
 
-- [ ] **PRIVATE-NONE-OF-THESE** (Dec 31 2026). Words said for Personal or a blackout could reach the AI after "Not quite: change type", None of
+- [x] **PRIVATE-NONE-OF-THESE** (Dec 31 2026). Words said for Personal or a blackout could reach the AI after "Not quite: change type", None of
   these, and then a band form. Against the Privacy page. Live since the confirm card. Fixed in the listening update; proof:
-  `browser/riffley-private.browser.test.mjs` (fails on the old code). Tick when live.
+  `browser/riffley-private.browser.test.mjs` (fails on the old code). Live Dec 31 (version 1035).
+
+- [ ] **CLICK-LIGHTS-BLANK** (Dec 31 2026). The click's two corner lights look like blank buttons between flashes; a newcomer may tap them. A look change: needs the bandleader's yes. Proof: a fresh viewer names them correctly from a still picture.

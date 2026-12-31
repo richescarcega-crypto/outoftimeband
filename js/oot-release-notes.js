@@ -26,7 +26,8 @@
       'The count-in now tells you which bar you\u2019re on: 1 2 3 4, 2 2 3 4, 3 2 3 4, on the screen and in the voice. The last bar is green, words and flashes, so you know the song is next. Choose up to 8 bars in Gig setup.',
       'To hear the click and the count in headphones, choose Audio or Both in Gig setup.',
       'While you wait for the first line of a song, the countdown is one small line, so you see more of the lyrics.',
-      'Pinch the lyrics with two fingers to make them bigger or smaller: it follows your fingers smoothly, and the size stays for every song until you pinch again.',
+      'Pinch the lyrics with two fingers to make them bigger or smaller: it follows your fingers smoothly, and the size stays for every song until you pinch again.'] },
+    { date: '2026-12-31-2', notes: [
       'Riffley keeps listening while you pause. Tap Done when you\u2019re finished: your words stay in the box, and Add more lets you say the rest, even after Riffley has filled in the form.',
       'In Help, the lesson Add a song with its recording and lyrics is made again: it shows where Riffley can fill in the form for you.',
       'In Help, the lesson Ask Riffley to fill in a form is made again.',
