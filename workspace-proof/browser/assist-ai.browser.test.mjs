@@ -224,9 +224,9 @@ test('AI1 the bandleader tells the Assistant about a gig offer (two possible nig
   const geo = await p.evaluate(() => {
     const a = document.querySelector('#oot-assist .as-ask').getBoundingClientRect(), t = document.querySelector('#oot-assist .as-text').getBoundingClientRect();
     const sh = document.querySelector('#oot-assist .oot-action-sheet').getBoundingClientRect();
-    return { underText: a.top >= t.bottom, inView: a.top >= sh.top && a.bottom <= sh.bottom };
+    return { aboveWords: a.bottom <= t.top + 1, inView: a.top >= sh.top && a.bottom <= sh.bottom };
   });
-  assert.deepEqual(geo, { underText: true, inView: true });
+  assert.deepEqual(geo, { aboveWords: true, inView: true });
   assert.match(q, new RegExp(D.sayFri.replace(' ', ' ') + '.* or .*' + D.saySat));
   await shoot(p, 'assistant-question');
   await p.locator('#oot-assist .as-opt').first().click();
