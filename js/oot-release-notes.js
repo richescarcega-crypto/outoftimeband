@@ -25,6 +25,7 @@
       'A new gig, rehearsal or blackout always opens at the top of its form, even after you scrolled down in the last one.',
       'After you mark someone paid, their new balance shows right away. The old one could flash first.',
       'A canceled gig now has a red Canceled tag beside its name. It used to go on saying Confirmed.',
+      'On a tablet in light mode, the note your bandleader sends with a gig change is dark enough to read.',
       'Error messages, the line that asks for your rehearsal vote, the Agenda\u2019s filter line and a few other pale words are easy to read in light mode. The vote and filter lines are clearer in dark mode too.',
       'In Help, the lesson Add a song with its recording and lyrics is made again: it shows where Riffley can fill in the form for you.'] },
     { date: '2026-12-30-7', notes: [

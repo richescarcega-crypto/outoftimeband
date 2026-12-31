@@ -272,6 +272,8 @@ body.light{
 :root:not(#_1):not(#_2):not(#_3):not(#_4) body.light #gig-detail-modal .gc-status .gc-group b{ color: #1d4f9e !important; -webkit-text-fill-color: #1d4f9e !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) body.light #gig-detail-modal .gc-status .gc-group[data-group="acknowledged"] b{ color: var(--sh-ok) !important; -webkit-text-fill-color: var(--sh-ok) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) body.light #gig-detail-modal .gc-status .gc-group[data-group="waiting"] b{ color: var(--sh-bad) !important; -webkit-text-fill-color: var(--sh-bad) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) body.light #gig-detail-modal :is(.gc-status .gc-follow, .gc-flyer .gc-flyer-open){ color: var(--sh-secondary-ink) !important; -webkit-text-fill-color: var(--sh-secondary-ink) !important; border-color: var(--sh-secondary-line) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) body.light #gig-detail-modal .gc-status .gc-seen-wait{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
 
 /* ── 12. Exceptions to the lists above (three IDs more, so they win over the :is() lists, which take the
          specificity of their most specific member) ─────────────────────────────────────────────────────────── */
