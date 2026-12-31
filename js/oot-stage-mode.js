@@ -18,10 +18,12 @@
  * words(get): newer lyrics while it's open (STAGE-TABLET-2); only when opened with opts.live (not the editor's preview).
  * items(songs, lookup, isDivider): the cards, pure (unit-tested).
  * THE SIMPLER STAGE SCREEN (Rich Dec 24, with the design team): the top bar is ✕, where you are, the click's two boxes
- * (a lyrics song) and ⋮ for Stage settings (js/oot-stage-settings.js; never mid-song). A−/A+ became a pinch: two
- * fingers anywhere resize the words ("Text 120%"), then a small pill offers "Keep this size: All songs · This song
- * only" for 5 s (after the song, if one is playing). With no choice the size stays for this song tonight. While a song
- * plays, the screen-sleep note lives in Stage settings.
+ * (a lyrics song) and ⋮ for Stage settings (js/oot-stage-settings.js; never mid-song). A−/A+ became a pinch: two fingers
+ * anywhere resize the words, for every song on this device until the next pinch (Dec 31: "have the size in pinch applied to
+ * all songs until I pinch and change again"). While the fingers move the words are only stretched (the browser does that
+ * without laying the page out again); they wrap to the new size once, on letting go, the gold line staying put. The size
+ * shows in the top bar, over the song's name, so it covers no words. While a song plays, the screen-sleep note lives in
+ * Stage settings.
  * STAGE-GIG-FIXES (Rich Dec 25, after a song on his phone: "there's no way to close out of the stage mode... the X is
  * not the same X we use throughout the app to close a page... plus, it should go on the right hand side. the two
  * flashing boxes need to be separated"):
@@ -67,6 +69,9 @@
       // Always dark: the shared close button takes the sheets' dark quiet colours here, whatever the app's theme.
       '#oot-stagemode{--sh-quiet-bg:rgba(255,255,255,.13);--sh-quiet-ink:#e6effc;--sh-focus:#f5c518}',
       '#oot-stagemode{position:fixed;inset:0;z-index:100000;background:#000;color:#fff;display:flex;flex-direction:column;font-family:"Exo 2",system-ui,sans-serif;touch-action:pan-y;user-select:none;-webkit-user-select:none;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}',
+      // The app behind Stage mode isn't drawn or measured while a show is on: a bandmate's change can't hold up the words.
+      // It keeps its places (scroll, an open setlist) and is back before Stage mode goes.
+      'body.oot-onstage>#app,body.oot-onstage>.ov{content-visibility:hidden}',
       '#oot-stagemode .sm-top{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid #1d2a44}',
       '#oot-stagemode .sm-top button{min-width:48px;min-height:48px;background:none;border:1px solid #2b3f66;border-radius:10px;color:#e8f0ff;font-size:18px}',
       // Always dark: the app's light theme styles buttons in pop-ups; not here.
@@ -86,14 +91,12 @@
       '#oot-stagemode .sm-cue{display:flex;align-items:center;flex:0 0 auto}',
       '#oot-stagemode .sm-cue:empty{display:none}',
       '#oot-stagemode.sm-running .sm-menu{display:none}',
-      // Small messages under the top bar: "Text 120%".
-      '#oot-stagemode .sm-toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 66px);transform:translateX(-50%);z-index:5;background:#13254a;border:1px solid #4a9eff;color:#fff;border-radius:999px;padding:8px 16px;font-size:clamp(15px,3.6vw,22px);font-weight:700;white-space:nowrap;pointer-events:none}',
+      // The size after a pinch ("Text 120%", "all songs"), over the song's name in the top bar: never on the words.
+      '#oot-stagemode .sm-top{position:relative}',
+      '#oot-stagemode .sm-toast{position:absolute;top:0;bottom:0;z-index:5;display:flex;flex-direction:column;justify-content:center;background:#000;color:#fff;padding-left:4px;font-size:clamp(17px,4.6vw,30px);font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;pointer-events:none;contain:strict}',
+      '#oot-stagemode .sm-toast small{font-size:.72em;font-weight:500;color:#c9d8f5}',
       '#oot-stagemode .sm-toast[hidden]{display:none}',
-      // After a pinch: keep the size for all songs, or this song only.
-      '#oot-stagemode .sm-keep{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:8px;background:#0b1424;border:1px solid #4a9eff;border-radius:999px;padding:6px 6px 6px 14px;box-shadow:0 6px 24px rgba(0,0,0,.6);white-space:nowrap;font-size:clamp(14px,3.4vw,19px);color:#c9d8f5}',
-      '#oot-stagemode .sm-keep[hidden]{display:none}',
-      '#oot-stagemode .sm-keep button{min-height:44px!important;min-width:0!important;padding:0 14px;border-radius:999px!important;font-size:inherit!important;font-weight:700}',
-      '#oot-stagemode .sm-keep .sm-keep-all{border-color:#4a9eff!important;background:#13254a!important}',
+      '#oot-stagemode.sm-lyrsong{touch-action:none}',
       '#oot-stagemode .sm-fwd small,#oot-stagemode .sm-back small{display:block;font-size:.62em;font-weight:500;color:#9fb3d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '#oot-stagemode.sm-lyrsong .sm-nav .sm-back{flex:0 0 auto;min-width:min(30%,150px)}',
       // STAGE-TIP: in the page's flow, so it never covers the words; gone while a song plays. A lesson plays on top.
@@ -181,14 +184,15 @@
       function () { if (st) st.awake = 'no'; });
   }
   function onVis() { if (st && !document.hidden) wake(); }
-  /** The song's key for a size kept for it on this device. */
-  function songKey(it) { return it && it.kind === 'song' ? String(it.libId || it.title || '').slice(0, 120) : ''; }
-  function scaleFor(it) { var S2 = SET(); return S2 ? S2.size.get(songKey(it)) : (Number(store('oot_stage_scale')) || 1); }
+  function scaleFor() { var S2 = SET(); return S2 ? S2.size.device() : (Number(store('oot_stage_scale')) || 1); }
   var toastT = null;
-  function toast(text, cls) {
+  function toast(v, stay) {
     var t = st && st.ov.querySelector('.sm-toast'); if (!t) return;
-    t.textContent = text; t.className = 'sm-toast' + (cls ? ' ' + cls : ''); t.hidden = !text;
-    clearTimeout(toastT); if (text) toastT = setTimeout(function () { if (t) t.hidden = true; }, 1800);
+    var text = 'Text ' + Math.round(v * 100) + '%';
+    if (t.hidden) { var w = st.ov.querySelector('.sm-where'); t.style.left = w.offsetLeft + 'px'; t.style.width = w.offsetWidth + 'px'; t.hidden = false; }
+    if (t.firstChild.data !== text) t.firstChild.data = text;
+    clearTimeout(toastT); toastT = null;
+    if (!stay) { st.ov.querySelector('.sm-say').textContent = text + ', all songs'; toastT = setTimeout(function () { t.hidden = true; }, 1800); }
   }
   /** SHOW-1: the saved-for-the-gig line, repainted when the signal comes and goes. */
   function paintSaved() {
@@ -282,7 +286,7 @@
   function paint() {
     var it = st.items[st.i], ov = st.ov, last = st.i === st.items.length - 1;
     st.swap = false;
-    st.scale = scaleFor(it);
+    st.scale = scaleFor();
     ov.style.setProperty('--sm-scale', String(st.scale));
     var lyrSong = !!(it.kind === 'song' && it.lyrics && root.OOT_STAGE_LYRICS);
     ov.classList.toggle('sm-lyrsong', lyrSong);
@@ -296,8 +300,7 @@
     if (it.kind === 'song' && it.lyrics && root.OOT_STAGE_LYRICS) {
       st.lyr = root.OOT_STAGE_LYRICS.mount(body, it, { memKey: st.posKey + '#' + st.i, ov: ov, boxSlots: [cueL, cueR], clock: clockFor(it), bpm: bpmFor(it), tempoLine: tempoLine(it),
         nextSong: function () { if (st.i < st.items.length - 1) go(1); }, prevSong: function () { go(-1); },
-        pinching: function () { return !!(st && st.pinch); },
-        onPhase: function (ph) { if (st && ph === 'done' && st.keepLater) { var kl = st.keepLater; st.keepLater = null; keepPill(kl.key, kl.v); } } });
+        pinching: function () { return !!(st && st.pinch); } });
     } else if (it.kind === 'break') {
       body.className = 'sm-body sm-break';
       body.innerHTML = '<div class="sm-num">SET BREAK</div><div class="sm-title">' + esc(it.title) + '</div>';
@@ -341,11 +344,11 @@
     ov.innerHTML = (opts.revLabel && /draft/i.test(opts.revLabel) ? '<div class="sm-draft">' + esc(opts.revLabel) + '</div>' : '') +
       '<div class="sm-top"><div class="sm-cue sm-cue-l" aria-hidden="true"></div><div class="sm-where" aria-live="polite"></div>' +
       '<button type="button" class="sm-menu" aria-label="Stage settings">⋮</button><div class="sm-cue sm-cue-r" aria-hidden="true"></div>' +
-      '<button type="button" class="sm-x oot-close" aria-label="Close Stage mode">' + (root._ootCloseSvg || '×') + '</button></div>' +
+      '<button type="button" class="sm-x oot-close" aria-label="Close Stage mode">' + (root._ootCloseSvg || '×') + '</button><div class="sm-toast" hidden aria-hidden="true">Text<small>all songs</small></div></div>' +
       '<div class="sm-body"></div><div class="sm-next"></div>' +
       '<div class="sm-nav"><button type="button" class="sm-back">‹ Previous</button><button type="button" class="sm-fwd">Next ›</button></div><div class="sm-saved" style="display:none"></div>' +
-      '<div class="sm-toast" hidden aria-live="polite"></div><div class="sm-keep" hidden role="group" aria-label="Keep this size"></div>';
-    document.body.appendChild(ov);
+      '<div class="sm-say sl-sr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>';
+    document.body.appendChild(ov); document.body.classList.add('oot-onstage');
     var posKey = 'oot_stage_pos_' + str(opts.key), saved = Number(store(posKey));
     st = { ov: ov, items: list, i: saved >= 0 && saved < list.length ? saved : 0, posKey: posKey, scale: 1, clocks: {}, awake: '', status: opts.status, onClose: opts.onClose, live: !!opts.live, touch: false };
     // One tap closes, mid-song too.
@@ -367,60 +370,56 @@
     paint(); wake(); paintSaved();
     return true;
   }
-  /** The size choice after a pinch (5 s). No choice: this song keeps it tonight, on this device. */
-  var keepT = null;
-  function keepPill(key, v) {
-    var box = st && st.ov.querySelector('.sm-keep'); if (!box || !SET()) return;
-    box.textContent = '';
-    box.appendChild(document.createTextNode('Keep this size:'));
-    var all = document.createElement('button'); all.type = 'button'; all.className = 'sm-keep-all'; all.textContent = 'All songs';
-    var one = document.createElement('button'); one.type = 'button'; one.className = 'sm-keep-one'; one.textContent = 'This song only';
-    all.onclick = function (e) { e.stopPropagation(); SET().size.setDefault(v, key); box.hidden = true; toast('Text ' + Math.round(v * 100) + '% for all songs'); };
-    one.onclick = function (e) { e.stopPropagation(); SET().size.setSong(key, v); box.hidden = true; toast('Text ' + Math.round(v * 100) + '% kept for this song'); };
-    box.appendChild(all); box.appendChild(one); box.hidden = false;
-    clearTimeout(keepT); keepT = setTimeout(function () { if (box) box.hidden = true; }, 5000);
-  }
-  /** Two fingers resize the words (never a tap or a drag); a quick sideways swipe of 50 px turns the page between
-   *  songs, or moves one line in a song. */
+  /** Two fingers resize the words (never a tap or a drag), wherever they land; a quick sideways swipe of 50 px turns the
+   *  page between songs, or moves one line in a song. */
   function pinchAndSwipe(ov) {
-    var pts = {}, x0 = null, y0 = 0, t0 = 0, used = false;
-    var dist = function () { var k = Object.keys(pts); if (k.length < 2) return 0; var a = pts[k[0]], b = pts[k[1]]; return Math.hypot(a.x - b.x, a.y - b.y); };
+    var pts = {}, x0 = null, y0 = 0, t0 = 0, used = false, raf = null, ended = 0;
+    var two = function () { var k = Object.keys(pts); return [pts[k[0]], pts[k[1]]]; };
+    var dist = function () { var p = two(); return Math.max(40, Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y)); };
     ov.addEventListener('pointerdown', function (e) {
-      if (e.target.closest('button') || e.target.closest('#oot-stageset')) return;
+      if (e.target.closest('#oot-stageset')) return;
+      if (e.isPrimary) pts = {};   // the first finger down: nothing else can still be on the screen
       pts[e.pointerId] = { x: e.clientX, y: e.clientY };
-      if (Object.keys(pts).length === 2 && SET()) {
-        var d = dist(); if (d < 20) return;
-        st.pinch = { d0: d, s0: st.scale, v: st.scale, key: songKey(st.items[st.i]) }; used = true; x0 = null;
+      var ids = Object.keys(pts);
+      if (ids.length === 2 && SET()) {
+        var p = two();
+        st.pinch = { d0: dist(), s0: st.scale, k: 1, v: st.scale, x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 }; used = true; x0 = null;
+        ids.forEach(function (i) { try { ov.setPointerCapture(Number(i)); } catch (x) {} });   // the words under a finger may be drawn again
         if (st.lyr) st.lyr.cancelTouch();
+        toast(st.scale, true);
         return;
       }
-      if (Object.keys(pts).length === 1) { x0 = e.clientX; y0 = e.clientY; t0 = Date.now(); used = false; }
+      if (ids.length === 1) { used = false; x0 = e.target.closest('button') ? null : e.clientX; y0 = e.clientY; t0 = Date.now(); }
     });
+    /** At most once a screen frame, however often the fingers report. */
+    function follow() {
+      raf = null;
+      if (!st || !st.pinch || Object.keys(pts).length < 2) return;
+      var z = st.pinch, S2 = SET().size, k = Math.max(S2.MIN / z.s0, Math.min(S2.MAX / z.s0, dist() / z.d0));
+      if (k === z.k) return;
+      z.k = k; z.v = S2.clamp(z.s0 * k);
+      if (st.lyr) st.lyr.stretch(k, z.x, z.y); else ov.style.setProperty('--sm-scale', String(z.v));   // a song card's few words are cheap to lay out
+      toast(z.v, true);
+    }
     ov.addEventListener('pointermove', function (e) {
       if (!pts[e.pointerId]) return;
       pts[e.pointerId] = { x: e.clientX, y: e.clientY };
-      if (!st || !st.pinch) return;
-      var S2 = SET(), v = S2.size.clamp(st.pinch.s0 * dist() / st.pinch.d0);
-      if (v === st.pinch.v) return;
-      st.pinch.v = v; st.scale = v;
-      ov.style.setProperty('--sm-scale', String(v));
-      if (st.lyr) st.lyr.relayout();
-      toast('Text ' + Math.round(v * 100) + '%');
+      if (st && st.pinch && !raf) raf = requestAnimationFrame(follow);
     });
     var up = function (e) {
-      var was = !!pts[e.pointerId]; delete pts[e.pointerId];
+      var was = !!pts[e.pointerId];
       if (!st) return;
-      if (st.pinch) {
-        if (Object.keys(pts).length < 2) {
-          var p = st.pinch; st.pinch = null;
-          if (Math.abs(p.v - p.s0) >= 0.01) {
-            SET().size.setTonight(p.key, p.v);   // until a choice: this song, tonight, this device
-            if (st.lyr && st.lyr.running()) st.keepLater = { key: p.key, v: p.v };   // nothing pops up mid-song
-            else keepPill(p.key, p.v);
-          }
-        }
+      if (st.pinch && was) {
+        if (raf) { cancelAnimationFrame(raf); follow(); }
+        delete pts[e.pointerId];
+        var z = st.pinch; st.pinch = null; ended = Date.now();
+        if (z.v !== z.s0) SET().size.set(z.v);
+        st.scale = z.v; ov.style.setProperty('--sm-scale', String(z.v));
+        if (st.lyr) st.lyr.stretched();
+        toast(z.v);
         return;
       }
+      delete pts[e.pointerId];
       if (!was || used || x0 == null || e.type !== 'pointerup') { if (!Object.keys(pts).length) { x0 = null; used = false; } return; }
       var dx = e.clientX - x0, dy = e.clientY - y0, quick = Date.now() - t0 < 600; x0 = null;
       if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && quick) {
@@ -430,6 +429,8 @@
     };
     ov.addEventListener('pointerup', up);
     ov.addEventListener('pointercancel', up);
+    // A finger of a pinch that was on a button never presses it.
+    ov.addEventListener('click', function (e) { if ((st && st.pinch) || Date.now() - ended < 350) { e.preventDefault(); e.stopPropagation(); } }, true);
   }
   /** The phone's Back (js/oot-app.js _ootBackOne asks this first): Stage settings closes first, then Stage mode.
    *  true when Stage mode was open and took the Back. */
@@ -455,10 +456,11 @@
     st = null;
     // STAGE-GIG-FIXES: the screen underneath redraws while Stage mode still covers it, then Stage mode goes in one
     // step (it used to go first and the setlist redrew in view a moment later: the "choppy" close).
+    document.body.classList.remove('oot-onstage');
     try { if (after) after(); } catch (e) {}
     if (ov) ov.remove();
   }
 
-  var api = { open: open, close: close, back: back, isOpen: function () { return !!st; }, items: items, songKey: songKey, tipDue: tipDue, words: words, paintSaved: paintSaved, _state: function () { return st; } };
+  var api = { open: open, close: close, back: back, isOpen: function () { return !!st; }, items: items, tipDue: tipDue, words: words, paintSaved: paintSaved, _state: function () { return st; } };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.OOT_STAGE_MODE = api;
 })(typeof self !== 'undefined' ? self : this);

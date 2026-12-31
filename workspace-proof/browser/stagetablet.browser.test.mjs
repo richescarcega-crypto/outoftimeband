@@ -152,7 +152,7 @@ const look = (p) => p.evaluate(() => {
   kids.forEach((e) => { const r = e.getBoundingClientRect(); if (r.top < o.top - 1.5 || r.bottom > o.bottom + 1.5 || r.left < -1 || r.right > innerWidth + 1) bad.push(e.className + ' ' + [r.top, r.bottom].map(Math.round) + ' in ' + [o.top, o.bottom].map(Math.round)); });
   if (o.bottom > v.bottom + 1) bad.push('panel past the words');
   const line = q('.sl-ph') || q('.sl-line'), lr = line.getBoundingClientRect(); if (lr.top < o.bottom - 1) bad.push('words under the panel ' + Math.round(lr.top) + ' < ' + Math.round(o.bottom));
-  const b = q('.sl-start') || q('.sl-count') || q('.sl-get'), r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  const b = q('.sl-start') || q('.sl-count') || q('.sl-get') || q('.sl-slim'), r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
   if (!h || !(b === h || b.contains(h))) bad.push(b.className + ' covered');
   if (b.className === 'sl-start' && r.height < 56) bad.push('Start ' + r.height);
   return bad;

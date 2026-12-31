@@ -1,0 +1,107 @@
+// STAGE-FLASH (Dec 31, a real Android tablet: "the flashing click is not alternating sides properly... sometimes one side
+// keeps flashing. One side flashed blue, then flashes again, only gold"). A page busy for a quarter of a second skipped a
+// whole flash. Here the page is held up for 300 ms at random, again and again, while the pictures the screen really shows
+// are recorded (the browser's own screen recording, which goes on while the page can't).
+//   FL1: every beat from Start into the song flashes, left, right, left, right, gold on beat 1 of each bar and green in the
+//        count-in's last bar: 60, 120 and 180 BPM, 3/4, 4/4, 5/4 and 6/8, a tablet upright and sideways, slowed 4 and 6
+//        times, an 80-line song scrolling; and Get ready skipped with the pedal on an odd beat.
+//   FL3: 114 BPM, the song he saw it on, a minute upright and sideways, with no sound and with the click sounding.
+//   FL2: Stop, the Click setting, the accent off, and less motion asked for.
+// Shortcuts: Stage mode on a bare page (stage-bare.mjs); the slowdown and the hold-ups are the browser's and the test's, not
+// a real tablet's; the pedal is a key press. What only a real tablet can show: its own screen's delay, and heat or low power.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { startStage, pixels } from './stage-bare.mjs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+let srv, browser;
+before(async () => { srv = await startStage(); browser = await chromium.launch(); });
+after(async () => { if (browser) await browser.close(); if (srv) await srv.close(); });
+
+const LOOKS = { B: [74, 158, 255], G: [255, 216, 74], L: [47, 185, 138], g: [127, 227, 189], '.': [11, 20, 36] };
+const look = (c) => Object.keys(LOOKS).map((k) => [k, Math.hypot(...LOOKS[k].map((v, i) => v - c[i]))]).sort((a, b) => a[1] - b[1])[0][0];
+
+async function open(w, h, o, reducedMotion) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, reducedMotion: reducedMotion || 'no-preference' }), p = await ctx.newPage();
+  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(srv.origin); await p.evaluate((x) => window.stage(x), o); await p.waitForTimeout(300);
+  return { ctx, p, errs, at: await p.$$eval('#oot-stagemode .sc-box', (e) => e.map((x) => { const r = x.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })) };
+}
+/** Records the screen while fn runs: [{ t (ms, the phone's clock), s ("G.") }], one per change. */
+async function record(v, w, fn) {
+  const cdp = await v.ctx.newCDPSession(v.p), fr = [];
+  cdp.on('Page.screencastFrame', (f) => { fr.push([f.metadata.timestamp * 1000, f.data]); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); });
+  // The recording only sends a picture when something on the screen changes, and can drop one while it is busy. A speck in the
+  // corner that never stops moving (also run by the browser alone) makes the next picture come at once, so nothing is lost.
+  await v.p.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;bottom:0;width:4px;height:4px;background:#333;z-index:200000;will-change:transform'; document.body.appendChild(d); d.animate([{ transform: 'none' }, { transform: 'translateX(40px)' }], { duration: 1000, iterations: Infinity }); });
+  await cdp.send('Page.startScreencast', { format: 'png', maxWidth: 240, maxHeight: 240, everyNthFrame: 1 });
+  await fn(cdp); await cdp.send('Page.stopScreencast');
+  const out = [];
+  for (const [t, d] of fr) { const im = pixels(Buffer.from(d, 'base64')), k = im.w / w, s = v.at.map(([x, y]) => look(im.at(x * k, y * k))).join(''); if (!out.length || out[out.length - 1].s !== s) out.push({ t, s }); }
+  v.gap = Math.max(...fr.slice(1).map((f, i) => f[0] - fr[i][0])); v.fps = Math.round(fr.length / ((fr[fr.length - 1][0] - fr[0][0]) / 1000));
+  return out;
+}
+
+const CASES = [
+  { bpm: 120, ts: '4/4', w: 800, h: 1280, rate: 4 }, { bpm: 120, ts: '4/4', w: 1280, h: 800, rate: 6, skip: true }, { bpm: 180, ts: '4/4', w: 800, h: 1280, rate: 6 },
+  { bpm: 60, ts: '4/4', w: 1280, h: 800, rate: 4, skip: true }, { bpm: 120, ts: '3/4', w: 1280, h: 800, rate: 6, skip: true }, { bpm: 120, ts: '5/4', w: 800, h: 1280, rate: 4, skip: true },
+  { bpm: 60, ts: '6/8', w: 800, h: 1280, rate: 6 }, { bpm: 180, ts: '3/4', w: 1280, h: 800, rate: 4 }];
+async function check(c) {
+  const v = await open(c.w, c.h, { bpm: c.bpm, ts: c.ts, gap: 1.5, bars: 2, mode: c.mode || 'visual' }), { p } = v, beat = 60000 / c.bpm;
+  const per = await p.evaluate((ts) => window.OOT_STAGE_CLICK.meter(ts).clicks, c.ts), secs = c.secs || Math.min(16, (per * 6 * beat) / 1000 + 1.5);
+  let plan;
+  const seen = await record(v, c.w, async (cdp) => {
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: c.rate });
+    await p.evaluate(() => { const hold = () => { const e = performance.now() + 300; while (performance.now() < e); setTimeout(hold, 120 + Math.random() * 500); }; setTimeout(hold, 200); });
+    await p.locator('#oot-stagemode .sl-start').click();
+    await p.evaluate(() => { const s = window.OOT_STAGE_MODE._state(); window.__start = s.clocks[s.i].origin() - (s.lyr.phase() === 'settle' ? s.lyr.state().count.clicks * s.lyr.state().count.beatMs : 0); });   // the cue bar's beat 1, less one bar: Start
+    if (c.skip) { await p.waitForTimeout(beat * 0.2); await p.keyboard.press('PageDown'); }   // in Get ready: the cue bar starts on the click's next beat, often the right box
+    await p.waitForTimeout(secs * 1000);
+    plan = await p.evaluate(() => { const s = window.OOT_STAGE_MODE._state(), q = s.lyr.state(), k = s.clocks[s.i]; return { start: window.__start, end: window.OOT_STAGE_CLICK.now ? window.OOT_STAGE_CLICK.now() : Date.now(), cueAt: q.cueAt, songAt: q.songAt, beat: k.beatMs, off: Date.now() - (window.OOT_STAGE_CLICK.now ? window.OOT_STAGE_CLICK.now() : Date.now()) }; });
+  });
+  // The beats as planned: from Start, bars counted from Start until the cue bar, then from the cue bar.
+  const list = [], from = plan.start;
+  for (let i = 0; from + i * plan.beat < plan.end - plan.beat; i++) {
+    const at = from + i * plan.beat, m = at + 1 < plan.cueAt ? i : Math.round((at - plan.cueAt) / plan.beat), down = m % per === 0, green = at > plan.songAt - per * plan.beat - 1 && at < plan.songAt - 1;
+    const k = green ? (down ? 'g' : 'L') : down ? 'G' : 'B'; list.push({ at, s: i % 2 ? '.' + k : k + '.' });
+  }
+  const on = seen.filter((x) => x.s !== '..').map((x) => Object.assign(x, { t: x.t - plan.off }));
+  const got = list.map((b) => on.find((x) => x.t > b.at - 60 && x.t < b.at + plan.beat * 0.5 + 40 && x.s === b.s));
+  const miss = got.map((g, i) => (g ? null : i)).filter((x) => x != null), wrong = on.filter((x) => x.t < plan.end - plan.beat && !got.includes(x));
+  const late = got.filter(Boolean).map((x) => x.t - list[got.indexOf(x)].at).sort((a, b) => a - b);
+  const say = c.ts + ' ' + c.bpm + ' BPM x' + c.rate + ': ' + (list.length - miss.length) + ' of ' + list.length + ' beats seen, missed [' + miss + '], after the beat: median ' + Math.round(late[late.length >> 1]) + ' ms, worst ' + Math.round(late[late.length - 1]) + ' ms (recording: ' + v.fps + ' pictures a second, longest gap ' + Math.round(v.gap) + ' ms)';
+  console.log('  ' + (c.w < c.h ? 'upright ' : 'sideways ') + (c.mode || '') + ' ' + say + (wrong.length ? ', out of turn ' + wrong.length : ''));
+  assert.deepEqual(wrong.map((x) => x.s + '@' + Math.round((x.t - from) / plan.beat * 100) / 100), [], 'no flash on the wrong side, in the wrong color or off the beat: ' + say);
+  assert.deepEqual(miss.filter((i) => i > 0), [], 'every beat after the first flashes: ' + say);   // the first may come as Start changes the whole screen
+  assert.ok(late[late.length >> 1] < 60 && late[0] > -40, 'on the beat: ' + say);
+  assert.deepEqual(v.errs, []);
+  await v.ctx.close();
+}
+for (const c of CASES) test('FL1: ' + c.ts + ' at ' + c.bpm + ' BPM, ' + (c.w < c.h ? 'upright' : 'sideways') + ', slowed ' + c.rate + ' times' + (c.skip ? ', Get ready skipped by pedal' : '') + ': every beat flashes and the sides take turns', { timeout: 90000 }, () => check(c));
+// The song he saw it on, a minute at a time: 114 BPM, sound off and with the sound on as well.
+for (const mode of ['visual', 'both']) test('FL3: 114 BPM for a minute, upright and sideways, click ' + mode, { timeout: 150000 }, async () => {
+  const got = await Promise.allSettled([[800, 1280], [1280, 800]].map(([w, h]) => check({ bpm: 114, ts: '4/4', w, h, rate: 4, secs: 64, mode })));
+  const bad = got.filter((x) => x.status === 'rejected'); if (bad.length) throw new Error(bad.map((x) => x.reason.message).join('\n'));
+});
+
+test('FL2: Stop stops the flashes; Audio and Off show none; the accent off is blue on every beat; less motion still flashes', { timeout: 90000 }, async () => {
+  for (const reduced of ['no-preference', 'reduce']) {
+    const v = await open(800, 1280, { bpm: 120, bars: 1, settle: 0, gap: 2 }, reduced), { p } = v;
+    await p.evaluate(() => window.OOT_STAGE_CLICK.setPrefs({ accent: false }));
+    let stopped = 0;
+    const seen = await record(v, 800, async () => {
+      await p.click('#oot-stagemode .sl-start'); await p.waitForTimeout(4000);
+      await p.keyboard.press('End'); await p.waitForTimeout(150); stopped = await p.evaluate(() => Date.now()); await p.waitForTimeout(1500);
+    });
+    const on = seen.filter((x) => x.s !== '..').map((x) => x.s).join(' ');
+    assert.match(on, /^(B\. )?\.B B\. \.B L\. \.L L\. \.L G?B?/, 'the accent off'); assert.ok(!/G|g/.test(on), 'no gold: ' + on);
+    assert.equal(seen.filter((x) => x.s !== '..' && x.t > stopped).length, 0, 'stopped');
+    for (const mode of ['audio', 'off']) {
+      await p.evaluate((m) => window.OOT_STAGE_CLICK.setPrefs({ mode: m }), mode);
+      await p.click('#oot-stagemode .sl-again, #oot-stagemode .sl-start'); await p.waitForTimeout(700);
+      assert.equal(await p.locator('#oot-stagemode .sc-box:visible').count(), 0, mode + ': no boxes');
+      await p.keyboard.press('End');
+    }
+    assert.deepEqual(v.errs, []); await v.ctx.close();
+  }
+});

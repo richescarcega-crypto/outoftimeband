@@ -5,18 +5,16 @@
  * ⋮ at Ready (never mid-song), from the setlist's ⋮ and from Ready for the gig:
  *  - Click: Visual / Audio / Both / Off, volume, accent beat 1 (js/oot-stage-click.js keeps them).
  *  - Time to get ready after Start (1 bar unless changed; None to 4 bars).
- *  - Text size with a live preview, and Reset song sizes (sizes kept for one song after a pinch).
+ *  - Text size with a live preview: the one size for every song, the same one a pinch in Stage mode sets.
  *  - Pedal buttons: one pedal works with no setup; a stomp box with several buttons can teach each job its button.
  *  - Keep the screen awake, and whether this device can.
  *  - Show song info (key, tempo, time) at Ready: off by default.
  *  - Show line buttons (‹ Line, Line ›, Part ») while a song plays: off by default, for big buttons.
  * All of it on this device only (localStorage), never in the band's data, so no database rule is involved.
  *
- * Text size (Rich Dec 24: "best to show more lyrics per square inch of screen, maybe allow a pinch to increase or
- * decrease size... have a save and apply to all selection or apply to this one only"): a scale on Stage mode's type.
- *  size.get(songKey): tonight's pinch for that song, else its kept size, else this device's size.
- *  size.setDefault(v, songKey?) (All songs), size.setSong(k, v) (This song only), size.setTonight(k, v) (a pinch with
- *  no choice: this song, tonight, this device), size.resetSongs().
+ * Text size (Dec 31: "pinch the lyrics to make them bigger or smaller and have the size in pinch applied to all songs until
+ * I pinch and change again"): one scale on Stage mode's type. size.device() reads it; size.set(v) keeps it, and clears the
+ *  sizes older versions kept for one song or for one night, so no song can come back different.
  *
  * Pedals (Rich Dec 24, approved: one pedal = press to Start at Ready, hold for the next song; press for the next line in
  * a song; and "i have a 5 or 6 pedal stomp"): pedal.action(key) -> 'go' | 'back' | 'song' | 'part' | null.
@@ -35,7 +33,6 @@
   function read(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function clamp(v) { v = Number(v); return isFinite(v) && v > 0 ? Math.max(MIN, Math.min(MAX, Math.round(v * 100) / 100)) : 1; }
-  function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 
   function prefs() {
     var p = read(PREFS, {}) || {};
@@ -43,24 +40,10 @@
   }
   function setPrefs(ch) { var p = prefs(); Object.keys(ch || {}).forEach(function (k) { p[k] = ch[k]; }); write(PREFS, p); return p; }
 
-  function tonightMap() { var t = read(TONIGHT, null); return t && t.day === today() && t.sizes ? t.sizes : {}; }
   var size = {
     MIN: MIN, MAX: MAX, clamp: clamp,
     device: function () { return clamp(Number(read(SIZE, 1)) || 1); },
-    get: function (k) {
-      var t = tonightMap(); if (k && t[k]) return clamp(t[k]);
-      var s = read(SONGS, {}) || {}; if (k && s[k]) return clamp(s[k]);
-      return size.device();
-    },
-    /** Where a song's size comes from: 'tonight', 'song' (kept for it) or 'device'. */
-    source: function (k) { if (k && tonightMap()[k]) return 'tonight'; var s = read(SONGS, {}) || {}; return k && s[k] ? 'song' : 'device'; },
-    setDefault: function (v, k) { write(SIZE, clamp(v)); if (k) { size.clearSong(k); size.clearTonight(k); } },
-    setSong: function (k, v) { if (!k) return; var s = read(SONGS, {}) || {}; s[k] = clamp(v); write(SONGS, s); size.clearTonight(k); },
-    setTonight: function (k, v) { if (!k) return; var t = tonightMap(); t[k] = clamp(v); write(TONIGHT, { day: today(), sizes: t }); },
-    clearSong: function (k) { var s = read(SONGS, {}) || {}; if (k in s) { delete s[k]; write(SONGS, s); } },
-    clearTonight: function (k) { var t = tonightMap(); if (k in t) { delete t[k]; write(TONIGHT, { day: today(), sizes: t }); } },
-    songCount: function () { var s = read(SONGS, {}) || {}, all = {}; Object.keys(s).concat(Object.keys(tonightMap())).forEach(function (k) { all[k] = 1; }); return Object.keys(all).length; },
-    resetSongs: function () { write(SONGS, {}); write(TONIGHT, { day: today(), sizes: {} }); }
+    set: function (v) { write(SIZE, clamp(v)); [SONGS, TONIGHT].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); }
   };
 
   var JOBS = ['go', 'back', 'song', 'part'];
@@ -120,7 +103,6 @@
       '#oot-stageset .ss-prev div{line-height:1.2;overflow-wrap:anywhere}',
       '#oot-stageset .ss-prev .c{color:#ffd84a;font-weight:700;font-size:1.2em}',
       '#oot-stageset .ss-prev .n{color:#e8f0ff;opacity:.92}',
-      '#oot-stageset .ss-reset{margin-top:8px;padding:0 14px}',
       '#oot-stageset .ss-pedals{display:flex;flex-direction:column;gap:6px}',
       '#oot-stageset .ss-pd{display:flex;align-items:center;gap:8px;min-height:52px;font-size:16px}',
       '#oot-stageset .ss-pd>span{flex:1;min-width:0}',
@@ -170,9 +152,9 @@
     card.appendChild(el('h3', '', 'Click'));
     var seg = el('div', 'ss-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Click');
     var LBL = { visual: 'Visual', audio: 'Audio', both: 'Both', off: 'Off' };
-    var HELP = { visual: 'The two boxes flash on the beat. The cue and count words show on screen.',
-      audio: 'A click you hear (headphones or the speaker), with the cue and count spoken on the beat: \u201cready, set, three, four\u201d, then \u201cone, two, three, four\u201d. The words show on screen too.',
-      both: 'The boxes flash and you hear the click, with the cue and count spoken on the beat.',
+    var HELP = { visual: 'The two boxes flash on the beat. Nothing is heard: for a click and a spoken count in your headphones, choose Audio or Both.',
+      audio: 'A click you hear (headphones or the speaker). A voice says \u201cready, set, three, four\u201d, then counts the bars: \u201cone, two, three, four\u201d, \u201ctwo, two, three, four\u201d. The words show on screen too.',
+      both: 'The boxes flash and you hear the click (headphones or the speaker). A voice says \u201cready, set, three, four\u201d, then counts the bars: \u201cone, two, three, four\u201d, \u201ctwo, two, three, four\u201d.',
       off: 'No click. The cue and count words still show on screen.' };
     var segHelp = el('div', 'ss-help ss-click-help');
     (C ? C.MODES : []).forEach(function (m) {
@@ -217,12 +199,12 @@
     var cs = el('div', 'ss-step');
     var cm = button('ss-count-minus', '\u2212', 'Shorter count-in'), cv = el('span', 'ss-val ss-count'), cp = button('ss-count-plus', '+', 'Longer count-in');
     cs.appendChild(cm); cs.appendChild(cv); cs.appendChild(cp); card.appendChild(cs);
-    card.appendChild(el('div', 'ss-help', 'Bars of 1 2 3 4 after READY SET, before the song. A song set to 2 bars in Set lyrics to scroll gets at least 2.'));
+    card.appendChild(el('div', 'ss-help', 'Bars after READY SET, before the song. Each one starts with its number (1 2 3 4, 2 2 3 4, 3 2 3 4) and the last one is green. A song set to 2 bars in Set lyrics to scroll gets at least 2.'));
     var cb = C ? C.prefs().countBars : null;
     if (cb == null) cb = (root.OOT_LYRICS && root.OOT_LYRICS.COUNT_BARS) || 3;
-    function paintCount() { cv.textContent = cb + ' bar' + (cb === 1 ? '' : 's'); cm.disabled = cb <= 1; cp.disabled = cb >= 4; }
+    function paintCount() { cv.textContent = cb + ' bar' + (cb === 1 ? '' : 's'); cm.disabled = cb <= 1; cp.disabled = cb >= 8; }
     cm.onclick = function () { cb = Math.max(1, cb - 1); C.setPrefs({ countBars: cb }); paintCount(); changed(); };
-    cp.onclick = function () { cb = Math.min(4, cb + 1); C.setPrefs({ countBars: cb }); paintCount(); changed(); };
+    cp.onclick = function () { cb = Math.min(8, cb + 1); C.setPrefs({ countBars: cb }); paintCount(); changed(); };
     paintCount();
 
     // Text size
@@ -233,21 +215,16 @@
     var prev = el('div', 'ss-prev'); prev.setAttribute('aria-hidden', 'true');
     prev.appendChild(el('div', 'c', 'Hold on, the tide is turning')); prev.appendChild(el('div', 'n', 'Northbound, homeward, slow'));
     card.appendChild(prev);
-    card.appendChild(el('div', 'ss-help', 'In Stage mode, pinch the words with two fingers to change the size; you can keep it for all songs or one song.'));
-    var reset = button('ss-reset', ''); card.appendChild(reset);
+    card.appendChild(el('div', 'ss-help', 'For every song. In Stage mode you can also pinch the words with two fingers.'));
     function base() { var w = root.innerWidth || 412, h = root.innerHeight || 915; return Math.max(24, Math.min(54, Math.min(w * 0.059, h * 0.046))); }
     function paintSize() {
       var v = size.device();
       tv.textContent = Math.round(v * 100) + '%';
       prev.style.fontSize = Math.max(13, base() * v) + 'px';
       tm.disabled = v <= MIN + 1e-9; tp.disabled = v >= MAX - 1e-9;
-      var n = size.songCount();
-      reset.textContent = n ? 'Reset song sizes (' + n + ')' : 'Reset song sizes';
-      reset.disabled = !n;
     }
-    tm.onclick = function () { size.setDefault(size.device() - 0.1); paintSize(); changed(); };
-    tp.onclick = function () { size.setDefault(size.device() + 0.1); paintSize(); changed(); };
-    reset.onclick = function () { size.resetSongs(); paintSize(); changed(); };
+    tm.onclick = function () { size.set(size.device() - 0.1); paintSize(); changed(); };
+    tp.onclick = function () { size.set(size.device() + 0.1); paintSize(); changed(); };
     paintSize();
 
     // Pedal buttons

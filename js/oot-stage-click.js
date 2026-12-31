@@ -13,10 +13,18 @@
  *  - Settings on this device only (Stage settings, js/oot-stage-settings.js): the click Visual / Audio / Both / Off,
  *    volume, accent, and the time to get ready after Start (1 bar of the song's meter unless changed).
  *
- * create({ bpm, meter }) -> { start(atMs?), align(at), say(words), stop(), running(), origin(), beatMs, beatAt(now),
- *   nextBeat(now), bpm }
- * boxes(clock) -> { el, paint(now), split(left, right), destroy() }: the two boxes only; split() puts them in Stage
+ *  - The flashes (STAGE-FLASH, Dec 31: "it's not alternating sides properly... sometimes one side keeps flashing"): they
+ *    were painted by a 20 ms timer, and a page busy for a quarter of a second skipped one whole. Now each side's flashes
+ *    are one repeating animation set going once from the click's time, which the browser runs apart from the page's own
+ *    work. The sides take turns from Start to the end of the song, whatever the meter and wherever the bar starts again.
+ *
+ * now(): ms, the time every method here takes and gives. The phone's own clock being changed doesn't move it.
+ * create({ bpm, meter }) -> { start(atMs?), align(at), last(from, to), say(words), stop(), running(), origin(), beatMs,
+ *   beatAt(now), nextBeat(now), bpm }
+ * boxes(clock) -> { el, paint(), split(left, right), destroy() }: the two boxes only; split() puts them in Stage
  *   mode's two top corners on a lyrics song (STAGE-GIG-FIXES).
+ * showing(): what the running click's boxes should show now, "G." (left, gold), ".B" (right, blue), "g"/"L" the last
+ *   count-in bar's greens (beat 1, the others): for the tests.
  * bar(clock) -> { el, paint(now), toggle(on), destroy() }: ♩ Click and the two boxes (a song card with no lyrics).
  * log: every sound booked ({ type: click|voice|tone, at (ms), when, ctxAt, word, n }), newest last, for the proof.
  */
@@ -36,9 +44,9 @@
       // Get ready (Rich Dec 24: "tapping start should start the click... for a beat of 4 or whatever the Time is"):
       // whole bars of the click at the song's tempo after Start, before the cue bar. null: the default, 1 bar.
       settleBars: typeof p.settleBars === 'number' ? Math.max(0, Math.min(4, Math.round(p.settleBars))) : null,
-      // STAGE-GIG-FIXES (Rich Dec 25: "i need two more bars of count in"): bars of 1 2 3 4 after READY SET, 1 to 4.
+      // STAGE-GIG-FIXES (Rich Dec 25: "i need two more bars of count in"): bars of count-in after READY SET, 1 to 8.
       // null: the default, 3 bars (js/oot-lyrics.js countIn).
-      countBars: typeof p.countBars === 'number' ? Math.max(1, Math.min(4, Math.round(p.countBars))) : null };
+      countBars: typeof p.countBars === 'number' ? Math.max(1, Math.min(8, Math.round(p.countBars))) : null };
   }
   function setPrefs(ch) {
     var p = prefs(), o = { mode: p.mode, volume: p.volume, accent: p.accent, settleBars: p.settleBars, countBars: p.countBars };
@@ -75,7 +83,26 @@
     var note = compound ? '♩.' : (d === 8 ? '♪' : d === 2 ? '𝅗𝅥' : d === 16 ? '𝅘𝅥𝅯' : '♩');
     return { n: n, d: d, ts: n + '/' + d, compound: compound, pulses: pulses, sub: sub, clicks: compound && each ? n : pulses, note: note };
   }
-  function savePrefs(p) { try { localStorage.setItem(PREFS, JSON.stringify(p)); } catch (e) {} }
+  function savePrefs(p) { try { localStorage.setItem(PREFS, JSON.stringify(p)); } catch (e) {} pairs.forEach(function (b) { b.sync(); }); }
+
+  // One time for the click, the flashes and the words (js/oot-stage-lyrics.js reads it too).
+  var live = [], pairs = [];   // the clocks running now; the pairs of boxes on screen
+  function perf() { return root.performance && root.performance.now ? root.performance.now() : Date.now(); }
+  var epoch = Date.now() - perf();
+  function now() { return perf() + epoch; }
+  /** Between songs only: read the same as the phone's clock. */
+  function sync() { if (!live.length) epoch = Date.now() - perf(); }
+  // Locked mid-song: some phones stop this timer while they sleep. The band played on, so the time asleep is added back.
+  if (root.document && document.addEventListener) {
+    var hid = null;
+    document.addEventListener('visibilitychange', function () {
+      var d = Date.now() - now();
+      if (document.hidden) { hid = d; return; }
+      if (hid != null && d - hid > 300) epoch += d - hid;
+      hid = null;
+      pairs.forEach(function (b) { b.sync(true); });
+    });
+  }
 
   function ctx() {
     if (audio) return audio;
@@ -109,51 +136,52 @@
     var mt = (o && o.meter) || meter('4/4');
     var bpm = Number(o && o.bpm) || 0, per = Math.max(1, Math.min(16, Number(o && o.beatsPerBar) || mt.clicks));
     var beatMs = bpm > 0 ? 60000 / (bpm * mt.sub) : 0;   // one click (an eighth when a compound meter counts every eighth)
-    var s = { origin: null, timer: null, booked: null, words: [] };
+    var s = { origin: null, timer: null, booked: null, words: [], side: 0, last: null };
     function beatAt(now) {
       if (s.origin == null || !beatMs) return null;
       var n = Math.floor((now - s.origin) / beatMs + 1e-6);
-      return { n: n, inBar: ((n % per) + per) % per, phase: (now - s.origin - n * beatMs) / beatMs };
+      return { n: n, inBar: ((n % per) + per) % per, side: (((n + s.side) % 2) + 2) % 2, phase: (now - s.origin - n * beatMs) / beatMs };
     }
     function book() {
       var p = prefs(), a = p.sound ? ctx() : null;
       if (!a || s.origin == null) return;
-      var now = Date.now(), V = root.OOT_STAGE_VOICE, ct = a.currentTime;   // one reading of each clock per pass
-      var at = function (ms) { return ct + Math.max(0, (ms - now) / 1000); };
+      var t0 = now(), V = root.OOT_STAGE_VOICE, ct = a.currentTime;   // one reading of each clock per pass
+      var at = function (ms) { return ct + Math.max(0, (ms - t0) / 1000); };
       // The spoken cue and count words first, so a click on the same beat can step back under the word.
       var spoken = {};
-      while (s.words.length && s.words[0].at <= now + 120) {
+      while (s.words.length && s.words[0].at <= t0 + 120) {
         var w = s.words.shift();
-        if (w.at < now - 40) continue;   // too late to say on its beat (the screen was asleep): skip it
+        if (w.at < t0 - 40) continue;   // too late to say on its beat (the screen was asleep): skip it
         var when = at(w.at), v = V && V.get(w.word);
         try {
           if (v) {
             var src = a.createBufferSource(), g = a.createGain();
             src.buffer = v.buf; g.gain.value = Math.min(1.4, p.volume * 1.5);
             src.connect(g); g.connect(a.destination); src.start(when, v.off);
-            note({ type: 'voice', word: w.word, at: w.at, when: when, ctxAt: ct, now: now });
+            note({ type: 'voice', word: w.word, at: w.at, when: when, ctxAt: ct, now: t0 });
           } else {
             beep(a, when, w.kind === 'count' ? (w.down ? 1760 : 1320) : 660, p.volume * 0.55, 0.12);
-            note({ type: 'tone', word: w.word, at: w.at, when: when, ctxAt: ct, now: now });
+            note({ type: 'tone', word: w.word, at: w.at, when: when, ctxAt: ct, now: t0 });
           }
         } catch (e) {}
         spoken[Math.round(w.at)] = true;
       }
-      var n = s.booked == null ? Math.ceil((now - s.origin) / beatMs - 1e-6) : s.booked + 1;
-      for (; s.origin + n * beatMs <= now + 120; n++) {
+      var n = s.booked == null ? Math.ceil((t0 - s.origin) / beatMs - 1e-6) : s.booked + 1;
+      for (; s.origin + n * beatMs <= t0 + 120; n++) {
         var t = s.origin + n * beatMs, down = (((n % per) + per) % per) === 0 && p.accent;   // beat 1 of each bar
         try {
           beep(a, at(t), down ? 1500 : 1000, p.volume * (down ? 0.42 : 0.3) * (spoken[Math.round(t)] ? 0.4 : 1), 0.05);
-          note({ type: 'click', n: n, down: down, at: t, when: at(t), ctxAt: ct, now: now });
+          note({ type: 'click', n: n, down: down, at: t, when: at(t), ctxAt: ct, now: t0 });
         } catch (e) {}
         s.booked = n;
       }
     }
-    return {
+    var told = function () { pairs.forEach(function (b) { if (b.clock === self) b.sync(); }); };
+    var self = {
       bpm: bpm, beatMs: beatMs, beatsPerBar: per, meter: mt,
       start: function (at) {
         if (!beatMs) return;
-        if (s.origin == null) { s.origin = at != null ? at : Date.now(); s.booked = null; }
+        if (s.origin == null) { if (at == null) { sync(); at = now(); } s.origin = at; s.booked = null; s.side = 0; s.last = null; if (live.indexOf(self) < 0) live.push(self); told(); }
         if (!s.timer) s.timer = setInterval(book, 25);
         book();
       },
@@ -162,18 +190,23 @@
       align: function (at) {
         if (s.origin == null) return;
         if (s.booked != null) s.booked = Math.round((s.origin + s.booked * beatMs - at) / beatMs);
-        s.origin = at;
+        s.side += Math.round((at - s.origin) / beatMs);   // the sides go on taking turns
+        s.origin = at; told();
       },
+      /** The count-in's last bar, from `from` to `to`: its flashes are green (STAGE-LAST-BAR). */
+      last: function (from, to) { s.last = to > from ? { from: from, to: to } : null; told(); },
+      plan: function () { return s.origin == null ? null : { origin: s.origin, side: s.side, last: s.last }; },
       /** The spoken cue and count: [{ at (ms, on a beat), word ("READY", "1"…), kind: cue|count, down }]. Booked with
        *  the clicks, only when the click is set to Audio or Both. Replaces any words still to come. */
       say: function (list) { s.words = (list || []).slice().sort(function (x, y) { return x.at - y.at; }); book(); },
-      stop: function () { s.origin = null; clearInterval(s.timer); s.timer = null; s.booked = null; s.words = []; },
+      stop: function () { s.origin = null; clearInterval(s.timer); s.timer = null; s.booked = null; s.words = []; s.last = null; var i = live.indexOf(self); if (i >= 0) live.splice(i, 1); told(); },
       running: function () { return s.origin != null; },
       origin: function () { return s.origin; },
       beatAt: beatAt,
       /** The first beat at or after `now` (a count-in starts there, on the click). */
       nextBeat: function (now) { if (s.origin == null) return now; var k = Math.ceil((now - s.origin) / beatMs - 1e-6); return s.origin + k * beatMs; }
     };
+    return self;
   }
 
   function css() {
@@ -186,8 +219,11 @@
       '#oot-stagemode .sc-boxes{display:flex;gap:clamp(6px,1.4vw,12px)}',
       '#oot-stagemode .sc-boxes[hidden]{display:none}',
       '#oot-stagemode .sc-box{width:clamp(40px,11vw,84px);height:clamp(40px,11vw,84px);border-radius:12px;border:2px solid #2b3f66;background:#0b1424}',
-      '#oot-stagemode .sc-box.on{background:#4a9eff;border-color:#8fc2ff}',
-      '#oot-stagemode .sc-box.on.accent{background:#ffd84a;border-color:#fff1b0}',
+      '#oot-stagemode .sc-box{position:relative}',
+      '#oot-stagemode .sc-box i{position:absolute;inset:-2px;border-radius:inherit;border:2px solid #8fc2ff;background:#4a9eff;box-sizing:border-box;opacity:0;will-change:opacity;pointer-events:none}',
+      '#oot-stagemode .sc-box i.accent{background:#ffd84a;border-color:#fff1b0}',
+      '#oot-stagemode .sc-box i.last{background:#2fb98a;border-color:#7fe3bd}',
+      '#oot-stagemode .sc-box i.last.accent{background:#7fe3bd;border-color:#eafff6}',
       // In Stage mode's top bar (a lyrics song): small but high-contrast, readable at the edge of sight.
       '#oot-stagemode .sm-top .sc-boxes{gap:clamp(6px,1vw,10px)}',
       '#oot-stagemode .sm-top .sc-box{width:clamp(30px,5.2vmin,48px);height:clamp(30px,5.2vmin,48px);border-radius:8px}',
@@ -200,32 +236,96 @@
     document.head.appendChild(st);
   }
 
+  var LIT = 0.45;      // a box lights for the first 45% of its beat
+  var EARLY = 16;      // a flash is asked for one screen frame early: that's about how long it takes to be seen
+  /** The colour of beat n (counted from the bar's origin): 'gold' or 'blue'; in the count-in's last bar 'last1' or 'last'. */
+  function shade(clock, plan, n, accent) {
+    var at = plan.origin + (n + 0.5) * clock.beatMs, first = ((n % clock.beatsPerBar) + clock.beatsPerBar) % clock.beatsPerBar === 0;
+    var green = plan.last && at > plan.last.from && at < plan.last.to;
+    return green ? (first && accent ? 'last1' : 'last') : (first && accent ? 'gold' : 'blue');
+  }
+  function showing() {
+    var c = live[live.length - 1], pr = prefs(), b = c && pr.visual ? c.beatAt(now()) : null;
+    if (!b || b.phase < 0 || b.phase >= LIT) return '..';
+    var x = { gold: 'G', blue: 'B', last1: 'g', last: 'L' }[shade(c, c.plan(), b.n, pr.accent)];
+    return b.side ? '.' + x : x + '.';
+  }
+  /**
+   * The flashes as animations, from the click's plan: [{ side, look, from (ms), ms (one round), rounds, frames }]. A stretch
+   * starts half a beat before its first beat, so it is always under way before anything shows. A round is the fewest beats
+   * after which sides and bars both repeat (4 in 4/4, 6 in 3/4, 10 in 5/4).
+   */
+  function flashes(clock, accent) {
+    var plan = clock.plan(), per = clock.beatsPerBar, B = clock.beatMs, out = [];
+    if (!plan || !B) return out;
+    var first = -plan.side, ends = [first], L = plan.last;   // beat 0 of Start, counted from the bar's origin
+    if (L) ends.push(Math.round((L.from - plan.origin) / B), Math.round((L.to - plan.origin) / B));
+    ends.push(Infinity);
+    for (var k = 0; k < ends.length - 1; k++) {
+      var a = Math.max(first, ends[k]), z = ends[k + 1], round = per % 2 ? per * 2 : per, by = {};
+      if (!(z > a)) continue;
+      for (var j = 0; j < Math.min(round, z - a); j++) {
+        var n = a + j, side = (((n + plan.side) % 2) + 2) % 2, look = shade(clock, plan, n, accent), id = side + look;
+        var f = (by[id] = by[id] || { side: side, look: look, frames: [{ offset: 0, opacity: 0 }] }).frames;
+        var on = (j + 0.5) / round, off = (j + 0.5 + LIT) / round;
+        f.push({ offset: on, opacity: 0 }, { offset: on, opacity: 1 }, { offset: off, opacity: 1 }, { offset: off, opacity: 0 });
+      }
+      Object.keys(by).forEach(function (id) {
+        by[id].frames.push({ offset: 1, opacity: 0 });
+        out.push({ side: by[id].side, look: by[id].look, from: plan.origin + (a - 0.5) * B, ms: round * B, rounds: (z - a) / round, frames: by[id].frames });
+      });
+    }
+    return out;
+  }
+
   /** The two boxes: they flash in turn on each beat, beat 1 of a bar gold. Hidden when the click isn't Visual or Both. */
   function boxes(clock) {
     css();
     var el = document.createElement('div'); el.className = 'sc-boxes'; el.setAttribute('aria-hidden', 'true');
     var b0 = document.createElement('div'); b0.className = 'sc-box'; var b1 = document.createElement('div'); b1.className = 'sc-box';
     el.appendChild(b0); el.appendChild(b1);
-    var timer = null, last = '', dead = false, split = false;
-    function paint(now) {
-      var on = clock.running(), pr = prefs();
-      if (on) ensure();
-      el.hidden = !pr.visual; b0.hidden = b1.hidden = !pr.visual;
-      var b = on ? clock.beatAt(now == null ? Date.now() : now) : null;
-      // A box lights for the first 45% of its beat, the two in turn; the first beat of each bar is gold.
-      var lit = b && b.phase < 0.45 ? (b.n % 2 === 0 ? 0 : 1) : -1, acc = !!(b && b.inBar === 0 && pr.accent);
-      var sig = lit + '|' + acc + '|' + (b ? b.n : '') + '|' + on + '|' + pr.visual;
-      if (sig === last) return; last = sig;
-      [b0, b1].forEach(function (x, i) { x.classList.toggle('on', i === lit); x.classList.toggle('accent', i === lit && acc); });
-      el.setAttribute('data-beat', b ? String(b.n) : '');
+    var CLS = { blue: '', gold: 'accent', last: 'last', last1: 'last accent' };
+    var key = '', dead = false, split = false, runs = [], timer = null, can = !!(b0.animate && root.KeyframeEffect);
+    function clear() { runs.forEach(function (r) { if (r.anim) r.anim.cancel(); r.el.remove(); }); runs = []; clearInterval(timer); timer = null; }
+    /** Set the flashes going from the click's time; only when something about them changed (or `again`: back from a lock). */
+    function sync(again) {
+      if (dead) return;
+      var pr = prefs(), plan = clock.running() && pr.visual ? clock.plan() : null;
+      el.hidden = b0.hidden = b1.hidden = !pr.visual;
+      var k = plan ? JSON.stringify([plan, pr.accent, epoch]) : '';
+      if (k === key && !again) return;
+      key = k;
+      var old = runs; runs = [];
+      clearInterval(timer); timer = null;
+      if (plan) {
+        runs = flashes(clock, pr.accent).map(function (f) {
+          var i = document.createElement('i'); i.className = CLS[f.look];
+          (f.side ? b1 : b0).appendChild(i);
+          var r = { el: i, f: f };
+          if (can) {
+            r.anim = i.animate(f.frames, { duration: f.ms, iterations: f.rounds, fill: 'both' });
+            r.anim.startTime = f.from - epoch - EARLY;   // the page's own timeline counts from the same zero as perf()
+          }
+          return r;
+        });
+        if (!can) timer = setInterval(plain, 20);   // a browser too old for this: painted by hand
+      }
+      old.forEach(function (r) { if (r.anim) r.anim.cancel(); r.el.remove(); });
     }
-    function ensure() { if (!timer && !dead) timer = setInterval(function () { paint(); }, 20); }
-    if (clock.running()) ensure();
-    paint();
-    return { el: el, paint: function (t) { last = ''; paint(t); },
+    function plain() {
+      var t = now();
+      runs.forEach(function (r) {
+        var at = (t - r.f.from) / r.f.ms, on = 0;
+        if (at >= 0 && at < r.f.rounds) { at %= 1; r.f.frames.forEach(function (x) { if (x.offset <= at) on = x.opacity; }); }
+        if (r.on !== on) { r.on = on; r.el.style.opacity = on; }
+      });
+    }
+    var self = { clock: clock, sync: sync };
+    pairs.push(self); sync();
+    return { el: el, paint: function () { sync(); },
       /** STAGE-GIG-FIXES: the first box into `left`, the second into `right` (Stage mode's two top corners). */
-      split: function (left, right) { split = true; left.textContent = ''; right.textContent = ''; left.appendChild(b0); right.appendChild(b1); last = ''; paint(); },
-      destroy: function () { dead = true; clearInterval(timer); timer = null; if (split) { if (b0.parentNode) b0.remove(); if (b1.parentNode) b1.remove(); } } };
+      split: function (left, right) { split = true; left.textContent = ''; right.textContent = ''; left.appendChild(b0); right.appendChild(b1); sync(true); },
+      destroy: function () { dead = true; clear(); var i = pairs.indexOf(self); if (i >= 0) pairs.splice(i, 1); if (split) { if (b0.parentNode) b0.remove(); if (b1.parentNode) b1.remove(); } } };
   }
   /** A song card with no lyrics: ♩ Click to start or stop the click, and the two boxes. Its settings are in Stage
    *  settings. */
@@ -236,7 +336,7 @@
     go.setAttribute('aria-label', 'Click at ' + clock.bpm + ' BPM');
     var bx = boxes(clock);
     el.appendChild(go); el.appendChild(bx.el);
-    function paint(now) { var on = clock.running(); go.setAttribute('aria-pressed', String(on)); go.textContent = on ? '■ Click' : '♩ Click'; bx.paint(now); }
+    function paint() { var on = clock.running(); go.setAttribute('aria-pressed', String(on)); go.textContent = on ? '■ Click' : '♩ Click'; bx.paint(); }
     function toggle(on) {
       unlock();
       if (on) clock.start(); else clock.stop();
@@ -248,5 +348,5 @@
     return { el: el, paint: paint, toggle: toggle, destroy: function () { bx.destroy(); } };
   }
 
-  root.OOT_STAGE_CLICK = { create: create, bar: bar, boxes: boxes, prefs: prefs, savePrefs: savePrefs, setPrefs: setPrefs, unlock: unlock, settleFor: settleFor, meter: meter, log: log, MODES: Object.keys(MODES) };
+  root.OOT_STAGE_CLICK = { create: create, bar: bar, boxes: boxes, prefs: prefs, savePrefs: savePrefs, setPrefs: setPrefs, unlock: unlock, now: now, showing: showing, flashes: flashes, settleFor: settleFor, meter: meter, log: log, MODES: Object.keys(MODES) };
 })(typeof self !== 'undefined' ? self : this);

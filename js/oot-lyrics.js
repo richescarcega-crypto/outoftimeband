@@ -241,14 +241,14 @@
   /**
    * The count-in before the song starts (STAGE-GIG-FIXES, Rich Dec 25: "The Count in is too short. it's on me too
    * fast. i need two more bars of count in."). The cue bar (READY · SET · 3 · 4) and then the count-in the singer says
-   * to the band (1 · 2 · 3 · 4), one click each, on the song's meter. The count-in is 1 to 4 bars: this device's Stage
+   * to the band (1 · 2 · 3 · 4), one click each, on the song's meter. The count-in is 1 to 8 bars: this device's Stage
    * setting (devBars), 3 bars unless changed (it was 1). A song's own saved count-in (countBars, 1 or 2 from the timing
    * screen) is a floor: a song set to 2 bars never gets fewer, and a song saved with 1 (the timing screen's old default,
    * never a real choice) takes the device's. With no BPM: a plain countdown in seconds (default 3).
    */
   var COUNT_BARS = 3;
   function countBarsFor(doc, devBars) {
-    var dev = devBars != null && devBars !== '' && isFinite(Number(devBars)) ? Math.max(1, Math.min(4, Math.round(Number(devBars)))) : COUNT_BARS;
+    var dev = devBars != null && devBars !== '' && isFinite(Number(devBars)) ? Math.max(1, Math.min(8, Math.round(Number(devBars)))) : COUNT_BARS;
     var own = Number(doc && doc.countBars) === 2 ? 2 : 1;
     return Math.max(dev, own);
   }
@@ -285,11 +285,12 @@
     var t = 0, times = w.map(function (x) { var at = Math.round(t * 1000) / 1000; t += x * unit; return at; });
     return { times: times, unit: Math.round(unit * 1000) / 1000, from: from };
   }
-  /** The words on each click of the cue bar and the count-in: READY, SET, 3, 4 … then 1, 2, 3, 4 (each bar). */
+  /** The words on each click of the cue bar and the count-in: READY, SET, 3, 4 … then 1 2 3 4, 2 2 3 4, 3 2 3 4: each bar
+   *  starts with its own number (Dec 31: "so I know when we're gonna start"). */
   function cueWords(clicks, bars) {
     var cue = [], cnt = [];
     for (var i = 1; i <= clicks; i++) cue.push(i === 1 ? 'READY' : i === 2 ? 'SET' : String(i));
-    for (var b = 0; b < bars; b++) for (var j = 1; j <= clicks; j++) cnt.push(String(j));
+    for (var b = 0; b < bars; b++) for (var j = 1; j <= clicks; j++) cnt.push(String(j === 1 ? b + 1 : j));
     return { cue: cue, count: cnt };
   }
   /** The record as saved: plain strings, sizes checked. */
