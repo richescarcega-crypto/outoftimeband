@@ -377,7 +377,8 @@
     X + '#oot-assist .as-step-find .as-talk{justify-content:center;}',
     X + '#oot-assist .as-talk:not(:has(> :not([hidden]))){display:none;}',
     X + '#oot-assist .as-talk-b{min-height:44px !important;margin:0 !important;}',
-    X + '#oot-assist .as-talk-b.as-live{background:#f5c518 !important;color:#0b1a36 !important;-webkit-text-fill-color:#0b1a36 !important;border-color:#f5c518 !important;animation:as-listen 1.2s ease-in-out infinite;}',
+    X + '#oot-assist .as-talk-b:is(.as-live,.as-first),' + X + 'body.light #oot-assist .as-talk-b:is(.as-live,.as-first){background:#f5c518 !important;color:#0b1a36 !important;-webkit-text-fill-color:#0b1a36 !important;border-color:#f5c518 !important;font-size:15px !important;}',
+    X + '#oot-assist .as-talk-b.as-live{animation:as-listen 1.2s ease-in-out infinite;}',
     '@media (prefers-reduced-motion: reduce){' + X + '#oot-assist .as-talk-b.as-live{animation:none;box-shadow:0 0 0 6px rgba(245,197,24,.25) !important;}}',
     X + '#oot-assist .as-talk-say{flex:1;min-width:150px;font:500 13px/1.4 "Exo 2",sans-serif;color:var(--sh-value,#fff);}',
     X + 'body.light #oot-assist .as-talk-say{color:#1c2f52;}',
@@ -777,7 +778,7 @@
   };
   function talker(x) {
     var SR = W.SpeechRecognition || W.webkitSpeechRecognition, can = !!SR && !!W.OOT_LISTEN && !IOS_APP(), base = '', writing = false;
-    var btn = function (t, live) { x.btn.hidden = !t; x.btn.textContent = t || ''; x.btn.classList.toggle('as-live', !!live); };
+    var btn = function (t, live) { x.btn.hidden = !t; x.btn.textContent = t || ''; x.btn.classList.toggle('as-live', !!live); x.btn.classList.toggle('as-first', !!t && t === x.first); };   // gold: the thing to do here
     var idle = function () { btn(can && (x.first || x.box.value.trim()) ? x.box.value.trim() ? 'Add more' : x.first : ''); };
     var ear = can ? W.OOT_LISTEN.create({
       SR: SR, lang: (W.navigator && W.navigator.language) || 'en-US', touch: W.navigator.maxTouchPoints > 0, doc: doc,

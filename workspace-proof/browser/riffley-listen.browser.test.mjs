@@ -73,23 +73,23 @@ test('LI1 a gig offer said with pauses from Home: nothing moves until Done, noth
   assert.equal(flat(await b.innerText()), 'Add more'); await shoot(p, 'stopped');
   // Closing keeps the words.
   await p.click('#oot-assist .as-close'); await ask(p); assert.match(await bar.inputValue(), /600 dollars$/);
-  await b.click(); await says(p, HINT, /^Listening/); await hear(p, 'let them know by February 2'); await b.click(); await p.waitForFunction(() => /by February 2$/.test(document.querySelector('#oot-assist .as-find').value) && !document.querySelector('#oot-assist .as-listening'));
+  await b.click(); await says(p, HINT, /^Listening/); await hear(p, 'load-in at 6 pm'); await b.click(); await p.waitForFunction(() => /load-in at 6 pm$/.test(document.querySelector('#oot-assist .as-find').value) && !document.querySelector('#oot-assist .as-listening'));
   await p.locator('#oot-assist .as-results [data-a="gigOffer"]:is(button)').first().click();
   await p.waitForSelector('#oot-assist .as-open-form'); await p.click('#oot-assist .as-open-form');
   await p.waitForSelector('#reh-sheet .gof-form .oot-af-note'); assert.equal(await p.inputValue('.gof-f-venue'), 'Elks Lodge'); assert.equal(await p.inputValue('.gof-f-settime'), '20:00');
   // Corrected by hand, then more is said about the same offer.
   await p.fill('.gof-f-venue', 'Elks Lodge No. 9'); await p.fill('.gof-f-city', 'Bayport'); await shoot(p, 'form');
   await p.click('.oot-af-more'); await p.waitForSelector('#oot-assist .as-step-say:not([hidden])');
-  assert.match(await p.inputValue('#as-text'), /by February 2$/, 'the words are there to add to');
+  assert.match(await p.inputValue('#as-text'), /load-in at 6 pm$/, 'the words are there to add to');
   const t = p.locator('#oot-assist .as-step-say .as-talk-b'); assert.equal(flat(await t.innerText()), 'Add more'); await shoot(p, 'words-again');
-  await t.click(); await says(p, '.as-talk-say', /^Listening/); await hear(p, 'load-in at 6 pm'); await p.click('#oot-assist .as-go');   // straight on: the last words are waited for
+  await t.click(); await says(p, '.as-talk-say', /^Listening/); await hear(p, 'sound check at 7 pm'); await p.click('#oot-assist .as-go');   // straight on: the last words are waited for
   await p.waitForSelector('#oot-assist .as-open-form'); const card = flat(await p.innerText('#oot-assist .as-confirm'));
-  assert.match(card, /add or change/); assert.match(card, /6:00 PM/); assert.doesNotMatch(card, /Elks|600/, 'only what is new'); await shoot(p, 'card-again');
-  await p.click('#oot-assist .as-open-form'); await p.waitForFunction(() => document.querySelector('.gof-f-loadin').value === '18:00');
+  assert.match(card, /add or change/); assert.match(card, /7:00 PM/); assert.doesNotMatch(card, /Elks|600|6:00/, 'only what is new'); await shoot(p, 'card-again');
+  await p.click('#oot-assist .as-open-form'); await p.waitForFunction(() => document.querySelector('.gof-f-sc').value === '19:00');
   assert.equal(await p.inputValue('.gof-f-venue'), 'Elks Lodge No. 9'); assert.equal(await p.inputValue('.gof-f-city'), 'Bayport'); assert.equal(await p.inputValue('.gof-f-settime'), '20:00');
   // Closed without sending: the words wait on Riffley's page. Sent: they're gone.
   await p.click('#reh-sheet button[aria-label="Close"]'); if (await p.locator('#app-confirm').isVisible().catch(() => false)) await p.click('#app-confirm-ok');
-  await p.waitForSelector('#reh-sheet', { state: 'detached' }); await ask(p); assert.match(await bar.inputValue(), /load-in at 6 pm$/);
+  await p.waitForSelector('#reh-sheet', { state: 'detached' }); await ask(p); assert.match(await bar.inputValue(), /sound check at 7 pm$/);
   await p.locator('#oot-assist .as-results [data-a="gigOffer"]:is(button)').first().click(); await p.click('#oot-assist .as-open-form'); await p.waitForSelector('#reh-sheet .gof-form .oot-af-note');
   await p.click('#reh-sheet .gof-send'); await p.waitForSelector('#reh-sheet .gof-status'); await ask(p); assert.equal(await bar.inputValue(), '');
   assert.deepEqual(pageErrors, []);
@@ -112,6 +112,6 @@ test('LI2 the page from a form\'s Auto-fill link listens too: a minute of quiet,
   await says(p, SAY, /left this screen/); assert.equal(await ta.inputValue(), 'busy from 6 pm family');
   await b.click(); await says(p, SAY, /^Listening/); await hear(p, 'dinner'); await ta.focus(); await p.keyboard.press('End'); await p.keyboard.type('!'); await says(p, SAY, /off while you type/); assert.equal(await ta.inputValue(), 'busy from 6 pm family dinner!');
   await p.evaluate(() => { window.__refuse = true; }); await b.click(); await says(p, SAY, /turned off for this app.*keyboard/); assert.equal(await ta.inputValue(), 'busy from 6 pm family dinner!'); await shoot(p, 'form-page-refused');
-  await p.click('#oot-assist .as-go'); await p.waitForSelector('#oot-assist .as-open-form'); await p.click('#oot-assist .as-open-form'); await p.waitForSelector('#gd-body .oot-af-note');
+  await p.click('#oot-assist .as-go'); await p.locator('#oot-assist .as-opt', { hasText: /from 6/i }).click(); await p.waitForSelector('#oot-assist .as-open-form'); await p.click('#oot-assist .as-open-form'); await p.waitForSelector('#gd-body .oot-af-note');
   assert.deepEqual(ph.sent, [], 'a blackout\'s words never leave the phone'); assert.deepEqual(pageErrors, []);
 });
