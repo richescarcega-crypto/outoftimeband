@@ -34061,9 +34061,9 @@ function _ootSavePersonalNote(songId, text){
 }
 
 // r38: Helper used by mutation sites to persist a library item.
-function _saveLibrarySong(s){
+function _saveLibrarySong(s, only){   // only: the fields to write (the rest stays as the band has it)
   if(!db || !s || s.id == null) return Promise.resolve();
-  if(_ootIsBandMode()) return _ootBandWrite(function(){ return _ootBandScopedCollection('library').doc(String(s.id)).set(s, {merge: false}); }, 'song');
+  if(_ootIsBandMode()) return _ootBandWrite(function(){ return _ootBandScopedCollection('library').doc(String(s.id)).set(s, only ? {mergeFields: only} : {merge: false}); }, 'song');
   try {
     return db.collection('library').doc(String(s.id)).set(s, {merge: false}).catch(function(){});
   } catch(e){ return Promise.resolve(); }
@@ -34957,6 +34957,59 @@ function _ootSiLinksOut(det, s){
   if(was.dup && changed.yt !== undefined && changed.practice === undefined) all.practice = changed.practice = '';
   return { all: all, changed: changed };
 }
+/**
+ * SONG-PAGE-OLD-FACTS: the song as it was when its page was filled (_ootSiWas), so Save can tell what this person changed.
+ * A bandmate's change that arrived meanwhile, or an old value still on screen, is never written back over the band's.
+ */
+var _ootSiWas = null;
+var SI_BOX = { 'si-title-edit': 'title', 'si-artist-edit': 'artist', 'si-key': 'key', 'si-bpm': 'bpm', 'si-vocal': 'vocal', 'si-dur': 'dur', 'si-yt': 'yt', 'si-lyrics': 'lyrics', 'si-practice': 'practice', keys: 'keys', band: 'notes', mine: 'mine' };
+/** What the page's boxes say now. */
+function _ootSiFacts(){
+  var o = {}, n = document.getElementById('si-notes'), d = { band: _siNotesDraft.band || '', mine: _siNotesDraft.mine || '' };
+  Object.keys(SI_BOX).forEach(function(id){ var el = document.getElementById(id); if(el) o[SI_BOX[id]] = String(el.value || '').trim(); });
+  if(n) d[notesMode] = n.value;
+  o.bpm = parseInt(o.bpm) || 0; o.keys = !!editingSongKeys; o.notes = d.band; o.mine = d.mine;
+  o.ts = _ootSiTsVal(); o.ytLen = String(_ootSiMeta.ytLen || ''); o.sources = JSON.stringify(_ootSiMetaOut().sources || {});
+  return o;
+}
+/** The same, as the band has it now. */
+function _ootSiSaved(s, det, mine){
+  var f = function(k){ return det[k] || s[k] || ''; };
+  return { title: s.title || '', artist: s.artist || '', key: f('key'), bpm: parseInt(f('bpm')) || 0, vocal: f('vocal'), dur: f('dur'), yt: f('yt'), lyrics: f('lyrics'), practice: f('practice'),
+    keys: !!f('keys'), notes: f('notes'), mine: mine || '', ts: det.ts || '4/4', ytLen: String(det.ytLen || ''), sources: JSON.stringify(det.sources || {}) };
+}
+/** Notes changed in two places at once: both stay. A line each added at the end is added once. */
+function _ootNotesBoth(was, mine, theirs){
+  var w = was.trim(), m = mine.trim(), t = theirs.trim();
+  if(!t || m.indexOf(t) >= 0) return mine;
+  if(!m || t.indexOf(m) >= 0) return theirs;
+  if(w && m.indexOf(w) === 0 && t.indexOf(w) === 0) return t + '\n' + m.slice(w.length).trim();
+  return m + '\n\n' + t;
+}
+/** -> { v: every value as it should be now, ch: { field: true } the ones to write, clash: [{ f, theirs, mine }] changed by both }. */
+function _ootSiToSave(was, now, cur){
+  var v = {}, ch = {}, clash = [];
+  Object.keys(now).forEach(function(f){
+    if(was && now[f] === was[f]){ v[f] = cur[f]; return; }
+    v[f] = now[f]; ch[f] = true;
+    if(!was || cur[f] === was[f] || cur[f] === now[f] || f === 'ytLen' || f === 'sources' || (f === 'practice' && _ootSiLinksWas && _ootSiLinksWas.dup)) return;
+    if(f === 'notes' || f === 'mine') v[f] = _ootNotesBoth(was[f], now[f], cur[f]);
+    if(v[f] !== now[f] || (f !== 'notes' && f !== 'mine')) clash.push({ f: f, theirs: cur[f], mine: now[f] });
+  });
+  return { v: v, ch: ch, clash: clash };
+}
+/** What Save says when a bandmate changed the same box meanwhile. '' when nobody did. */
+function _ootSiClashText(p){
+  var N = { title: 'title', artist: 'artist', key: 'key', bpm: 'BPM', vocal: 'lead vocal', dur: 'duration', keys: 'Keyboards switch', ts: 'time signature', yt: 'YouTube link', lyrics: 'lyrics link', practice: 'other recording' };
+  var box = p.clash.filter(function(c){ return N[c.f]; }), out = [];
+  if(box.length === 1){
+    var c = box[0], plain = !/^(yt|lyrics|practice|keys)$/.test(c.f);
+    out.push('Someone else ' + (plain && c.theirs ? 'changed the ' + N[c.f] + ' to ' + c.theirs : !plain || c.mine ? 'changed the ' + N[c.f] : 'cleared the ' + N[c.f]) + ' while you were typing. Yours' + (plain && c.mine ? ', ' + c.mine + ',' : '') + ' is saved.');
+  } else if(box.length) out.push('Someone else changed the ' + box.slice(0, -1).map(function(c){ return N[c.f]; }).join(', ') + ' and ' + N[box[box.length - 1].f] + ' while you were typing. Yours are saved.');
+  if(p.clash.some(function(c){ return c.f === 'notes'; })) out.push('Someone else changed the band notes too. Both are kept.');
+  if(p.clash.some(function(c){ return c.f === 'mine'; })) out.push('Your own notes were changed on another device too. Both are kept.');
+  return out.join(' ');
+}
 function _ootSaveSongInfoNow(){
   var newTitle = _ootTitleCaseText(document.getElementById('si-title-edit').value.trim());
   if(!newTitle){ toast('Song title is required.', {tone:'error'}); try { OOT_SONG_PAGE.names(true); } catch(e){} return; }   // its box may be put away, or scrolled off
@@ -35010,32 +35063,30 @@ function _ootSaveSongInfoNow(){
     toast(newSong.title + ' added' + (newSong.dur ? ' · ' + newSong.dur : ''), {tone:'success'});
     return;
   }
-  var newTitle = _ootTitleCaseText(document.getElementById('si-title-edit').value.trim());
-  var newArtist = _ootTitleCaseText(document.getElementById('si-artist-edit').value.trim());
-  // Flush the visible tab into the draft, then read both
+  // Flush the visible tab into the draft, then read every box
   var liveNotesEl = document.getElementById('si-notes');
   if(liveNotesEl){ _siNotesDraft[notesMode] = liveNotesEl.value; }
-  var newBandNotes = _siNotesDraft.band || '';
-  var newMineNotes = _siNotesDraft.mine || '';
+  // SONG-PAGE-OLD-FACTS: only what this person changed is saved; everything else stays as the band has it now.
+  var s = library.find(function(x){return x.id===editingSongId;}), curDet = songDetails[String(editingSongId)] || {}, band = _ootIsBandMode();
+  var P = _ootSiToSave(_ootSiWas, _ootSiFacts(), _ootSiSaved(s || {}, curDet, personalNotes[String(editingSongId)])), v = P.v, ch = P.ch;
+  var newTitle = ch.title || !band ? _ootTitleCaseText(v.title) : v.title;
+  var newArtist = ch.artist || !band ? _ootTitleCaseText(v.artist) : v.artist;
+  var newBandNotes = v.notes, newMineNotes = v.mine;
   var det = {
-    keys: editingSongKeys,
-    key: document.getElementById('si-key').value.trim(),
-    bpm: parseInt(document.getElementById('si-bpm').value)||0,
-    vocal: document.getElementById('si-vocal').value,
-    dur: document.getElementById('si-dur').value.trim(),
-    yt: document.getElementById('si-yt').value.trim(),
-    lyrics: document.getElementById('si-lyrics').value.trim(),
-    discog: ((songDetails[String(editingSongId)] || {}).discog) || '',   // field removed (Dec 21); a link saved earlier is kept
-    practice: document.getElementById('si-practice').value.trim(),
+    keys: v.keys, key: v.key, bpm: v.bpm, vocal: v.vocal, dur: v.dur, yt: v.yt, lyrics: v.lyrics,
+    discog: curDet.discog || '',   // field removed (Dec 21); a link saved earlier is kept
+    practice: v.practice,
     notes: newBandNotes
   };
   Object.assign(det, _ootSiMetaOut());
+  if(!ch.ts && band){ if(curDet.ts) det.ts = curDet.ts; else delete det.ts; }
+  if(!ch.ytLen && curDet.ytLen) det.ytLen = curDet.ytLen;
+  if(!ch.sources && curDet.sources) det.sources = curDet.sources; else if(ch.sources && !det.sources) det.sources = {};
   var writes = [];
   // What lookups couldn't find stays remembered while the title, artist and recording are unchanged (STILL-MISSING).
-  var s = library.find(function(x){return x.id===editingSongId;});
-  var lk = _ootSiLinksOut(songDetails[String(editingSongId)] || {}, s || {});
+  var lk = _ootSiLinksOut(curDet, s || {});
   Object.assign(det, lk.all);
-  try { var keepLk = OOT_SONG_FIXES.keepLookup(songDetails[String(editingSongId)], { title: newTitle, artist: newArtist, yt: det.yt || det.practice }); if(keepLk) det.lookup = keepLk; } catch(e){}
+  try { var keepLk = OOT_SONG_FIXES.keepLookup(curDet, { title: newTitle, artist: newArtist, yt: det.yt || det.practice }); if(keepLk) det.lookup = keepLk; } catch(e){}
   // Also update library item
   if(s){
     if(newTitle) s.title = newTitle;
@@ -35047,24 +35098,38 @@ function _ootSaveSongInfoNow(){
     s.keys = det.keys;
     s.notes = newBandNotes;
     Object.assign(s, lk.changed);   // a link kept here too (songs from before, and every song added with one) follows the box
-    writes.push(_saveLibrarySong(s));  // r38: persist edits to library row
+  }
+  if(!band){
+    if(s) writes.push(_saveLibrarySong(s));  // r38: persist edits to library row
+    writes.push(_ootSongDetailsWrite(editingSongId, det));
+  } else {
+    var links = Object.keys(lk.changed), has = function(k){ return ch[k]; };
+    var rowF = ['title', 'artist', 'key', 'bpm', 'vocal', 'dur', 'keys', 'notes'].filter(has).concat(links);
+    var detF = ['key', 'bpm', 'vocal', 'dur', 'keys', 'notes', 'ts', 'ytLen', 'sources'].filter(has).filter(function(k){ return det[k] !== undefined; }).concat(links), out = Object.assign({}, det);
+    if(curDet.lookup && !det.lookup && (ch.title || ch.artist || links.length)){ out.lookup = firebase.firestore.FieldValue.delete(); detF.push('lookup'); }
+    if(s && rowF.length) writes.push(_saveLibrarySong(s, rowF));
+    if(detF.length) writes.push(_ootSongDetailsWrite(editingSongId, out, { mergeFields: detF }));
   }
   // Update modal title display
   _applySITitle(newTitle || s.title);
   var artistDisp = document.getElementById('si-artist-display');
   if(artistDisp) artistDisp.textContent = newArtist || (s ? (s.artist||'') : '');
-  writes.push(_ootSongDetailsWrite(editingSongId, det));
   songDetails[String(editingSongId)] = det;
   // Save personal note for the current user
-  if(myName || _ootIsBandMode()){
+  if(band ? ch.mine : myName){
     writes.push(_ootSavePersonalNote(editingSongId, newMineNotes));
     personalNotes[String(editingSongId)] = newMineNotes;
   }
+  // Notes may have a bandmate's words in them now. What's in the boxes is what the next Save compares with.
+  _siNotesDraft.band = newBandNotes; _siNotesDraft.mine = newMineNotes; if(liveNotesEl) liveNotesEl.value = _siNotesDraft[notesMode];
+  _ootSiWas = _ootSiFacts(); _ootSiLinksWas = Object.assign({}, _ootSiLinksWas, { yt: _ootSiWas.yt, lyrics: _ootSiWas.lyrics, practice: _ootSiWas.practice });
   _ootSaveDone('song-info-modal');   // saved: the new values are the baseline (Save dims)
   if(_ootTab()) OOT_TABLET_PANES.songSaved(editingSongId);
   clM('song-info-modal');
   rLib();
-  if(_ootTab() && OOT_TABLET_PANES.songStays()) _ootAfterWrite(Promise.all(writes), function(){ toast('Song saved', {tone:'success'}); });   // on a phone the page closing says it
+  var clash = band ? _ootSiClashText(P) : '';
+  if(clash) _ootAfterWrite(Promise.all(writes), function(){ toast(clash, {tone:'info', duration:9000}); });
+  else if(_ootTab() && OOT_TABLET_PANES.songStays()) _ootAfterWrite(Promise.all(writes), function(){ toast('Song saved', {tone:'success'}); });   // on a phone the page closing says it
   // Song details are also the source for every setlist line and total. Refresh the open setlist immediately;
   // the live listener will repeat this for bandmates when the write arrives.
   try { var setsSc = document.getElementById('sc-sets'); if(setsSc && setsSc.classList.contains('on')){ if(setsViewState === 'edit' && aSL) rEd(); else rSets(); } } catch(e){}
@@ -35364,6 +35429,7 @@ function showSongInfo(id) {
   // The song's recording is known: show its length; a saved length stays as it is (the band's arrangement).
   try { _ootSiMetaReset(det); } catch(e){}
   try { if(_ootIsBandMode()){ _ootSiLenReset(); var _yid = _ootYtIdOf(document.getElementById('si-yt').value); if(_yid) _ootSiLenLookup(_yid); } } catch(e){}
+  _ootSiWas = _ootSiFacts();
   _ootSongSaveWatch(false);
   if(_ootTab()) OOT_TABLET_PANES.songShown(id);
 }

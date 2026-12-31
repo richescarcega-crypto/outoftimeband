@@ -1,0 +1,91 @@
+// SONG-PAGE-OLD-FACTS (Dec 31): Save on a song's page writes only what that person changed.
+//   SV1 A tempo half typed in Songs, a key saved from a setlist, Songs opened while the app still holds the old key: saving the tempo leaves the new key.
+//   SV2 A bandmate changes the key while a tempo is being typed, on a tablet and on a phone: both changes are there for everyone.
+//   SV3 Both change the same box: yours is saved and you're told theirs, also when yours waited in Songs. Both add to the band notes: both stay.
+//   SV4 What Save always did still works: a box emptied, a private note, a link.
+// Shortcuts a customer can't take: emulator accounts and the lesson band's songs; SV1 opens Songs from code at the moment the
+// old key is back (it lasts about 0.2 s; found by chance in tabletapp TA23); what the server holds is read with the app's own database.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { startTestAppServer } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
+import { configureHarness, pageErrors } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+import { lessonBand, CLOCK } from './lesson-band.mjs';
+import { clockScript } from './tutorial-kit.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const SONG = 'Last Call';
+let testEnv, server, browser, pat, jo;
+const J = journeys(() => server);
+const opts = (w, h) => ({ viewport: { width: w, height: h }, hasTouch: true, timezoneId: 'America/Chicago', locale: 'en-US' });
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch(); configureHarness({ browser, origin: server.origin });
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const a = await J.phone('pat', [], clockScript(CLOCK), opts(1194, 834)), b = await J.phone('jo', [], clockScript(CLOCK), opts(430, 900));   // Pat's tablet, Jo's phone
+  await lessonBand(J, testEnv, { pat: a, jo: b }, { trio: false }); pat = a.page; jo = b.page;
+});
+after(async () => { if (browser) await browser.close(); if (server) await server.close(); if (testEnv) await testEnv.cleanup(); });
+
+const pause = (p, ms = 350) => p.waitForTimeout(ms);
+const tab = async (p, t) => { await p.click('#tb-' + t); await pause(p); };
+const open = async (p) => { await tab(p, 'songs'); await p.locator('#library-list .song-lib-card', { hasText: SONG }).first().locator('.song-card-main').click(); await p.waitForSelector('#song-info-modal.on'); await pause(p, 500); };
+const save = async (p) => { await p.click('#si-save-btn'); };
+const val = (p, q) => p.inputValue(q);
+/** What the band's record holds: [the Songs list row, the song's details]. */
+const stored = (p) => p.evaluate(async (t) => { const s = library.find((x) => x.title === t), g = (c) => _ootBandScopedCollection(c).doc(String(s.id)).get({ source: 'server' }).then((d) => d.data()); return [await g('library'), await g('songdetails')]; }, SONG);
+const both = async (p, f, want, what) => { let r; for (let i = 0; i < 40; i++) { r = (await stored(p)).map((d) => d[f]); if (r.every((x) => x === want)) return; await pause(p, 250); } assert.deepEqual(r, [want, want], what); };
+const reaches = (p, f, v) => p.waitForFunction(([t, k, x]) => { const s = library.find((y) => y.title === t); return s && (songDetails[String(s.id)] || {})[k] === x; }, [SONG, f, v], { timeout: 15000 });
+const toasts = (p) => p.waitForFunction(() => { const e = [...document.querySelectorAll('body *')].find((x) => !x.children.length && /Someone else|another device/.test(x.textContent) && x.getClientRects().length); return e ? e.textContent.trim() : ''; }, null, { timeout: 8000 }).then((h) => h.jsonValue());
+
+test('SV1 an old key back on screen for a moment is never saved over the new one', { timeout: 240000 }, async () => {
+  const p = pat; await open(p); await p.fill('#si-bpm', '141'); await p.fill('#si-key', 'Abm');
+  await tab(p, 'sets'); await p.click('#sll .slc:has-text("Pier Street Set")'); await pause(p);
+  await p.locator('#sl-pane .setlist-expanded-song', { hasText: SONG }).locator('.setlist-expanded-info').click(); await p.waitForSelector('body > #song-info-modal.on'); await pause(p);
+  const old = await val(p, '#si-key'); assert.notEqual(old, 'Eb'); await p.fill('#si-key', 'Eb');
+  await p.evaluate(([t, was]) => { const r = window.rSets; window.__hit = false; window.rSets = function () { const o = r.apply(this, arguments), s = library.find((x) => x.title === t);
+    if (window.__armed && !window.__hit && songDetails[String(s.id)].key === was) { window.__hit = true; go('songs', document.getElementById('tb-songs')); } return o; }; }, [SONG, old]);
+  await p.click('#si-save-btn'); await p.evaluate(() => { window.__armed = true; }); await pause(p, 2500);
+  assert.equal(await p.evaluate(() => window.__hit), true, 'Songs was opened in that moment');
+  assert.equal(await val(p, '#si-bpm'), '141', 'the tempo typed still waits'); await save(p);
+  await both(p, 'bpm', 141, 'the tempo'); await both(p, 'key', 'Eb', 'the new key stays'); await pause(p, 800); assert.equal(await val(p, '#si-key'), 'Eb', 'and shows');
+});
+
+test('SV2 a bandmate changes another box while you type: both changes stay, tablet and phone', { timeout: 240000 }, async () => {
+  for (const [me, mate, bpm, key] of [[pat, jo, 143, 'F'], [jo, pat, 145, 'Gm']]) {
+    await open(me); await me.fill('#si-bpm', String(bpm)); await open(mate); await mate.fill('#si-key', key); await save(mate); await reaches(me, 'key', key);
+    await save(me); await both(me, 'bpm', bpm, 'the tempo'); await both(me, 'key', key, 'the bandmate\'s key'); await reaches(mate, 'bpm', bpm);
+    await pause(jo, 500); if (await jo.isVisible('#song-info-modal.on')) await jo.goBack(); await pause(jo);
+  }
+});
+
+test('SV3 the same box: yours is saved and theirs is said, also when yours was waiting; band notes keep both', { timeout: 300000 }, async () => {
+  await open(pat); await pat.fill('#si-key', 'A'); await open(jo); await jo.fill('#si-key', 'Bb'); await save(jo); await reaches(pat, 'key', 'Bb');
+  await save(pat); assert.equal(await toasts(pat), 'Someone else changed the key to Bb while you were typing. Yours, A, is saved.'); await both(pat, 'key', 'A', 'yours'); await reaches(jo, 'key', 'A'); await pause(pat, 9500);
+  // Typed in Songs, then another tab: it waits, the bandmate saves, and coming back still says so.
+  await open(pat); await pat.fill('#si-bpm', '150'); await tab(pat, 'home'); await open(jo); await jo.fill('#si-bpm', '99'); await save(jo); await reaches(pat, 'bpm', 99);
+  await tab(pat, 'songs'); await pause(pat, 500); assert.equal(await val(pat, '#si-bpm'), '150'); await save(pat); assert.equal(await toasts(pat), 'Someone else changed the BPM to 99 while you were typing. Yours, 150, is saved.'); await both(pat, 'bpm', 150, 'yours'); await reaches(jo, 'bpm', 150); await pause(pat, 9500);
+  await open(pat); const was = await val(pat, '#si-notes'); await pat.fill('#si-notes', (was + '\nPat: two bars of drums first').trim());
+  await open(jo); await jo.fill('#si-notes', (was + '\nJo: capo 2').trim()); await save(jo); const joNotes = (was + '\nJo: capo 2').trim(); await reaches(pat, 'notes', joNotes); await save(pat);
+  assert.equal(await toasts(pat), 'Someone else changed the band notes too. Both are kept.');
+  const want = was.trim() ? joNotes + '\nPat: two bars of drums first' : 'Pat: two bars of drums first\n\nJo: capo 2'; await both(pat, 'notes', want, 'both notes'); await pause(pat, 800); assert.equal(await val(pat, '#si-notes'), want, 'and on Pat\'s page');
+  assert.deepEqual(await pat.evaluate(() => [_ootNotesBoth('a', 'a', 'b'), _ootNotesBoth('a', 'a\nx', 'a\ny'), _ootNotesBoth('a', 'x', 'y'), _ootNotesBoth('a', '', 'b'), _ootNotesBoth('a', 'b', ''), _ootNotesBoth('', 'x', 'x')]), ['a\n\nb', 'a\ny\nx', 'x\n\ny', 'b', 'b', 'x']);
+});
+
+test('SV4 a box emptied, a private note and a link are saved, and nothing else changes', { timeout: 240000 }, async () => {
+  const [l0, d0] = await stored(jo); await open(jo);
+  await jo.fill('#si-key', ''); await jo.click('#si-notes-tab-mine'); await jo.fill('#si-notes', 'HH in the verse'); await save(jo);
+  await both(jo, 'key', '', 'the key is empty'); await pause(jo, 800);
+  const [l1, d1] = await stored(jo), rest = (o) => { const c = Object.assign({}, o); delete c.key; return c; };
+  assert.deepEqual([rest(l1), rest(d1)], [rest(l0), rest(d0)], 'nothing else was written');
+  await reaches(pat, 'key', ''); assert.equal(await pat.evaluate(() => JSON.stringify(songDetails).includes('HH in the verse')), false, 'a private note stays private');
+  await open(jo); await jo.click('#si-notes-tab-mine'); assert.equal(await val(jo, '#si-notes'), 'HH in the verse');
+  await jo.fill('#si-lyrics', 'https://example.com/last-call'); await save(jo); await jo.waitForTimeout(1500); const [l2, d2] = await stored(jo);
+  assert.equal(d2.lyrics, 'https://example.com/last-call'); assert.deepEqual([l2.title, l2.bpm, d2.bpm, d2.notes], [l1.title, l1.bpm, d1.bpm, d1.notes]);
+  assert.deepEqual(pageErrors, []);
+});

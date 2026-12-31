@@ -1,4 +1,5 @@
 {
+ "browser/songsave.browser.test.mjs": 60,
  "browser/importwords.browser.test.mjs": 7,
  "browser/stageflash.browser.test.mjs": 192,
  "browser/stagepinch.browser.test.mjs": 64,

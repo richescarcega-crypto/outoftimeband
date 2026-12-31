@@ -301,6 +301,7 @@
     if ('keys' in d && d.keys !== !!W.editingSongKeys) W.toggleSongKeys();
     ['band', 'mine'].forEach(function (m) { if (m in d) { W._siNotesDraft[m] = d[m]; if (W.notesMode === m) id('si-notes').value = d[m]; } });
     if ('si-title-edit' in d || 'si-artist-edit' in d) W.OOT_SONG_PAGE.names(true, true);
+    var old = before[k]; if (old && W._ootSiWas) Object.keys(d).forEach(function (x) { if (W.SI_BOX[x]) W._ootSiWas[W.SI_BOX[x]] = x === 'si-bpm' ? parseInt(old[x]) || 0 : typeof old[x] === 'string' && x !== 'band' && x !== 'mine' ? old[x].trim() : old[x]; });   // typed over what was there then: Save says so if a bandmate changed it since
     if (page()._ootSave) page()._ootSave.update();
   }
   /** showSongInfo is about to fill the page. True: not now (the same song is open as it is, or it asks first). */
