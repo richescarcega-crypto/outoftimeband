@@ -252,9 +252,10 @@ html.oot-tablet #send-btn{width:50px !important;height:50px !important;}
 html.oot-tablet #send-btn svg{width:22px !important;height:22px !important;}
 
 /* ── Calendar: the month, and the day that is open beside it (under it, held upright) ───────────────────────────────── */
-html.oot-tablet body.oot-band-mode #sc-cal.on{display:grid !important;grid-template-columns:minmax(0,1.52fr) minmax(0,1fr) !important;grid-template-rows:auto auto auto minmax(0,1fr) !important;column-gap:var(--tab-gap) !important;padding:var(--tab-gap) !important;padding-right:calc(var(--tab-gap) + env(safe-area-inset-right,0px)) !important;overflow:hidden !important;}
+html.oot-tablet body.oot-band-mode #sc-cal.on{display:grid !important;grid-template-columns:minmax(0,1.52fr) minmax(0,1fr) !important;grid-template-rows:repeat(6,auto) minmax(0,1fr) !important;column-gap:var(--tab-gap) !important;padding:var(--tab-gap) !important;padding-right:calc(var(--tab-gap) + env(safe-area-inset-right,0px)) !important;overflow:hidden !important;}
 html.oot-tablet body.oot-band-mode #sc-cal>*{grid-column:1 !important;}
 html.oot-tablet body.oot-band-mode #sc-cal>#cal-drawer{grid-column:2 !important;grid-row:1 / -1 !important;}
+html.oot-tablet body.oot-band-mode #sc-cal>#cgrid-wrap{grid-row:7 !important;}   /* always the row that stretches: a line above it (a vote to answer) takes a row of its own */
 html.oot-tablet body.oot-band-mode #sc-cal>:is(.cal-legend-row,#cal-this-week:empty){grid-column:1 !important;}
 html.oot-tablet body.oot-band-mode #sc-cal #cal-this-week{display:none !important;}
 html.oot-tablet body.oot-band-mode #sc-cal.on:not(:has(#proposals-list[style*="display: block"]))::after{display:none !important;}
@@ -262,16 +263,23 @@ html.oot-tablet #sc-cal.on:has(#proposals-list[style*="display: block"])::after{
 html.oot-tablet #sc-cal.on:has(#proposals-list[style*="display: block"]) :is(#cal-drawer,#calendar-hero-menu-btn,#calendar-hero-today){visibility:visible !important;opacity:1 !important;z-index:auto !important;}
 html.oot-tablet #sc-cal.on.cal-header-fit:has(#proposals-list[style*="display: block"]) #proposals-list{left:max(10px,calc((100vw - 480px) / 2)) !important;right:max(10px,calc((100vw - 480px) / 2)) !important;}   /* in the middle of what it dims, as every other window */
 
-html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on{grid-template-columns:minmax(0,1fr) !important;grid-template-rows:auto auto auto minmax(380px,1.05fr) minmax(0,1.12fr) !important;row-gap:0 !important;}
-html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal>#cal-drawer{grid-column:1 !important;grid-row:5 !important;margin-top:var(--tab-gap) !important;}
+html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on{grid-template-columns:minmax(0,1fr) !important;grid-template-rows:repeat(6,auto) minmax(380px,1.05fr) minmax(0,1.12fr) !important;row-gap:0 !important;}
+html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal>#cal-drawer{grid-column:1 !important;grid-row:8 !important;margin-top:var(--tab-gap) !important;}
 html.oot-tablet body.oot-band-mode #sc-cal.cal-agenda-on>#cal-drawer{display:flex !important;}
 html.oot-tablet body.oot-band-mode #sc-cal .ag-add{display:none !important;}   /* the day beside the list has + Add event */
 html.oot-tablet body.oot-band-mode #sc-cal #cal-agenda :is(.ag-scope-row,.ag-list,.ag-filter-note){margin-left:0 !important;margin-right:0 !important;padding-left:0 !important;padding-right:0 !important;}
 html.oot-tablet body.oot-band-mode #sc-cal.on #cal-agenda .ag-list{margin-left:-4px !important;margin-right:-4px !important;padding-left:4px !important;padding-right:4px !important;}   /* room for the ring */
-html.oot-tablet body.oot-band-mode #sc-cal #cal-agenda{margin:0 -4px !important;padding:0 4px !important;grid-row:3 / 5 !important;min-height:0 !important;overflow:hidden !important;}
+html.oot-tablet body.oot-band-mode #sc-cal #cal-agenda{margin:0 -4px !important;padding:0 4px !important;grid-row:7 !important;min-height:0 !important;overflow:hidden !important;}
 @media (min-width:1600px){
   html.oot-tablet body.oot-band-mode #sc-cal.on{padding-left:calc((100% - 1480px) / 2) !important;padding-right:calc((100% - 1480px) / 2) !important;}
 }
+/* A rehearsal vote waiting for my answer: the line under the header, a size a finger can hit and, in light mode, words that show. */
+html.oot-tablet #sc-cal>#cal-proposal-micro-cue{box-sizing:border-box !important;min-height:44px !important;margin:0 0 var(--tab-gap) !important;padding:6px 14px !important;gap:10px !important;}
+html.oot-tablet #cal-proposal-micro-cue .cal-proposal-kicker{font-size:12px !important;line-height:16px !important;padding:3px 9px !important;}
+html.oot-tablet #cal-proposal-micro-cue .cal-proposal-main{font-size:15px !important;line-height:20px !important;}
+html.oot-tablet:has(body.light) #cal-proposal-micro-cue{background:#fff !important;border-color:#c2182f !important;box-shadow:none !important;}
+html.oot-tablet:has(body.light) #cal-proposal-micro-cue .cal-proposal-kicker{color:#a81228 !important;border-color:#c2182f !important;background:none !important;}
+html.oot-tablet:has(body.light) #cal-proposal-micro-cue .cal-proposal-main{color:#14233f !important;}
 /* The next rehearsal and gig, side by side in the header. */
 html.oot-tablet body.oot-band-mode #calendar-hero .oot-hero-actions:not(:has(button)){display:none !important;}   /* its key is beside the ⋮ */
 html.oot-tablet body.oot-band-mode #sc-cal .oot-hero-copy{padding-right:0 !important;}
@@ -429,6 +437,7 @@ html.oot-tablet #cal-drawer .pt-sum{font-weight:700 !important;font-size:17px !i
 html.oot-tablet #cal-drawer .pt-acts{display:flex !important;gap:8px !important;margin-top:8px !important;}
 html.oot-tablet #cal-drawer .cal-kinds>div:first-child{margin:4px 0 8px !important;font:700 17px/22px "Exo 2",sans-serif !important;letter-spacing:0 !important;text-align:left !important;color:var(--tab-gold) !important;}
 html.oot-tablet #cal-drawer .cal-kinds>button{box-sizing:border-box !important;min-height:62px !important;margin:0 0 8px !important;padding:8px 14px !important;border-radius:14px !important;}
+html.oot-tablet:has(body.light) #cal-drawer .cal-kinds>button:not(.rl){background:#fff !important;border-top-color:#c4d2ea !important;border-right-color:#c4d2ea !important;border-bottom-color:#c4d2ea !important;}   /* its own wash ends in the dark page's navy, over the words */
 html.oot-tablet #cal-drawer .evt-pick-l{font:700 17px/21px "Exo 2",sans-serif !important;letter-spacing:0 !important;}
 html.oot-tablet #cal-drawer .evt-pick-l+div{font-size:14.5px !important;line-height:18px !important;color:#d8e4f8 !important;}
 html.oot-tablet:has(body.light) #cal-drawer .evt-pick-l+div{color:#455879 !important;}
@@ -447,10 +456,10 @@ html.oot-tablet:not(.oot-side) #sc-cal:not(.cal-agenda-on) #cal-drawer .cal-kind
 html.oot-tablet:not(.oot-side) #sc-cal:not(.cal-agenda-on) #cal-drawer .cal-kinds>div:first-child{grid-column:1 / -1 !important;margin:0 !important;}
 html.oot-tablet:not(.oot-side) #sc-cal:not(.cal-agenda-on) #cal-drawer .cal-kinds>button{margin:0 !important;}
 /* Agenda: the same list, larger, with the day that is open beside it whichever way the tablet is held. */
-html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on.cal-agenda-on{grid-template-columns:minmax(0,394fr) minmax(0,410fr) !important;grid-template-rows:auto auto minmax(0,1fr) !important;}
-html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.cal-agenda-on>:is(#calendar-hero,#cal-viewbar){grid-column:1 / -1 !important;}
-html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.cal-agenda-on>#cal-agenda{grid-column:1 !important;grid-row:3 !important;}
-html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.cal-agenda-on>#cal-drawer{grid-column:2 !important;grid-row:3 !important;margin-top:var(--tab-gap) !important;}
+html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on.cal-agenda-on{grid-template-columns:minmax(0,394fr) minmax(0,410fr) !important;grid-template-rows:repeat(6,auto) minmax(0,1fr) !important;}
+html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.cal-agenda-on>:not(#cal-agenda):not(#cal-drawer){grid-column:1 / -1 !important;}
+html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.cal-agenda-on>#cal-agenda{grid-column:1 !important;grid-row:7 !important;}
+html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.cal-agenda-on>#cal-drawer{grid-column:2 !important;grid-row:7 !important;margin-top:var(--tab-gap) !important;}
 html.oot-tablet body.oot-band-mode #cal-agenda .ag-scope-row{margin:var(--tab-gap) 0 !important;}
 html.oot-tablet body.oot-band-mode #cal-agenda select.ag-scope{min-height:44px !important;border-radius:22px !important;padding:0 40px 0 16px !important;font-family:'Exo 2',sans-serif !important;font-weight:700 !important;font-size:16px !important;}
 html.oot-tablet body.oot-band-mode #cal-agenda :is(.ag-filter-note,.ag-filter-clear){font-size:15px !important;}
@@ -509,7 +518,7 @@ html.oot-tablet #cal-drawer .gd-venue:not(:has(.gd-where .r366-gig-value:not(.oo
 }
 html.oot-tablet #cal-drawer .cal-ev-trash{position:relative !important;overflow:visible !important;}
 html.oot-tablet #cal-drawer .cal-ev-trash::after{content:"" !important;position:absolute !important;left:50% !important;top:50% !important;width:44px !important;height:44px !important;margin:-22px 0 0 -22px !important;}
-html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on:not(.cal-agenda-on):has(.dc:nth-child(n+43)){grid-template-rows:auto auto auto minmax(464px,1.05fr) minmax(0,1fr) !important;}   /* upright, six weeks: a line more */
+html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on:not(.cal-agenda-on):has(.dc:nth-child(n+43)){grid-template-rows:repeat(6,auto) minmax(464px,1.05fr) minmax(0,1fr) !important;}   /* upright, six weeks: a line more */
 @media (max-height:740px){
   html.oot-tablet.oot-side #sc-cal #cgrid-wrap #cgrid:has(.dc:nth-child(n+43)) .cal-names .cn:nth-child(n+2):nth-child(n+2):nth-child(n+2):nth-child(n+2):nth-child(n+2){display:none !important;}   /* six weeks in a short window: one line */
 }
