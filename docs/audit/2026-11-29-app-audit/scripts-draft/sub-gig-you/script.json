@@ -1,0 +1,29 @@
+{
+  "title": "Sub for one gig",
+  "status": "Draft, not recorded. Film only when every \"recheck\" is done.",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
+  "voice": "af_bella (voice two)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional bass player)",
+  "rules": "At most 15 words a line; the button named as it reads on screen, in the line that taps it; no menu is read out. No film says or shows \"Next: ...\" or names another lesson: it ends on its result, with a last line worth remembering (HARD RULE 2, Dec 31).",
+  "length": "about 1:05",
+  "seen": "Subs, first in their list; others by search",
+  "staged": "The band, its gig and the invitation are seeded. Rosa's sign-up is shown shortened: a real sub also gives a name, email, password and an age check, and gets an email to confirm the address.",
+  "note": "All on Rosa's phone, and she is the viewer. The bandleader's side is a separate lesson, Bring in a sub, and is not named here. Blue and gold only. \"recheck\" marks a line that rests on a screen that isn't final, and says what to check before recording it.",
+  "lines": [
+    {"id":"hook","who":"rosa","text":"When you fill in for a band, everything for the gig is in GigLine.","when":"Thu Dec 10, 6:20 PM","screen":"The invitation page. Ring the band's name."},
+    {"id":"link","who":"rosa","text":"Open the link the bandleader sent you, and make an account.","screen":"A text with the link; the invitation page; the filled form, shortened.","recheck":"The sign-up page may gain a line about using a tablet too."},
+    {"id":"join","who":"rosa","text":"Then tap Join band. The app calls you a guest, which means a sub.","taps":["Join band"],"screen":"Ring and tap Join band. Home opens.","recheck":"The first screen a sub sees after joining, once the Welcome page is live."},
+    {"id":"gig","who":"rosa","text":"The gig is on Home. Tap it for the times and the place.","screen":"Ring and tap the gig on Home; ring the times, then Pier Street Hall.","recheck":"What one tap on a gig that isn't today opens for a sub."},
+    {"id":"notes","who":"rosa","text":"The notes say what else you need, like which door to use.","screen":"Ring \"Use the side door on Pier Road\"."},
+    {"id":"setlist","who":"rosa","text":"The setlist is here too, in order, with each song's key.","screen":"Ring the songs, then the keys.","recheck":"Every song on the setlist needs a key saved. Show the setlist the band was sent."},
+    {"id":"change","who":"rosa","text":"If something changes, a banner shows up on Home.","when":"Thu Dec 10, 7:00 PM","screen":"The banner. Ring it: load-in 6:00 PM to 5:30 PM."},
+    {"id":"gotit","who":"rosa","text":"Read it and tap Got it, so the bandleader knows you know.","taps":["Got it"],"screen":"Ring 5:30 PM, then tap Got it."},
+    {"id":"stage","who":"rosa","text":"At showtime, tap Gig mode to see each song, one at a time.","taps":["Gig mode"],"when":"Sat Dec 19, 7:58 PM","screen":"Tonight's page. Ring and tap Gig mode; September, its key and tempo.","recheck":"The Gig mode button on this page is built on a branch, not live. Check a sub sees it."},
+    {"id":"fee","who":"rosa","text":"Your pay shows on Pay once the bandleader adds it. Other subs can't see it.","when":"Mon Dec 21, 6:00 PM","screen":"Rosa's Pay. Ring $150.","recheck":"Member Access Settings isn't live yet. Then a sub reads who sees their pay on this screen, and in a band that shares pay, musicians see it too. A sub has no Pay tab until then."},
+    {"id":"dots","who":"rosa","text":"To say how you like to be paid, tap Mates, then the three dots.","taps":["Mates"],"screen":"Ring and tap Mates, then the three dots. The menu stays up a moment."},
+    {"id":"payme","who":"rosa","text":"Tap How to pay me, and add your Venmo or Zelle.","taps":["How to pay me"],"screen":"Ring and tap How to pay me; the form, filled.","recheck":"A sub finds it in this menu."},
+    {"id":"end","who":"rosa","text":"You have the times, the songs and the place. Just show up and play.","screen":"The gig on Rosa's Home. Hold 1.5 to 3 seconds."}
+  ]
+}
