@@ -93,7 +93,7 @@ test('LI1 a gig offer said with pauses from Home: nothing moves until Done, noth
   await p.click('#reh-sheet button[aria-label="Close"]'); if (await p.locator('#app-confirm').isVisible().catch(() => false)) await p.click('#app-confirm-ok');
   await p.waitForSelector('#reh-sheet', { state: 'detached' }); await ask(p); assert.match(await bar.inputValue(), /sound check at 7 pm$/);
   await p.locator('#oot-assist .as-results [data-a="gigOffer"]:is(button)').first().click(); await p.click('#oot-assist .as-open-form'); await p.waitForSelector('#reh-sheet .gof-form .oot-af-note');
-  await p.click('#reh-sheet .gof-send'); await p.waitForSelector('#reh-sheet .gof-status'); await ask(p); assert.equal(await bar.inputValue(), '');
+  await p.click('#reh-sheet .gof-send'); await p.waitForSelector('#reh-sheet .gof-status'); await p.click('#reh-sheet button[aria-label="Close"]'); await p.waitForSelector('#reh-sheet', { state: 'detached' }); await ask(p); assert.equal(await bar.inputValue(), '');
   assert.deepEqual(pageErrors, []);
 });
 
