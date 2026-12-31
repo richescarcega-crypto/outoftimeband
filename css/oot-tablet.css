@@ -820,11 +820,16 @@ html.oot-tablet body:not(.light) #oot-onboard input[type="checkbox"]:checked{bor
 html.oot-tablet #oot-onboard[data-onb="sign-in"] .onb-switch{float:left !important;}
 html.oot-tablet #oot-onboard[data-onb="sign-in"] .onb-forgot{float:right !important;}
 html.oot-tablet #oot-onboard[data-onb="sign-in"] .onb-legal-links{clear:both !important;}
+/* DEVICES-TOLD: the one-login line shares the row under Create account, so the card is no taller than it was. */
+html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-switch{float:left !important;}
+html.oot-tablet #oot-onboard[data-onb="create-account"] .dv-line{margin:7px 0 0 !important;padding-left:12px !important;text-align:right !important;}
 /* A low window (a small tablet on its side): Create account's email and password are beside each other, so its button is in sight. */
 @media (min-height:601px) and (max-height:800px){
 html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-card{width:min(580px,100%) !important;display:grid !important;grid-template-columns:1fr 1fr !important;column-gap:16px !important;align-items:start !important;}
 html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-card>*{grid-column:1 / -1 !important;}
 html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-card>.onb-label+.onb-label{grid-column:span 1 !important;}
+html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-card>.onb-switch{grid-column:1 !important;justify-self:start !important;}
+html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-card>.dv-line{grid-column:2 !important;}
 }
 /* The keyboard on a sideways tablet: the boxes beside each other, and the button in the heading where it can be reached. */
 @media (max-height:600px){
@@ -841,6 +846,8 @@ html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-card>.onb-label{gri
 html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-card>.onb-label+.onb-label{grid-column:span 2 !important;}
 html.oot-tablet #oot-onboard[data-onb="sign-in"] .onb-card>.onb-switch{grid-column:1 / 3 !important;justify-self:start !important;}
 html.oot-tablet #oot-onboard[data-onb="sign-in"] .onb-card>.onb-forgot{grid-column:3 / -1 !important;justify-self:end !important;}
+html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-card>.onb-switch{grid-column:1 / 3 !important;justify-self:start !important;}
+html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-card>.dv-line{grid-column:3 / -1 !important;}
 html.oot-tablet #oot-onboard .onb-card>.onb-google{min-height:48px !important;margin-top:12px !important;}
 html.oot-tablet #oot-onboard .onb-card>.onb-or{margin:8px 0 0 !important;}
 }

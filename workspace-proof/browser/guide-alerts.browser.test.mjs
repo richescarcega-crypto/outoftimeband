@@ -91,7 +91,7 @@ const stepLabel = async (p) => (await p.innerText('#oot-guide .gd-step')).trim()
 /** Step 1: the Home Screen card for this phone, ringed; "I've added it" closes it and the walkthrough moves on. */
 async function homeScreenStep(p, steps) {
   await onStep(p, ID, 1, S[0]);
-  assert.equal(await stepLabel(p), 'GET GIGLINE ON YOUR PHONE · STEP 1 OF ' + steps);
+  assert.equal(await stepLabel(p), 'GET GIGLINE ON YOUR PHONE OR TABLET · STEP 1 OF ' + steps);
   const card = await p.innerText('#oot-ios-install .ii-card');
   await p.click('#oot-ios-install .ii-done');
   await p.waitForSelector('#oot-ios-install', { state: 'detached' });
@@ -105,7 +105,7 @@ test('GD-PHONE1 Android, no phone alerts in this build: Home Screen steps, then 
   assert.match(card, /Tap ⋮ at the top right of Chrome[\s\S]*Add to Home screen or Install app[\s\S]*Tap Install\. Then open GigLine from your Home screen/, card);
   assert.doesNotMatch(card, /iPhone|Share/, 'Android gets its own steps: ' + card);
   await onStep(p, ID, 8, S[7]);
-  assert.equal(await stepLabel(p), 'GET GIGLINE ON YOUR PHONE · STEP 2 OF 2');
+  assert.equal(await stepLabel(p), 'GET GIGLINE ON YOUR PHONE OR TABLET · STEP 2 OF 2');
   assert.equal(await p.locator('#oot-prefs').count(), 0, 'no alerts settings in a build without phone alerts');
   await finish(p);
   assert.deepEqual(heard(voice), [ID + '/1', ID + '/8'], 'each card speaks its own line');
@@ -137,7 +137,7 @@ test('GD-PHONE2 Android with phone alerts: Home Screen, then My notifications �
   await onStep(p, ID, 5, S[4]);
   await p.click('#oot-prefs .np-test');
   await onStep(p, ID, 6, S[5]);
-  assert.equal(await stepLabel(p), 'GET GIGLINE ON YOUR PHONE · STEP 6 OF 6');
+  assert.equal(await stepLabel(p), 'GET GIGLINE ON YOUR PHONE OR TABLET · STEP 6 OF 6');
   assert.match(await p.innerText('#oot-prefs .np-test-out'), /Schedule change: would pop up/);
   assert.doesNotMatch(S[5], /preferences|settings|Save/, 'it ends on the test, not on the settings');
   await finish(p);
@@ -160,7 +160,7 @@ test('GD-PHONE4 iPhone opened from the Home Screen, with phone alerts: no Home S
   const { s, p, voice } = await bandmate('GD-PHONE4-lee', 'Lee Park', 'lee.phone@example.test', homeScreenApp, SAFARI);
   await openFromHelp(J, p, 'start', ID);
   await onStep(p, ID, 2, S[1]);
-  assert.equal(await stepLabel(p), 'GET GIGLINE ON YOUR PHONE · STEP 1 OF 5');
+  assert.equal(await stepLabel(p), 'GET GIGLINE ON YOUR PHONE OR TABLET · STEP 1 OF 5');
   assert.equal(await p.locator('#oot-ios-install').count(), 0, 'no Home Screen card in the Home Screen app');
   await p.click('#oot-guide .gd-x');   // Exit: the rest is GD-PHONE2's
   await p.waitForSelector('#oot-guide', { state: 'detached' });
