@@ -24,6 +24,7 @@ PRONOUNCE = [
     (r"\binvite links?\b", ['ɪnvˈaɪt lˈɪŋk'], 'ˈɪnvaɪt lˈɪŋk'),   # "invite link": the noun, IN-vite
     (r"\bOkafor\b", ['ˈɑːkæfɚ'], 'ˈoʊkəfɚ'),     # OH-kuh-fer (requests 295, 322: stress on the first syllable; OH-kah-FOR still sounded stressed late)
     (r"\bYouTube\b", ['juː tˈuːb'], 'jˈuːtuːb'),    # YOU-tube (request 322: stress on the first syllable), not you-TUBE
+    (r"\bRiffley\b", ['ɹˈaɪfli', 'ɹˈɪflaɪ', 'ɹˈiːfli'], 'ɹˈɪfli'),   # RIFF-lee (Dec 30): the voice says it right by itself; listed so each line's phonemes are written down
 ]
 
 

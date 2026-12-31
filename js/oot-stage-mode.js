@@ -128,7 +128,7 @@
       '#oot-stagemode.sm-full .sm-top{border-bottom-color:transparent}',
       '#oot-stagemode.sm-full.sm-running .sm-where{visibility:hidden}',
       '#oot-stagemode.sm-full:not(.sm-running) .sm-top .sm-cue{display:none}',   // the click's boxes, idle before the song
-      '@media (max-width:600px){#oot-stagemode:not(.sm-running) .sm-top .sm-cue-l{display:none}}',   // on a phone the title has that room
+      '@media (max-width:600px),(max-height:500px){#oot-stagemode:not(.sm-running) .sm-top .sm-cue{display:none}}',   // on a phone the title has that room; they come on at Start
       '#oot-stagemode.sm-full.sm-running .sm-top{padding-top:4px;padding-bottom:0}',
       '#oot-stagemode.sm-full.sm-running:not(.sm-ctls) .sm-fs{opacity:.6}',
       '#oot-stagemode.sm-full.sm-running.sm-ctls .sm-fs span{display:inline}',   // the way out in words, on every size

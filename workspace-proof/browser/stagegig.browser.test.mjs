@@ -226,8 +226,8 @@ if (BEFORE) {
     // …the same size and shape as the close on Song details, and on the right edge of the phone.
     const xb = await box(p, SM + ' .sm-x');
     assert.ok(412 - xb.right <= 16, 'at the right edge: ' + JSON.stringify(xb));
-    // At Ready the title has the corner on a phone; the first box joins it there when the song starts.
-    assert.ok(await p.isHidden(SM + ' .sm-cue-l'), 'the idle left box leaves its room to the title');
+    // At Ready on a phone the title has the boxes' room; they come on at Start.
+    assert.equal(await p.locator(SM + ' .sc-box:visible').count(), 0, 'no idle boxes');
     // A song card with no lyrics has no boxes; the close is in the same place.
     await p.click(SM + ' .sm-fwd');
     assert.equal(await p.innerText(SM + ' .sm-back'), '‹ Previous', 'the song before: ‹ Previous (‹ Back read as a way out)');

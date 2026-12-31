@@ -80,6 +80,7 @@
       // Ready only: song info (if chosen), the band note, my cue, the no-tempo line.
       '#oot-stagemode .sl-pre{display:flex;flex-direction:column;gap:4px;padding-top:clamp(6px,1.2vh,12px)}',
       '#oot-stagemode .sl-pre:empty{display:none}',
+      '#oot-stagemode .sl-pre:not(:empty){padding-bottom:5px}',
       '#oot-stagemode.sm-running .sl-pre{display:none}',
       '#oot-stagemode .sl-facts{display:flex;gap:6px 18px;font-weight:700;font-size:clamp(17px,4.2vw,32px);white-space:nowrap}',
       '#oot-stagemode .sl-facts small{font-size:.6em;color:#9fb3d9;font-weight:400;margin-right:4px}',
@@ -87,6 +88,8 @@
       '#oot-stagemode .sl-note{font-size:clamp(14px,3.3vw,24px);color:#c9d8f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid #4a9eff;padding-left:8px}',
       '#oot-stagemode .sl-note.cue{border-left-color:#ffd84a}',
       '#oot-stagemode .sl-view{position:relative;flex:1;min-height:0;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 24px),transparent)}',
+      // Before the song nothing scrolls out at the top, so no fade there: it cut Start's top edge (STAGE-READY-CLIP).
+      '#oot-stagemode:not(.sm-running) .sl-view{-webkit-mask-image:linear-gradient(#000 calc(100% - 24px),transparent);mask-image:linear-gradient(#000 calc(100% - 24px),transparent)}',
       // The column: about 34 characters wide at most, centred (a tablet on its side keeps lines readable).
       '#oot-stagemode .sl-col{position:absolute;left:0;right:0;top:0;margin:0 auto;max-width:calc(var(--sl-base)*19);transition:transform .18s ease-out;will-change:transform}',
       '#oot-stagemode .sl-col.drag{transition:none}',

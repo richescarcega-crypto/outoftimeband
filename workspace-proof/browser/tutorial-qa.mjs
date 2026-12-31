@@ -1,6 +1,7 @@
 // TAKE-QA (request 480, the Dec 27 timing review of 14 lessons): checks run while a lesson is filmed, for the faults the
 // reviewers found again and again. Footage only: the page part is added to the footage script (FOOTAGE2), and the kit
 // reads its log as the lesson runs; the cut (cut2) fails a take whose kept footage shows any of them.
+//   A  RING-LABEL  the ring goes round a form field but leaves the field's own label out.
 //   A  RING-TEXT   the gold ring's border (or its dark outline) crosses words that aren't inside the ring: a label above,
 //                  a time beside, the line below. The ring's padding now shrinks, side by side, to the free gap (0–7 px);
 //                  when even that crosses words, ring the whole row or card instead.
@@ -29,7 +30,11 @@ export const QA_PAGE = String.raw`
   var now = window.__qaNow = function () { return performance.timeOrigin + performance.now(); };
   var log = window.__qaLog = [], open = {}, seq = 0;
   addEventListener('scroll', function () { window.__scrolledAt = now(); }, true);   // check M
-  function begin(key, k, info) { if (!open[key]) open[key] = { id: ++seq, k: k, a: now(), info: info }; open[key].b = now(); open[key].seen = true; }
+  // A page that paints no frames (its window behind another phone's: add-song trials, Dec 30, a ring in the DOM for a whole
+  // line and never on film) runs no animation frames either. A gap of over 0.25 s between two frames that saw a thing
+  // ends it there: it wasn't seen in between (Z RING-LOST then counts the gap).
+  function begin(key, k, info) { var t = now(); if (open[key] && t - open[key].b > 250) { var o = open[key]; log.push({ id: o.id, k: o.k, a: o.a, b: o.b, info: o.info }); delete open[key]; }
+    if (!open[key]) open[key] = { id: ++seq, k: k, a: t, info: info }; open[key].b = t; open[key].seen = true; }
   function sweep() { for (var key in open) { var o = open[key]; if (!o.seen) { log.push({ id: o.id, k: o.k, a: o.a, b: o.b, info: o.info }); delete open[key]; } else o.seen = false; } }
   window.__qaDrain = function () { var out = log.splice(0); for (var key in open) { var o = open[key]; out.push({ id: o.id, k: o.k, a: o.a, b: now(), info: o.info, open: true }); } return out; };
   function shown(el) {
@@ -39,6 +44,12 @@ export const QA_PAGE = String.raw`
     var x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2));
     var h = document.elementFromPoint(x, y);
     return !!h && (h === el || el.contains(h) || h.contains(el));
+  }
+  // Words kept for screen readers only: a box of at most 1 × 1 px round them clips all they say (a closed setlist's gig line, whose
+  // date is drawn in the strip above; stage-mode trial, Dec 30: in the app's own font that unseen line ran past the ring).
+  function unseen(p) {
+    for (var e = p; e && e !== document.body; e = e.parentElement) { var b = e.getBoundingClientRect(); if (b.width > 1 || b.height > 1 || b.width === 0) continue; var cs = getComputedStyle(e); if (cs.position !== 'static' && cs.overflowX !== 'visible' && cs.overflowY !== 'visible') return true; }
+    return false;
   }
   // Words on screen near a box, as glyph boxes (the text's line box, trimmed of its leading), with what they say.
   function words(r, near) {
@@ -51,6 +62,7 @@ export const QA_PAGE = String.raw`
     if (toast && getComputedStyle(toast).display !== 'none' && +getComputedStyle(toast).opacity > 0.05) tr = toast.getBoundingClientRect();
     for (var n = w.nextNode(); n; n = w.nextNode()) {
       var p = n.parentElement; if (!p || p.closest('#__spot, .__ripple, script, style, [aria-hidden="true"] svg')) continue;
+      if (unseen(p)) continue;
       var pb = seen.get(p); if (!pb) { pb = p.getBoundingClientRect(); seen.set(p, pb); }
       if (pb.right < L || pb.left > R || pb.bottom < T || pb.top > B) continue;
       range.selectNodeContents(n);
@@ -527,6 +539,17 @@ export const QA_PAGE = String.raw`
       }
       // W RING-BRIEF (same review: place and directions were ringed for 0.4–0.5 s): each ring's time up, by its box.
       var q2 = window.__ringR;
+      // A RING-LABEL: a field inside the ring whose own label the ring leaves out (musicians timing review, Dec 30, 2:09.9: the
+      // other ways to be paid were ringed from the first box down, with "Cash App" dimmed just above it).
+      var qk = [q2.x, q2.y, q2.width, q2.height].map(Math.round).join(',');
+      if (window.__labelAt !== qk) { window.__labelAt = qk; window.__labelOut = !window.__fieldLabel ? [] : Array.prototype.filter.call(document.querySelectorAll('input, textarea, select'), function (e) {
+        var r = e.getBoundingClientRect(), l = shown(e) && window.__fieldLabel(e); if (!l || r.width < 4 || r.height < 4) return false;
+        if (r.left < q2.x - 2 || r.right > q2.x + q2.width + 2 || r.top < q2.y - 2 || r.bottom > q2.y + q2.height + 2) return false;
+        // A label that wraps its field: where its first words are, not the whole box.
+        var g = document.createRange(), t = document.createTreeWalker(l, 4), n; while ((n = t.nextNode()) && !n.textContent.trim()); if (!n) return false;
+        g.selectNodeContents(n); var w = g.getBoundingClientRect(); return w.height > 0 && w.bottom <= r.top + 4 && w.top < q2.y - 2;
+      }).map(function (e) { return (window.__fieldLabel(e).innerText || '').trim().split(String.fromCharCode(10))[0].trim(); }); }
+      window.__labelOut.forEach(function (t) { begin('label:' + t, 'label', 'the ring goes round a field but leaves out its label "' + t + '"'); });
       begin('span:' + Math.round(q2.x) + ',' + Math.round(q2.y) + ',' + Math.round(q2.width) + ',' + Math.round(q2.height), 'span', 'the ring at ' + Math.round(q2.x) + ',' + Math.round(q2.y) + ' (' + Math.round(q2.width) + '×' + Math.round(q2.height) + ' px)');
     }
     // M SCROLL-UNDER-RING (sub-gig review, Dec 28: Rosa's gig page glided while "place" was lit): nothing scrolls while
@@ -550,8 +573,8 @@ export const QA_PAGE = String.raw`
 // How long a fault may show in the kept footage before the take fails (s).
 // B: a ring taken away keeps its dim 0.26 s (TUT-RING-FLICKER), so 0.35 s; the book-gig review (Dec 27) flagged 0.53 s.
 // S: no frame of a save's or pick's old screen may stay after the press.
-const LIMIT = { noteleft: 0.001, bars: 0.001, addr: 0.001, setup: 0.001, scrollring: 0.1, jump: 0.05, ring: 0.1, clip: 0.25, dim: 0.35, pop: 0.07, swap: 0.07, loading: 0.07, stale: 0.001, short: 0.1, tabs: 0.1, noteover: 0.1 };
-const NAME = { noteleft: 'O RING-AFTER-NOTE', bars: 'P PHOTO-BARS', addr: 'U ADDRESS-SHOWN', setup: 'I SETUP-TEXT', scrollring: 'M SCROLL-UNDER-RING', jump: 'M JUMP', ring: 'A RING-TEXT', clip: 'D RING-CLIPPED', dim: 'B DIM-UNLIT', pop: 'C NOT-LOADED', swap: 'C NOT-LOADED', loading: 'C NOT-LOADED', stale: 'S STALE-AFTER-SAVE', short: 'H RING-SHORT', tabs: 'T RING-ON-TABS', noteover: 'N RING-ON-NOTE' };
+const LIMIT = { noteleft: 0.001, bars: 0.001, addr: 0.001, setup: 0.001, scrollring: 0.1, jump: 0.05, ring: 0.1, clip: 0.25, dim: 0.35, pop: 0.07, swap: 0.07, loading: 0.07, stale: 0.001, short: 0.1, tabs: 0.1, noteover: 0.1, label: 0.1 };
+const NAME = { noteleft: 'O RING-AFTER-NOTE', bars: 'P PHOTO-BARS', addr: 'U ADDRESS-SHOWN', setup: 'I SETUP-TEXT', scrollring: 'M SCROLL-UNDER-RING', jump: 'M JUMP', ring: 'A RING-TEXT', clip: 'D RING-CLIPPED', dim: 'B DIM-UNLIT', pop: 'C NOT-LOADED', swap: 'C NOT-LOADED', loading: 'C NOT-LOADED', stale: 'S STALE-AFTER-SAVE', short: 'H RING-SHORT', tabs: 'T RING-ON-TABS', noteover: 'N RING-ON-NOTE', label: 'A RING-LABEL' };
 
 /** The kit's side: read each phone's log as the lesson runs (fire and forget; `wait` to await it). */
 /** A page-clock time (ms) read now, in the kit's clock (ms). */
@@ -657,6 +680,43 @@ export function ringBriefWarnings(qa, plan, min = RING_MIN) {
  *  rings anything has a ring up by RING_START s after its voice starts. `cues` carry {id, who, t} (phone clock), `dur(id)`
  *  the line's length; a ring counts once it has been up 0.1 s (the log's step). */
 export const RING_START = 0.5;
+/** Z RING-LOST (timing review of add-song 709bf905, Dec 30: "It's in Songs now…" asked for a ring on its song and none
+ *  ever showed, and every check passed: Z NO-RING allows 3 s unringed and the line was 2.9 s). Every ring the test asks
+ *  for (R.spot, RR.along, or R.ringAsked after drawing one itself) is up, lit, from 0.3 s after the ask until its line's
+ *  words end, or until the next ring is asked, a ring is taken away (unspot), or a tap's mark goes down on that phone,
+ *  whichever comes first. More than 0.3 s of that time unlit fails. `asks`: [{ s, t, off }] on the cues' clock. */
+export function ringLostProblems(qa, asks, cues, spoken) {
+  if (!qa || !asks || !asks.length) return [];
+  const lit = {}, marks = {}, out = [];
+  for (const x of qa.items.values()) {
+    const who = qa.whoOf.get(x.s);
+    if (x.k === 'lit') (lit[who] = lit[who] || []).push(x);
+    if (x.k === 'mark') (marks[who] = marks[who] || []).push(x.a);
+  }
+  const byWho = {};
+  for (const a of asks) { const who = qa.whoOf.get(a.s); if (who) (byWho[who] = byWho[who] || []).push({ ...a, who }); }
+  for (const [who, list] of Object.entries(byWho)) {
+    list.sort((p, q) => p.t - q.t);
+    const cs = cues.filter((c) => c.who === who && c.t != null).sort((p, q) => p.t - q.t);
+    list.forEach((a, i) => {
+      if (a.off) return;
+      // The ask's line: the one being said, or the next one starting within 2 s (a ring put up just before its line).
+      const c = cs.find((x) => a.t >= x.t - 0.05 && a.t < x.t + spoken(x.id)) || cs.find((x) => x.t > a.t && x.t - a.t <= 2);
+      if (!c) return;
+      let end = c.t + spoken(c.id);
+      if (list[i + 1]) end = Math.min(end, list[i + 1].t);
+      for (const m of marks[who] || []) if (m > a.t) end = Math.min(end, m);
+      const from = a.t + 0.3;
+      if (end - from < 0.3) return;
+      const xs = (lit[who] || []).filter((x) => x.b > from && x.a < end).sort((p, q) => p.a - q.a);
+      let up = 0, to = from;
+      for (const x of xs) { const s0 = Math.max(x.a, to), s1 = Math.min(x.b, end); if (s1 > s0) { up += s1 - s0; to = s1; } }
+      const gone = (end - from) - up;
+      if (gone > 0.3) out.push(`Z RING-LOST ${who} ${c.id}: the ring asked at ${a.t.toFixed(1)} s is up ${up.toFixed(1)} of ${(end - from).toFixed(1)} s (a ring asked for shows until its words end)`);
+    });
+  }
+  return out;
+}
 export function ringLateProblems(qa, cues, dur) {
   if (!qa) return [];
   const lit = {};

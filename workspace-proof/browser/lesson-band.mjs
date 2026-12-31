@@ -455,13 +455,17 @@ export function historyDocs(ctx) {
     if (!keep(s.rid, made, s.band) || !evId[s.gig]) continue;
     const g = GIGS.find((x) => x.rid === s.gig);
     let seq = 0;
+    const rowSeq = {};
     const rows = (slugs) => {
       let brk = 1;
       return slugs.filter((slug) => slug === '|' || libId[s.band][slug]).map((slug) => {
-        seq += 1;
-        if (slug === '|') { brk += 1; return { id: 'div-' + (made + seq).toString(36), t: 'Set ' + brk, divider: true, d: '', k: '', n: '', libId: null }; }
+        // One row keeps one id in the draft and in every sent version, as sending a setlist does (STAGE-UNSENT-CHANGES
+        // compares them: with new ids, Stage mode would say the band doesn't have the latest changes).
+        const key = slug === '|' ? '|' + brk : slug;
+        const n = rowSeq[key] || (rowSeq[key] = (seq += 1));
+        if (slug === '|') { brk += 1; return { id: 'div-' + (made + n).toString(36), t: 'Set ' + brk, divider: true, d: '', k: '', n: '', libId: null }; }
         const lib = libId[s.band][slug], song = cat[slug], arr = s.band === 'trio' ? TRIO_ARR[slug] : null;
-        return { id: made + seq + 0.5, t: song.title, d: '', k: arr ? arr[0] : song.key, n: '', libId: lib };
+        return { id: made + n + 0.5, t: song.title, d: '', k: arr ? arr[0] : song.key, n: '', libId: lib };
       });
     };
     // without: '<rid>:pub' leaves the setlist unsent (revision 1's order); '<rid>:pub2' leaves it at revision 1, sent.
@@ -619,19 +623,22 @@ export async function joinOrder(testEnv, bands) {
 }
 
 // ── Off-camera setup through the app's own screens ──────────────────────────────────────────────────────────────
+// Off camera, with the camera running, the logo's save took 11 to 14 s on a loaded machine (Dec 30, three takes lost at the usual 8 s);
+// the same note must still come up.
+const SAVE_WAIT = process.env.OOT_RECORD_TUTORIAL ? 30000 : 8000;
 /** The band's logo (circle, size 0.7, as tutorial-kit's bandArt) and its Home photo, through Home's own pickers. */
 async function art(J, page, band) {
   await J.openTab(page, 'home', '#oot-home-logo');
   await page.click('#oot-home-logo .oot-logo-add, #oot-home-logo .oot-logo-edit');
   await mediaLogo(page, band.logo, { round: true, size: 0.7 });
   await page.click('#oot-media .med-save');
-  await waitForToast(page, (t) => t.text === 'Band logo saved');
+  await waitForToast(page, (t) => t.text === 'Band logo saved', SAVE_WAIT);
   await page.click('#oot-home-photo .oot-home-photo-add');
   await page.waitForSelector('#oot-media[data-slot="home"]');
   await mediaPick(page, band.photo);
   await mediaFill(page);   // as before MEDIA-SHEET-SIMPLE: the photo fills Home's frame
   await page.click('#oot-media .med-save');
-  await waitForToast(page, (t) => t.text.startsWith('Band photo saved'));
+  await waitForToast(page, (t) => t.text.startsWith('Band photo saved'), SAVE_WAIT);
   await page.waitForSelector('#oot-home-photo img.oot-home-photo-img');
 }
 /** Mates ⋮ → My profile photo → choose → Save (then Done on "How your bandmates see you"), on the member's own phone. */
@@ -643,7 +650,9 @@ export async function myPhoto(J, page, k) {
   await page.setInputFiles('#oot-media .med-file-any', path.join(ART, PORTRAITS[k]));
   await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   await page.click('#oot-media .med-save');
-  await page.waitForSelector('#oot-media', { state: 'detached' });
+  // Off camera. At load 14 to 27 this save took over 30 s, twice (Dec 30); if it never ends, say what the app shows.
+  await page.waitForSelector('#oot-media', { state: 'detached', timeout: 60000 }).catch(async (e) => {
+    throw new Error('the profile photo was not saved in 60 s; the app shows: ' + (await page.innerText('#oot-media')).replace(/\s+/g, ' ').slice(0, 200) + ' | ' + e.message.split('\n')[0]); });
   const done = page.locator('#oot-bv-card .oot-bv-done');
   await done.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   if (await done.count()) { await done.click(); await page.waitForSelector('#oot-bv-card', { state: 'detached' }).catch(() => {}); }

@@ -227,7 +227,7 @@
       ] },
       { id: 'songs', title: 'Songs', lessons: [
         { id: 'import-songs', title: 'Import or paste songs', aud: ALL, file: 'tutorials/import-songs', len: '2:16', rev: '55ee1539', burned: false },
-        { id: 'add-song', title: 'Add a song with its recording and lyrics', aud: ALL, file: 'tutorials/add-song', len: '1:44', rev: '3f810a64', burned: false },
+        { id: 'add-song', title: 'Add a song with its recording and lyrics', aud: ALL, file: 'tutorials/add-song', len: '1:44', rev: '6d1213ad', burned: false },
         { id: 'fill-details', title: 'Fill in missing song details', aud: ALL, file: 'tutorials/fill-details', len: '1:31', rev: '27c397c2', burned: false },
         // SUGGEST-SONG-TITLE: the Songs ⋮ menu's own label.
         { id: 'propose-song', title: 'Suggest a song', aud: ALL, file: 'tutorials/propose-song', len: '2:24', rev: '9cf0b6fc', burned: false },
@@ -263,7 +263,7 @@
         // rows, it shortcuts forms taught earlier, and its closing line ("That's the last lesson") stays true only as the
         // last video. Bandleader pill: the film books a gig. Listed only where the Assistant is offered (the same switch
         // as Home ⋮ → Assistant), so no one is taught a feature their app doesn't have.
-        { id: 'assistant', title: 'Ask Riffley to fill in a form', aud: LEADER, file: 'tutorials/assistant', len: '1:47', rev: '824dc46d', burned: false,
+        { id: 'assistant', title: 'Ask Riffley to fill in a form', aud: LEADER, file: 'tutorials/assistant', len: '1:59', rev: 'adb85d54', burned: false,
           when: function () { return !!(typeof window !== 'undefined' && window.OOT_ASSIST_UI && window.OOT_ASSIST_UI.offered()); } },
         { id: 'leave-band', title: 'Leave a band or delete your account', aud: ALL },
         { id: 'feedback', title: 'Send feedback', aud: ALL }

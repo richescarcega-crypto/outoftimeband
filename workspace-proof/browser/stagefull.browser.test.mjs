@@ -108,6 +108,9 @@ async function play(p, ms) {
   await freeze(p); await p.click(SM + ' .sl-start');
   await p.clock.runFor((await st(p)).songAt - await p.evaluate(() => Date.now()) + ms);
 }
+/** STAGE-READY-CLIP: Start whole, clear of the line above it, and not faded at the top. '' when fine. */
+const startClear = (p) => p.evaluate(() => { const q = (s) => document.querySelector('#oot-stagemode ' + s), s = q('.sl-start').getBoundingClientRect(), v = q('.sl-view'), b = v.getBoundingClientRect(), n = q('.sl-pre').getBoundingClientRect(), o = q('.sl-over').getBoundingClientRect(), m = getComputedStyle(v).maskImage || getComputedStyle(v).webkitMaskImage;
+  const out = []; if (s.top < b.top - 0.5 || s.top < o.top - 0.5 || s.bottom > o.bottom + 0.5) out.push('Start is cut: ' + [s.top, s.bottom, o.top, o.bottom]); if (n.height && s.top - n.bottom < -0.5) out.push('Start under the line above'); if (n.height && s.top - q('.sl-pre').lastElementChild.getBoundingClientRect().bottom < 4) out.push('Start touches the line above'); if (/^linear-gradient\((rgba\(0, 0, 0, 0\)|transparent)/.test(m)) out.push('faded at the top'); return out.join('; '); });
 const pic = async (p, n) => { if (OUT) await p.screenshot({ path: path.join(OUT, TAG + '-' + n + '.png'), animations: 'disabled' }); };
 async function everyScreen(p, name, list) { if (!OUT) return; for (const [k, v] of Object.entries(SCREENS)) if (!list || list.includes(k)) { await p.setViewportSize(v); await p.waitForTimeout(200); await pic(p, name + '-' + k); } }
 
@@ -116,7 +119,8 @@ test('SF1 from nothing: a band, four songs, lyrics for three, a gig, a setlist w
   const s = await J.phone('SF-phone', [], null, { viewport: PHONE, hasTouch: true }), k = s.page; k.setDefaultTimeout(15000);
   await J.startBand(s, 'Kit Lane', MAIL, BAND);
   await addSong(k, 'Harbor Lights', 'G', 120, '1:20'); await addSong(k, 'Late Ferry', 'C', 120, '0:40');
-  await addSong(k, 'Northbound Train', 'A', 98, '3:10'); await addSong(k, 'Copper Kettle', 'D', 120, '0:40');
+  await addSong(k, 'Northbound Train', 'A', 98, '3:10'); await addSong(k, 'Copper Kettle', 'D', 0, '0:40');   // no tempo
+ 
   await putLyrics(k, 'Harbor Lights', HARBOR); await putLyrics(k, 'Late Ferry', FERRY); await putLyrics(k, 'Copper Kettle', 'Copper kettle on the fire\nSing it low and sing it higher');
   await J.addGig(k, { months: 0, day: new Date().getDate(), name: 'Pier Night', venue: 'The Copper Kettle Room', loadin: '6', settime: '8' });
   await J.openTab(k, 'sets', '#setlists-menu-btn'); await k.click('#setlists-menu-btn');
@@ -241,6 +245,12 @@ if (!BEFORE) {
     if (await p.isVisible(SM + ' .sm-keep-one')) await p.waitForSelector(SM + ' .sm-keep', { state: 'hidden', timeout: 8000 });
     await p.tap(SM + ' .sm-fwd'); assert.equal((await st(p)).i, 2); assert.match(await p.innerText(SM + ' .sm-body'), /SET BREAK/); assert.ok(await p.isVisible(FS)); assert.equal((await st(p)).full, true);
     await p.keyboard.press('PageDown'); assert.match(await p.innerText(SM + ' .sm-title'), /Northbound Train/); await p.tap(SM + ' .sm-fwd'); assert.equal((await st(p)).i, 4, 'one tap between songs');
+    // A song with no tempo says so at Ready, in full screen too, and not while it plays.
+    const says = SM + ' .st-notempo'; assert.equal((await st(p)).full, true);
+    assert.match(await p.innerText(says), /^No tempo saved: no click or count-in; the words move at an even pace/); assert.ok(await p.isVisible(says + ' .st-tap')); assert.equal(await p.locator(SM + ' .sl-even').count(), 0, 'one line, not two');
+    for (const [k, v] of Object.entries(SCREENS)) { await p.setViewportSize(v); await p.waitForTimeout(250); assert.equal(await startClear(p), '', k); await pic(p, 'n-no-tempo-' + k); } await p.setViewportSize(PAD);
+    await freeze(p); await p.click(SM + ' .sl-start'); await p.clock.runFor(6000); assert.equal((await st(p)).phase, 'run'); assert.ok(await p.isHidden(says), 'gone while it plays');
+    await p.keyboard.press('End'); await p.clock.resume();
     await toCard(p, 0); assert.deepEqual(pageErrors, []);
   });
 
@@ -283,7 +293,8 @@ if (!BEFORE) {
         for (const e of [a, o.querySelector('.sl-line[data-i="' + (i + 1) + '"]'), o.querySelector('.sl-start'), o.querySelector('.sm-fs'), o.querySelector('.sm-fwd')]) { const q = e && e.getBoundingClientRect(); if (q && q.width && q.top < r.bottom && q.bottom > r.top && q.left < r.right && q.right > r.left) out.push('note over ' + e.className); } return out; });
       bad.push(...hit.map((h) => name + ' ' + h)); };
     await toCard(p, 0); assert.equal((await st(p)).full, true);
-    for (const on of [false, true]) { if ((await st(p)).full !== on) await p.tap(FS); for (const [k, v] of Object.entries(ALL)) { await p.setViewportSize(v); await p.waitForTimeout(250); bad.push(...await look(k + ' ready ' + on, ['.sm-fs', '.sl-start', '.sm-fwd'].concat(on ? [] : ['.sm-x', '.sm-menu']))); const g = await gauge(); sizes[k + (on ? ' full ready' : ' today ready')] = g; if (on && g.exitGap > 21) bad.push(k + ' the way out is ' + g.exitGap + ' px from the edge'); if (on) { await note(k + ' ready'); await pic(p, '9-note-' + k); } } }
+    for (const on of [false, true]) { if ((await st(p)).full !== on) await p.tap(FS); for (const [k, v] of Object.entries(ALL)) { await p.setViewportSize(v); await p.waitForTimeout(250); bad.push(...await look(k + ' ready ' + on, ['.sm-fs', '.sl-start', '.sm-fwd'].concat(on ? [] : ['.sm-x', '.sm-menu']))); const clip = await startClear(p); if (clip) bad.push(k + ' ' + clip); const phone = v.width <= 600 || v.height <= 500, idle = await p.locator(SM + ' .sc-box:visible').count(); if (idle !== (on || phone ? 0 : 2)) bad.push(k + ' ready ' + on + ' idle boxes: ' + idle);
+        const g = await gauge(); sizes[k + (on ? ' full ready' : ' today ready')] = g; if (on && g.exitGap > 21) bad.push(k + ' the way out is ' + g.exitGap + ' px from the edge'); if (on) { await note(k + ' ready'); await pic(p, '9-note-' + k); } } }
     await p.setViewportSize(PAD); await play(p, 27000);
     for (const [k, v] of Object.entries(ALL)) { await p.setViewportSize(v); await p.waitForTimeout(250); await settle(p); bad.push(...await look(k + ' playing', ['.sm-fs'])); sizes[k + ' full playing'] = await gauge(); await p.touchscreen.tap(v.width / 2, v.height * 0.6); bad.push(...await look(k + ' buttons', ['.sm-fs', '.sm-back:not(:disabled), .sm-fwd']));
       bad.push(...(await p.evaluate(() => [...document.querySelectorAll('#oot-stagemode .sm-nav button, #oot-stagemode .sm-fs')].filter((b) => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1).map((b) => b.className + ' words cut: ' + b.innerText))).map((x) => k + ' ' + x));

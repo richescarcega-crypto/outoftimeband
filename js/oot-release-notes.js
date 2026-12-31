@@ -20,6 +20,9 @@
   var RELEASES = [
     { date: 'unreleased', notes: [
       'Stage mode has a Full screen button: only your lyrics, larger when your phone or tablet is sideways. While a song plays, tap the words, then hold Next song to change songs.',
+      'In Help, the lesson Add a song with its recording and lyrics is made again: it shows where Riffley can fill in the form for you.',
+      'In Help, the lesson Ask Riffley to fill in a form is made again.'] },
+    { date: '2026-12-31', notes: [
       'When Riffley needs your answer, the question comes first, in gold, with big buttons.',
       'In light mode, Latest change on a gig is now a white card you can read: what changed, and who has seen it.',
       'On a rehearsal\u2019s songs to work on, the up, down and remove buttons are bigger and easier to tap, and the rows are easier to read.',

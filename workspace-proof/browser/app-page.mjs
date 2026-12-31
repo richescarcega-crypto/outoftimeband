@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fontAnswer, realFonts } from './appfonts.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SHOT_DIR = process.env.OOT_SCREENSHOT_DIR || '';
@@ -26,13 +27,15 @@ let harness = { browser: null };
 export function configureHarness(opts) { harness = opts; }
 
 /** New isolated browser profile (own storage) with the app's first-run prompts already seen. */
-export async function newMusicianPage(label, origin, contextOptions) {
+export async function newMusicianPage(label, origin, options) {
+  const { appFonts = false, ...contextOptions } = options || {};
   // serviceWorkers 'block': the app's service worker (SHOW-1: its own files kept for opening with no signal) is left out
   // so every test sees the network as before; the offline-show test turns it on (serviceWorkers: 'allow').
   const ctx = await harness.browser.newContext(Object.assign({ viewport: { width: 430, height: 900 }, serviceWorkers: 'block' }, contextOptions || {}));
   await ctx.route('**/*', (route) => {
     const url = new URL(route.request().url());
     if (url.hostname === '127.0.0.1' || url.hostname === 'localhost') return route.continue();
+    const font = appFonts && fontAnswer(url.href); if (font) return route.fulfill(font);   // REAL-FONTS: lessons show the app's own lettering
     // OOT_FONTS=<a css file with the app's own letters in it>: the page has them, as a customer's does (they come from Google, blocked here).
     if (FONTS && url.hostname === 'fonts.googleapis.com') return route.fulfill({ contentType: 'text/css', body: FONTS });
     blockedHosts.add(url.hostname);
@@ -79,6 +82,8 @@ export async function newMusicianPage(label, origin, contextOptions) {
   const settled = () => page.waitForFunction(() => { const s = window.OOT_BACK && OOT_BACK._stats && OOT_BACK._stats(); return !s || (s.ignore === 0 && s.depth <= s.levels + 1); }, null, { timeout: 2000 }).catch(() => {});
   page.reload = async (...a) => { await settled(); try { return await reload(...a); } catch (e) { if (!aborted(e)) throw e; await page.waitForLoadState('load').catch(() => {}); return null; } };
   page.goto = async (...a) => { try { return await goto(...a); } catch (e) { if (!aborted(e)) throw e; await page.waitForTimeout(500); return goto(...a); } };
+  // REAL-FONTS: every face is loaded, and the page laid out in it, before a lesson measures or films anything.
+  if (appFonts) for (const k of ['goto', 'reload']) { const go = page[k]; page[k] = async (...a) => { const r = await go(...a); await realFonts(page, `${label} ${k}`); return r; }; }
   return { ctx, page, origin: origin || harness.origin };
 }
 
