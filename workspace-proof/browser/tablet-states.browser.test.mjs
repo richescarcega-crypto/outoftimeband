@@ -16,7 +16,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
-import { journeys, openInvite } from './journeys.mjs';
+import { journeys, openInvite, PW } from './journeys.mjs';
 import { lessonBand, CLOCK, reopened } from './lesson-band.mjs';
 import { clockScript } from './tutorial-kit.mjs';
 import { lies } from './tablet-lies.mjs';
@@ -119,11 +119,19 @@ test('TB6 the rarer windows: money back and tips, an invite, the band logo, the 
   await tab(p, 'band'); await openInvite(p); await p.click('#oot-invite .inv-create'); await p.waitForSelector('#oot-invite .inv-link'); await look(p, 'an invite', true); await p.click('#oot-invite .inv-close'); await pause(p, 500); await J.closeOverlays(p); await look(p, 'Mates with an invite waiting');
   await p.click('#band-roster-menu-btn'); await pause(p); await look(p, 'the Mates menu'); await p.locator('#band-roster-action-sheet button', { hasText: 'Band logo' }).first().click(); await pause(p, 900); await look(p, 'Band logo'); await back(p);
   await jo.click('#tb-home'); await jo.click('.oot-pill-gig'); await jo.waitForSelector('#oot-show .sv-title'); await pause(jo, 500); for (const s of await jo.locator('#oot-show summary').all()) await s.click(); await look(jo, 'the gig-day page, a musician'); await back(jo);
+  // Jo has this gig open before it is canceled: beside the month on her tablet, and in Gig details on her phone.
+  const label = (q, box) => q.evaluate((box) => { const e = document.querySelector(box + ' .r366-gig-booking'); return e && e.getClientRects().length ? e.innerText.trim() : 'nothing'; }, box);
+  const phone = (await J.phone('jo-phone', [], INIT, { ...opts, viewport: { width: 390, height: 844 } })).page; await phone.goto(J.appUrl()); await phone.waitForSelector('#oot-onboard[data-onb="welcome"]', { timeout: 15000 });
+  await phone.click('#oot-onboard .onb-go-signin'); await phone.fill('#oot-onboard .onb-email', 'jo@example.com'); await phone.fill('#oot-onboard .onb-password', PW); await phone.click('#oot-onboard .onb-submit'); await reopened(J, phone, 'Harbor Street Band'); await phone.waitForFunction(() => !document.getElementById('oot-splash'), null, { timeout: 15000 }); await pause(phone, 900);
+  await tab(phone, 'cal'); await day(phone, 31); await phone.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click(); await phone.waitForSelector('#gig-detail-modal.on .r366-gig-hero');
+  await tab(jo, 'cal'); await day(jo, 31); await pause(jo, 700); const open = [[jo, '#cal-drawer'], [phone, '#gig-detail-modal']];
+  assert.deepEqual([await label(...open[0]), await label(...open[1])], ['Confirmed', 'Confirmed'], 'before it is canceled');
   await tab(p, 'cal'); await p.locator('#cal-viewseg button[data-v="month"]').click(); await day(p, 31); await p.locator('#cal-drawer .r366-gig-hero .oot-detail-kebab').first().click(); await pause(p); await p.locator('.songs-sheet-btn:visible, .cal-ev-menu button:visible', { hasText: 'Cancel gig' }).first().click(); await p.waitForSelector('#oot-gc .gc-save'); await p.fill('#oot-gc .gc-note', LONG + '. The venue has no power until the new year.'); await look(p, 'Cancel gig', true);
-  await p.click('#oot-gc .gc-save'); await pause(p, 700); if (await p.locator('#app-confirm').isVisible()) { await look(p, 'Cancel gig, are you sure'); await p.click('#app-confirm-ok'); } await p.waitForSelector('#oot-gc', { state: 'detached', timeout: 15000 }); await pause(p, 900); await J.closeOverlays(p); await look(p, 'a canceled gig');
+  await p.click('#oot-gc .gc-save'); await pause(p, 700); if (await p.locator('#app-confirm').isVisible()) { await look(p, 'Cancel gig, are you sure'); await p.click('#app-confirm-ok'); } await p.waitForSelector('#oot-gc', { state: 'detached', timeout: 15000 });
+  for (const [q, box] of open) await q.waitForFunction((b) => /^\s*Canceled\s*$/.test((document.querySelector(b + ' .r366-gig-booking') || {}).innerText || ''), box, { timeout: 15000 });   // nobody touched either screen
+  await shot(jo, 'canceled-while-open-tablet'); await shot(phone, 'canceled-while-open-phone'); await phone.context().close(); await pause(p, 900); await J.closeOverlays(p); await look(p, 'a canceled gig');
   await jo.waitForTimeout(800); await tab(jo, 'home'); await look(jo, 'Home, a gig was canceled'); await tab(jo, 'cal'); await day(jo, 31); await look(jo, 'a canceled gig, a musician'); clean('the rarer windows');
   // Beside its name it says Canceled, never Confirmed: on a tablet for both of them, and on a phone.
-  const label = (q, box) => q.evaluate((box) => { const e = document.querySelector(box + ' .r366-gig-booking'); return e && e.getClientRects().length ? e.innerText.trim() : 'nothing'; }, box);
   const said = [await label(p, '#cal-drawer'), await label(jo, '#cal-drawer')];
   await size(jo, 390, 844); await jo.reload(); await reopened(J, jo, 'Harbor Street Band'); await jo.waitForFunction(() => !document.getElementById('oot-splash'), null, { timeout: 15000 }); await pause(jo, 800);
   await tab(jo, 'cal'); await day(jo, 31); await jo.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click(); await jo.waitForSelector('#gig-detail-modal.on .r366-gig-hero'); await pause(jo, 700);

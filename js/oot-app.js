@@ -15488,7 +15488,11 @@ function _ootGigChangeDecorate(ev, into){
   var box = body.querySelector('#oot-gc-box');
   if(!box){ box = document.createElement('div'); box.id = 'oot-gc-box'; var hero = body.querySelector('.r366-gig-hero'); if(hero && hero.nextSibling) body.insertBefore(box, hero.nextSibling); else body.appendChild(box); }
   var html = '';
-  var bk = det.canceled && body.querySelector('.r366-gig-booking'); if(bk && !bk.querySelector('[data-v="canceled"]')) bk.innerHTML = OOT_CANCELED_PILL;   // canceled while this gig is open
+  if(det.canceled){   // canceled while this gig is open: the tag beside its name follows
+    var bk = body.querySelector('.r366-gig-booking'), hr = body.querySelector('.r366-gig-hero');
+    if(!bk && hr){ bk = document.createElement('div'); bk.className = 'r366-gig-booking'; hr.appendChild(bk); }
+    if(bk && !bk.querySelector('[data-v="canceled"]')) bk.innerHTML = OOT_CANCELED_PILL;
+  }
   if(det.canceled) html += '<div class="gc-canceled"><b>CANCELED</b> by ' + _ootE(_ootRehName(det.canceledBy)) + (det.canceledAt ? ' · ' + _ootE(new Date(det.canceledAt).toLocaleString()) : '') + (det.cancelNote ? '<br>“' + _ootE(det.cancelNote) + '”' : '') + '</div>';
   // My notices for this gig: the latest, and any earlier one still waiting for my Got it (GOT-IT-STUCK).
   var bandId = _ootBandIdNow();
