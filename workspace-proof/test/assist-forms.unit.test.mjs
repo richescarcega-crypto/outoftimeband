@@ -335,3 +335,35 @@ test('A meeting "at 8", a contact\'s "number is", and twelve shirts "at $20"', (
   assert.equal(read3('addContact', 'Pat\'s number is 555-201-3344').name, 'Pat');
   assert.deepEqual(read3('otherIncome', 'Sold 12 shirts at $20'), { cents: 24000, what: '12 shirts', ask: '$240 or $20?' });
 });
+// RIFFLEY-LISTEN (request 561): more said about a form already filled.
+test('Add more: only what the new words change goes into the form', () => {
+  const was = { date: '2027-01-16', venue: 'Elks Lodge', settime: '20:00', notes: 'Bring the PA', terms: { fee: 'flat', cents: 60000 } };
+  const N = (now, rw, rn, added) => F.newOnly(was, { ...was, ...now }, { ...was, ...rw }, { ...was, ...rn }, added);
+  assert.deepEqual(N({}, {}, {}, 'um'), {});
+  assert.deepEqual(N({ loadin: '18:00' }, {}, { loadin: '18:00' }, 'load-in at 6'), { loadin: '18:00' });
+  assert.deepEqual(N({ settime: '21:00' }, {}, { settime: '21:00' }, 'actually 9'), { settime: '21:00' }, 'a new time');
+  assert.deepEqual(N({ venue: 'The Elks Lodge Hall' }, {}, {}, 'load-in at 6'), {}, 'the AI worded it afresh: not new');
+  assert.deepEqual(N({ venue: 'Moose Hall' }, {}, {}, 'sorry it\'s Moose Hall'), { venue: 'Moose Hall' }, 'the AI heard it in the new words');
+  assert.deepEqual(N({ notes: 'Bring the PA. Park in back' }, {}, {}, 'park in back'), { notes: 'Park in back' });
+  assert.deepEqual(N({ terms: { fee: 'flat', cents: 60000, depCents: 10000 } }, {}, { terms: { fee: 'flat', cents: 60000, depCents: 10000 } }, '$100 deposit'), { terms: { depCents: 10000, fee: 'flat' } });
+  assert.equal(F.addedWords('Elks Lodge at 8', 'Elks Lodge at 8 load-in at 6 '), 'load-in at 6'); assert.equal(F.addedWords('Elks Lodge at 8', 'Moose Hall at 8'), null);
+});
+test('Add more on Import songs: only the songs just said, so one corrected or taken off stays that way', () => {
+  const read = (w) => read3('addSongs', w), was = 'Add songs Brown Eyed Girl, Mustang Sally and Proud Mary', again = (more) => {
+    const now = was + ' ' + more, f = read(now), a = read(was); f.songs = F.songsAdded(F.addedWords(was, now), read); return (F.newOnly(a, f, a, read(now), more).songs || []).map((x) => x.title); };
+  assert.deepEqual(again('Wagon Wheel'), ['Wagon Wheel'], 'not run into the last one'); assert.deepEqual(again('and Hey Ya, Wagon Wheel'), ['Hey Ya', 'Wagon Wheel']);
+  assert.deepEqual(again('Mustang Sally'), [], 'there already'); assert.deepEqual(again('actually take off Proud Mary'), [], 'taken off in the list, not read as a song');
+  const S = (...t) => t.map((title) => ({ title }));
+  // With the AI: its songs whose names are in the new words; the phone's rules only when it ran two together, or gave none.
+  const had = S('Mustang Sally', 'Proud Mary'), africa = { title: 'Africa', artist: 'Toto' };
+  assert.deepEqual(F.songsAdded('oh and also Africa by Toto', read, had, [...had, africa]), [africa]);
+  assert.deepEqual(F.songsAdded('sorry it is by Creedence', read, had, [had[0], { title: 'Proud Mary', artist: 'Creedence' }]), [], 'it heard no new song');
+  assert.deepEqual(F.songsAdded('Wagon Wheel', read, had, S('Mustang Sally', 'Proud Mary Wagon Wheel')), S('Wagon Wheel')); assert.deepEqual(F.songsAdded('Wagon Wheel', read, had, null), S('Wagon Wheel'));
+  assert.deepEqual(F.newOnly({ songs: S('Proud Mary') }, { songs: S('Proud Mary', 'Rosanna') }, {}, {}, null).songs, S('Rosanna'), 'the old words changed too');
+});
+test('Add more: days for a rehearsal proposal', () => {
+  const T = { date: '2027-01-05', start: '19:00' }, W = { date: '2027-01-06', start: '19:00' };
+  assert.deepEqual(F.rowsAgain([T, W], [T], [{ date: T.date, start: '19:30' }]), [{ ...W, row: 1 }], 'Tuesday\'s corrected time stays');
+  assert.deepEqual(F.rowsAgain([W], [T], [{ date: T.date, start: '19:00' }]), [{ ...W, row: 0 }], 'Wednesday instead');
+  assert.deepEqual(F.rowsAgain([{ ...T, end: '21:00' }], [T], [{ date: T.date, start: '19:00' }]), [{ ...T, end: '21:00', row: 0 }]);
+});
