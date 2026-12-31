@@ -419,6 +419,22 @@ test('slow headphones: every click and count word sounds, once, at any reported 
       const C = fresh(0), k = C.create({ bpm: 114, meter: C.meter('4/4') }); k.start(); run(3000); const was = C.log.at(-1); cut = 'said'; run(gap); cut = false; run(6000);
       const e = C.log.at(-1), shift = (e.when * 1000 + held - e.at) - (was.when * 1000 - was.at); assert.ok(Math.abs(shift) < 12, gap + ' ms cut: ' + shift + ' ms off'); k.stop();
     }
+    // Sound clocks that move in big steps. Each beat sounds once in ordinary play, also after Stop and Start or a new tempo; after a cut it's even within 3 s and stays so.
+    const heardBy = (o, B, from, to) => { const by = {}, page = mono - Date.now() + 5e8; made.filter((x) => !x.cut).forEach((x) => { const t = x.w * 1000 + 400 + held - page, n = Math.round((t - o) / B); if (t > from - B / 2 && t < to) (by[n] = by[n] || []).push(t - o - n * B); }); return by; };
+    const once = (by, o, B, from, to, name) => { for (let n = Math.ceil((from - o) / B - 1e-6); n < Math.floor((to - o) / B); n++) assert.equal((by[n] || []).length, 1, name + 'beat ' + n + ' sounds once'); };
+    for (const step of [0.064, 0.1, 0.128, 0.17, 0.2]) for (const bpm of [60, 114, 240]) for (const phase of [0, 13, 26, 39, 71]) {
+      block = step; const C = fresh(0), name = [step, bpm, phase].join(' ') + ': '; run(phase); let k = C.create({ bpm, meter: C.meter('4/4') }); k.start(); let o = k.origin() - 5e8; run(8000); once(heardBy(o, k.beatMs, o, mono - 400), o, k.beatMs, o, mono - 400, name);
+      for (const next of [bpm, bpm + 6]) { k.stop(); run(120); made = []; if (next !== bpm) k = C.create({ bpm: next, meter: C.meter('4/4') }); k.start(); o = k.origin() - 5e8; run(5000); once(heardBy(o, k.beatMs, o, mono - 400), o, k.beatMs, o, mono - 400, name + 'started again at ' + next + ', '); }
+      k.stop();
+    }
+    for (const step of [0.043, 0.064]) for (const how of ['said', 'unsaid']) for (const gap of [1500, 2210, 3330]) for (const phase of [0, 17, 34, 51]) {
+      block = step; const C = fresh(0), k = C.create({ bpm: 114, meter: C.meter('4/4') }), name = [step, how, gap, phase].join(' ') + ': '; run(phase); k.start(); const o = k.origin() - 5e8; run(4000); cut = how; run(gap); cut = false; const back = mono; run(20000);
+      const by = heardBy(o, k.beatMs, back + 3000, mono - 400), off = Object.values(by).flat(); once(by, o, k.beatMs, back + 3000, mono - 400, name);
+      assert.ok(Math.max(...off) - Math.min(...off) < 6, name + 'even: ' + off.map(Math.round)); assert.ok(Math.max(...off.map(Math.abs)) <= 40, name + 'on the beat: ' + off.map(Math.round)); k.stop();
+    }
+    // The next song, started just after a cut: its first click sounds, on its beat.
+    for (const next of [25, 40, 90]) { block = 0.0107; const C = fresh(0), a = C.create({ bpm: 114, meter: C.meter('4/4') }); a.start(); run(4321); cut = 'unsaid'; run(1500); a.stop(); cut = false; run(next); made = [];
+      const k = C.create({ bpm: 171, meter: C.meter('3/4') }); k.start(); const o = k.origin() - 5e8; run(3000); const by = heardBy(o, k.beatMs, o, mono - 400); once(by, o, k.beatMs, o, mono - 400, next + ' ms after a cut: '); assert.ok(Math.abs(by[0][0]) < 20, next + ' ms after a cut, the first click is ' + by[0][0] + ' ms off'); k.stop(); }
     block = 0.0107;
     // Clocks that never agree (a delay that keeps changing): it can wander, but it never goes silent for good.
     for (const wobble of [[0, 0.3], [0, 0.1, 0.2, 0.3, 0.4], [0.05, 0.35, 0.35, 0]]) {
