@@ -19,7 +19,11 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
-      'When Riffley needs your answer, the question comes first, in gold, with big buttons.'] },
+      'When Riffley needs your answer, the question comes first, in gold, with big buttons.',
+      'In light mode, Latest change on a gig is now a white card you can read: what changed, and who has seen it.',
+      'On a rehearsal\u2019s songs to work on, the up, down and remove buttons are bigger and easier to tap, and the rows are easier to read.',
+      'A new gig, rehearsal or blackout always opens at the top of its form, even after you scrolled down in the last one.',
+      'After you mark someone paid, their new balance shows right away. The old one could flash first.'] },
     { date: '2026-12-30-7', notes: [
       'Meet Riffley, your ' + BRAND.name + ' AI Assistant: the Assistant has a name and a logo. Home \u22ee \u2192 Ask Riffley. Say or type what you need, and Riffley fills in the form; nothing goes to the band until you send it.',
       'Riffley fills the form you have open: tap the blue Riffley link, Auto-fill form, then say or paste the details. Nothing is saved until you tap the form\u2019s own button.',
