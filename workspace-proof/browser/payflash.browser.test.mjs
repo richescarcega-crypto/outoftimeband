@@ -59,7 +59,7 @@ test('PF1 a person: the old balance is never seen after Yes, nor the new one aft
 test('PF2 a gig\'s payout: the person marked paid is never seen as still owed after Yes', { timeout: 240000 }, async () => {
   for (const [w, h] of [[390, 844], [1194, 834]]) {
     await fresh(w, h); const wide = w > 700, box = wide ? '#pay-pane' : '#oot-pay-split';
-    if (!wide) { await p.click('#pay-menu-btn'); await p.click('#pay-action-sheet .pay-menu-log'); }
+    if (!wide) { await p.click('#pay-menu-btn'); await p.click('#pay-action-sheet .pay-menu-log'); } else await p.click('#pay-log-btn[aria-expanded="false"]');   // a tablet's Pay log is closed until its heading is tapped
     await p.waitForSelector('#pl .pay-log-row'); await p.locator('#pl .pay-log-row', { hasText: 'Dockside' }).first().click(); await p.waitForSelector(box + ' .ps-mark'); await p.waitForTimeout(500);
     const n = await p.locator(box + ' .ps-mark').count(), title = await p.locator(box + ' .onb-brand').first().innerText(), before = await depth();
     await p.evaluate((box) => { const f = window.__frames = [], on = window.__watch = {}; (function look() { if (window.__watch !== on) return; f.push([document.getElementById('oot-pay-mark') ? 1 : 0, document.querySelectorAll(box + ' .ps-mark').length, document.querySelector(box + ' .ps-row') ? 1 : 0]); requestAnimationFrame(look); })(); }, box);
