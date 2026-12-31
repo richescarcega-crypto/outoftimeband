@@ -587,14 +587,24 @@
     close();
     return true;
   }
-  /** Where the app behind is scrolled to: it may be drawn again while Gig mode covers it, and is put back on close. */
+  /** Where the app behind is scrolled to: it may be drawn again while Gig mode covers it, and is put back on close. In a
+   *  setlist that means the same song at the same height: a line above the songs can come or go when it's drawn again. */
+  var ROW = '.setlist-expanded-song';
+  function rowTop(e, i) { var r = e.querySelectorAll(ROW)[i]; return r ? r.getBoundingClientRect().top - e.getBoundingClientRect().top : null; }
   function placesNow() {
     return Array.prototype.filter.call(document.querySelectorAll('#app *'), function (e) { return e.scrollTop > 0; }).map(function (e) {
-      return { el: e, top: e.scrollTop, find: e.id ? '#' + e.id : typeof e.className === 'string' && e.className.trim() ? '#app .' + e.className.trim().split(/\s+/)[0] : '' };
+      var rows = e.querySelectorAll(ROW), i = 0;
+      while (i < rows.length && rowTop(e, i) < 0) i++;   // the first song showing from its top
+      return { el: e, top: e.scrollTop, row: i, rows: rows.length, off: rowTop(e, i), find: e.id ? '#' + e.id : typeof e.className === 'string' && e.className.trim() ? '#app .' + e.className.trim().split(/\s+/)[0] : '' };
     });
   }
   function putBack(spots) {
-    spots.forEach(function (s) { var e = s.el.isConnected ? s.el : s.find && document.querySelector(s.find); if (e && e.scrollTop !== s.top) e.scrollTop = s.top; });
+    spots.forEach(function (s) {
+      var e = s.el.isConnected ? s.el : s.find && document.querySelector(s.find); if (!e) return;
+      if (e.scrollTop !== s.top) e.scrollTop = s.top;
+      var now = s.off != null && e.querySelectorAll(ROW).length === s.rows ? rowTop(e, s.row) : null;
+      if (now != null && Math.abs(now - s.off) > 1) e.scrollTop += now - s.off;
+    });
   }
   function close() {
     if (!st) return;
