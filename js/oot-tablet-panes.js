@@ -21,7 +21,8 @@
  *             the roster; a sub has no Contacts, so a bandmate is. Held upright the roster has the page, and the one that
  *             is tapped opens over it until it is closed.
  *
- *  Pay        The Pay log is on the page. A payout that is tapped opens beside it (over it, held upright) until it is
+ *  Pay        The Pay log's heading is on the page, closed until it is tapped or someone arrives for a payout (PAY-LOG-SHUT:
+ *             leaving the tab closes it). A payout that is tapped opens beside it (over it, held upright) until it is
  *             closed: the app's own payout sheet, set in the page.
  *
  * Nothing here runs on a phone: every caller asks _ootTab() first. Look: css/oot-tablet.css.
@@ -523,7 +524,8 @@
   }
 
   // ── Pay ──────────────────────────────────────────────────────────────────────────────────────
-  var paid = { id: '', tapped: false, sig: '', at: 0, was: '' };   // the payout open beside the log
+  var CHEV = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="6 9.5 12 15.5 18 9.5"/></svg>';   // the arrow on Mates' Contacts
+  var paid = { id: '', tapped: false, sig: '', at: 0, was: '', log: false, seek: false };   // the payout open beside the log; the log open; a row to bring into sight
   function payHere() { return W._ootTab() && on('pay'); }
   function payDock() { var o = id('oot-pay-split'); return o && o.classList.contains('oot-docked') ? o : null; }
   function payPane() {
@@ -532,11 +534,21 @@
     p.addEventListener('pointerdown', function () { paid.tapped = true; }, true);
     p.addEventListener('scroll', function (e) { paid.at = e.target.scrollTop; }, true);
     // The row tapped is the payout this one becomes (its own tap opens it).
-    id('pl').addEventListener('click', function (e) { var r = e.target.closest && e.target.closest('.pay-log-row[data-pay-id]'); if (r && payHere()) { payPick(r.getAttribute('data-pay-id')); paid.tapped = true; } }, true);
+    id('pl').addEventListener('click', function (e) { var r = e.target.closest && e.target.closest('.pay-log-row[data-pay-id]'); if (r && payHere()) payPick(r.getAttribute('data-pay-id')); }, true);
     p.onclick = function (e) { if (e.target === p) payShut(); };   // held upright: a tap beside it
     id('sc-pay').appendChild(p); return p;
   }
-  function payPick(x) { x = String(x); if (x === paid.id && payDock()) return; paid.id = x; paid.tapped = true; }
+  function payPick(x) { x = String(x); if (x === paid.id && payDock()) return; paid.id = x; paid.tapped = true; payLogOpen(true); }
+  /** Sent to a payout from anywhere but its row (an alert, Home, a gig, one just logged): the log opens with that row in sight. */
+  function paySent(x) { if (String(x) !== paid.id || !payDock()) paid.seek = true; payPick(x); }
+  function payLogOpen(v) {
+    var b = id('pay-log-btn'); paid.log = !!v; id('sc-pay').classList.toggle('pay-log-shut', !v && W._ootTab());
+    if (b) b.setAttribute('aria-expanded', String(!!v));
+  }
+  /** The heading was tapped. Closing the log closes the payout that is open beside it. */
+  function payLogTap() { if (paid.log && paid.id) payShut(); payLogOpen(!paid.log); }
+  /** Another tab: Pay is as it was the first time when they come back, its log closed. */
+  function payLeft() { paid.id = ''; paid.tapped = paid.seek = false; payDrop(); payMark(); payLogOpen(false); }
   /** The top of a payout beside the log: its date, and the three sums the sheet has in one line. */
   function paySums(line, gross, exp, net) {
     var e = W._ootE;
@@ -589,9 +601,10 @@
   function payFill() {
     if (!payHere() || !W._ootIsBandMode()) return;
     var pl = id('pl'), rows = [].slice.call(pl.querySelectorAll('.pay-log-row[data-pay-id]')), h = id('pay-log-head');
-    if (!h) { h = el('div', 'oot-gold-word'); h.id = 'pay-log-head'; h.setAttribute('role', 'heading'); h.setAttribute('aria-level', '2'); h.innerHTML = '<i aria-hidden="true"></i><b>Pay log</b><i aria-hidden="true"></i>'; }
+    if (!h) { h = el('div'); h.id = 'pay-log-head'; h.setAttribute('role', 'heading'); h.setAttribute('aria-level', '2');
+      h.innerHTML = '<button type="button" id="pay-log-btn" class="oot-gold-word" aria-controls="pl"><i aria-hidden="true"></i><b>Pay log' + CHEV + '</b><i aria-hidden="true"></i></button>'; h.firstChild.onclick = payLogTap; }
     if (h.nextSibling !== pl) pl.parentNode.insertBefore(h, pl);
-    id('sc-pay').classList.toggle('pay-none', !rows.length);
+    id('sc-pay').classList.toggle('pay-none', !rows.length); payLogOpen(paid.log);
     if (!rows.length) { payDrop(); return; }
     payPane();
     var ids = rows.map(function (r) { return r.getAttribute('data-pay-id'); });
@@ -606,23 +619,25 @@
     if (was && !side()) flash(Array.prototype.find.call(D.querySelectorAll('#pl .pay-log-row'), function (r) { return r.getAttribute('data-pay-id') === was; }));
   }
   function payMark() {
-    [].forEach.call(D.querySelectorAll('#pl .pay-log-row[data-pay-id]'), function (r) { var s = r.getAttribute('data-pay-id') === paid.id; r.classList.toggle('sel', s); if (s) r.setAttribute('aria-current', 'true'); else r.removeAttribute('aria-current'); });
+    [].forEach.call(D.querySelectorAll('#pl .pay-log-row[data-pay-id]'), function (r) { var s = r.getAttribute('data-pay-id') === paid.id; r.classList.toggle('sel', s); if (s) r.setAttribute('aria-current', 'true'); else r.removeAttribute('aria-current');
+      if (s && paid.seek && r.getClientRects().length) { paid.seek = false; r.scrollIntoView({ block: 'nearest' }); } });
   }
   function payDrop() { var o = payDock(), p = id('pay-pane'); if (o) o.remove(); if (p) p.textContent = ''; paid.sig = ''; id('sc-pay').classList.remove('pay-open'); }
   /** News for the payout beside the log while another tab is showing: it isn't drawn over that tab, it is drawn anew when Pay is opened. */
   function payAway() { if (!payDock() || payHere()) return false; payDrop(); return true; }
-  /** "Pay log" from anywhere else: the page, at the log. */
-  function payLog() { if (!on('pay')) W.go('pay', id('tb-pay')); var h = id('pay-log-head'); if (h) h.scrollIntoView({ block: 'start' }); }
+  /** "Pay log" from anywhere else: the page, at the log, open. */
+  function payLog() { if (!on('pay')) W.go('pay', id('tb-pay')); payLogOpen(true); var h = id('pay-log-head'); if (h) h.scrollIntoView({ block: 'start' }); }
   function payLayout(tablet) {
     if (tablet) {
       var log = id('oot-pay-log'), o = id('oot-pay-split');
+      payLogOpen(!!log && on('pay'));   // a phone's window had the log up: it is open here
       if (log) { log.remove(); W.OOT_PAY_UI.restoreLog(); }
       if (o && !payDock() && on('pay')) { payPick(o.getAttribute('data-pay-id')); o.remove(); } else if (!payDock()) paid.id = '';
       if (on('pay')) W.rPay();
       return;
     }
     var keep = payDock() && paid.tapped && on('pay') ? paid.id : '';
-    payDrop(); ['pay-pane', 'pay-log-head'].forEach(function (q) { var n = id(q); if (n) n.remove(); }); id('sc-pay').classList.remove('pay-none');
+    payDrop(); ['pay-pane', 'pay-log-head'].forEach(function (q) { var n = id(q); if (n) n.remove(); }); id('sc-pay').classList.remove('pay-none', 'pay-log-shut');
     if (on('pay')) W.rPay();
     [].forEach.call(D.querySelectorAll('#pl .sel'), function (r) { r.classList.remove('sel'); r.removeAttribute('aria-current'); });
     if (keep) payOpen(keep); else paid.tapped = false;
@@ -672,7 +687,7 @@
     unpick: function () { W.closeDayDrawer(); },   // a walkthrough: wait for a day to be tapped
     songHeld: songHeld, songAsked: songAsked, songSaved: songSaved, songPlace: songPlace, songShown: songShown, songFill: songFill, songFloat: songFloat, songClosed: songClosed, songStays: songStays, songKeep: songKeep,
     matesIsOpen: matesOpen, matesShut: matesShut, matesLeft: matesLeft, mates: mates, openMate: openMate, openContacts: openContacts, mateInto: mateInto,
-    payHere: payHere, payIsOpen: function () { return payHere() && !!payDock(); }, payShut: payShut, payAway: payAway, payPlace: payPlace, paySums: paySums, payPick: payPick, payFill: payFill, payLog: payLog, payPassing: function (ov) { return ov.classList.contains('oot-docked') && !paid.tapped; },
+    payHere: payHere, payIsOpen: function () { return payHere() && !!payDock(); }, payShut: payShut, payAway: payAway, payPlace: payPlace, paySums: paySums, payPick: paySent, payLeft: payLeft, payFill: payFill, payLog: payLog, payPassing: function (ov) { return ov.classList.contains('oot-docked') && !paid.tapped; },
     songPick: function (sid) { song.id = String(sid); song.touched = true; },
-    newBand: function () { tapped = false; shown = ''; mate.id = ''; mate.tapped = mate.over = mate.touched = false; if (W._ootTab()) Object.keys(W.cardStates).forEach(function (k) { if (/^mem_/.test(k)) W.cardStates[k] = true; }); W._ootCalSelDate = null; songBand(); payDrop(); paid.id = ''; paid.tapped = false; } };
+    newBand: function () { tapped = false; shown = ''; mate.id = ''; mate.tapped = mate.over = mate.touched = false; if (W._ootTab()) Object.keys(W.cardStates).forEach(function (k) { if (/^mem_/.test(k)) W.cardStates[k] = true; }); W._ootCalSelDate = null; songBand(); payLeft(); } };
 })();

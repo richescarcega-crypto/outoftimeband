@@ -1079,7 +1079,13 @@ html.oot-tablet #sc-pay:not(.pay-none)>#pay-body{width:calc(var(--tab-col) + 8px
 html.oot-tablet #sc-pay:not(.pay-none) #pay-body>#pl{display:block !important;padding:4px 0 10px !important;margin:-4px 0 0 !important;}
 html.oot-tablet #sc-pay:not(.pay-none) #pay-actions .ab{width:100% !important;}
 html.oot-tablet #sc-pay #pay-actions .ab{min-height:52px !important;font-size:17px !important;}
-html.oot-tablet #sc-pay #pay-log-head{margin:14px 0 10px !important;}
+html.oot-tablet #sc-pay.pay-log-shut:not(.pay-none) #pay-body>#pl{display:none !important;}
+html.oot-tablet #sc-pay #pay-log-head{margin:8px 0 4px !important;}
+html.oot-tablet #sc-pay #pay-log-btn{box-sizing:border-box !important;width:100% !important;min-height:52px !important;margin:0 !important;padding:0 !important;cursor:pointer !important;}   /* the whole line is the button */
+html.oot-tablet #sc-pay #pay-log-btn>b{display:inline-flex !important;align-items:center !important;gap:8px !important;min-height:36px !important;box-sizing:border-box !important;padding-right:10px !important;}
+html.oot-tablet #sc-pay #pay-log-btn svg{flex:0 0 auto !important;transition:transform .2s !important;}
+html.oot-tablet #sc-pay #pay-log-btn[aria-expanded="true"] svg{transform:rotate(180deg) !important;}
+@media (prefers-reduced-motion:reduce){html.oot-tablet #sc-pay #pay-log-btn svg{transition:none !important;}}
 html.oot-tablet #sc-pay #pl>.pay-log-row{box-sizing:border-box !important;min-height:62px !important;margin:0 0 8px !important;padding:9px 14px !important;cursor:pointer !important;}
 html.oot-tablet #sc-pay #pl>.pay-log-row>.pay-log-icon{display:none !important;}
 html.oot-tablet #sc-pay #pl>.pay-log-row>div:nth-child(2)>div:first-child{font-size:16px !important;}

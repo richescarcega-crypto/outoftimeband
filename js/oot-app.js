@@ -6981,6 +6981,8 @@ function go(id, btn) {
   if(id !== 'cal'){ try { closeCalLegend(); } catch(e){} }
   // r443: Contacts should not remain expanded behind another tab.
   if(id !== 'band'){ try { _collapseBandContactsForReset('tab-leave-band'); if(_ootTab()) OOT_TABLET_PANES.matesLeft(); } catch(e){} }
+  // PAY-LOG-SHUT: nor a tablet's Pay log.
+  if(id !== 'pay' && _ootTab()){ try { OOT_TABLET_PANES.payLeft(); } catch(e){} }
   document.querySelectorAll('.sc').forEach(function(s) { s.classList.remove('on'); });
   document.querySelectorAll('.tb').forEach(function(b) { b.classList.remove('on'); });
   var sc = document.getElementById('sc-' + id);
@@ -15250,7 +15252,7 @@ function _ootFollowDeepLink(tries){
   if(d.open === 'pay'){
     _ootDeepLinkDone = true; _ootClearDeepLink();
     window._ootUserNavAt = Date.now(); try { _cancelForceHomeDefaultTimers(); } catch(e){}
-    try { go('pay', document.getElementById('tb-pay')); } catch(e){}
+    try { go('pay', document.getElementById('tb-pay')); if(_ootTab()) OOT_TABLET_PANES.payLog(); } catch(e){}   // a tablet: with the Pay log open
     return;
   }
   if(d.open === 'suggestion'){

@@ -22,6 +22,7 @@
       'On a tablet, your lists get more of the screen. Held sideways, Songs, Mates, Pay and Chat give the list more room than before.',
       'Held upright, the songs, your bandmates and the Pay log have the whole page. Tap one to open it over the list, and tap \u2715, Back or outside it to close it.',
       'On a tablet, Pay and the Calendar open nothing until you tap a payout or a date.',
+      'On a tablet, the Pay log is closed until you tap its heading. What is still owed shows above it.',
       'On a tablet, the calendar key is in the Calendar\u2019s heading again.',
       'Turning a tablet keeps the song, contact or payout you have open, and the words you were typing.'] },
     { date: '2026-12-31-3', notes: [

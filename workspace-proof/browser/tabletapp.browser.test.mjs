@@ -34,6 +34,8 @@
 //       paid and removed there, as the bandmate's own screen sees it; a report; a narrow window and back; Find anything.
 //   TA31-TA32 Words typed before a turn or a wider window are kept; no words under a button (faults() looks for it everywhere now).
 //       (Shortcuts: letters made larger on two buttons only; go() called once in TA29, as a link to another tab does.)
+//   TA30 Pay: the log is closed until its heading is tapped, again after another tab; one just logged, a report from Home and Find
+//       anything open it at the payout; what is owed shows above it. (Shortcut: rPay() is called once to have it drawn again.)
 //   TA20 Windows over a tab: a song from a setlist, a new song, New gig, Edit gig and a contact, whole at every size and with the
 //       keyboard up; a gig booked that way reaches a bandmate.
 //   TA21 Help: the lessons beside the topics, one playing with the topic's others, search, Back, a narrow window, another tab.
@@ -847,17 +849,20 @@ async function newPay(p) {
   await light(p, false); await size(p, 1194, 834);
 }
 const openPay = (p) => p.evaluate(() => { const o = document.querySelector('#pay-pane > #oot-pay-split.oot-docked'); return o ? o.querySelector('.pp-head .onb-brand').textContent : ''; });
+/** The Pay log is closed until its heading is tapped (PAY-LOG-SHUT). */
+const logOpen = (p) => p.evaluate(() => { const b = document.getElementById('pay-log-btn'), l = document.getElementById('pl').getClientRects().length > 0; return b ? [b.getAttribute('aria-expanded') === 'true', l] : ['no heading', l]; });
+const openLog = async (p) => { await p.waitForSelector('#pay-log-btn', { timeout: 10000 }); if (!(await logOpen(p))[0]) await p.click('#pay-log-btn'); await p.waitForSelector('#pl .pay-log-row', { timeout: 10000 }); await pause(p); };
 const payRow = (p) => p.evaluate(() => { const r = document.querySelectorAll('#pl .pay-log-row.sel'); return r.length === 1 ? r[0].children[1].firstElementChild.textContent : r.length + ' rows'; });
 
 test('TA19 Pay: a payout that is tapped opens beside the Pay log, at every size, for a bandleader and a musician', { timeout: 300000 }, async () => {
   const p = pat;
-  await size(p, 1194, 834); await tab(p, 'pay'); await pause(p, 600); await size(jo, 1194, 834); await tab(jo, 'pay'); await jo.waitForSelector('#pl .pay-log-row', { timeout: 10000 });
+  await size(p, 1194, 834); await tab(p, 'pay'); await pause(p, 600); await size(jo, 1194, 834); await tab(jo, 'pay'); await openLog(p); await openLog(jo);
   assert.equal(await p.locator('#pl .pay-log-row').count(), 4); assert.deepEqual([await openPay(p), await payRow(p), await openPay(jo)], ['', '0 rows', ''], 'nothing is open until a row is tapped');
   await p.locator('#pl .pay-log-row').first().click(); await jo.locator('#pl .pay-log-row').first().click(); await jo.waitForSelector('#pay-pane .ps-row'); await pause(p); assert.equal(await openPay(p), await p.locator('#pl .pay-log-row').first().evaluate((e) => e.children[1].firstElementChild.textContent), 'the one that was tapped'); assert.equal(await payRow(p), await openPay(p));
   assert.equal(await p.locator('#pay-pane .ps-row').count(), 5); assert.equal(await p.locator('#pay-pane .pp-face img').count(), 5, 'their photos');
   assert.equal(await jo.locator('#pay-pane .ps-row').count(), 1, 'a musician: their own pay only'); assert.equal(await jo.locator('#pay-pane :is(.ps-edit, .ps-mark, .oot-trash, .pp-sums)').count(), 0);
   // News about pay while another tab is showing (a bandmate reports a payout, then takes it back) is not drawn over that tab.
-  await tab(p, 'cal'); assert.equal(await p.locator('#oot-pay-split.oot-docked').count(), 1, 'the payout is still beside the log');
+  await tab(p, 'cal'); assert.equal(await p.locator('#oot-pay-split').count(), 0, 'leaving Pay closes it');
   await jo.click('#pay-pane .pe-report-open'); await jo.fill('#oot-pay-problem textarea', 'I brought the PA'); await jo.click('#oot-pay-problem .pe-rep-send');
   await jo.waitForSelector('#pay-pane .pe-report-withdraw', { timeout: 15000 }); const told = (n) => p.waitForFunction((n) => OOT_PAY_EDIT.attention('').filter((x) => /payout is wrong/.test(x.title)).length === n, n, { timeout: 15000 }), overCal = () => p.evaluate(() => [document.querySelector('.sc.on').id, ...Array.from(document.querySelectorAll('#oot-pay-split, .ov.on:not(.oot-docked), .oot-sheet-ov')).filter((e) => e.getClientRects().length).map((e) => e.id || e.className)]);
   await told(1); await pause(p, 600); assert.deepEqual(await overCal(), ['sc-cal'], 'the report has come, and nothing is over the Calendar');
@@ -865,8 +870,8 @@ test('TA19 Pay: a payout that is tapped opens beside the Pay log, at every size,
   await tab(jo, 'home'); await p.click('.bb-bell'); await p.waitForSelector('#oot-notice-sheet'); assert.match(await text(p, '#oot-notice-sheet'), /Jo Marsh says the .* payout is wrong[\s\S]*I brought the PA/);
   await p.locator('#oot-notice-sheet button', { hasText: 'Review it' }).first().click(); await p.waitForSelector('#oot-pay-corr'); assert.match(await text(p, '#oot-pay-corr .pe-quote'), /I brought the PA/); assert.equal(await p.locator('#sc-pay.on #oot-pay-split.oot-docked .ps-row').count(), 5);
   await p.goBack(); await p.waitForSelector('#oot-pay-corr', { state: 'detached' }); await tab(p, 'cal');
-  await tab(jo, 'pay'); await jo.click('#pay-pane .pe-report-withdraw'); await jo.click('#app-confirm-ok'); await told(0); await pause(p, 600); assert.deepEqual(await overCal(), ['sc-cal'], 'nor when it is taken back');
-  await tab(p, 'pay'); await p.waitForSelector('#pay-pane .ps-row', { timeout: 10000 }); assert.equal(await p.locator('#pay-pane .ps-row').count(), 5);
+  await tab(jo, 'pay'); await openLog(jo); await jo.locator('#pl .pay-log-row').first().click(); await jo.click('#pay-pane .pe-report-withdraw'); await jo.click('#app-confirm-ok'); await told(0); await pause(p, 600); assert.deepEqual(await overCal(), ['sc-cal'], 'nor when it is taken back');
+  await tab(p, 'pay'); await openLog(p); await p.locator('#pl .pay-log-row').first().click(); await p.waitForSelector('#pay-pane .ps-row', { timeout: 10000 }); assert.equal(await p.locator('#pay-pane .ps-row').count(), 5);
   // A photo that comes late takes the place of the initials by itself. (Shortcut: the photos are forgotten, and made slow, from here.)
   await p.evaluate(() => { const M = window.OOT_MEDIA, was = window.__slowPics = M.loadRendition; _ootBrand.portraits = {}; _ootBrand.loading = {}; M.loadRendition = (...x) => new Promise((r) => setTimeout(r, 1500)).then(() => was(...x)); rPay(); });
   assert.equal(await p.locator('#pay-pane .pp-face img').count(), 0, 'initials while the photos are on their way');
@@ -906,7 +911,7 @@ test('TA19 Pay: a payout that is tapped opens beside the Pay log, at every size,
   // A phone's window: the payout is the sheet it is on a phone; closing it is Pay as a phone has it; wide again, beside the log.
   await windowOn(p, 507, 700, 1194, 834); await pause(p); assert.equal(await p.locator('body > #oot-pay-split.oot-sheet-ov').count(), 1); await p.goBack(); await pause(p, 500);
   assert.deepEqual(await p.evaluate(() => [document.querySelectorAll('#oot-pay-split, #pay-pane, #pay-log-head').length, document.getElementById('pl').getClientRects().length, document.querySelector('.sc.on').id]), [0, 0, 'sc-pay']);
-  await windowOn(p, 1194, 834, 1194, 834); await pause(p); assert.equal(await openPay(p), '', 'closed there, closed here');
+  await windowOn(p, 1194, 834, 1194, 834); await pause(p); assert.equal(await openPay(p), '', 'closed there, closed here'); assert.deepEqual(await logOpen(p), [false, false]);
   // The menu doesn't offer the log that is on the page; Find anything goes to it.
   await p.click('#pay-menu-btn'); await pause(p); assert.equal(await p.locator('.pay-menu-log').count(), 0); await p.goBack(); await pause(p, 500);
   await tab(p, 'home'); await p.click('#home-menu-btn'); await p.locator('#home-menu-popup button', { hasText: /Find/ }).first().click(); await pause(p, 600); await p.locator('#oot-find input:visible').first().fill('pay log'); await pause(p, 700); assert.match(await text(p, '#oot-find'), /Pay → Pay log/); await p.locator('#oot-find .fnd-res[data-f="pay-log"] .fnd-go').click(); await p.waitForSelector('#pl .oot-find-spot', { timeout: 8000 });
@@ -1016,7 +1021,7 @@ test('TA23 news while something else is in front: no pane draws itself over it, 
   await tab(jo, 'cal'); await tapDay(jo, 22); assert.match(await text(jo, '#cal-drawer'), /Breakwater Night/);
   await tab(jo, 'sets'); await jo.click('#sll .slc:has-text("NYE Countdown Set")'); await pause(jo); const songsWere = await jo.locator('#sl-pane .setlist-expanded-song').count();
   await tab(jo, 'band'); await jo.locator('#ml [data-mid]', { hasText: 'Sam Okafor' }).first().click({ position: { x: 200, y: 20 } }); await pause(jo); assert.equal(await openMate(jo), 'Sam Okafor');
-  await tab(jo, 'pay'); await jo.locator('#pl .pay-log-row').first().click(); await jo.waitForSelector('#pay-pane .ps-row');
+  await tab(jo, 'pay'); await openLog(jo); await jo.locator('#pl .pay-log-row').first().click(); await jo.waitForSelector('#pay-pane .ps-row');
   await tab(jo, 'chat'); await jo.click('#chat-threads .chat-band-row .chat-thread-open'); await jo.fill('#cin', 'Half a thought'); const was = await still(jo); assert.equal(was.focus, 'cin');
   // The leader changes something for every tab.
   await setSong(p, jo, 'Harbor Lights', '#si-key', 'F'); assert.deepEqual(await still(jo), was, 'a song');
@@ -1207,6 +1212,37 @@ test('TA32 no words under a button: an open setlist at every width, a payout, So
   }
   assert.deepEqual(wrong, [], 'width, another month, where the name ends, where the first button starts'); await size(p, 1194, 834); await size(jo, 1194, 834); assert.deepEqual(pageErrors.splice(0), []);
 });
+test('TA30 the Pay log is closed until its heading is tapped, and opens by itself for someone sent to a payout', { timeout: 240000 }, async () => {
+  const p = pat, shut = [false, false], open = [true, true];
+  for (const [q, w, h, sw, sh] of [[p, 1280, 752, 1280, 800], [p, 800, 1232, 800, 1280], [jo, 1280, 752, 1280, 800], [jo, 800, 1232, 800, 1280]]) {
+    const at = (q === p ? 'the leader ' : 'a musician ') + w; await windowOn(q, w, h, sw, sh); await tab(q, 'home'); await tab(q, 'pay'); await q.waitForSelector('#pay-log-btn', { timeout: 10000 }); await pause(q, 500);
+    assert.deepEqual(await logOpen(q), shut, at + ': closed'); assert.equal(await openPay(q), '');
+    const b = await rect(q, '#pay-log-btn'), body = await rect(q, '#pay-body'); assert.ok(b.b - b.t >= 44 && b.r - b.l >= body.r - body.l - 12, at + ': the whole line is the button ' + JSON.stringify(b)); assert.deepEqual(await faults(q, '#sc-pay'), [], at);
+    assert.equal(await q.getByRole('button', { name: /^Pay log$/ }).count(), 1, 'one control for it, and it says what it is'); assert.ok(await q.locator('#pay-sum .fcs:visible', { hasText: /payout/ }).count(), 'how many is said above it');
+    await q.mouse.click(b.l + 12, (b.t + b.b) / 2); await pause(q); assert.deepEqual(await logOpen(q), open, at + ': a tap at the end of the line'); assert.deepEqual(await faults(q, '#sc-pay'), [], at + ' open');
+    await q.evaluate(() => rPay()); assert.deepEqual(await logOpen(q), open, 'drawn again: still open');
+    await q.locator('#pl .pay-log-row').nth(1).click(); await q.waitForSelector('#pay-pane .ps-row'); await windowOn(q, h, w, sh, sw); await pause(q, 500); assert.ok(await openPay(q)); await windowOn(q, w, h, sw, sh); await pause(q, 400); await q.goBack(); await pause(q, 400);
+    assert.deepEqual([await openPay(q), await logOpen(q)], ['', open], at + ': Back closes the payout, the log stays open, turned or not');
+    await tab(q, 'songs'); await tab(q, 'pay'); await pause(q, 400); assert.deepEqual(await logOpen(q), shut, at + ': closed again on coming back to Pay');
+    await q.focus('#pay-log-btn'); await q.keyboard.press('Enter'); await pause(q); assert.deepEqual(await logOpen(q), open, 'by keyboard'); await q.keyboard.press('Enter'); await pause(q); assert.deepEqual(await logOpen(q), shut);
+  }
+  // Sideways, closing the log closes the payout beside it.
+  await windowOn(p, 1280, 752, 1280, 800); await openLog(p); await p.locator('#pl .pay-log-row').first().click(); await p.waitForSelector('#pay-pane .ps-row'); await p.click('#pay-log-btn'); await pause(p); assert.deepEqual([await openPay(p), await logOpen(p)], ['', shut]);
+  // One just logged: the log opens with that payout. The bandmate it owes is told above her closed log, and hers stays closed.
+  await p.click('#pay-actions .ab'); await p.click('#oot-pay-kind .pay-new-split'); await p.waitForSelector('#oot-pay-new #pgig', { state: 'visible' }); await p.selectOption('#pgig', ''); await p.fill('#pv', 'Cannery Row'); await p.fill('#pg', '400'); await p.click('#pf .ps-actions .onb-primary');
+  await p.waitForFunction(() => /Cannery Row/.test(document.getElementById('pay-pane').textContent), null, { timeout: 10000 }); await pause(p, 500); assert.deepEqual([await payRow(p), await logOpen(p)], ['Cannery Row', open]);
+  await jo.waitForFunction(() => /Cannery Row/.test(document.getElementById('pl').textContent), null, { timeout: 10000 }); await pause(jo, 500); assert.deepEqual(await logOpen(jo), shut, 'news doesn\'t open it');
+  assert.match(await text(jo, '#pay-owe'), /Band owes you/i); assert.ok(await jo.locator('#pay-owe').isVisible(), 'what she is owed shows above the closed log');
+  await tab(p, 'home'); await tab(p, 'pay'); await pause(p, 400); assert.deepEqual(await logOpen(p), shut); assert.match(await text(p, '#pay-balances .pb-notice'), /to pay/); assert.ok(await p.locator('#pay-balances .pb-notice').isVisible(), 'who is still to be paid shows above it');
+  // A report about a payout, from Home: the log is open at that payout, under the question.
+  await openLog(jo); await jo.locator('#pl .pay-log-row', { hasText: 'Cannery Row' }).click(); await jo.click('#pay-pane .pe-report-open'); await jo.fill('#pe-rep-note', 'I drove the van'); await jo.click('#oot-pay-problem .pe-rep-send'); await jo.waitForFunction(() => /You reported/.test(document.querySelector('#pay-pane').textContent), null, { timeout: 10000 });
+  await tab(p, 'home'); await p.waitForFunction(() => OOT_PAY_EDIT.attention('').some((x) => /Cannery Row payout is wrong/.test(x.title)), null, { timeout: 15000 }); await p.click('.bb-bell'); await p.locator('#oot-notice-sheet .ns-item', { hasText: 'Cannery Row' }).locator('button', { hasText: 'Review it' }).click(); await p.waitForSelector('#oot-pay-corr'); await pause(p, 400);
+  assert.deepEqual([await openPay(p), await payRow(p), await logOpen(p)], ['Cannery Row', 'Cannery Row', open]); await p.goBack(); await p.waitForSelector('#oot-pay-corr', { state: 'detached' });
+  // Find anything, from another tab. (Its own row is in TA19.) Then the payout is taken back out.
+  await tab(p, 'home'); await p.click('#home-menu-btn'); await p.locator('#home-menu-popup button', { hasText: /Find/ }).first().click(); await pause(p, 600); await p.locator('#oot-find input:visible').first().fill('pay log'); await pause(p, 700); await p.locator('#oot-find .fnd-res[data-f="pay-log"] .fnd-go').click(); await p.waitForSelector('#pl .oot-find-spot', { timeout: 8000 }); assert.deepEqual(await logOpen(p), open);
+  await p.locator('#pl .pay-log-row', { hasText: 'Cannery Row' }).click(); await p.click('#pay-pane .oot-trash'); await p.waitForSelector('#app-confirm-ok:visible'); await p.click('#app-confirm-ok'); await p.waitForFunction(() => !/Cannery Row/.test(document.getElementById('pl').textContent), null, { timeout: 10000 }); await pause(p); assert.deepEqual([await openPay(p), await logOpen(p)], ['', open], 'the log stays open');
+  await size(p, 1194, 834); await size(jo, 1194, 834); assert.deepEqual(pageErrors.splice(0), []);
+});
 test('TA25 held sideways the list is the wider side, nothing is open on Pay and the Calendar until it is tapped, and the key is in the heading', { timeout: 240000 }, async () => {
   const p = pat; await size(p, 1194, 834); await p.reload(); await p.waitForFunction(() => window.events && events.length && window.library && library.length && !document.getElementById('oot-splash') && document.getElementById('tb-cal').getClientRects().length, null, { timeout: 30000 }); await pause(p, 1500); await J.closeOverlays(p).catch(() => {});
   const share = (a, b) => p.evaluate(([a, b]) => { const w = (q) => document.querySelector(q).getBoundingClientRect().width; return Math.round(100 * w(b) / (w(a) + w(b))); }, [a, b]);
@@ -1216,7 +1252,7 @@ test('TA25 held sideways the list is the wider side, nothing is open on Pay and 
     await tab(p, 'band'); await pause(p, 300); const m = await share('#band-hero', '#contacts-pane'); assert.ok(m >= 37 && m <= 44, at + ': Contacts about 40%, not ' + m);
     await tab(p, 'pay'); await pause(p, 400); const wide = () => p.evaluate(() => Math.round(document.getElementById('pay-hero').getBoundingClientRect().width));
     assert.deepEqual([await openPay(p), await p.locator('#pay-pane:visible').count(), await wide()], ['', 0, w - 88 - 20], at + ': the log has the page');
-    const y = () => p.evaluate(() => Math.round(document.querySelectorAll('#pl .pay-log-row')[1].getBoundingClientRect().top)), y0 = await y(); await p.locator('#pl .pay-log-row').nth(1).click(); await pause(p, 500);
+    await openLog(p); const y = () => p.evaluate(() => Math.round(document.querySelectorAll('#pl .pay-log-row')[1].getBoundingClientRect().top)), y0 = await y(); await p.locator('#pl .pay-log-row').nth(1).click(); await pause(p, 500);
     assert.ok(await openPay(p)); assert.equal(await y(), y0, at + ': the row stays under the finger'); const o = await share('#pay-hero', '#pay-pane'); assert.ok(o >= 38 && o <= 46, at + ': the payout about 40%, not ' + o); await p.goBack(); await pause(p, 400); assert.deepEqual([await openPay(p), await wide()], ['', w - 88 - 20]);
     await tab(p, 'cal'); await pause(p, 500); const month = () => p.evaluate(() => Math.round(document.getElementById('cgrid-wrap').getBoundingClientRect().width));
     assert.deepEqual([await calDay(p), await month(), await p.locator('#cal-drawer:visible, #sc-cal .cal-kinds:visible').count()], ['', w - 88 - 20, 0], at + ': the month has the page');
@@ -1261,7 +1297,7 @@ test('TA26 held upright the songs have the page: a tapped song takes it, closing
   // One that was only on show sideways isn't in the way upright.
   await tab(p, 'home'); await windowOn(p, 1280, 752, 1280, 800); await tab(p, 'songs'); await pause(p, 400); await windowOn(p, 800, 1232, 800, 1280); assert.equal(await p.locator('#song-info-modal.on').count(), 0, 'only on show: the list');
   // A payout: beside the log sideways, over it upright, the same one, both ways.
-  await tab(p, 'pay'); await pause(p, 400); assert.equal(await p.locator('#oot-pay-split').count(), 0); await p.locator('#pl .pay-log-row').nth(2).click(); await p.waitForSelector('#pay-pane > #oot-pay-split'); const pid = await p.getAttribute('#oot-pay-split', 'data-pay-id');
+  await tab(p, 'pay'); await pause(p, 400); assert.equal(await p.locator('#oot-pay-split').count(), 0); await openLog(p); await p.locator('#pl .pay-log-row').nth(2).click(); await p.waitForSelector('#pay-pane > #oot-pay-split'); const pid = await p.getAttribute('#oot-pay-split', 'data-pay-id');
   await windowOn(p, 1280, 752, 1280, 800); assert.deepEqual([await p.locator('#oot-pay-split').count(), await p.getAttribute('#pay-pane > #oot-pay-split', 'data-pay-id'), await p.locator('.oot-sheet-ov').count()], [1, pid, 0]);
   await windowOn(p, 800, 1232, 800, 1280); assert.deepEqual([await p.locator('#oot-pay-split').count(), await p.getAttribute('#pay-pane > #oot-pay-split', 'data-pay-id')], [1, pid]); await p.goBack(); await pause(p, 400); assert.equal(await p.locator('#oot-pay-split').count(), 0); await windowOn(p, 1280, 752, 1280, 800); assert.equal(await openPay(p), '', 'closed upright: closed sideways');
   // The day that is open.
@@ -1324,7 +1360,7 @@ test('TA8 a second band: words typed stay with their own conversation, and the o
   await p.click('#chat-threads .chat-member-row:has-text("Sam Okafor") .chat-thread-open'); await pause(p);
   assert.equal(await p.inputValue('#cin'), 'For Sam only'); await p.fill('#cin', '');
   await tab(p, 'sets'); assert.match(await openName(p), /Pier Street Set/);
-  await tab(p, 'pay'); await p.waitForSelector('#pl .pay-log-row', { timeout: 10000 }); assert.equal(await p.locator('#pl .pay-log-row').count(), 4, 'this band\'s pay');
+  await tab(p, 'pay'); await openLog(p); assert.equal(await p.locator('#pl .pay-log-row').count(), 4, 'this band\'s pay');
 });
 
 test('TA7 no signal: both tabs still open, and move between setlists and conversations', { timeout: 120000 }, async () => {
