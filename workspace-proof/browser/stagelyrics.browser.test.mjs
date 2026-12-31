@@ -860,8 +860,8 @@ test('LYR5 Gig setup on a phone: the click Visual / Audio / Both / Off with the 
   assert.match(await pinch(p, cdp, 1.25), /^Text 150%/);
   assert.deepEqual(await cur(p), mid, 'the pinch didn\'t move the line');
   await p.keyboard.press('End');
-  await p.clock.resume();
-  // Stage settings: the same one size.
+  await p.clock.resume(); await p.waitForTimeout(400);
+  // Gig setup: the same one size.
   await p.click(SM + ' .sm-menu');
   assert.equal(await p.innerText('#oot-stageset .ss-size'), '150%');
   assert.equal(await p.locator('#oot-stageset .ss-reset').count(), 0, 'nothing to reset');
