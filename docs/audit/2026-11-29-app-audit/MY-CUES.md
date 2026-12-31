@@ -39,3 +39,23 @@ on/off. 3 line ids. 4 sorting old notes. **Later:** changing the key, a singer's
 
 **Biggest risks.** A private note published by mistake; a cue on the wrong repeat mid-song; cleanup or an old phone losing or
 restoring notes.
+
+## How the bandleader types notes (Dec 31 UTC), and what the import does today
+
+"Comments, scroll pauses, bolded type and other personal notes… usually bracketed in { }. I put them in a line of lyrics between
+words or on a separate line by itself. The note appears without the { } in the place I put it." So a cue's **place between two words**
+matters: it must show there, not only as a tag beside the line. Checked with an invented song in js/oot-chordpro.js:
+
+| Typed | Today |
+|---|---|
+| `{c: HH}` on its own line | a note, shown to the whole band |
+| `{c: HH}`, `{ci: …}` or `{HH}` between words | **stays in the words with its { }, shown to the whole band** (MIDLINE-BRACES, live) |
+| `{HH}` on its own line | dropped as an unknown instruction |
+| `{pause: 10}` on its own line | dropped; between words it stays in the words with its { } |
+| bold and highlight | kept, for the whole line rather than the words marked |
+
+**So the import must:** read every { } wherever it stands; keep a note's place between words; suggest any short unknown one as a cue, never
+drop it; say what it skipped. Bold on part of a line should stay on that part. Pauses (seconds, where the line reaches the top):
+the app's scroll follows the song's own timing, so a pause is offered as a starting point for the scroll, or left out and listed;
+to be worked out. Whether bold is shared or personal: ask in the import review, like the notes.
+**Songs already imported** hold these in the shared words, { } and all, so they can be found reliably and offered under "Which are yours?".
