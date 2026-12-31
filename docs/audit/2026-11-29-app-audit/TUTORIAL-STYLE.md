@@ -135,6 +135,10 @@ the *judgment* behind them: read it before writing a script, and review every cu
    see facts that are only on screen, paraphrases ("about 45 minutes"), dates and weekdays, pay amounts, addresses,
    values a recorder builds in code, or the invented-titles mode: the truth review still checks those.
 
+22. **Rethink before re-filming (request 585, the bandleader, Dec 31).** When the app has changed, no lesson is filmed again from its old
+   script. First check the whole set against the app as it is now: is the lesson still needed, is it one job, is it under the right heading,
+   and in the right order within it? Then write it new. *Not checked by a test:* the lineup review does it.
+
 ## The test: a first-time viewer is never lost
 
 Watch the cut as a musician who has never seen the app. At every second you must be able to answer:
