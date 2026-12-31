@@ -2187,3 +2187,4 @@ it in other places too: sentence structure and word choice.
   - **Private notes (560):** he will explain more when his notes are finished. Meanwhile he wants three alternatives to the design drawn. Nothing is built before that talk.
   - The question about owners-and-admins-only boxes on a gig offer was not clear to him: ask it again in plain words, with a picture.
 - **576. Each band chooses whether to hide details** (Dec 31 UTC): "some bands, like mine, don't conceal any info… other bands might enjoy the ability to hide certain info. We need the option to elect. Figure out where and how to professionally place and phrase this election."
+- **577. The page is called "Member Access Settings"** (Dec 31 UTC): his name for the band choice in 576.
