@@ -301,7 +301,8 @@
     if ('keys' in d && d.keys !== !!W.editingSongKeys) W.toggleSongKeys();
     ['band', 'mine'].forEach(function (m) { if (m in d) { W._siNotesDraft[m] = d[m]; if (W.notesMode === m) id('si-notes').value = d[m]; } });
     if ('si-title-edit' in d || 'si-artist-edit' in d) W.OOT_SONG_PAGE.names(true, true);
-    var old = before[k]; if (old && W._ootSiWas) Object.keys(d).forEach(function (x) { if (W.SI_BOX[x]) W._ootSiWas[W.SI_BOX[x]] = x === 'si-bpm' ? parseInt(old[x]) || 0 : typeof old[x] === 'string' && x !== 'band' && x !== 'mine' ? old[x].trim() : old[x]; });   // typed over what was there then: Save says so if a bandmate changed it since
+    var old = before[k]; if (old && song.was) Object.keys(d).forEach(function (x) { song.was[x] = old[x]; });   // kept again later against the same words
+    if (old && W._ootSiWas) Object.keys(d).forEach(function (x) { if (W.SI_BOX[x]) W._ootSiWas[W.SI_BOX[x]] = x === 'si-bpm' ? parseInt(old[x]) || 0 : typeof old[x] === 'string' && x !== 'band' && x !== 'mine' ? old[x].trim() : old[x]; });   // typed over what was there then: Save says so if a bandmate changed it since
     if (page()._ootSave) page()._ootSave.update();
   }
   /** showSongInfo is about to fill the page. True: not now (the same song is open as it is, or it asks first). */
@@ -326,6 +327,12 @@
   }
   function songPlace(sid) { var b = roomForSong(); if (docked() !== b) move(b); if (b) { if (song.id && song.id !== String(sid)) song.touched = true; song.id = String(sid); id('sc-songs').classList.remove('song-none'); } }
   function songShown(sid) { if (!docked()) return; song.sig = songSig(sid); song.was = boxes(); putBack(sid); markSong(true); }
+  /** The open page took the band's news in these boxes (js/oot-app.js _ootSiNews). left: one has the cursor in it, and waits. */
+  function songNews(did, left) {
+    if (!docked() || !song.was) return;
+    var now = boxes(); Object.keys(did).forEach(function (x) { song.was[x] = now[x]; });
+    if (!left) song.sig = songSig(song.id);
+  }
   function songFloat() { if (!docked()) return; songKeep(); W._ootSaveForget('song-info-modal'); move(false); page().classList.remove('on'); }
   function songClosed() { if (on('songs')) setTimeout(function () { if (on('songs') && W._ootTab()) songFill(); }, 0); }
   function markSong(show) {
@@ -575,7 +582,7 @@
   W.OOT_TABLET_PANES = { sets: sets, openSet: openSet, setTime: setTime, songHeads: songHeads, keyBpm: keyBpm, chat: chat, thread: thread, passing: function () { return !!pass; },
     gigs: gigs, calFill: calFill, openDay: openDay, openEvent: openEvent, openRow: openRow, markAgenda: markAgenda, gigHost: gigHost, dropGigs: dropGigs, dayOpen: dayOpen, gigLaid: gigLaid, looked: looked, refreshGigs: refreshGigs, dayNames: dayNames, keyButton: keyButton,
     unpick: function () { tapped = false; calFill(); },   // a walkthrough: wait for a day to be tapped
-    songHeld: songHeld, songAsked: songAsked, songSaved: songSaved, songPlace: songPlace, songShown: songShown, songFill: songFill, songFloat: songFloat, songClosed: songClosed, songStays: songStays, songKeep: songKeep,
+    songHeld: songHeld, songAsked: songAsked, songSaved: songSaved, songPlace: songPlace, songShown: songShown, songNews: songNews, songFill: songFill, songFloat: songFloat, songClosed: songClosed, songStays: songStays, songKeep: songKeep,
     mates: mates, openMate: openMate, openContacts: openContacts, mateInto: mateInto,
     payHere: payHere, payAway: payAway, payPlace: payPlace, paySums: paySums, payPick: payPick, payFill: payFill, payLog: payLog, payPassing: function (ov) { return ov.classList.contains('oot-docked') && !paid.tapped; },
     songPick: function (sid) { song.id = String(sid); song.touched = true; },

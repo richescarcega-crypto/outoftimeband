@@ -32861,6 +32861,7 @@ function songsFilterTap(label){
 function rLib() {
   _ootDrawLib();
   if(_ootTab()) OOT_TABLET_PANES.songFill();   // tablets: a song is always open beside the list
+  _ootSiNews();
 }
 function _ootDrawLib() {
   try { if(window.OOT_SONG_FIXES && OOT_SONG_FIXES.autoFix) OOT_SONG_FIXES.autoFix(); } catch(e){}   // CAPS-AUTO: old "Don'T" capitals fixed by themselves
@@ -33136,7 +33137,7 @@ function _ootSiLenLookup(id, retry){
     _ootSiMeta.ytLen = du;
     // The song lookup's studio length wins over the video's runtime (which can carry an intro or credits).
     var sw = (document.getElementById('song-info-modal') || {})._ootSave, swClean = !!(sw && editingSongId && !sw.dirty());
-    if(swClean) setTimeout(function(){ sw.rebase(); }, 0);   // filled as the song opened: not an edit
+    if(swClean) setTimeout(function(){ _ootSiAutoLen = _ootSiFacts().dur; sw.rebase(); }, 0);   // filled as the song opened: not an edit
     if(el && (!String(el.value || '').trim() || (!L.mine && L.src !== 'lookup'))){ el.value = du; L.mine = false; L.src = 'video'; _ootSiMeta.sources.dur = 'YouTube'; if(_ootAF) _ootAF.auto.dur = true; }
     _ootSiLenRender(); _ootAddFindSave();
   }, function(why){ if(L.id !== id) return; L.state = why === 'nokey' ? 'nokey' : 'fail'; _ootSiLenRender(); });
@@ -34039,6 +34040,7 @@ function _ootListenBandSongs(){
       if(setsViewState==='edit' && aSL) rEd();
       else rSets();
     }
+    _ootSiNews();   // the song page over any tab
     var picker = document.getElementById('song-picker');
     if(picker && picker.style.display !== 'none' && typeof rPicker === 'function') rPicker();
     // Back from YouTube after the phone reloaded the app: reopen Add Song as it was (query, results, place, recording).
@@ -34961,7 +34963,7 @@ function _ootSiLinksOut(det, s){
  * SONG-PAGE-OLD-FACTS: the song as it was when its page was filled (_ootSiWas), so Save can tell what this person changed.
  * A bandmate's change that arrived meanwhile, or an old value still on screen, is never written back over the band's.
  */
-var _ootSiWas = null;
+var _ootSiWas = null, _ootSiAutoLen = null;   // the length the app filled in as the song opened: saved with the next Save, but not an edit
 var SI_BOX = { 'si-title-edit': 'title', 'si-artist-edit': 'artist', 'si-key': 'key', 'si-bpm': 'bpm', 'si-vocal': 'vocal', 'si-dur': 'dur', 'si-yt': 'yt', 'si-lyrics': 'lyrics', 'si-practice': 'practice', keys: 'keys', band: 'notes', mine: 'mine' };
 /** What the page's boxes say now. */
 function _ootSiFacts(){
@@ -35009,6 +35011,46 @@ function _ootSiClashText(p){
   if(p.clash.some(function(c){ return c.f === 'notes'; })) out.push('Someone else changed the band notes too. Both are kept.');
   if(p.clash.some(function(c){ return c.f === 'mine'; })) out.push('Your own notes were changed on another device too. Both are kept.');
   return out.join(' ');
+}
+/** Boxes this person changed (title, key ...). Not the runtime or where a value came from: nobody types those. */
+function _ootSiTyped(){
+  var o = {}, now = _ootSiFacts(); if(!_ootSiWas) return o;
+  Object.keys(now).forEach(function(f){ if(f !== 'ytLen' && f !== 'sources' && now[f] !== _ootSiWas[f] && !(f === 'dur' && now.dur === _ootSiAutoLen)) o[f] = true; });
+  return o;
+}
+/**
+ * The band's songs arrived while this page is open, on a phone or a tablet: every box nobody typed in here shows what
+ * the band has now. A box that was changed, or has the cursor in it, stays exactly as it is.
+ */
+function _ootSiNews(){
+  var m = document.getElementById('song-info-modal');
+  if(!_ootIsBandMode() || !_ootSiWas || !m || !m.classList.contains('on') || !m._ootSave) return;
+  var sid = String(editingSongId), s = library.find(function(x){ return String(x.id) === sid; }); if(!s) return;
+  var el = function(id){ return document.getElementById(id); }, det = songDetails[sid] || {}, cur = _ootSiSaved(s, det, personalNotes[sid]), now = _ootSiFacts(), a = document.activeElement, left = false, did = {};
+  var dup = OOT_SONG_PAGE.sameLink(cur.yt, cur.practice); if(dup) cur.practice = '';
+  Object.keys(cur).forEach(function(f){ if(typeof cur[f] === 'string' && f !== 'notes' && f !== 'mine') cur[f] = cur[f].trim(); });   // as a box is read
+  var free = function(f){ return now[f] === _ootSiWas[f] && cur[f] !== now[f]; };
+  Object.keys(SI_BOX).forEach(function(id){
+    var f = SI_BOX[id]; if(now[f] === cur[f] && now[f] !== _ootSiWas[f]){ _ootSiWas[f] = now[f]; did[id] = true; return; }   // the band has it already: nothing to save
+    if(!free(f)) return;
+    var box = f === 'notes' || f === 'mine' ? (notesMode === (f === 'mine' ? 'mine' : 'band') ? el('si-notes') : null) : el(id);
+    if(box && box === a){ left = true; return; }   // the cursor is in it: when it leaves
+    if(f === 'keys') toggleSongKeys();
+    else if(f === 'notes' || f === 'mine'){ _siNotesDraft[f === 'mine' ? 'mine' : 'band'] = cur[f]; if(box) box.value = cur[f]; }
+    else { if(f === 'vocal') _ootFillVocalOptions(cur.vocal); if(box) box.value = cur[f] || ''; }
+    did[id] = true; _ootSiWas[f] = _ootSiFacts()[f];
+    if(f === 'title') _applySITitle(cur.title);
+    if(f === 'artist' && el('si-artist-display')) el('si-artist-display').textContent = cur.artist;
+    if(f === 'dur'){ _ootSiLen.mine = !!cur.dur; _ootSiLenRender(); }
+    if(f === 'yt' || f === 'lyrics' || f === 'practice'){ _ootSiLinksWas[f] = _ootSiLinkNow(id); if(f === 'practice') _ootSiLinksWas.dup = dup; }
+  });
+  if(free('ts')){ if(a && /^si-ts/.test(a.id)) left = true; else { _ootSiTsSet(cur.ts); _ootSiWas.ts = _ootSiTsVal(); } }
+  if(free('ytLen')){ _ootSiMeta.ytLen = cur.ytLen; _ootSiWas.ytLen = cur.ytLen; }
+  if(free('sources')){ _ootSiMeta.sources = Object.assign({}, det.sources || {}); _ootSiWas.sources = _ootSiFacts().sources; }
+  if(did['si-yt'] || did['si-lyrics'] || did['si-practice']) OOT_SONG_PAGE.links();
+  if(!m._ootNews){ m._ootNews = 1; m.addEventListener('focusout', function(){ setTimeout(_ootSiNews, 0); }); }
+  if(_ootTab()) OOT_TABLET_PANES.songNews(did, left);
+  m._ootSave.update();
 }
 function _ootSaveSongInfoNow(){
   var newTitle = _ootTitleCaseText(document.getElementById('si-title-edit').value.trim());
@@ -35429,7 +35471,7 @@ function showSongInfo(id) {
   // The song's recording is known: show its length; a saved length stays as it is (the band's arrangement).
   try { _ootSiMetaReset(det); } catch(e){}
   try { if(_ootIsBandMode()){ _ootSiLenReset(); var _yid = _ootYtIdOf(document.getElementById('si-yt').value); if(_yid) _ootSiLenLookup(_yid); } } catch(e){}
-  _ootSiWas = _ootSiFacts();
+  _ootSiWas = _ootSiFacts(); _ootSiAutoLen = null;
   _ootSongSaveWatch(false);
   if(_ootTab()) OOT_TABLET_PANES.songShown(id);
 }
@@ -35439,6 +35481,7 @@ function _ootSongSaveWatch(add){
   if(add){ _ootSaveForget('song-info-modal'); return; }
   if(!window._ootSaveWatch) return;
   _ootSaveWatch(document.getElementById('song-info-modal'), { save: '#si-save-btn', what: 'song',
+    changed: _ootIsBandMode() ? function(){ return Object.keys(_ootSiTyped()).length > 0; } : null,   // against what the band had, box by box (_ootSiNews)
     fields: document.querySelector('#song-info-modal .mo'), skip: '#si-notes, #si-notes-toggle *, #si-body *, #si-lkone *, #si-dur-note *',
     read: function(){ var d = { band: _siNotesDraft.band || '', mine: _siNotesDraft.mine || '' }, n = document.getElementById('si-notes'); if(n) d[notesMode] = n.value; return editingSongKeys + '\u0003' + d.band + '\u0003' + d.mine; } });
 }

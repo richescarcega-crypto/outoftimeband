@@ -52,7 +52,7 @@ test('SV1 an old key back on screen for a moment is never saved over the new one
     if (window.__armed && !window.__hit && songDetails[String(s.id)].key === was) { window.__hit = true; go('songs', document.getElementById('tb-songs')); } return o; }; }, [SONG, old]);
   await p.click('#si-save-btn'); await p.evaluate(() => { window.__armed = true; }); await pause(p, 2500);
   assert.equal(await p.evaluate(() => window.__hit), true, 'Songs was opened in that moment');
-  assert.equal(await val(p, '#si-bpm'), '141', 'the tempo typed still waits'); await save(p);
+  assert.equal(await val(p, '#si-bpm'), '141', 'the tempo typed still waits'); assert.equal(await val(p, '#si-key'), 'Eb', 'and the key is the band\'s again, before Save'); await save(p);
   await both(p, 'bpm', 141, 'the tempo'); await both(p, 'key', 'Eb', 'the new key stays'); await pause(p, 800); assert.equal(await val(p, '#si-key'), 'Eb', 'and shows');
 });
 
@@ -88,4 +88,25 @@ test('SV4 a box emptied, a private note and a link are saved, and nothing else c
   await jo.fill('#si-lyrics', 'https://example.com/last-call'); await save(jo); await jo.waitForTimeout(1500); const [l2, d2] = await stored(jo);
   assert.equal(d2.lyrics, 'https://example.com/last-call'); assert.deepEqual([l2.title, l2.bpm, d2.bpm, d2.notes], [l1.title, l1.bpm, d1.bpm, d1.notes]);
   assert.deepEqual(pageErrors, []);
+});
+
+test('SV5 the page shows the band\'s news while something else is half typed, tablet and phone; a box with the cursor in it never changes', { timeout: 300000 }, async () => {
+  const shows = (p, q, v) => p.waitForFunction(([a, b]) => document.querySelector(a).value === b, [q, v], { timeout: 15000 });
+  const shut = async () => { await pause(jo, 600); if (await jo.isVisible('#song-info-modal.on')) await jo.goBack(); await pause(jo); };
+  for (const [me, mate, half, k1, k2, k3] of [[pat, jo, '161', 'C#m', 'E', 'Am'], [jo, pat, '163', 'Dm', 'G', 'Bm']]) {
+    await shut(); await open(me); await open(mate);
+    const send = async (q, v) => { if (!(await mate.isVisible('#song-info-modal.on'))) await open(mate); await mate.fill(q, v); await save(mate); await reaches(me, q === '#si-key' ? 'key' : 'bpm', q === '#si-key' ? v : Number(v)); };
+    // The cursor stays in the tempo, mid-word: the key beside it changes, the tempo and the place in it don't.
+    await me.click('#si-bpm'); await me.fill('#si-bpm', half); await me.evaluate(() => { const b = document.getElementById('si-bpm'); window.__set = 0; const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'); Object.defineProperty(b, 'value', { configurable: true, get() { return d.get.call(this); }, set(v) { window.__set++; d.set.call(this, v); } }); });
+    await send('#si-key', k1); await shows(me, '#si-key', k1);
+    assert.deepEqual([await val(me, '#si-bpm'), await me.evaluate(() => document.activeElement.id)], [half, 'si-bpm'], 'the tempo and the cursor'); assert.equal(await me.isEnabled('#si-save-btn'), true);
+    // The cursor in the key, nothing typed there yet: it waits, and changes when the cursor leaves.
+    await me.click('#si-key'); await me.evaluate(() => document.getElementById('si-key').setSelectionRange(1, 1)); await send('#si-key', k2); await pause(me, 700);
+    assert.deepEqual([await val(me, '#si-key'), await me.evaluate(() => [document.activeElement.id, document.activeElement.selectionStart].join())], [k1, 'si-key,1'], 'not under the fingers');
+    await me.click('#si-bpm'); await shows(me, '#si-key', k2);
+    // The box half typed is changed by the bandmate, then another one: Save still says so.
+    await send('#si-bpm', '88'); await send('#si-key', k3); await shows(me, '#si-key', k3); assert.equal(await val(me, '#si-bpm'), half); assert.equal(await me.evaluate(() => window.__set), 0, 'nothing ever wrote in the tempo box');
+    await me.evaluate(() => { delete document.getElementById('si-bpm').value; });
+    await save(me); assert.equal(await toasts(me), 'Someone else changed the BPM to 88 while you were typing. Yours, ' + half + ', is saved.'); await both(me, 'bpm', Number(half), 'yours'); await both(me, 'key', k3, 'theirs'); await reaches(mate, 'bpm', Number(half)); await pause(me, 9500);
+  }
 });
