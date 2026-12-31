@@ -95,12 +95,11 @@ the lesson automatically; the rest are checked by hand in every review, every ti
    filler; the opening card says only what it will show (a hands-on one adds, once, that the member does each step). Every
    wording change goes past language reviewers (a radio-script editor, a UX writer and a plain-language musician) before
    it is filmed. *Checked:* unit test TS-NOMETA (every Show me card as the member sees it, and every lesson line).
-   **Approved exceptions (Rich, Dec 27: "Keep"):** a line may send the viewer to another lesson when that lesson
-   answers the question the line raises. Kept as they are: the overview's "See the Getting paid lessons to record a
-   payment and clear what's owed." and sub-gig's "To add her fee, watch Split the gig pay." (reworded Dec 28 by the bandleader, rule 20)
-   and stage-mode's line saying where to find the lesson again in Stage mode's three dots (Rich, Dec 28: "at least
-   tell them where to find it").
-   These are not filler; a new pointer of this kind needs the same yes.
+   **Approved exceptions (Rich, Dec 27: "Keep"):** the overview's "See the Getting paid lessons to record a payment and
+   clear what's owed.", sub-gig's "To add her fee, watch Split the gig pay." (reworded Dec 28 by the bandleader, rule 20)
+   and stage-mode's line saying where to find the lesson again in Gig mode's three dots (Rich, Dec 28: "at least tell
+   them where to find it"). He took out "Next: …" on Dec 31, not these. They stay in today's films. A new film adds no
+   pointer to another lesson (HARD RULE 2) unless he says yes to it.
 
    **Team practice (Dec 29), before filming:** a fresh reviewer checks every new or changed script against the app's
    code, tap by tap (what does the screen really show after the last tap?), before its take. The film's copy of the app
@@ -223,9 +222,9 @@ See HARD RULE 1: "To share this rehearsal, tap the three dots." → (the menu st
 - **For band-wide results, say everyone gets it, then show one bandmate.** "Everyone in the band gets it. Here it is on Pat's phone." (Request 96.)
 - **Be precise about what others see.** "Bandmates can't see the details, just that you're busy and may not be free that day." (Request 114.)
 - **Smooth, unhurried sentences.** If a line crams in three ideas, split it or reword it. Read every line aloud at the narration's pace before filming. (Request 115.)
-- **Mistake and recovery stories end cleanly.** Say what went wrong, show the fix, then say how to do it right, pointing to the lesson that shows it. (Request 104.)
+- **Mistake and recovery stories end cleanly.** Say what went wrong, show the fix, then say how to do it right, in this lesson. (Request 104; it no longer points to another lesson, HARD RULE 2, Dec 31.)
 - **Real-world conditions in real words.** "If the venue's Wi-Fi or phone signal is weak or down, this screen still shows everything your phone last loaded." Show it on camera. (Request 121.)
-- **Open with what the lesson is for and close with a handoff.** The overview opens by saying what the app is. Every lesson ends naturally, and the overview names the next video. (Requests 117–118.)
+- **Open with what the lesson is for and close on its result.** The overview opens by saying what the app is. Every lesson ends naturally, and no lesson, the overview included, names another one (HARD RULE 2, Dec 31). (Requests 117–118.)
 - **Flow.** Each line follows from the last one: no jumps of place, person or topic without a bridge sentence.
 
 ## 8. Pronunciation
