@@ -5,8 +5,11 @@
 //   SUBT2 a gig's first change and Cancel gig reach Rosa with no extra tap; Publish asks, and a double tap on the line
 //         publishes nothing; a setlist sent to one player doesn't decide who hears about a change; a bandmate left off stays
 //         off, one who joined since, or with the sheet open, is ticked; with no signal, Change and Cancel tick everyone.
+//   SUBT3 a setlist sent to everyone adds people to the next change; a save that fails leaves the button and the preview
+//         counting who is ticked now; the line is announced, once; long names stay in their buttons at 360 px and with
+//         letters twice the size; the names say "(sub)"; Edit gig's change is readable in light mode.
 // Shortcuts a customer can't take: accounts made on the emulator with `?accounts=1` (journeys.mjs) and links carried from
-// phone to phone by the test; "no signal" is Playwright's setOffline; "Theo got nothing" is read on Theo's phone and also in the database.
+// phone to phone by the test; "no signal" is Playwright's setOffline; SUBT3 sets twice-as-large letters and light mode with page.evaluate; "Theo got nothing" is read on Theo's phone and also in the database.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -57,7 +60,7 @@ async function start() {
 }
 const bandId = async () => { let id; await testEnv.withSecurityRulesDisabled(async (c) => { id = (await c.firestore().collection('bands').where('name', '==', BAND).get()).docs[0].id; }); return id; };
 /** Who is ticked, by name. sel: the sheet; box: its tick boxes. */
-const ticked = (p, sheet, box = '.gc-r') => p.$$eval(`${sheet} ${box}`, (cs) => cs.filter((c) => c.checked).map((c) => c.closest('label').innerText.replace(/\(guest\)/, '').trim()).sort());
+const ticked = (p, sheet, box = '.gc-r') => p.$$eval(`${sheet} ${box}`, (cs) => cs.filter((c) => c.checked).map((c) => c.closest('label').innerText.replace(/\(sub\)/, '').trim()).sort());
 const line = async (p, sheet) => flat((await p.locator(`${sheet} .ow-sub-ask`).allInnerTexts()).join(' | '));
 const settled = (p, sel) => p.waitForFunction((s) => { const b = document.querySelector(s); return b && !b.disabled; }, sel, { timeout: 10000 });
 async function openEdit(p, when, loadin) {
@@ -222,7 +225,7 @@ test('SUBT2 a first change and a cancellation reach Rosa with no extra tap; Publ
   assert.deepEqual(await ticked(p, '#oot-gc'), ['Ana Cruz', 'Rosa Vega', 'Sam Okafor'], 'joined since the last change: ticked');
   await p.click('#oot-gc .gc-close');
 
-  // That gig's setlist goes to Kit only. The next change still starts with the last change's people.
+  // That gig's setlist goes to Kit only. The next change starts with the last change's people, and Kit: a setlist adds people, never drops them.
   await addSetlist(p, 'Supper Set', 'Winter Supper');
   await openPublish(p, 'Supper Set');
   await p.click('#oot-pub .ow-all[data-all="0"]');
@@ -230,7 +233,7 @@ test('SUBT2 a first change and a cancellation reach Rosa with no extra tap; Publ
   await p.click('#oot-pub .pub-save');
   await waitForToast(p, (t) => /^Published revision 1 — sent to 1/.test(t.text), 15000);
   await openChange(p, G1, '4:45 PM');
-  assert.deepEqual(await ticked(p, '#oot-gc'), ['Ana Cruz', 'Rosa Vega', 'Sam Okafor'], 'a setlist sent to one player decides nothing here');
+  assert.deepEqual(await ticked(p, '#oot-gc'), ALL, 'a setlist sent to one player drops nobody');
   await p.click('#oot-gc .gc-close');
 
   // Publish, for another gig: Rosa starts unticked there. A double tap on the line ticks Rosa and publishes nothing.
@@ -291,4 +294,95 @@ test('SUBT2 a first change and a cancellation reach Rosa with no extra tap; Publ
   assert.deepEqual(google.filter((u) => !/^https?:\/\/www\.google\.com\/images\/cleardot\.gif(\?|$)/.test(u)), []);
   if (google.length) blockedHosts.delete('www.google.com');
   assertCleanRun();
+});
+
+/** WCAG contrast of an element's text against the nearest filled background behind it. */
+const contrast = (p, sel) => p.evaluate((s) => {
+  const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+  const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const el = document.querySelector(s), ink = rgb(getComputedStyle(el).webkitTextFillColor).slice(0, 3);
+  let b = el, bg = null;
+  while (b && !bg) { const c = rgb(getComputedStyle(b).backgroundColor); if (c.length === 3 || c[3] === 1) bg = c.slice(0, 3); b = b.parentElement; }
+  const [x, y] = [lum(ink), lum(bg)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}, sel);
+
+test('SUBT3 a setlist adds people; a failed save counts who is ticked now; the line is announced, wraps and reads "sub"; the change is readable', { timeout: 900000 }, async (t) => {
+  const pat = await start(), p = pat.page, G1 = { months: 1, day: 12 }, G2 = { months: 1, day: 19 };
+  const phones = [await joins(p, 'Sam Okafor'), await joins(p, 'Kit Malone'), await joins(p, 'Rosa Vega', true)];
+  const ALL = ['Kit Malone', 'Rosa Vega', 'Sam Okafor'];
+  const box = (sheet, name) => p.locator(sheet + ' .gc-who', { hasText: name }).locator('input');
+  for (const [w, name] of [[G1, 'Winter Supper'], [G2, 'Pier Night']]) await J.addGig(p, { ...w, name, venue: 'Harbor Hall', loadin: '5:30', settime: '8' });
+  await addSetlist(p, 'Supper Set', 'Winter Supper');
+  await addSetlist(p, 'Pier Set', 'Pier Night');
+  // Each part starts from the app just opened, whatever the one before it left on the screen.
+  const fresh = async () => { await pat.ctx.setOffline(false); await p.reload(); await p.waitForSelector('#home-menu-btn', { state: 'visible', timeout: 30000 }); };
+
+  await t.test('a change to Sam only, a setlist to everyone, then Change the gig: everyone', async () => {
+    await openChange(p, G1, '5:00 PM');
+    await box('#oot-gc', 'Kit Malone').uncheck(); await box('#oot-gc', 'Rosa Vega').uncheck();
+    await p.click('#oot-gc .gc-save');
+    await waitForToast(p, (x) => /^Change saved — notice sent to 1/.test(x.text), 15000);
+    await openPublish(p, 'Supper Set');
+    await p.click('#oot-pub .ow-all[data-all="1"]');
+    await p.click('#oot-pub .pub-save');
+    await waitForToast(p, (x) => /^Published revision 1 — sent to 3/.test(x.text), 15000);
+    await openChange(p, G1, '4:45 PM');
+    assert.deepEqual(await ticked(p, '#oot-gc'), ALL);
+  });
+  await fresh();
+
+  await t.test('Change the gig fails to save: the button and the preview count who is ticked now', async () => {
+    await openChange(p, G2, '5:00 PM');
+    assert.equal(await p.innerText('#oot-gc .gc-save'), 'Save and notify 3');
+    await pat.ctx.setOffline(true);
+    await p.click('#oot-gc .gc-save');
+    await box('#oot-gc', 'Kit Malone').uncheck();
+    await p.waitForFunction(() => !document.querySelector('#oot-gc .gc-save').disabled, null, { timeout: 120000 });
+    assert.equal(await p.innerText('#oot-gc .gc-save'), 'Save and notify 2');
+    assert.match(flat(await p.innerText('#oot-gc .gc-preview')), /Goes to 2: (Sam Okafor, Rosa Vega|Rosa Vega, Sam Okafor)/);
+  });
+  await fresh();
+
+  await t.test('Publish fails to save: the button says what it will do now', async () => {
+    await openPublish(p, 'Pier Set');
+    await pat.ctx.setOffline(true);
+    await p.click('#oot-pub .pub-save');
+    await p.click('#oot-pub .ow-all[data-all="0"]');
+    await p.waitForFunction(() => !document.querySelector('#oot-pub .pub-save').disabled, null, { timeout: 120000 });
+    assert.equal(await p.innerText('#oot-pub .pub-save'), 'Publish revision 1 without telling anyone');
+  });
+  await fresh();
+
+  await t.test('the line is announced when a sub is unticked, and not again for another tick', async () => {
+    await openChange(p, G2, '5:00 PM');
+    const live = p.locator('#oot-gc .ow-subs');
+    assert.equal(await live.getAttribute('aria-live'), 'polite');
+    await box('#oot-gc', 'Rosa Vega').uncheck();
+    assert.equal(await line(p, '#oot-gc'), ASK('Rosa Vega'));
+    await p.evaluate(() => { document.querySelector('#oot-gc .ow-sub-tell').__same = true; });
+    await box('#oot-gc', 'Kit Malone').uncheck();
+    assert.equal(await p.evaluate(() => document.querySelector('#oot-gc .ow-sub-tell').__same === true), true, 'the line is left alone, so a screen reader doesn’t say it again');
+    await p.click('#oot-gc .gc-close');
+  });
+
+  await fresh();
+  phones.push(await joins(p, 'Bartholomew Featherstonehaughcholmondeleywilberforce', true));
+  await t.test('Edit gig: "(sub)" beside the name, the line announced, the change readable in light mode, long names inside their buttons', async (e) => {
+    await openEdit(p, G2, '5:00');
+    await p.evaluate(() => document.body.classList.add('light'));
+    await e.test('words', async () => {
+      const names = flat(await p.innerText('#oot-edit-review .er-who'));
+      assert.match(names, /Rosa Vega \(sub\)/); assert.doesNotMatch(names, /guest/i);
+    });
+    await e.test('announced', async () => assert.equal(await p.locator('#oot-edit-review .er-subs').getAttribute('aria-live'), 'polite'));
+    await e.test('readable', async () => { const c = await contrast(p, '#oot-edit-review .er-lines .gc-line'); assert.ok(c >= 7, 'contrast ' + c.toFixed(2)); });
+    for (const big of [false, true]) await e.test(big ? 'letters twice the size' : '360 px', async () => {
+      if (big) await p.evaluate(() => document.querySelectorAll('#oot-edit-review .ow-sub-ask, #oot-edit-review .ow-sub-names button').forEach((b) => b.style.setProperty('font-size', '29px', 'important')));
+      const out = await p.$$eval('#oot-edit-review .ow-sub-names button', (bs) => bs.map((b) => { const r = document.createRange(); r.selectNodeContents(b); const w = r.getBoundingClientRect(), o = b.getBoundingClientRect(), c = b.closest('.ow-sub-ask').getBoundingClientRect(); return { name: b.textContent, inside: w.left >= o.left && w.right <= o.right && w.top >= o.top && w.bottom <= o.bottom && o.right <= c.right, tall: o.height >= 44 }; }));
+      assert.equal(out.length, 2);
+      for (const b of out) assert.ok(b.inside && b.tall, JSON.stringify(b));
+    });
+  });
+  for (const s of [pat, ...phones]) await s.ctx.close();
 });
