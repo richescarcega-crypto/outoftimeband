@@ -592,7 +592,7 @@
     'body.light #oot-help .hlp-cc[aria-pressed="true"]{background:#f5c518;border-color:#c99a00;color:#0d2050;}',
     // HELP-FEATURES: the special features, folded under the overview. Its rows are the Welcome page's (js/oot-features.js).
     '#oot-help .hlp-list .hlp-topic.hf-topic{margin:0 0 8px;}',
-    '#oot-help .hf-topic .hlp-tico{font-size:28px;}',
+    '#oot-help .hf-topic .hlp-tbtn .hlp-tico{font-size:28px;color:#fff !important;}',
     '#oot-help .hf-topic .hlp-tsub{font-size:14px;}',
     '#oot-help .hlp-list .hf-topic .hlp-panel{margin:8px 0 6px;padding:0;border:0;}',
     '#oot-help .hf-topic button.ft-b{gap:9px;padding:6px 9px;font-size:15.6px;}#oot-help .hf-topic .ft-i{flex-basis:33px;height:33px;}#oot-help .hf-topic .ft-c{flex-basis:10px;}#oot-help .ft-row[hidden]{display:none;}',
@@ -933,13 +933,13 @@
       var inp = q('#hlp-find-input'), clr = q('.hlp-fclear'), none = q('.hlp-nofind'), feats = q('.hlp-feats');
       // FIND-ANYTHING (Dec 25): the same box finds the app's features too (js/oot-find.js): name, where it lives and
       // Take me there, above the lessons. One box, one list (the bandleader: no second search on Help).
-      var F = function () { return typeof window !== 'undefined' && window.OOT_FIND; };
+      var finder = function () { return typeof window !== 'undefined' && window.OOT_FIND; };
       var shown = [];
       var paintFeats = function (words) {
         shown = [];
         if (!feats) return 0;
-        if (!words.length || !F()) { feats.hidden = true; feats.innerHTML = ''; return 0; }
-        var r; try { r = F().search(inp.value, F().ctx()); } catch (e) { r = null; }
+        if (!words.length || !finder()) { feats.hidden = true; feats.innerHTML = ''; return 0; }
+        var r; try { r = finder().search(inp.value, finder().ctx()); } catch (e) { r = null; }
         if (!r) { feats.hidden = true; return 0; }
         var yes = r.features.slice(0, 4), lo = r.leaderOnly.slice(0, yes.length >= 4 ? 1 : 2);
         shown = yes;
@@ -949,7 +949,7 @@
         feats.hidden = !(yes.length || lo.length);
         return yes.length + lo.length;
       };
-      if (feats) feats.onclick = function (e) { var b = e.target.closest('.hlp-ff-go'); if (!b) return; var f = shown[+b.getAttribute('data-i')]; if (!f) return; st.top = 0; save(); box.remove(); F().run(f); };
+      if (feats) feats.onclick = function (e) { var b = e.target.closest('.hlp-ff-go'); if (!b) return; var f = shown[+b.getAttribute('data-i')]; if (!f) return; st.top = 0; save(); box.remove(); finder().run(f); };
       var norm = function (t) { return String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); };
       var apply = function () {
         var words = norm(inp.value).split(' ').filter(Boolean);
