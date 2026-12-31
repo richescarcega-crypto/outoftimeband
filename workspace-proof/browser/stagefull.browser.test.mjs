@@ -2,8 +2,8 @@
 // get all the other [clutter] off the screen except maybe a next button or a back button"): Stage mode with only the words.
 //   SF1 (setup, from nothing): on a phone Kit starts a band, adds songs with and without lyrics, tonight's gig and its setlist with a set break;
 //       then signs in on a tablet and opens Stage mode.
-//   SF2 One tap at Ready clears the screen on a tablet: larger words sideways, no bars; the button stays put, says what it does
-//       and brings it all back; Back leaves full screen, then Stage mode. The choice is kept for the next song and next time.
+//   SF2 One tap at Ready clears the screen on a tablet: larger words sideways, no bars; the button says what it does, brings it
+//       all back, and tapped twice closes nothing; Back leaves full screen, then Stage mode. The choice is kept for the next song and next time.
 //   SF3 While a song plays: a tap only shows the buttons and never moves the line or the song; Next song has to be held; a quick
 //       tap on it does nothing; the buttons go by themselves; then a tap on a line catches up; going in and out keeps the place.
 //   SF4 The count-in, Cancel, the end of the song, the next song, a set break and a song without lyrics; the pedal and the pinch.
@@ -146,9 +146,9 @@ async function walk(p) {
 }
 
 if (!BEFORE) {
-  test('SF2 one tap leaves only the words, larger sideways; the button never moves and brings it all back; Back leaves full screen, then Stage mode; kept for next time', { timeout: 300000 }, async () => {
+  test('SF2 one tap leaves only the words, larger sideways; the button brings it all back and a double tap closes nothing; Back leaves full screen, then Stage mode; kept for next time', { timeout: 300000 }, async () => {
     const p = kit.page; await openStage(p); await toCard(p, 0);
-    const size = () => p.$eval(SM + ' .sl-line.ready', (e) => parseFloat(getComputedStyle(e).fontSize)), was = await size(), at = await box(p, FS);
+    const size = () => p.$eval(SM + ' .sl-line.ready', (e) => parseFloat(getComputedStyle(e).fontSize)), was = await size();
     assert.equal(await p.innerText(FS), 'Full screen'); assert.match(await p.$eval(FS, (e) => getComputedStyle(e).fontFamily), /^"?Exo 2/, 'in the app\'s own type');
     await p.tap(FS);
     assert.match(await p.innerText(SM + ' .sm-toast'), /^While a song plays, tap the words for Next song\./);
@@ -156,9 +156,11 @@ if (!BEFORE) {
     for (const q of ['.sm-x', '.sm-menu', '.sc-box', '.sm-saved', '.sl-even', '.sm-next']) assert.equal(await p.locator(SM + ' ' + q + ':visible').count(), 0, q + ' is gone');
     for (const q of ['.sl-start', '.sm-back', '.sm-fwd', '.sm-where']) assert.ok(await p.isVisible(SM + ' ' + q), q + ' stays at Ready');
     const now = await size(); assert.ok(now > was * 1.25, 'larger words sideways: ' + was + ' to ' + now);
-    const at2 = await box(p, FS); assert.ok(Math.abs(at2.r - at.r) < 1 && Math.abs(at2.cy - at.cy) < 1, 'the button is where it was');
     await p.tap(FS); assert.ok(await p.isVisible(SM + ' .sm-x')); assert.equal(await size(), was);
-    await p.tap(FS); await p.tap(FS); assert.ok(await p.isVisible(SM), 'a double tap never closes Stage mode');
+    // Close and the dots come back under a finger tapping twice: the second tap does nothing; half a second later they work.
+    const x = await box(p, SM + ' .sm-x'), m = await box(p, SM + ' .sm-menu');
+    for (const q of [x, m]) { await p.tap(FS); await p.tap(FS); await p.touchscreen.tap(q.cx, q.cy); assert.ok(await p.isVisible(SM), 'a double tap never closes Stage mode'); assert.equal(await p.locator('#oot-stageset').count(), 0, 'nor opens its settings'); }
+    await p.waitForTimeout(600); await p.touchscreen.tap(m.cx, m.cy); await p.click('#oot-stageset .ss-done');
     await p.tap(FS);
     // Back: full screen first, then Stage mode, and Setlists underneath.
     await p.goBack(); await p.waitForFunction(() => !document.querySelector('#oot-stagemode').classList.contains('sm-full')); await p.tap(FS);
@@ -177,8 +179,9 @@ if (!BEFORE) {
     await play(p, 26000); let s = await st(p); assert.equal(s.phase, 'run'); const cur = s.cur; assert.ok(cur >= 2);
     for (const q of ['.sm-nav', '.sm-where', '.sm-x', '.sl-evenrun', '.sl-hint', '.sm-holdnote']) assert.equal(await p.locator(SM + ' ' + q + ':visible').count(), 0, q + ' is away');
     assert.ok(await p.isVisible(FS)); assert.equal(await p.locator(SM + ' .sc-box:visible').count(), 2, 'the click stays');
+    const L = await box(p, SM + ' .sm-cue-l .sc-box'), R = await box(p, SM + ' .sm-cue-r .sc-box'); assert.ok(Math.abs(L.x - (PAD.width - R.r)) < 1, 'the two boxes sit the same distance from each side: ' + L.x + ' and ' + (PAD.width - R.r));
     assert.ok((await box(p, SM + ' .sm-prog i')).w > 20, 'how far through');
-    // A tap on a line four on, a long touch on a sung line, a tap in the empty corner where Close was: only the buttons.
+    // A tap on a line four on, a long touch on a sung line, a tap in the corner where Close was: only the buttons.
     const line = (d) => SM + ' .sl-line[data-i="' + (cur + d) + '"]';
     const c = await box(p, line(3)); await p.touchscreen.tap(c.x + 60, c.cy);
     assert.equal((await st(p)).cur, cur, 'the line stays'); assert.ok(await p.isVisible(SM + ' .sm-fwd')); assert.equal(await p.innerText(SM + ' .sm-holdnote'), 'Hold a button to change songs');
@@ -187,7 +190,7 @@ if (!BEFORE) {
     await p.mouse.move(sung.x + 60, sung.cy); await p.mouse.down(); await p.clock.runFor(700); await p.mouse.up();
     assert.ok((await st(p)).cur >= c1, 'a resting hand never goes back a line'); assert.ok(await p.isVisible(SM + ' .sm-nav'));
     await p.clock.runFor(5100);
-    await p.touchscreen.tap(PAD.width - 14, 24); assert.ok(await p.isVisible(SM + ' .sm-nav'), 'the empty corner'); assert.ok(await p.isVisible(SM));
+    await p.touchscreen.tap(PAD.width - 14, 24); assert.ok(await p.isVisible(SM + ' .sm-nav'), 'the corner where Close was'); assert.ok(await p.isVisible(SM));
     // Quick taps on Next song: nothing. A 0.6 s hold: the next song, once, at Ready.
     const f = await box(p, SM + ' .sm-fwd'); for (let k = 0; k < 4; k++) await p.touchscreen.tap(f.cx, f.cy);
     assert.deepEqual([(await st(p)).i, (await st(p)).phase], [0, 'run'], 'quick taps change nothing');

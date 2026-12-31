@@ -35,8 +35,8 @@
  * STAGE-FULL (request 551, Rich Dec 30: "there should be a button ... that allows you to go full screen with the lyrics and
  * get all the other [clutter] off the screen except maybe a next button or a back button"):
  *  - One button beside ⋮ (four corners). On: only the words, larger sideways, the click's two boxes, a thin line along the
- *    bottom for how far through the song, and the same button to come back. It never moves, and the close button's corner is
- *    left empty, so a double tap or an old habit can't close Stage mode. Going in or out never touches the song or the line.
+ *    bottom for how far through the song, and the same button to come back, beside the right-hand box. For half a second after
+ *    either tap, Close and ⋮ take no taps, so a double tap can't close Stage mode. Going in or out never touches the song or the line.
  *  - While a song plays, a tap only shows ‹ Previous and Next song for 5 s (the line doesn't move; while they show, or after a
  *    drag to look, a tap on a line catches up as always). Both have to be held, so a brush never changes the song. At Ready and Song done they're there.
  *  - Kept on this device: on for the next song and the next gig. Back leaves full screen first, then Stage mode.
@@ -47,7 +47,7 @@
 (function (root) {
   'use strict';
   var st = null;
-  var HOLD_MS = 600, CTLS_MS = 5000, FULLTIP = 'oot_stage_full_tip';   // STAGE-FULL
+  var HOLD_MS = 600, CTLS_MS = 5000, TWICE_MS = 500, FULLTIP = 'oot_stage_full_tip';   // STAGE-FULL
   function str(v) { return v == null ? '' : String(v).replace(/\s+/g, ' ').trim(); }
   function esc(s) { return str(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
@@ -124,7 +124,8 @@
       '#oot-stagemode .sm-fs span{display:none;font-size:17px;font-weight:700;white-space:nowrap}',
       '#oot-stagemode.sm-full .sm-draft,#oot-stagemode.sm-full .sm-tip,#oot-stagemode.sm-full .sm-saved,#oot-stagemode.sm-full .sl-even,#oot-stagemode.sm-full .sl-evenrun,#oot-stagemode.sm-full .sl-hint,#oot-stagemode.sm-full .st-notempo{display:none!important}',
       '#oot-stagemode.sm-full .sm-top{border-bottom-color:transparent}',
-      '#oot-stagemode.sm-full .sm-x,#oot-stagemode.sm-full .sm-menu,#oot-stagemode.sm-full.sm-running .sm-where{visibility:hidden}',
+      '#oot-stagemode.sm-full .sm-top .sm-x,#oot-stagemode.sm-full .sm-top .sm-menu{display:none!important}',
+      '#oot-stagemode.sm-full.sm-running .sm-where{visibility:hidden}',
       '#oot-stagemode.sm-full:not(.sm-running) .sm-top .sm-cue-l{display:none}',   // the click's boxes, idle before the song
       '#oot-stagemode.sm-full:not(.sm-running) .sm-top .sm-cue-r{visibility:hidden}',
       '#oot-stagemode.sm-full.sm-running .sm-top{padding-top:4px;padding-bottom:0}',
@@ -252,7 +253,7 @@
   /** On or off. Only what's around the words changes: the song, the line and the click carry on. */
   function setFull(on) {
     if (!st || st.full === on) return;
-    st.full = on; hideCtls(); paintFull();
+    st.full = on; st.fullAt = Date.now(); hideCtls(); paintFull();
     if (SET()) SET().setPrefs({ full: on });
     if (on) { askNative(); fullTip(); } else { leaveNative(st.native); st.native = false; }
     if (st.lyr) st.lyr.relayout();
@@ -467,6 +468,9 @@
     navButton(ov.querySelector('.sm-back'), function () { go(-1); });
     navButton(ov.querySelector('.sm-fwd'), nextCard);
     ov.querySelector('.sm-fs').onclick = function (e) { e.stopPropagation(); setFull(!st.full); if (e.detail) this.blur(); };
+    ov.querySelector('.sm-top').addEventListener('click', function (e) {   // the second half of a double tap
+      if (e.detail && Date.now() - (st.fullAt || 0) < TWICE_MS && e.target.closest('.sm-x,.sm-menu')) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
     ov.querySelector('.sm-top').addEventListener('click', function (e) { if (bare() && !e.target.closest('button')) showCtls(); });
     paintFull(); askNative();   // kept from last time (asked again at Start, if opening took too long to count as a tap)
     if (opts.tip && !st.full) tip(ov);
