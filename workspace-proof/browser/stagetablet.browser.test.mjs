@@ -159,6 +159,7 @@ const look = (p) => p.evaluate(() => {
   return bad;
 });
 
+// In whatever plain font the machine has, on purpose: a phone that hasn't got the app's letters yet shows one too, often wider.
 test('TS2 Start and the whole count-in are on screen at every text size, both ways up, short and long lines', { timeout: 600000 }, async () => {
   const s = await signIn('TS-sizes', { viewport: { width: 834, height: 1194 } }), p = s.page, bad = [];
   await openStage(p);

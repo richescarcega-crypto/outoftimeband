@@ -191,10 +191,10 @@
       // The count-in's bars: "×3" under Start, "bar 2 of 3" while counting.
       '#oot-stagemode .sl-beats em{font-style:normal;color:#64779e;font-size:.8em}',
       '#oot-stagemode .sl-beats em.on{color:#ffd84a}',
-      // The way to the first line: one slim line, its number in gold.
+      // The way to the first line: one slim line, its number in gold. Never taller than the room above the words (--sl-room).
       '#oot-stagemode .sl-over.slim{container-type:normal;justify-content:flex-end;background:none}',
-      '#oot-stagemode .sl-slim{font-size:max(13px,min(36px,calc(var(--sl-base)*.6)));line-height:1.1;font-weight:600;color:#9fb3d9;white-space:nowrap}',
-      '#oot-stagemode .sl-slim b{font:900 min(60px,var(--sl-base))/1.1 "Russo One","Exo 2",system-ui,sans-serif;font-synthesis:none;color:#ffd84a;margin-left:.25em}',
+      '#oot-stagemode .sl-slim{font-size:min(max(13px,min(36px,calc(var(--sl-base)*.6))),calc(var(--sl-room,99px)/1.12));line-height:1.1;font-weight:600;color:#9fb3d9;white-space:nowrap}',
+      '#oot-stagemode .sl-slim b{font:900 min(60px,var(--sl-base),calc(var(--sl-room,99px)/1.12))/1.1 "Russo One","Exo 2",system-ui,sans-serif;font-synthesis:none;color:#ffd84a;margin-left:.25em}',
       '#oot-stagemode .sl-slim.play b{color:#7fe3bd;margin:0}',
       '#oot-stagemode .sl-ctl{display:flex;gap:clamp(6px,1.6vw,12px);padding:8px 0 clamp(8px,1.4vh,14px);justify-content:center}',
       '#oot-stagemode .sl-ctl[hidden],#oot-stagemode .sl-ctl button[hidden]{display:none}',
@@ -425,6 +425,9 @@
       if (!run) {
         var fit = panelRoom(oh, H);
         if (fit > oh) { oh = fit; top = fit + lift + 4; }   // the part's name just under the panel, then its first line
+      } else {
+        if (oh < 16) oh = 0;   // big words on a small screen: no room for a countdown anyone could read
+        over.style.setProperty('--sl-room', oh + 'px');
       }
       r.wasTop = r.offsetTop; shown = Math.round(top - r.offsetTop);
       if (!look) put();

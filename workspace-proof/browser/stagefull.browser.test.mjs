@@ -25,6 +25,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
+import { realFonts } from './appfonts.mjs';
 import { configureHarness, waitForToast, pageErrors } from './app-page.mjs';
 import { journeys, songMenu, closeSongPage, PW } from './journeys.mjs';
 const require = createRequire(import.meta.url);
@@ -133,7 +134,8 @@ test('SF1 from nothing: a band, four songs, lyrics for three, a gig, a setlist w
   await menuItem(k, 'Add set break'); await k.locator('#oot-breakpick .bp-song', { hasText: 'After Late Ferry' }).first().click();
   await waitForToast(k, (t) => t.text === 'Set 2 starts after Late Ferry');
   await menuItem(k, 'Publish for the gig'); await k.click('#oot-pub .pub-save'); await k.waitForSelector('#oot-pub', { state: 'detached', timeout: 15000 }); await s.ctx.close();
-  kit = await sign('SF-tablet', { viewport: PAD, userAgent: IPAD }, ipadPage);
+  kit = await sign('SF-tablet', { viewport: PAD, userAgent: IPAD, appFonts: true }, ipadPage);
+  await realFonts(kit.page, 'SF-tablet');   // the app's own letters, as a customer sees them: SF6 counts the rows a line takes, and a plain wider font (DejaVu, on the test machines) takes more
 });
 
 if (BEFORE) test('SF0 pictures of the build without the button', { timeout: 300000 }, async () => {
@@ -300,7 +302,7 @@ if (!BEFORE) {
     for (const [k, v] of Object.entries(ALL)) { await p.setViewportSize(v); await p.waitForTimeout(250); await settle(p); bad.push(...await look(k + ' playing', ['.sm-fs'])); sizes[k + ' full playing'] = await gauge(); await p.touchscreen.tap(v.width / 2, v.height * 0.6); bad.push(...await look(k + ' buttons', ['.sm-fs', '.sm-back:not(:disabled), .sm-fwd']));
       bad.push(...(await p.evaluate(() => [...document.querySelectorAll('#oot-stagemode .sm-nav button, #oot-stagemode .sm-fs')].filter((b) => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1).map((b) => b.className + ' words cut: ' + b.innerText))).map((x) => k + ' ' + x));
       await p.clock.runFor(5100); await note(k + ' playing');}
-    // iPad sideways: a long gold line keeps to one row.
+    // iPad sideways: a long gold line keeps to one row, in the app's own letters.
     await p.setViewportSize(PAD); for (let k = 0; k < 12 && !/^The gulls/.test(await p.$eval(SM + ' .sl-line.cur', (e) => e.textContent)); k++) await p.keyboard.press((await st(p)).cur > 8 ? 'PageUp' : 'PageDown');
     assert.match(await p.$eval(SM + ' .sl-line.cur', (e) => e.textContent), /^The gulls go home before the rain/); await settle(p); sizes['ipad-sideways long gold line'] = await gauge(); assert.equal(sizes['ipad-sideways long gold line'].goldRows, 1);
     for (const [k, v] of Object.entries(sizes)) console.log('SIZE ' + k + ' ' + JSON.stringify(v));
