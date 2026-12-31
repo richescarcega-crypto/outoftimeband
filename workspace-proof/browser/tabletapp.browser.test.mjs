@@ -1038,6 +1038,66 @@ test('TA23 news while something else is in front: no pane draws itself over it, 
   await p.goBack(); await p.waitForSelector('#app-confirm', { state: 'visible' }); await p.click('#app-confirm-ok'); await pause(p, 500);
   assert.deepEqual(pageErrors.splice(0), [], 'no page errors');
 });
+// SET-TAP-REDRAW: the list of setlists is drawn anew whenever a bandmate's change arrives. A card pressed just before lost its
+// click, so the setlist before it stayed open. Shortcuts: rSets() is called for some of the
+// redraws (one is a bandmate's real save), touches are sent through the browser's own test channel, and the wait between
+// press and release is the test's. What iPad's browser does with a finger is not proven here: this is Chromium.
+test('TA24 Setlists: a card pressed while the list draws itself again opens, once, by mouse and by finger, tablet and phone', { timeout: 400000 }, async () => {
+  const wrong = [], PIER = 'Pier Street Set', NYE = 'NYE Countdown Set', card = (n) => '#sll .slc:has-text("' + n + '")';
+  const cdp = await jo.context().newCDPSession(jo);
+  const down = async (how, x, y) => { if (how === 'mouse') { await jo.mouse.move(x, y); await jo.mouse.down(); } else await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); };
+  const up = async (how) => { if (how === 'mouse') await jo.mouse.up(); else await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
+  const open = (phone) => jo.evaluate((ph) => { const e = document.querySelector(ph ? '#sll .sl-open .sl-name' : '#sl-pane .sl-name'); return e ? e.innerText.trim() : ''; }, phone);
+  await size(jo, 1194, 834); await tab(jo, 'sets');
+  await jo.evaluate(() => { window.__draws = 0; const w = window.rSets; window.__rSets = w; window.rSets = function () { window.__draws++; return w.apply(this, arguments); }; });
+  // The bandleader has a change ready to save: the real thing, once with a mouse and once with a finger.
+  const ready = async () => { await tab(pat, 'sets'); await pat.click(card(NYE)); await pause(pat); await pat.click('#sl-pane .sl-add-song'); await pat.waitForSelector('#picker-list .pk-t'); await pat.locator('#picker-list > div:not(:has(.pk-in))').first().click(); };
+  const redraws = { none: async () => {}, once: () => jo.evaluate(() => rSets()), twice: () => jo.evaluate(() => { rSets(); rSets(); }), 'a bandmate saves': async () => { await jo.evaluate(() => { window.__was = document.querySelector('#sll .slc'); }); await pat.click('#song-picker > button.sb'); await jo.waitForFunction(() => !window.__was.isConnected, null, { timeout: 15000 }); },
+    'the window changes': async () => { await jo.evaluate(() => { window.__was = document.querySelector('#sll .slc'); }); await jo.setViewportSize({ width: 390, height: 844 }); await jo.setViewportSize({ width: 1194, height: 834 }); await jo.waitForFunction(() => !window.__was.isConnected, null, { timeout: 5000 }); } };
+  // The New Year's gig, moved to another day as its bandleader does it: the form is filled in and Save tapped; the last tap is the answer to what Save asks.
+  const moves = [], first = (n) => jo.waitForFunction((n) => { const c = document.querySelector('#sll .slc'); return c && c.innerText.includes(n); }, n, { timeout: 15000 });
+  const gigForm = async (date) => {
+    const was = await pat.evaluate(() => events.find((e) => /New Year/.test(e.title)).date); await tab(pat, 'home'); await tab(pat, 'cal'); await tapDay(pat, +was.slice(8));
+    await pat.click('#cal-drawer .r366-gig-hero .oot-detail-kebab'); await pat.click('#detail-action-sheet >> text=Edit gig'); await pat.waitForSelector('#gig-detail-modal.on #gd-date'); await pause(pat, 500); await pat.fill('#gd-date', date);
+    await pat.locator('#gig-detail-modal button:visible', { hasText: /Save/ }).last().click(); await answer().waitFor({ timeout: 10000 }); await pause(pat, 400);
+  };
+  // Save asks how to tell the band first; the gig is saved with that answer.
+  const answer = () => pat.locator('#oot-edit-review button:visible, #oot-gc button:visible').filter({ hasText: /without|Just save|Save only|Not now/i }).first();
+  const gigTo = async (date) => { if (await pat.evaluate(() => events.find((e) => /New Year/.test(e.title)).date) !== date) { await gigForm(date); await answer().click(); await pause(pat, 900); } await jo.waitForFunction((d) => events.find((e) => /New Year/.test(e.title)).date === d, date, { timeout: 15000 }); };
+  for (const phone of [false, true]) {
+    await size(jo, ...(phone ? [390, 844] : [1194, 834]));
+    for (const how of ['mouse', 'finger']) for (const why of Object.keys(redraws)) {
+      if (phone && why === 'the window changes') continue;
+      if (why === 'a bandmate saves') await ready();
+      await jo.evaluate(([ph, n]) => { window._expandedSetlistId = ph ? null : String(sets.find((s) => s.name === n).id); rSets(); }, [phone, NYE]); await pause(jo, 700);
+      const b = await jo.locator(card(PIER)).first().boundingBox(), x = b.x + b.width * 0.6, y = b.y + b.height / 2, at = [phone ? 'phone' : 'tablet', how, why].join(', ');
+      await down(how, x, y); await redraws[why](); await up(how); await pause(jo, 700);
+      if (await open(phone) !== PIER) wrong.push(at + ': open is "' + (await open(phone)) + '"');
+      // The next tap is its own: on a phone it closes what the first one opened.
+      if (phone && why === 'once') { const h = await jo.locator('#sll .expanded-setlist-header').boundingBox().catch(() => null); if (h) { await down(how, h.x + h.width / 2, h.y + 6); await up(how); await pause(jo, 500); if (await open(true) !== '') wrong.push(at + ': the next tap was swallowed'); } }
+    }
+    // Pressed, then slid away or held to scroll: not a tap, redraw or no redraw.
+    await jo.evaluate(([ph, n]) => { window._expandedSetlistId = ph ? null : String(sets.find((s) => s.name === n).id); rSets(); }, [phone, NYE]); await pause(jo, 700);
+    const b = await jo.locator(card(PIER)).first().boundingBox(); await down('mouse', b.x + 80, b.y + 20); await jo.evaluate(() => rSets()); await jo.mouse.move(b.x + 80, b.y + 60, { steps: 4 }); await up('mouse'); await pause(jo, 500);
+    if (await open(phone) === PIER) wrong.push((phone ? 'phone' : 'tablet') + ': slid away, and it opened');
+    // The bandleader moves a gig to an earlier day while the card is pressed, so the setlists change places: what was pressed
+    // opens, not the one that lies there now. A finger that waits too (over half a second): the pressed one or none, never the other.
+    for (const how of ['mouse', 'finger', 'finger, held']) {
+      await gigTo('2026-12-31'); await jo.evaluate(([ph, n]) => { window._expandedSetlistId = ph ? null : String(sets.find((s) => s.name === n).id); rSets(); }, [phone, NYE]); await pause(jo, 700);
+      await gigForm('2026-12-17'); await first(PIER); const h = how.split(',')[0], at = (phone ? 'phone' : 'tablet') + ', ' + how + ', a gig moved';
+      const c = await jo.locator(card(PIER)).first().boundingBox(), x = c.x + c.width * 0.6, y = c.y + c.height / 2, t0 = Date.now(); await down(h, x, y); await answer().click(); await first(NYE);
+      if (how === 'finger, held') await pause(jo, 700); const held = Date.now() - t0;
+      const under = await jo.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y).closest('.slc'); return e ? e.innerText.split('\n')[0] : ''; }, [x, y]);
+      await up(h); await pause(jo, 700); const now = await open(phone); moves.push(at + ': held ' + held + ' ms, under it then "' + under + '", open "' + now + '"');
+      if (!/NYE/.test(under)) wrong.push(at + ': the setlists did not change places, under it is "' + under + '"');
+      if (phone ? now !== PIER && !(h === 'finger' && held > 500 && now === '') : !(h === 'finger' && held > 500) && now !== PIER) wrong.push(at + ': open is "' + now + '"');
+      if (phone && /NYE/.test(now)) wrong.push(at + ': the wrong one opened');
+    }
+  }
+  await jo.evaluate(() => { window.rSets = window.__rSets; window._expandedSetlistId = null; }); await size(jo, 1194, 834); await gigTo('2026-12-31'); await size(pat, 1194, 834);
+  console.log(moves.map((m) => '#   ' + m).join('\n')); assert.deepEqual(wrong, []); assert.deepEqual(pageErrors.splice(0), []);
+});
+
 test('TA8 a second band: words typed stay with their own conversation, and the open conversation is always this band\'s', { timeout: 120000 }, async () => {
   const p = jo;
   await size(p, 1194, 834);

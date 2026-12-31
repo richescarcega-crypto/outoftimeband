@@ -28124,6 +28124,41 @@ function _openSetlistSongInfoFromRow(row){
 
 /* TABLET-APP: on a tablet the open setlist is drawn beside the list (js/oot-tablet-panes.js holds the pane), with its card
    still in the list, marked. opts.listOnly: only the list, while the setlist editor is open beside it. */
+/** SET-TAP-REDRAW: rSets() draws every card anew, so one pressed just before a bandmate's change arrives is gone at the
+ *  release and its click is never sent (a mouse, everywhere; a finger, where the browser wants the same element at both ends).
+ *  The setlist that was pressed opens then, wherever its card is now, and a click the browser still sends for that press is
+ *  dropped, so it counts once. A press that slid or scrolled isn't a tap. A finger held long is the browser's to judge; if it
+ *  does send a click, that opens the setlist that was pressed too, never the one that has come to lie under the finger. */
+function _ootSetlistTaps(list){
+  if(list._ootTaps) return; list._ootTaps = true;
+  var press = null, done = 0, held = null;
+  var cardOf = function(id){ return Array.prototype.find.call(list.querySelectorAll('.slc'), function(c){ return c.getAttribute('data-id') === id; }); };
+  var release = function(x, y){
+    var p = press; press = null;
+    if(!p || p.el.isConnected || Math.abs(x - p.x) >= 10 || Math.abs(y - p.y) >= 10) return;
+    if(p.finger && Date.now() - p.at > 500){ held = { id: p.id, at: Date.now() }; return; }
+    var card = cardOf(p.id);
+    if(card){ done = Date.now(); card.click(); }
+  };
+  var drop = function(){ press = null; };
+  document.addEventListener('pointerdown', function(e){
+    press = null; done = 0; held = null;
+    var c = e.isPrimary !== false && !e.button && e.target.closest ? e.target.closest('#sll .slc[data-id]') : null, inner = c && e.target.closest('button,a,input,select');
+    if(!c || (inner && c.contains(inner))) return;
+    press = { el: c, id: c.getAttribute('data-id'), x: e.clientX, y: e.clientY, at: Date.now(), finger: e.pointerType !== 'mouse' };
+    // The end of a touch goes to the element it began on, even one that is no longer on the page.
+    if(press.finger) e.target.addEventListener('touchend', function(t){ var f = t.changedTouches && t.changedTouches[0]; if(f) release(f.clientX, f.clientY); else drop(); }, { once: true, passive: true });
+  }, true);
+  document.addEventListener('pointerup', function(e){ release(e.clientX, e.clientY); }, true);
+  document.addEventListener('pointercancel', drop, true);
+  document.addEventListener('click', function(e){
+    if(!e.isTrusted || !(done || held)) return;
+    var h = held, late = Date.now() - (done || h.at) < 700; done = 0; held = null;
+    if(!late) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var card = h && cardOf(h.id); if(card) card.click();
+  }, true);
+}
 function rSets(opts) {
   var _tab = _ootTab(), _listOnly = _tab && !!(opts && opts.listOnly === true);
   if(!_listOnly){
@@ -28131,7 +28166,7 @@ function rSets(opts) {
   document.getElementById('se').style.display='none';
   }
   var _pane = _tab ? OOT_TABLET_PANES.sets(_listOnly) : null;   // null on a phone; { el, done } on a tablet
-  var el = document.getElementById('sll');
+  var el = document.getElementById('sll'); _ootSetlistTaps(el);
   var countEl = document.getElementById('sl-count');
   if(countEl) countEl.textContent = sets.length ? (sets.length + ' setlist' + (sets.length===1?'':'s')) : '';   // HERO-COUNT-DASH
   el.innerHTML = '';
