@@ -307,6 +307,9 @@ const contrast = (p, sel) => p.evaluate((s) => {
   return (x + 0.05) / (y + 0.05);
 }, sel);
 
+/** Names in the tick rows whose text runs past the list's right edge. */
+const spills = (p, rows) => p.$$eval(rows, (ls) => ls.filter((l) => { const r = document.createRange(); r.selectNodeContents(l); return r.getBoundingClientRect().right > l.parentElement.getBoundingClientRect().right + 0.5; }).map((l) => l.innerText.trim()));
+
 test('SUBT3 a setlist adds people; a failed save counts who is ticked now; the line is announced, wraps and reads "sub"; the change is readable', { timeout: 900000 }, async (t) => {
   const pat = await start(), p = pat.page, G1 = { months: 1, day: 12 }, G2 = { months: 1, day: 19 };
   const phones = [await joins(p, 'Sam Okafor'), await joins(p, 'Kit Malone'), await joins(p, 'Rosa Vega', true)];
@@ -316,7 +319,7 @@ test('SUBT3 a setlist adds people; a failed save counts who is ticked now; the l
   await addSetlist(p, 'Supper Set', 'Winter Supper');
   await addSetlist(p, 'Pier Set', 'Pier Night');
   // Each part starts from the app just opened, whatever the one before it left on the screen.
-  const fresh = async () => { await pat.ctx.setOffline(false); await p.reload(); await p.waitForSelector('#home-menu-btn', { state: 'visible', timeout: 30000 }); };
+  const fresh = async () => { await pat.ctx.setOffline(false); await p.reload(); await p.waitForSelector('#home-menu-btn', { state: 'visible', timeout: 30000 }); await p.waitForFunction(() => events.length >= 2, null, { timeout: 30000 }); };   // the gigs have arrived (reads the app, changes nothing)
 
   await t.test('a change to Sam only, a setlist to everyone, then Change the gig: everyone', async () => {
     await openChange(p, G1, '5:00 PM');
@@ -377,6 +380,7 @@ test('SUBT3 a setlist adds people; a failed save counts who is ticked now; the l
     });
     await e.test('announced', async () => assert.equal(await p.locator('#oot-edit-review .er-subs').getAttribute('aria-live'), 'polite'));
     await e.test('readable', async () => { const c = await contrast(p, '#oot-edit-review .er-lines .gc-line'); assert.ok(c >= 7, 'contrast ' + c.toFixed(2)); });
+    await e.test('names stay in their rows', async () => assert.deepEqual(await spills(p, '#oot-edit-review .er-who label'), []));
     for (const big of [false, true]) await e.test(big ? 'letters twice the size' : '360 px', async () => {
       if (big) await p.evaluate(() => document.querySelectorAll('#oot-edit-review .ow-sub-ask, #oot-edit-review .ow-sub-names button').forEach((b) => b.style.setProperty('font-size', '29px', 'important')));
       const out = await p.$$eval('#oot-edit-review .ow-sub-names button', (bs) => bs.map((b) => { const r = document.createRange(); r.selectNodeContents(b); const w = r.getBoundingClientRect(), o = b.getBoundingClientRect(), c = b.closest('.ow-sub-ask').getBoundingClientRect(); return { name: b.textContent, inside: w.left >= o.left && w.right <= o.right && w.top >= o.top && w.bottom <= o.bottom && o.right <= c.right, tall: o.height >= 44 }; }));
@@ -384,5 +388,7 @@ test('SUBT3 a setlist adds people; a failed save counts who is ticked now; the l
       for (const b of out) assert.ok(b.inside && b.tall, JSON.stringify(b));
     });
   });
+  await fresh();
+  await t.test('Publish: names stay in their rows', async () => { await openPublish(p, 'Pier Set'); assert.deepEqual(await spills(p, '#oot-pub label.ow-row'), []); });
   for (const s of [pat, ...phones]) await s.ctx.close();
 });

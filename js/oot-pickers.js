@@ -103,6 +103,9 @@
     R + '.ow-empty b{display:block;font-size:15px;color:var(--sh-value) !important;-webkit-text-fill-color:var(--sh-value) !important;}',
     R + '.ow-empty span{display:block;margin-top:4px;font-size:13px;color:var(--sh-muted) !important;-webkit-text-fill-color:var(--sh-muted) !important;}',
     R + '.ow-empty button.ow-invite{margin-top:10px !important;width:100%;min-height:44px;}',
+    // A very long name wraps in its row (Edit gig's list too) and never pushes "(sub)" off the sheet.
+    R + ':is(label.ow-row > span, .er-who label){min-width:0;max-width:100%;overflow-wrap:anywhere;}',
+    R + ':is(.ow-row, .er-who) .onb-muted{flex:0 0 auto;white-space:nowrap;}',
     // SUB-NOT-TOLD: the subs who aren't ticked, under the names
     R + '.ow-sub-ask{display:block !important;white-space:normal !important;overflow-wrap:anywhere;width:100%;box-sizing:border-box;min-height:44px;margin:8px 0 4px !important;padding:10px 12px !important;text-align:left !important;border-radius:12px !important;border:1px solid var(--sh-line-strong) !important;background:var(--sh-field-bg) !important;box-shadow:none !important;font-family:inherit !important;font-size:14.5px !important;font-weight:400 !important;line-height:1.4 !important;letter-spacing:0 !important;text-transform:none !important;color:var(--sh-value) !important;-webkit-text-fill-color:var(--sh-value) !important;}',
     R + 'button.ow-sub-ask{cursor:pointer;touch-action:manipulation;}',
