@@ -803,8 +803,8 @@ test('LYR5 Gig setup on a phone: the click Visual / Audio / Both / Off with the 
     await setBpm(p, title, bpm);
     await stageAt(p, title);
     await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 1000);
-    const tap = await p.evaluate(() => { window.OOT_STAGE_CLICK.log.length = 0; return Date.now(); });
-    await p.click(SM + ' .sl-start');
+    await p.evaluate(() => { window.OOT_STAGE_CLICK.log.length = 0; document.querySelector('#oot-stagemode .sl-start').addEventListener('click', () => { window.__tap = Date.now(); }, { capture: true, once: true }); });
+    await p.click(SM + ' .sl-start'); const tap = await p.evaluate(() => window.__tap);   // the page's own time at the tap
     const beat = 60000 / bpm, bar = beat * beats;
     await p.clock.runFor(bar * 5 + beat / 2);
     const log = await p.evaluate(() => window.OOT_STAGE_CLICK.log.slice());
