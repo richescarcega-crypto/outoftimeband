@@ -18,7 +18,7 @@
   'use strict';
 
   var RELEASES = [
-    { date: 'unreleased', notes: [
+    { date: '2026-12-31-2', notes: [
       'Riffley keeps listening while you pause. Tap Done when you\u2019re finished: your words stay in the box, and Add more lets you say the rest, even after Riffley has filled in the form.',
       'In Help, the lesson Add a song with its recording and lyrics is made again: it shows where Riffley can fill in the form for you.',
       'In Help, the lesson Ask Riffley to fill in a form is made again.',
