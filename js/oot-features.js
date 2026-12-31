@@ -32,7 +32,7 @@
       film: 'assistant', homes: ['assistant'], words: 'assistant ai auto fill voice dictate speak type',
       when: function () { try { return !!(root.OOT_ASSIST_UI && root.OOT_ASSIST_UI.offered()); } catch (e) { return false; } },
       pic: { after: true,
-        lead: { dark: 'offer-dark', light: 'offer-light', w: 972, h: 633, alt: 'The gig offer form, filled in from that sentence: the venue, the date and load-in' },
+        lead: { dark: 'offer-dark', light: 'offer-light', w: 972, h: 633, alt: 'The gig offer form, filled in from that sentence: the venue and the date' },
         all: { dark: 'busy-dark', light: 'busy-light', w: 972, h: 648, alt: 'The form for dates you can’t make, filled in from that sentence: both dates and the note' } },
       text: 'Tell ' + AI + ', your AI assistant, what you need, out loud or typed: “I can’t make February 12 to 15, family trip.” The right form opens with those details in it, for dates you can’t make, songs, rehearsals and gig offers. You check it, and nothing reaches the band until you send it.',
       lead: 'Tell ' + AI + ', your AI assistant, what you need, out loud or typed: “Pier Street Hall offered us Friday the 15th, load-in 6.” The right form opens with those details in it, for gigs, offers, rehearsals and songs. You check it, and nothing reaches the band until you send it.' },
@@ -95,7 +95,7 @@
       var see = (l ? [l] : []).concat(more).map(function (x) {
         return '<button type="button" class="ft-see" data-l="' + esc(x.id) + '" aria-label="' + esc('Watch ' + x.title + ', ' + x.len) + '">' + PLAY + '<span>' + esc(x === l ? 'See how' : x.title) + ' · ' + esc(x.len) + '</span></button>';
       }).join('');
-      var p = '<p>' + esc(f.text) + '</p>';
+      var p = '<p>' + esc(f.text).replace(/load-in/gi, '<span class="ft-nb">$&</span>') + '</p>';   // never "load-" at a line's end
       var body = !f.pic ? p + see : f.after ? '<div class="ft-side aft">' + p + picHtml(f.pic) + see + '</div>' : '<div class="ft-side">' + picHtml(f.pic) + '<div>' + p + see + '</div></div>';
       return '<div class="ft-row" data-f="' + esc(f.id) + '"><button type="button" class="ft-b" id="' + b + '" aria-expanded="false" aria-controls="' + b + '-n">' +
         '<span class="ft-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + f.icon + '"/></svg></span><span class="ft-t">' + esc(f.title) + '</span>' +
@@ -147,6 +147,9 @@
     '.ft-side.aft .ft-pic{margin:11px 0 0;}',
     'button.ft-see{display:flex;width:fit-content;max-width:100%;align-items:center;gap:9px;min-height:46px;margin:11px 0 0;padding:6px 16px;border-radius:12px;border:1.5px solid #ffd84a;background:transparent;color:#ffd84a;font:700 16px/1.2 "Exo 2",sans-serif;text-align:left;cursor:pointer;}',
     '.ft-see svg{flex:none;width:11px;height:12px;fill:currentColor;} body.light button.ft-see{color:#12346e;border-color:#12346e;}',
+    '.ft-nb{white-space:nowrap;}',
+    // A phone held sideways: the picture beside the words, not filling the screen under them.
+    '@media (max-height:480px) and (orientation:landscape){.ft-side{display:grid;grid-template-columns:280px minmax(0,1fr);gap:0 16px;align-items:start;}.ft-side .ft-pic{margin:2px 0 0;}.ft-side.aft{grid-template-columns:minmax(0,1fr) 280px;grid-template-rows:auto 1fr;}.ft-side.aft .ft-pic{grid-column:2;grid-row:1/3;margin:2px 0 0;}}',
     '@media (max-width:379px){button.ft-b{font-size:15.5px;gap:9px;}}'
   ].join('\n');
   function css(doc) {

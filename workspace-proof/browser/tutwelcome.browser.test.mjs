@@ -17,6 +17,7 @@
 //   - "opening the app again" is a page reload; coming back after 30 minutes away isn't exercised here;
 //   - the band is put in the beta, and Pat made its administrator, by writing betaBands / betaAdmins in the emulator;
 //   - window.OOT_STAGING is injected (as staging/build-staging.mjs writes it) so the assistant is in the build, but in TW2;
+//   - the app's lettering comes from saved copies of the web fonts (appfonts.mjs), as the test browser is kept offline;
 //   - TW4 resizes one phone's window, sets body.light, and writes the long band name into the page with page.evaluate.
 // OOT_TW_SHOTS=<dir> saves pictures.
 import { test, before, after } from 'node:test';
@@ -34,7 +35,7 @@ const { chromium } = require('playwright');
 const H = require('../../js/oot-help.js');
 let testEnv, server, browser;
 const J = journeys(() => server);
-const CTX = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const CTX = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, appFonts: true };
 const SHOTS = process.env.OOT_TW_SHOTS || '';
 /** SHORTCUT: undo the harness's "already seen" mark. The harness writes it on every page load, so this keeps what the
  *  app itself saved across a reload (copied aside as the page goes away) and clears the harness's mark on a fresh tab. */
@@ -233,19 +234,20 @@ const faults = (page) => page.evaluate(() => {
 });
 test('TW4 every size, dark and light: nine rows fit a 412x892 phone; a small phone, a phone on its side and a tablet both ways; a long band name', { timeout: 300000 }, async () => {
   await fresh();
-  const pat = await newOwner('TW4-pat', { viewport: { width: 412, height: 892 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), p = pat.page;
+  const pat = await newOwner('TW4-pat', { viewport: { width: 412, height: 892 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, appFonts: true }), p = pat.page;
   await page_(p).waitFor({ timeout: 20000 });
   const fit = await p.locator('.wg-main').evaluate((m) => [m.scrollHeight, m.clientHeight]); assert.ok(fit[0] <= fit[1] + 1, 'nine rows, no scrolling ' + fit);
-  for (const [n, w, h] of [['phone', 412, 892], ['small', 360, 640], ['iphone', 390, 844], ['sideways', 844, 390], ['tablet-side', 1180, 820], ['tablet-up', 820, 1180]]) for (const long of [false, true]) {
+  // First the page as it opens, at every size, then its features opened.
+  for (const rows of [[null], ['gigmode', 'riffley', 'flyer']]) for (const [n, w, h] of [['phone', 412, 892], ['small', 360, 640], ['iphone', 390, 844], ['sideways', 844, 390], ['tablet-side', 1180, 820], ['tablet-up', 820, 1180]]) for (const long of [false, true]) {
     await p.setViewportSize({ width: w, height: h });   // SHORTCUT: one phone, other windows
     await p.evaluate((l) => { const e = document.querySelector('.wg-hi h1'), t = l ? 'The Saltwater Avenue Rhythm and Blues Revue' : 'Harbor Street Band'; e.textContent = t; e.className = t.length > 34 ? 'long' : ''; }, long);   // SHORTCUT: the name
-    for (const row of [null, 'gigmode', 'riffley', 'flyer']) {
+    for (const row of rows) {
       if (row) await p.click('#wg-' + row); await p.waitForTimeout(200);
       const at = `${n}${long ? ' long' : ''} ${row || 'closed'}`; assert.deepEqual(await faults(p), n === 'sideways' && long ? (await faults(p)).filter((x) => /cut The Saltwater/.test(x)) : [], at);
       if (row) { const r = await p.evaluate((id) => { const m = document.querySelector('.wg-main').getBoundingClientRect(), b = document.getElementById('wg-' + id).getBoundingClientRect(); return [b.top - m.top, m.bottom - b.bottom]; }, row); assert.ok(r[0] >= -1 && r[1] >= 0, at + ': the opened row is in view ' + r); }
       if (!long && !row) await pic(p, 'size-' + n); if (!long && (row === 'riffley' || row === 'gigmode')) await pic(p, 'size-' + n + '-' + row); if (long && !row) await pic(p, 'long-' + n, ['dark']);
     }
-    await p.click('#wg-flyer'); await p.locator('.wg-main').evaluate((m) => { m.scrollTop = 0; });
+    if (rows[0]) await p.click('#wg-flyer'); await p.locator('.wg-main').evaluate((m) => { m.scrollTop = 0; });
   }
   await pat.ctx.close();
 });
