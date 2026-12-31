@@ -29,14 +29,14 @@ async function open(w, h, o, reducedMotion) {
   return { ctx, p, errs, at: await p.$$eval('#oot-stagemode .sc-box', (e) => e.map((x) => { const r = x.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })) };
 }
 /** Records the screen while fn runs: [{ t (ms, the phone's clock), s ("G.") }], one per change. */
-async function record(v, w, fn) {
+async function record(v, w, fn, together) {
   const cdp = await v.ctx.newCDPSession(v.p), fr = [];
   cdp.on('Page.screencastFrame', (f) => { fr.push([f.metadata.timestamp * 1000, f.data]); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); });
   // The recording only sends a picture when something on the screen changes, and can drop one while it is busy. A speck in the
   // corner that never stops moving (also run by the browser alone) makes the next picture come at once, so nothing is lost.
   await v.p.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;bottom:0;width:4px;height:4px;background:#333;z-index:200000;will-change:transform'; document.body.appendChild(d); d.animate([{ transform: 'none' }, { transform: 'translateX(40px)' }], { duration: 1000, iterations: Infinity }); });
   await cdp.send('Page.startScreencast', { format: 'png', maxWidth: 240, maxHeight: 240, everyNthFrame: 1 });
-  await fn(cdp); await cdp.send('Page.stopScreencast');
+  await fn(cdp); await cdp.send('Page.stopScreencast'); if (together) await together();   // reading the pictures holds up the test: not while the other screen is still being recorded
   const out = [];
   for (const [t, d] of fr) { const im = pixels(Buffer.from(d, 'base64')), k = im.w / w, s = v.at.map(([x, y]) => look(im.at(x * k, y * k))).join(''); if (!out.length || out[out.length - 1].s !== s) out.push({ t, s }); }
   v.shots = fr.map((f) => f[0]); v.gap = Math.max(...fr.slice(1).map((f, i) => f[0] - fr[i][0])); v.fps = Math.round(fr.length / ((fr[fr.length - 1][0] - fr[0][0]) / 1000));
@@ -63,7 +63,7 @@ async function judge(c, v) {
     if (c.skip) { await p.waitForTimeout(beat * 0.2); await p.keyboard.press('PageDown'); }   // in Get ready: the cue bar starts on the click's next beat, often the right box
     await p.waitForTimeout(secs * 1000);
     plan = await p.evaluate(() => { const s = window.OOT_STAGE_MODE._state(), q = s.lyr.state(), k = s.clocks[s.i]; return { start: window.__start, end: window.OOT_STAGE_CLICK.now ? window.OOT_STAGE_CLICK.now() : Date.now(), cueAt: q.cueAt, songAt: q.songAt, beat: k.beatMs, off: Date.now() - (window.OOT_STAGE_CLICK.now ? window.OOT_STAGE_CLICK.now() : Date.now()) }; });
-  });
+  }, c.together);
   // The beats as planned: from Start, bars counted from Start until the cue bar, then from the cue bar.
   const list = [], from = plan.start;
   for (let i = 0; from + i * plan.beat < plan.end - plan.beat; i++) {
@@ -90,7 +90,8 @@ async function judge(c, v) {
 for (const c of CASES) test('FL1: ' + c.ts + ' at ' + c.bpm + ' BPM, ' + (c.w < c.h ? 'upright' : 'sideways') + ', slowed ' + c.rate + ' times' + (c.skip ? ', Get ready skipped by pedal' : '') + ': every beat flashes and the sides take turns', { timeout: 90000 }, () => check(c));
 // The song he saw it on, a minute at a time: 114 BPM, sound off and with the sound on as well.
 for (const mode of ['visual', 'both']) test('FL3: 114 BPM for a minute, upright and sideways, click ' + mode, { timeout: 150000 }, async () => {
-  const got = await Promise.allSettled([[800, 1280], [1280, 800]].map(([w, h]) => check({ bpm: 114, ts: '4/4', w, h, rate: 4, secs: 64, mode })));
+  let done = 0, go; const both = new Promise((ok) => { go = ok; }), together = () => { if (++done === 2) go(); return both; };
+  const got = await Promise.allSettled([[800, 1280], [1280, 800]].map(([w, h]) => check({ bpm: 114, ts: '4/4', w, h, rate: 4, secs: 64, mode, together })));
   const bad = got.filter((x) => x.status === 'rejected'); if (bad.length) throw new Error(bad.map((x) => x.reason.message).join('\n'));
 });
 

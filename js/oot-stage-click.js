@@ -329,7 +329,9 @@
   /**
    * The flashes as animations, from the click's plan: [{ side, look, from (ms), ms (one round), rounds, frames }]. A stretch
    * starts half a beat before its first beat, so it is always under way before anything shows. A round is the fewest beats
-   * after which sides and bars both repeat (4 in 4/4, 6 in 3/4, 10 in 5/4).
+   * after which sides and bars both repeat (4 in 4/4, 6 in 3/4, 10 in 5/4). A stretch that ends is one round with 10 dark
+   * seconds after it: when an animation ends just after a flash while the page is stalled, the flash can show once more for
+   * one picture.
    */
   function flashes(clock, accent) {
     var plan = clock.plan(), per = clock.beatsPerBar, B = clock.beatMs, out = [];
@@ -339,9 +341,9 @@
     if (L) ends.push(Math.round((L.from - plan.origin) / B), Math.round((L.to - plan.origin) / B));
     ends.push(Infinity);
     for (var k = 0; k < ends.length - 1; k++) {
-      var a = Math.max(first, ends[k]), z = ends[k + 1], round = per % 2 ? per * 2 : per, by = {};
+      var a = Math.max(first, ends[k]), z = ends[k + 1], many = z - a, finite = many < Infinity, round = finite ? many + 10000 / B : per % 2 ? per * 2 : per, by = {};
       if (!(z > a)) continue;
-      for (var j = 0; j < Math.min(round, z - a); j++) {
+      for (var j = 0; j < Math.min(round, many); j++) {
         var n = a + j, side = (((n + plan.side) % 2) + 2) % 2, look = shade(clock, plan, n, accent), id = side + look;
         var f = (by[id] = by[id] || { side: side, look: look, frames: [{ offset: 0, opacity: 0 }] }).frames;
         var on = (j + 0.5) / round, off = (j + 0.5 + LIT) / round;
@@ -349,7 +351,7 @@
       }
       Object.keys(by).forEach(function (id) {
         by[id].frames.push({ offset: 1, opacity: 0 });
-        out.push({ side: by[id].side, look: by[id].look, from: plan.origin + (a - 0.5) * B, ms: round * B, rounds: (z - a) / round, frames: by[id].frames });
+        out.push({ side: by[id].side, look: by[id].look, from: plan.origin + (a - 0.5) * B, ms: round * B, rounds: finite ? 1 : Infinity, frames: by[id].frames });
       });
     }
     return out;
