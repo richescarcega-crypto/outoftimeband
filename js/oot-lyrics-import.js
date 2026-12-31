@@ -430,7 +430,7 @@
       if (c.pick) li(plural(c.pick, 'file') + ' had no song picked: ' + st.rows.filter(function (r) { return fate(r) === 'pick'; }).map(function (r) { return r.name; }).join(', ') + '. Import ' + (c.pick === 1 ? 'it' : 'them') + ' again and pick the song.');
       if (failed.length) li(plural(failed.length, 'song') + ' not saved (check the connection and import ' + (failed.length === 1 ? 'it' : 'them') + ' again): ' + failed.map(function (r) { return (r.target && r.target.title) || r.name; }).join(', ') + '.');
       var part = st.rows.filter(function (r) { return r.saved && r.left.length; });
-      if (part.length) li('Some lines weren\'t brought in: ' + part.map(function (r) { return r.target.title + ' (' + r.left.join(' ') + ')'; }).join('; ') + '');
+      if (part.length) li(F.leftSongs(part.map(function (r) { return r.target.title; })));
       if (ok) li('Open a song in Songs to see its lyrics, match them to the song, or practice with its recording.');
       body.appendChild(ul);
       var doneB = btn('onb-primary li-close', 'Done'); doneB.onclick = close; body.appendChild(doneB);

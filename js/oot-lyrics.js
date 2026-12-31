@@ -29,29 +29,34 @@
   var JUNK = [/^\d*\s*embed$/i, /^you might also like$/i, /^\d+\s+contributors?\b/i, /^translations?$/i];
 
   function str(v) { return v == null ? '' : String(v); }
-  function clean(s) { return str(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').replace(/\s+$/, ''); }
+  function rtrim(s) { var i = s.length; while (i && /\s/.test(s.charAt(i - 1))) i--; return s.slice(0, i); }   // not a pattern: slow on long runs of spaces
+  function clean(s) { return rtrim(str(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')); }
   function cap(s) { s = str(s).trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
   function norm(l) { return str(l).toLowerCase().replace(/\s+/g, ' ').replace(/[^a-z0-9 ]/g, '').trim(); }
 
   var RE_SHORT_PART = /^(?:v|vs|vrs|ch|chs|pc|br|brg|br?dg|inst|instr|instrmntl|gtr|rpt|trn)\d{0,2}$/i;
-  var RE_SUNG_CAPS = /^(?:HM+|MM+|SH+|PS+T|TSK|GR+|BR+)$/;
+  var RE_SUNG_CAPS = /^(?:HM+|MM+|SH+|PS+T|TSK|GR+|BR+)$/, RE_CAPS_CHORD = /^(?:NC|[A-H]M\d*)$/;   // [FM7], [NC]
   /** IMPORT-WORDS: a performer's own mark, [RD] or [HH]: a few capitals that make no word and aren't a part's short name
    *  or a chord. Alone on a line it's a note there, not a part. */
   function isMark(inner) {
     var t = str(inner).trim();
-    return /^[B-DF-HJ-NP-TV-Z]{2,4}\d?$/.test(t) && !RE_SHORT_PART.test(t) && !RE_SUNG_CAPS.test(t);
+    return /^[B-DF-HJ-NP-TV-Z]{2,4}\d?$/.test(t) && !RE_SHORT_PART.test(t) && !RE_SUNG_CAPS.test(t) && !RE_CAPS_CHORD.test(t);
   }
   /** IMPORT-WORDS: "[Chorus: Mira Holt]" is the Chorus, and " Mira Holt" is what the name leaves out. In "[Harbor: lights]"
    *  nothing names a part, so the name keeps every word. → { label, left } or null when there is nothing after a colon. */
   function labelTail(line, label) {
     var m = str(line).match(RE_BRACKET), i = m ? m[1].indexOf(':') : -1;
-    if (i < 0 || !m[1].slice(i + 1).trim() || /^repeat\s/i.test(m[1])) return null;
-    if (RE_WORD.test(m[1].slice(0, i))) return { label: label, left: m[1].slice(i + 1).trim() };
+    if (i < 0 || !m[1].slice(i + 1).trim()) return null;
+    var tail = m[1].slice(i + 1).trim(); if (/^\(?\d?\s*[x×]\s*\d?\)?$/.test(tail)) tail = '';   // [Chorus: 2x]
+    if (/^repeat\s/i.test(m[1])) return { label: label, left: tail };
+    if (RE_WORD.test(m[1].slice(0, i))) return { label: label, left: tail };
     return { label: cap(m[1].replace(/:/g, ',')), left: '' };
   }
 
   /** One line of pasted text as a label: { label, times, repeat, rest } or null when it's a sung line. */
   function labelOf(line) {
+    if (line.length > 2000) return null;   // no part's name, and slow to look at
+    if (/\s{20}/.test(line)) line = line.replace(/\s+/g, ' ');
     var m = line.match(RE_REPEAT);
     if (m) return { label: cap(m[1]), times: Number(m[2]) || 1, repeat: true };
     m = line.match(RE_BRACKET);
@@ -111,28 +116,24 @@
     });
     flush();
     // Label-only parts: a repeat of an earlier part, or an instrumental line.
-    var out = [];
+    var out = [], last = {}, lastFam = {}, fam = function (n) { return n.replace(/\s*\d+$/, ''); };
     raw.forEach(function (p) {
       if (!p.lines.length) {
-        var want = norm(p.label).replace(/^repeat /, '');
-        var src = null;
-        for (var i = out.length - 1; i >= 0; i--) if (!out[i].inst && out[i].lines.length && norm(out[i].label) === want) { src = out[i]; break; }
-        if (!src) for (var j = out.length - 1; j >= 0; j--) if (!out[j].inst && out[j].lines.length && norm(out[j].label).replace(/\s*\d+$/, '') === want.replace(/\s*\d+$/, '')) { src = out[j]; break; }
-        if (src) { out.push({ label: src.label, lines: src.lines.slice(), times: p.times, labelled: true, notes: p.notes }); return; }
-        out.push({ label: p.label, lines: [], inst: true, times: 1, labelled: true, notes: p.notes });
-        return;
+        var want = norm(p.label).replace(/^repeat /, ''), src = last['$' + want] || lastFam['$' + fam(want)];
+        if (src) p = { label: src.label, lines: src.lines.slice(), times: p.times, labelled: true, notes: p.notes };
+        else p = { label: p.label, lines: [], inst: true, times: 1, labelled: true, notes: p.notes };
       }
       out.push(p);
+      if (!p.inst && p.lines.length) { var n = norm(p.label); last['$' + n] = p; lastFam['$' + fam(n)] = p; }
     });
     // Unlabelled blocks: the same words as a labelled part take its label; sung twice → Chorus; else Verse n.
-    var verses = out.filter(function (p) { return p.labelled && /^verse\b/i.test(p.label); }).length;
+    var verses = out.filter(function (p) { return p.labelled && /^verse\b/i.test(p.label); }).length, same = {};
+    var keys = out.map(function (p) { var k = '$' + p.lines.map(norm).join('|'), g = same[k] = same[k] || { n: 0, name: '' }; g.n++; if (p.labelled && !g.name) g.name = p.label; return k; });
     out.forEach(function (p, i) {
       if (p.labelled) return;
-      var key = p.lines.map(norm).join('|');
-      var same = out.filter(function (q, k) { return k !== i && q.lines.map(norm).join('|') === key; });
-      var named = same.filter(function (q) { return q.label; })[0];
-      if (named) p.label = named.label;
-      else if (same.length) { p.label = 'Chorus'; same.forEach(function (q) { if (!q.labelled) q.label = 'Chorus'; }); }
+      var g = same[keys[i]];
+      if (g.name) p.label = g.name;
+      else if (g.n > 1) p.label = g.name = 'Chorus';
       else p.label = 'Verse ' + (++verses);
     });
     if (pend.length) {   // marks after the last line

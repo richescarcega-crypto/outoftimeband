@@ -148,6 +148,7 @@
   function firstLine(text) { var m = str(text).replace(/^\uFEFF/, '').match(/^\s*([^\n]*\S)/); return m ? m[1].trim() : ''; }
   /** "Harbor Lights Lyrics", "Harbor Lights - Mira Holt", "Harbor Lights by Mira Holt": the title line of a copy. */
   function titleLine(line, name) {
+    if (str(line).length > 2000) return null;
     var t = str(line).replace(/\s+lyrics$/i, '').trim();
     if (!t || t.length > 80 || (L && L.labelOf(t))) return null;
     var base = cleanName(name), pieces = t.split(/\s+[-–—]\s+|\s+by\s+/i);
@@ -381,19 +382,27 @@
     return out;
   }
 
-  /** IMPORT-WORDS: what an import didn't bring in, one sentence per kind, quoting it so a sung line can't slip away unseen. */
+  /** IMPORT-WORDS: what an import didn't bring in, one sentence per kind, quoting it so a sung line can't slip away unseen.
+   *  The file's own settings are only counted, and never on their own. */
   var LEFT = [['comment', 'Lines starting with #', ' If one of them is sung, take off its # and import again.'], ['tab', 'Words inside a tab or grid section', ' If they are sung, move them out of the tab and import again.'],
-    ['note', 'Notes with no line to stand by', ''], ['remark', 'Remarks above a line', ''], ['label', 'After a part\'s name', ''], ['site', 'Text from a lyrics site', ''], ['setting', 'Settings the app doesn\'t use', '']];
+    ['bracket', 'Words in [ ] that may be chords', ' If they are sung, take off the [ ] and import again.'], ['brace', 'Text in { } that isn\'t lyrics', ''], ['note', 'Notes with no lyrics to go with', ''], ['remark', 'Remarks above a line', ''],
+    ['label', 'Extra words in a part name', ''], ['site', 'Text from a lyrics site', '']];
   function leftText(left, tabs) {
-    var out = [];
+    var out = [], sets = (left || []).filter(function (x) { return x.why === 'setting'; }).length;
     LEFT.forEach(function (k) {
-      var all = (left || []).filter(function (x) { return x.why === k[0]; }).map(function (x) { return x.text; });
+      var seen = {}, all = (left || []).filter(function (x) { if (x.why !== k[0] || seen['$' + x.text]) return false; seen['$' + x.text] = 1; return true; }).map(function (x) { return x.text.length > 160 ? x.text.slice(0, 160).trim() + '…' : x.text; });
       if (!all.length) return;
-      var show = k[0] === 'comment' || k[0] === 'tab' || k[0] === 'note' ? 12 : 4;
-      out.push(k[1] + ': ' + all.slice(0, show).map(function (t) { return k[0] === 'setting' || k[0] === 'remark' ? t : '“' + t + '”'; }).join(', ') + (all.length > show ? ' and ' + (all.length - show) + ' more' : '') + '.' + k[2]);
+      var show = k[0] === 'comment' || k[0] === 'tab' || k[0] === 'note' || k[0] === 'bracket' ? 12 : 4;
+      out.push(k[1] + ': ' + all.slice(0, show).map(function (t) { return /^[\[{]/.test(t) ? t : '“' + t + '”'; }).join(', ') + (all.length > show ? ' and ' + (all.length - show) + ' more' : '') + '.' + k[2]);
     });
     if (tabs) out.push(tabs + ' tab or grid section' + (tabs === 1 ? '' : 's') + '.');
+    if (out.length && sets) out.push(sets + ' page setting' + (sets === 1 ? '' : 's') + '.');
     return out;
+  }
+  /** The finish page's one short sentence, however many songs. */
+  function leftSongs(titles) {
+    var n = titles.length, show = titles.slice(0, 3);
+    return 'Some text in ' + (n === 1 ? show[0] : n + ' songs') + ' wasn\'t brought in' + (n === 1 ? '' : ': ' + show.join(', ') + (n > 3 ? ' and ' + (n - 3) + ' more' : '')) + '. Open Edit lyrics to check the words.';
   }
 
   /** What the lyrics rule can't hold, said plainly (the file is flagged, never cut). */
@@ -449,7 +458,7 @@
   }
 
   var api = { ACCEPT: ACCEPT, kindOf: kindOf, cleanName: cleanName, normTitle: normTitle, similarity: similarity, candidates: candidates, match: match, assign: assign,
-    fromText: fromText, csvRows: csvRows, xlsxRows: xlsxRows, fromRows: fromRows, titleLine: titleLine, docxText: docxText, rtfText: rtfText, pdfText: pdfText, limits: limits, leftText: leftText, decode: decode, unzipEntry: unzipEntry, xmlDecode: xmlDecode };
+    fromText: fromText, csvRows: csvRows, xlsxRows: xlsxRows, fromRows: fromRows, titleLine: titleLine, docxText: docxText, rtfText: rtfText, pdfText: pdfText, limits: limits, leftText: leftText, leftSongs: leftSongs, decode: decode, unzipEntry: unzipEntry, xmlDecode: xmlDecode };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.OOT_LYRICS_FILES = api;
 })(typeof self !== 'undefined' ? self : this);

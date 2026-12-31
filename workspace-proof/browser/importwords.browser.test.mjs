@@ -1,4 +1,4 @@
-// IMPORT-WORDS: a lyrics file whose sung lines have { }, [ ] or # around them, from the import page to Practice.
+// IMPORT-WORDS: a lyrics file whose sung lines have { }, [ ], # or chords in unusual spellings around them, from the import page to Practice.
 //   IW-B1 Dell makes a band and a song with a recording, then Songs ⋮ → Import lyrics files with one ChordPro file: every
 //        sung line is there, [RD] is no part, {key change} isn't the key, the page quotes the # line it leaves out; the
 //        finish says so again; Practice this song scrolls past every line. The single-song import and Import or paste
@@ -88,7 +88,7 @@ const IMP = '#oot-lyrimp';
 const rowOf = (page, file) => page.locator(IMP + ' .li-row', { has: page.locator('.li-file', { hasText: file }) }).first();
 
 const FILE = ['{title: Harbor Lights}', '{artist: Mira Holt}', '{sov}', '[G]The harbor hums a [D]quiet tune', '{c: HH} Under a borrowed paper moon {STOP}', '[RD]', 'Copper [softly] on the water',
-  '{eov}', '', '{soc}', 'Hold on, hold on', '{key change}', '#[G]Carry me over the water', '# second time louder', '{eoc}'].join('\n');
+  '{eov}', '', '{soc}', 'Hold on, hold on', '{key change}', '[am]Carry [Dma7]me over the water', '{keywords: slow, harbor}', '# second time louder', '{eoc}'].join('\n');
 const SUNG = ['The harbor hums a quiet tune', '{c: HH} Under a borrowed paper moon {STOP}', 'Copper [softly] on the water', 'Hold on, hold on', 'Carry me over the water'];
 const LEFT = /Not brought in:?\s*Lines starting with #: “# second time louder”\. If one of them is sung, take off its # and import again\./;
 const file = (n) => ({ name: n, mimeType: 'text/plain', buffer: Buffer.from(FILE) });
@@ -110,7 +110,7 @@ test('IW-B1 a song with { }, [ ] and # around its sung lines: every line reaches
   await d.waitForSelector(IMP + ' .li-done');
   await shot(d, '2-finish');
   const fin = await d.innerText(IMP + ' .li-done-list');
-  ok(() => assert.match(fin, /Some lines weren't brought in: Harbor Lights \(Lines starting with #: “# second time louder”/));
+  ok(() => assert.match(fin, /Some text in Harbor Lights wasn't brought in\. Open Edit lyrics to check the words\./));
   await d.click(IMP + ' .li-close');
 
   await openSong(d, 'Harbor Lights');
