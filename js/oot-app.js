@@ -28124,39 +28124,47 @@ function _openSetlistSongInfoFromRow(row){
 
 /* TABLET-APP: on a tablet the open setlist is drawn beside the list (js/oot-tablet-panes.js holds the pane), with its card
    still in the list, marked. opts.listOnly: only the list, while the setlist editor is open beside it. */
-/** SET-TAP-REDRAW: rSets() draws every card anew, so one pressed just before a bandmate's change arrives is gone at the
- *  release and its click is never sent (a mouse, everywhere; a finger, where the browser wants the same element at both ends).
- *  The setlist that was pressed opens then, wherever its card is now, and a click the browser still sends for that press is
- *  dropped, so it counts once. A press that slid or scrolled isn't a tap. A finger held long is the browser's to judge; if it
- *  does send a click, that opens the setlist that was pressed too, never the one that has come to lie under the finger. */
+/** SET-TAP-REDRAW: rSets() draws the list anew, so what was pressed just before a bandmate's change arrives is gone at the
+ *  release: a mouse then sends no click, and a finger's goes to whatever lies there now. Every press in the list is followed to
+ *  its click. While what was pressed is still there, the browser is left alone. Once it is gone:
+ *  - a card: that setlist opens, once, wherever its card is now, and the browser's own click is dropped. If it is no longer in
+ *    the list (deleted, moved under past setlists, another band opened), or Setlists isn't what is in front any more, nothing opens;
+ *  - anything else (Add setlist, Show past setlists, a song): the click counts only if it lands on the same thing drawn again.
+ *  A finger that drifted a little or was held long is the browser's to judge: if it does send a click, the pressed card has it.
+ *  A mouse that moved isn't a click. */
 function _ootSetlistTaps(list){
   if(list._ootTaps) return; list._ootTaps = true;
-  var press = null, done = 0, held = null;
-  var cardOf = function(id){ return Array.prototype.find.call(list.querySelectorAll('.slc'), function(c){ return c.getAttribute('data-id') === id; }); };
+  var press = null, SAME = 'button,a,.setlist-expanded-song';
+  var who = function(el){ var b = el.closest(SAME); b = b && list.contains(b) ? b : el; var o = b.closest('[data-id],[data-gig]'); return [b.tagName, b.className, b.textContent.slice(0, 80), o ? o.getAttribute('data-id') || o.getAttribute('data-gig') : ''].join('|'); };
+  var open = function(p, x, y){
+    var sc = document.getElementById('sc-sets'), top = document.elementFromPoint(x, y);
+    p.done = true;
+    if(!sc || !sc.classList.contains('on') || (top && !sc.contains(top)) || _ootBandIdNow() !== p.band) return;
+    var card = Array.prototype.find.call(list.querySelectorAll('.slc'), function(c){ return c.getAttribute('data-id') === p.id; });
+    if(card) card.click();
+  };
   var release = function(x, y){
-    var p = press; press = null;
-    if(!p || p.el.isConnected || Math.abs(x - p.x) >= 10 || Math.abs(y - p.y) >= 10) return;
-    if(p.finger && Date.now() - p.at > 500){ held = { id: p.id, at: Date.now() }; return; }
-    var card = cardOf(p.id);
-    if(card){ done = Date.now(); card.click(); }
+    var p = press; if(!p || p.up) return; p.up = Date.now();
+    p.moved = Math.abs(x - p.x) >= 10 || Math.abs(y - p.y) >= 10;
+    if(p.id && !p.el.isConnected && !p.moved && !(p.finger && p.up - p.at > 500)) open(p, x, y);
   };
   var drop = function(){ press = null; };
   document.addEventListener('pointerdown', function(e){
-    press = null; done = 0; held = null;
-    var c = e.isPrimary !== false && !e.button && e.target.closest ? e.target.closest('#sll .slc[data-id]') : null, inner = c && e.target.closest('button,a,input,select');
-    if(!c || (inner && c.contains(inner))) return;
-    press = { el: c, id: c.getAttribute('data-id'), x: e.clientX, y: e.clientY, at: Date.now(), finger: e.pointerType !== 'mouse' };
+    press = null;
+    if(e.isPrimary === false || e.button || !e.target.closest || !list.contains(e.target)) return;
+    var c = e.target.closest('.slc[data-id]'), inner = c && e.target.closest('button,a,input,select'), card = c && !(inner && c.contains(inner));
+    press = { el: card ? c : e.target, id: card ? c.getAttribute('data-id') : '', who: card ? '' : who(e.target), band: _ootBandIdNow(), x: e.clientX, y: e.clientY, at: Date.now(), up: 0, finger: e.pointerType !== 'mouse' };
     // The end of a touch goes to the element it began on, even one that is no longer on the page.
     if(press.finger) e.target.addEventListener('touchend', function(t){ var f = t.changedTouches && t.changedTouches[0]; if(f) release(f.clientX, f.clientY); else drop(); }, { once: true, passive: true });
   }, true);
   document.addEventListener('pointerup', function(e){ release(e.clientX, e.clientY); }, true);
   document.addEventListener('pointercancel', drop, true);
   document.addEventListener('click', function(e){
-    if(!e.isTrusted || !(done || held)) return;
-    var h = held, late = Date.now() - (done || h.at) < 700; done = 0; held = null;
-    if(!late) return;
+    var p = press; if(!e.isTrusted || !p) return; press = null;
+    if(p.el.isConnected && !p.done || p.up && Date.now() - p.up > 700) return;
+    if(!p.id && _ootBandIdNow() === p.band && list.contains(e.target) && who(e.target) === p.who) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    var card = h && cardOf(h.id); if(card) card.click();
+    if(p.id && !p.done && (p.finger || !p.moved)) open(p, e.clientX, e.clientY);
   }, true);
 }
 function rSets(opts) {
