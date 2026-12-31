@@ -1,6 +1,6 @@
 # The lesson plan (Dec 31 UTC, requests 585, 588 to 591, 593 to 595)
 
-**Status: changed Dec 31 as the bandleader asked (request 596: no lists by role); waits for their yes, corrected after two fresh reviews and a second look by both. Nothing is filmed until its own screens are finished.** Once approved it replaces TUTORIAL-LINEUP.md. The first five scripts, and [every tap in them](scripts-draft/TAPS.md), are in [scripts-draft](scripts-draft/).
+**Status: approved by the bandleader, Dec 31 (UTC): the lesson list, its order, and every lesson open to everyone (requests 590, 596).** Nothing is filmed until its own screens are finished, and each new film still gets its reviews. It replaces TUTORIAL-LINEUP.md. The first five scripts, and [every tap in them](scripts-draft/TAPS.md), are in [scripts-draft](scripts-draft/).
 
 How it was made: three plans, two judges, then one check for missing lessons and one of the headings. All of it was done on paper and in the code. **No real viewer has been asked yet**, so the order is a judgment, and **every length for a new film is an estimate**, at the pace of today's films (129 words a minute).
 
@@ -204,7 +204,7 @@ Five musicians who have never seen the app, at least three over 45, one evening,
 In the beta, watch which lessons are opened, finished and searched for, and what people type into Send feedback.
 
 ## The bandleader's choices
-1. **This lesson list and its order.** *Recommended:* yes. It can still change after the five musicians try it. *No* means nothing is filmed until you've said what to move, add or drop.
+1. **This lesson list and its order.** Approved Dec 31. It can still change after the five musicians try it.
 2. **How the overview ends.** Today it says "built for bandleaders like you", but musicians and subs watch it too. It also says every task has its own video, which isn't true now. *Recommended:* "Welcome to GigLine, built for bandleaders and the musicians they play with. To begin, tap Your first steps in Help & tutorials." *No* means you give us the words you'd like.
 3. **A real recording.** Practice needs a real song to play on film. *Recommended:* you or a musician you know records Harbor Lights, our made-up song, and everyone who wrote, played, sang or recorded it agrees in writing that we can use it. Without it, we film everything except the practice scenes.
 4. **A Gig mode button on tonight's gig page.** *Recommended:* yes, once you've seen a picture. *No* means people keep opening Gig mode from the setlist, and three of the first films change to show that.
