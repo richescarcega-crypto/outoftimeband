@@ -1102,7 +1102,7 @@ test('TA24 Setlists: a card pressed while the list draws itself again opens, onc
     // What the list no longer has, or no longer shows, opens nothing; and a click never lands on what came to lie there instead.
     const none = phone ? '' : FEST; await gigTo('2026-12-31'); await first(PIER);   // the gig back on its day, so the other setlist lies under the pressed one
     for (const how of ['mouse', 'finger']) for (const [why, act, want, dx] of [
-      ['the pressed setlist is deleted', () => { sets = sets.filter((s) => s.name !== 'Pier Street Set'); rSets(); }, [none]],   // the gig's "Needs setlist" row takes its place
+      ['the pressed setlist is deleted', () => { sets = sets.filter((s) => s.name !== 'Pier Street Set'); rSets(); }, [none]],   // the gig's "Needs setlist" row takes its place, or the next setlist when another gig's row is already there
       ['another band is opened', () => { window.__band = _ootBandIdNow; _ootBandIdNow = () => 'another'; window.__flip = true; rSets(); }, [none]],
       ['another tab is opened', () => { rSets(); go('chat', document.getElementById('tb-chat')); }, [none]],
       ['a window opens over it', () => { rSets(); const d = document.createElement('div'); d.id = 'zz-over'; d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000c'; document.body.appendChild(d); }, [none]],
@@ -1114,7 +1114,7 @@ test('TA24 Setlists: a card pressed while the list draws itself again opens, onc
       const c = await jo.locator(card(PIER)).first().boundingBox(), x = c.x + c.width * 0.6, y = c.y + c.height / 2; await down(how, x, y); await jo.evaluate(act);
       if (dx) { if (how === 'mouse') await jo.mouse.move(x + dx, y); else await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx, y }] }); }
       const under = await jo.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y), q = e && e.closest('.slc'); return q ? q.innerText.split('\n')[0] : e && e.closest('.oot-needsl') ? 'needs a setlist' : ''; }, [x, y]);
-      if (/deleted/.test(why) && under !== 'needs a setlist') wrong.push(at + ': its gig\'s row should be under it, it is "' + under + '"');
+      if (/deleted/.test(why) && under !== 'needs a setlist' && !under.includes(NYE)) wrong.push(at + ': its gig\'s row or the other setlist should be under it, it is "' + under + '"');
       if (/another band|drifted/.test(why) && !under.includes(NYE)) wrong.push(at + ': the other setlist should be under it, it is "' + under + '"');
       await up(how); await pause(jo, 700);
       await jo.evaluate(() => { document.getElementById('zz-over')?.remove(); if (window.__band) { _ootBandIdNow = window.__band; window.__band = null; } window.__flip = false; sets = window.__sets; if (document.querySelector('.sc.on').id !== 'sc-sets') go('sets', document.getElementById('tb-sets')); rSets(); });
