@@ -7763,3 +7763,8 @@ Built so far, on a local branch: the size rule, the shared frame (tabs down the 
 - [ ] **TONIGHT-NO-GIG-MODE** (reported by a lesson planner from the code; not yet tried in the app) Tonight's page has no button into Gig mode. *Who gets stuck:* a musician at the show who opens Tonight and can't find the lyrics. *Proof:* one tap from Tonight opens the set in Gig mode, with no second copy of the same button on that page.
 - [ ] **GIG-MODE-NOT-LINKED** (same source, not yet tried) Nothing tells players that each phone runs by itself. *Who gets stuck:* a band that expects everyone's screen to move together. *Proof:* a line where people start Gig mode, or in its lesson.
 - [ ] **GIG-MODE-NEW-STRIP** (same source, not yet tried) "New to Gig mode?" keeps showing after the lesson was watched from Help. *Proof:* watching it from either place closes the strip.
+
+### Help and lessons (Dec 31 UTC, from the lesson plan judge; read in the code, not yet tried in the app)
+- [ ] **HELP-NEXT-SKIPS-STEPS** The Next button in Help skips every lesson that has no film. *Who gets stuck:* someone following a path of lessons who never sees the step-by-step ones. *Proof:* from any film, Next opens the lesson listed after it, whichever kind it is.
+- [ ] **HELP-STEPS-FALL-SHORT** Three step-by-step lessons don't do the job their title promises: the rehearsal one teaches only voting, the phone calendar one downloads a single gig, and "Set up your band" creates nothing. *Proof:* each ends with the job done, starting from a new band.
+- [ ] **HELP-NO-GIG-MODE** Help holds no lesson on Gig mode, scrolling lyrics or practice. *Proof:* a search for each finds a lesson that matches the live screens.
