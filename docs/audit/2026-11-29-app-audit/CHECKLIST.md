@@ -7751,3 +7751,9 @@ Built so far, on a local branch: the size rule, the shared frame (tabs down the 
   `browser/riffley-private.browser.test.mjs` (fails on the old code). Live Dec 31 (version 1035).
 
 - [ ] **CLICK-LIGHTS-BLANK** (Dec 31 2026). The click's two corner lights look like blank buttons between flashes; a newcomer may tap them. A look change: needs the bandleader's yes. Proof: a fresh viewer names them correctly from a still picture.
+
+### Lyric files other bands bring (Dec 31 UTC, request 587; proposed, not approved)
+- [ ] **LYRIC-CHORDS-ABOVE** (run through the import code) Chords on their own line above the words, the usual website layout, come in as lyric lines ("G C" becomes a line to sing), in plain text and ChordPro files alike. *Who gets stuck:* any band that copies chord sheets from a website, Word or PDF. *Proof:* such a song imports with each chord over its word and no chord line among the words; a real lyric line such as "A" or "Am I" stays a lyric; spacing holds from Word and PDF.
+- [ ] **LYRIC-NAMED-NOTES** (run through the import code) A note marked for one person or instrument (`{c-name: text}`) is left out as a setting. *Who gets stuck:* a musician who marked notes that way in another app. *Proof:* the import offers it as that person's private note; nobody else gets it unless the importer chooses the band.
+- [ ] **LYRIC-MORE-FILES** `.onsong`, `.chord`, `.cpm`, `.tab` and `.zip` aren't recognized, and a title, artist, key and tempo typed as plain top lines become a verse. *Proof:* one file of each kind, and a zip of ten songs, import with the right title, key and tempo.
+- [ ] **LYRIC-SCANS** A picture-only PDF or a photo of a page can't be read; the import says so and skips it. Reading pictures is guesswork, so every line would need a check. *Proof:* decide after beta bands say they need it.
