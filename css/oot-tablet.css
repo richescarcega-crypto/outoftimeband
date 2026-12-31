@@ -281,7 +281,6 @@ html.oot-tablet #sc-cal.on.cal-header-fit:has(#proposals-list[style*="display: b
 html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on{--tab-cal-row:84px;grid-template-columns:minmax(0,1fr) !important;grid-template-rows:repeat(6,auto) minmax(min-content,1fr) !important;row-gap:0 !important;overflow-x:hidden !important;overflow-y:auto !important;scrollbar-width:none !important;}
 /* A day open under the month: every week keeps its whole height; the day takes what is left and scrolls, and never gets less than 240 px (then the page scrolls). */
 html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on.day-open:not(.cal-agenda-on){--tab-cal-row:clamp(62px,(100vh - 760px) / 6,96px);grid-template-rows:repeat(6,auto) min-content minmax(240px,1fr) !important;}
-html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on.day-open.cal-agenda-on{grid-template-rows:repeat(6,auto) minmax(0,1fr) minmax(0,1.12fr) !important;}
 html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on.cal-agenda-on:not(.day-open){grid-template-rows:repeat(6,auto) minmax(0,1fr) !important;}
 html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal>#cal-drawer{grid-column:1 !important;grid-row:8 !important;margin-top:var(--tab-gap) !important;}
 html.oot-tablet body.oot-band-mode #sc-cal.cal-agenda-on.day-open>#cal-drawer{display:flex !important;}
