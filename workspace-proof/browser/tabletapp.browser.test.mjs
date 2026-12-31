@@ -70,6 +70,7 @@ const OUT = process.env.OOT_TABLETAPP_OUT || '';
 const SIZES = [[1194, 834], [834, 1194], [1024, 768], [1194, 700], [1280, 800], [800, 1280], [1366, 1024]];
 const TABS = ['home', 'cal', 'songs', 'sets', 'chat', 'band', 'pay'];
 let testEnv, server, browser, pat, jo;
+const joSaid = [];   // the bandmate's console, for a failure to say what happened
 const J = journeys(() => server);
 const opts = (w, h) => ({ viewport: { width: w, height: h }, hasTouch: true, isMobile: false, timezoneId: 'America/Chicago', locale: 'en-US' });
 const INIT = clockScript(CLOCK);
@@ -85,6 +86,7 @@ before(async () => {
   const a = await J.phone('pat', [], INIT, opts(1194, 834)), b = await J.phone('jo', [], INIT, opts(1194, 834));
   await lessonBand(J, testEnv, { pat: a, jo: b }, { trio: false });
   pat = a.page; jo = b.page;
+  jo.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') joSaid.push(m.text().slice(0, 300)); }); jo.on('pageerror', (e) => joSaid.push('page error: ' + String(e).slice(0, 300)));
 });
 after(async () => {
   if (browser) await browser.close();
@@ -326,13 +328,18 @@ test('TA3 Setlists: open, change, leave with an unsaved order, save, and what a 
   await size(jo, 1194, 834);
 
   // A sent setlist, changed: the musicians keep the one they were sent until it is published again, and it says so.
+  // At rest the draft is what was sent, so no line says otherwise (it did here until Dec 31: the test band's rows had other ids
+  // in the draft than in the sent version, which no real band has).
   await tab(jo, 'sets'); await jo.click('#sll .slc:has-text("Pier Street Set")'); await pause(jo);
-  assert.match(await text(jo, '#sl-pane .sl-sent'), /editing|revision/i);
+  assert.match(await openName(jo), /Pier Street Set/); assert.equal(await jo.locator('#sl-pane .sl-sent').count(), 0, 'nothing has changed since it was sent');
   const sent = await jo.locator('#sl-pane .setlist-expanded-song').count();
   await p.click('#sll .slc:has-text("Pier Street Set")'); await pause(p);
   await p.click('#sl-pane .sl-add-song'); await p.waitForSelector('#picker-list .pk-t'); await p.locator('#picker-list > div:not(:has(.pk-in))').first().click(); await p.click('#song-picker > button.sb');
   await p.waitForFunction((n) => document.querySelectorAll('#sl-pane .setlist-expanded-song').length === n, sent + 1, { timeout: 10000 });
-  await pause(jo, 900); assert.equal(await jo.locator('#sl-pane .setlist-expanded-song').count(), sent, 'not published yet: the musician still sees what was sent');
+  // A failure says which setlist is open, what the app knows of it and what the page logged.
+  await jo.waitForFunction(() => document.querySelector('#sl-pane .sl-sent'), null, { timeout: 15000 }).catch(async (e) => { throw new Error('no line about the change: ' + JSON.stringify(await jo.evaluate(() => ({ open: (document.querySelector('#sl-pane .sl-name') || {}).textContent, sent: _ootPubsLive.state, setlists: sets.map((s) => [s.name, _ootSetlistView(s).state]) }))) + ' console: ' + JSON.stringify(joSaid.slice(-12)) + ' ' + String(e).slice(0, 80)); });
+  assert.match(await text(jo, '#sl-pane .sl-sent'), /^Pat is editing — you're seeing revision 2 until the changes are sent\.$/);
+  assert.equal(await jo.locator('#sl-pane .setlist-expanded-song').count(), sent, 'not published yet: the musician still sees what was sent');
   // Stage mode opens from here, and leaves back to here.
   await p.click('#sl-pane .sl-stage-go'); await p.getByText("The band doesn't have the latest changes").waitFor({ timeout: 10000 });   // and it says so before Stage mode
   await p.getByRole('button', { name: 'Play the sent version' }).click(); await p.waitForFunction(() => window.OOT_STAGE_MODE && OOT_STAGE_MODE.isOpen(), null, { timeout: 15000 });
