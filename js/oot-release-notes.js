@@ -27,7 +27,8 @@
       'To hear the click and the count in headphones, choose Audio or Both in Gig setup.',
       'While you wait for the first line of a song, the countdown is one small line, so you see more of the lyrics.',
       'Pinch the lyrics with two fingers to make them bigger or smaller: it follows your fingers smoothly, and the size stays for every song until you pinch again.',
-      'Importing lyrics keeps every sung word, and the import page shows you anything it leaves out.'] },
+      'Importing lyrics keeps every sung word, and the import page shows you anything it leaves out.',
+      'Bandleaders: when you change or cancel a gig, or publish its setlist, a line under the names shows each sub who won\u2019t get the notice. Tap it to tell them too. The gig remembers, so its next notice starts with them checked.'] },
     { date: '2026-12-31-2', notes: [
       'Riffley keeps listening while you pause. Tap Done when you\u2019re finished: your words stay in the box, and Add more lets you say the rest, even after Riffley has filled in the form.',
       'In Help, the lesson Add a song with its recording and lyrics is made again: it shows where Riffley can fill in the form for you.',
