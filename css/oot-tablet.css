@@ -317,8 +317,18 @@ html.oot-tablet body.oot-band-mode #sc-cal #calendar-hero .cnx-ico svg{width:16p
 html.oot-tablet body.oot-band-mode #sc-cal #calendar-hero#calendar-hero .oot-hero-actions{display:flex !important;position:absolute !important;top:25px !important;bottom:auto !important;right:var(--tab-cal-key) !important;left:auto !important;width:44px !important;height:44px !important;margin:0 !important;padding:0 !important;transform:none !important;}
 html.oot-tablet body.oot-band-mode #sc-cal #calendar-hero #calendar-hero-menu-btn{position:static !important;display:flex !important;align-items:center !important;justify-content:center !important;box-sizing:border-box !important;width:44px !important;height:44px !important;margin:0 !important;transform:none !important;}
 html.oot-tablet body.oot-band-mode #sc-cal #calendar-hero #calendar-hero-menu-btn .calendar-key-img{width:34px !important;height:34px !important;}
-/* A small tablet held sideways with a day open: the band's picture makes room, so the name is clear of the key and of the way back to this month. */
-@media (max-width:1100px){html.oot-tablet.oot-side body.oot-band-mode #sc-cal.day-open #calendar-hero :is(.oot-hero-logo,.oot-hero-mark){display:none !important;}}
+/* A small tablet held sideways with a day open: the band's logo and the name are smaller, so the name is clear of the key and of the way back to this month. */
+@media (max-width:1100px){
+  html.oot-tablet.oot-side body.oot-band-mode #sc-cal.day-open #calendar-hero#calendar-hero .oot-hero-inner{gap:10px !important;}
+  html.oot-tablet.oot-side body.oot-band-mode #sc-cal.day-open #calendar-hero#calendar-hero :is(.oot-hero-logo,.oot-hero-mark){width:56px !important;height:56px !important;}
+  html.oot-tablet.oot-side body.oot-band-mode #sc-cal.day-open #calendar-hero#calendar-hero .oot-hero-title{font-size:28px !important;}
+}
+@media (max-width:1000px){
+  html.oot-tablet.oot-side body.oot-band-mode #sc-cal.day-open:not(.cal-current-month) #calendar-hero#calendar-hero{padding-left:8px !important;}
+  html.oot-tablet.oot-side body.oot-band-mode #sc-cal.day-open:not(.cal-current-month) #calendar-hero#calendar-hero #calendar-hero-today#calendar-hero-today{right:calc(var(--tab-cal-key) + 44px) !important;}
+  html.oot-tablet.oot-side body.oot-band-mode #sc-cal.day-open:not(.cal-current-month) #calendar-hero#calendar-hero :is(.oot-hero-logo,.oot-hero-mark){width:44px !important;height:44px !important;}
+  html.oot-tablet.oot-side body.oot-band-mode #sc-cal.day-open:not(.cal-current-month) #calendar-hero#calendar-hero .oot-hero-title{font-size:22px !important;}
+}
 /* Month | Agenda and the ⋮. */
 html.oot-tablet body.oot-band-mode #sc-cal #cal-viewbar{margin:0 0 var(--tab-gap) !important;gap:var(--tab-gap) !important;align-items:center !important;min-height:44px !important;}
 html.oot-tablet body.oot-band-mode #sc-cal #cal-viewbar #cal-viewseg{display:flex !important;gap:var(--tab-gap) !important;padding:0 !important;border:0 !important;background:none !important;box-shadow:none !important;}
