@@ -125,7 +125,7 @@ test('IW-B1 a song with { }, [ ] and # around its sung lines: every line reaches
   await d.click(PA + ' .pa-x');
 
   // The single song's own Import a file says the same before anything is saved.
-  await songMenu(d, '.sd-lyr-add');
+  await songMenu(d, '.sd-lyr-edit');
   await d.click('#oot-lyred .lyr-import');
   await d.setInputFiles('#oot-chopro .cp-input', file('Harbor Lights.cho'));
   await d.waitForSelector('#oot-chopro .cp-sum');
