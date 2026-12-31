@@ -1,6 +1,6 @@
-# The lesson plan (Dec 31 UTC, requests 585, 588 to 591, 593, 594)
+# The lesson plan (Dec 31 UTC, requests 585, 588 to 591, 593 to 595)
 
-**Status: ready for the bandleader's yes, corrected after two fresh reviews. Nothing is filmed until its own screens are finished.** Once approved it replaces TUTORIAL-LINEUP.md. The first five scripts, and [every tap in them](scripts-draft/TAPS.md), are in [scripts-draft](scripts-draft/).
+**Status: ready for the bandleader's yes, corrected after two fresh reviews and a second look by both. Nothing is filmed until its own screens are finished.** Once approved it replaces TUTORIAL-LINEUP.md. The first five scripts, and [every tap in them](scripts-draft/TAPS.md), are in [scripts-draft](scripts-draft/).
 
 How it was made: three plans, two judges, then one check for missing lessons and one of the headings. All of it was done on paper and in the code. **No real viewer has been asked yet**, so the order is a judgment, and **every length for a new film is an estimate**, at the pace of today's films (129 words a minute).
 
@@ -24,7 +24,7 @@ How it was made: three plans, two judges, then one check for missing lessons and
 | | **3. GigLine Special Features**: *what a band would pay for; closed until tapped* | | Leaders, musicians | |
 | | The nine approved features in their approved order: Gig mode, Riffley, who's in, gig changes, song details, one setlist, gig pay, all your bands, flyer. Your own lyric notes joins as the tenth when it's live | Repeats | | |
 | | **4. Lyrics on stage: Gig mode**: *before Gigs, as the bandleader asked; the payoff first, then the work behind it* | | | |
-| 1 | Read your lyrics on stage with Gig mode (stage-mode) | Film, about 2:00 | Everyone | To make |
+| 1 | Read your lyrics on stage with Gig mode (stage-mode) | Film, about 2:05 | Everyone | To make |
 | 2 | Put your lyrics in (lyrics-import) | Film, about 1:20 | Leaders, musicians | To make |
 | 3 | Add your own notes to the lyrics (private-notes) | Film, about 1:15 | Everyone | To make |
 | 4 | Set lyrics to scroll (lyrics-timing) | Film, about 1:30 | Leaders, musicians | To make |
@@ -102,8 +102,10 @@ How it was made: three plans, two judges, then one check for missing lessons and
 | | Leader | Musician | Sub |
 |---|---|---|---|
 | Top of Help | Overview | Overview | Sub for one gig, then the overview |
-| Your first steps | 1 Move your band into GigLine (move-band, film, about 2:25) · 2 Invite your musicians · 3 Get GigLine on your phone or tablet | 1 What you do in a band on GigLine (musicians, film, about 2:10) · 2 Read your lyrics on stage with Gig mode · 3 Get GigLine on your phone or tablet · 4 Mark the dates you can't make · 5 Tell the band how to pay you · 6 Add your profile photo | 1 Sub for one gig · 2 Get GigLine on your phone or tablet · 3 Tell the band how to pay you |
+| Your first steps | 1 Move your band into GigLine (move-band, film, about 2:20) · 2 Invite your musicians · 3 Get GigLine on your phone or tablet | 1 What you do in a band on GigLine (musicians, film, about 2:10) · 2 Read your lyrics on stage with Gig mode · 3 Get GigLine on your phone or tablet · 4 Mark the dates you can't make · 5 Tell the band how to pay you · 6 Add your profile photo | 1 Sub for one gig · 2 Get GigLine on your phone or tablet · 3 Tell the band how to pay you (steps only, through Mates) |
 | Special Features | Closed, one tap away | Closed, one tap away | Not in Help. The Welcome page shows a sub four features once, and Gig mode, the Calendar lesson and the rest are in Help's headings |
+
+**A sub gets no film for how to be paid until there's a Pay tab.** The film says "At the bottom, tap Pay", and a sub has no Pay tab until a gig they played has pay in it. The steps go through Mates, so Help offers only those until then.
 
 First steps stays open until every step is ticked, then stays first but closed. Afterward, "Move your band" and "What you do in a band" are still there and in search: Your first steps is their only home.
 
@@ -170,14 +172,14 @@ Every film's captions were read against the code; films not listed here stay. Th
 Read again when Member Access Settings ships: change-role 0:40, sub-gig 0:26 and 1:22, pay-me 0:33.
 
 ## Change in the app first
-1. **A sub is told when a gig changes (SUB-NOT-TOLD).** Today everyone is ticked except subs: on a gig change, in Edit gig and when a setlist is sent. A real sub could arrive at the old time. The fix is with the bandleader. The overview, Sub for one gig and two replacements wait for it; no film hides it.
+1. **A sub is told when a gig changes (SUB-NOT-TOLD).** Today everyone is ticked except subs: on a gig change, in Edit gig and when a setlist is sent. A real sub could arrive at the old time. The fix is approved to build (request 595) and under way: a line under the names for each sub, which the leader ticks, and the gig remembers it. Pictures and a yes come before it goes live. The overview must show the leader ticking the sub. The overview, Sub for one gig and two replacements wait for it; no film hides it.
 2. **Tonight:** the Gig mode button (built on a branch; picture first).
 3. **Help's Next button** opens step-by-step lessons too (HELP-NEXT-SKIPS-STEPS), **search** understands whole questions (HELP-SEARCH-QUESTIONS), and a lesson can be marked **search only** (HELP-MORE-HEADING). Add the search words from the headings check, the words people use for the new lessons, and the search answers above.
 4. **Set up your band** (steps) is retired; Home's own setup line and "Move your band" do its job. The rehearsal and phone calendar steps finish what their titles promise (HELP-STEPS-FALL-SHORT).
 5. **The Welcome page's branch** (local/welcome-page) must match this plan:
    - *js/oot-help.js, order:* overview, then Your first steps, then GigLine Special Features, then the other headings. Today the branch puts Special Features above Your first steps.
    - *js/oot-help.js, headings:* use the seven topic headings above. "Videos to get started" goes; Setlists joins Songs; tonight's lessons split between Gigs and Songs; Chat joins Band. Update the tab-to-heading map to match. Add the closed "For bandleaders" row; a search must open it.
-   - *js/oot-help.js, first steps:* one list for each of leader, musician and sub, as in "Day one". A musician's list has `stage-mode` second. Hide Special Features from subs.
+   - *js/oot-help.js, first steps:* one list for each of leader, musician and sub, as in "Day one". A musician's list has `stage-mode` second. A sub's `pay-me` offers its steps, not its film, while there's no Pay tab. Hide Special Features from subs.
    - *js/oot-features.js, one home:* empty the `homes` lists on Gig mode, Riffley and the flyer. They take those lessons out of their headings, and now the headings are their home. Search still shows each lesson once.
    - *js/oot-features.js, films:* the song details feature plays `fill-details`, not `import-songs`. All your bands plays `all-bands` when it's made. Your own notes joins as the tenth when it's live.
    - *js/oot-welcome-tutorials.js:* "This list is under the overview, as GigLine Special Features" becomes "This list is in Help & tutorials, under Your first steps." A sub's gold button opens Sub for one gig once it's filmed; first steps until then.
@@ -193,9 +195,8 @@ Five musicians who have never seen the app, at least three over 45, one evening,
 In the beta, watch which lessons are opened, finished and searched for, and what people type into Send feedback.
 
 ## The bandleader's choices
-1. **The welcome line in the overview.** "Built for bandleaders like you" is said to every musician and sub too. *Recommended:* "Welcome to GigLine, built for bandleaders and the musicians they play with." It's true for all three, and a bandleader still hears it's for them.
-2. **The rest of the overview's close.** HARD RULE 2 still has it say that every task has its own video and to begin with Start here. Neither is true now. *Recommended:* drop both and the old menu tour, and point to Your first steps, as the script does.
-3. **Telling a sub about a gig change** (SUB-NOT-TOLD, already asked). *Recommended:* yes. The overview can't be filmed without it.
-4. **A real recording of one of the practice band's songs** (FILM-RECORDING). *Recommended:* have a musician you know record Harbor Lights, with their yes in writing.
-5. **The Gig mode button on Tonight.** *Recommended:* yes, after seeing a picture.
-6. **Five musicians for one evening.** *Recommended:* yes, after the first two films and before the rest.
+1. **This lesson list and its order.** *Recommended:* yes. It can still change after the five musicians try it. *No* means nothing is filmed until you've said what to move, add or drop.
+2. **How the overview ends.** Today it says "built for bandleaders like you", but musicians and subs watch it too. It also says every task has its own video, which isn't true now. *Recommended:* "Welcome to GigLine, built for bandleaders and the musicians they play with. To begin, tap Your first steps in Help & tutorials." *No* means you give us the words you'd like.
+3. **A real recording.** Practice needs a real song to play on film. *Recommended:* you or a musician you know records Harbor Lights, our made-up song, and everyone who wrote, played, sang or recorded it agrees in writing that we can use it. Without it, we film everything except the practice scenes.
+4. **A Gig mode button on tonight's gig page.** *Recommended:* yes, once you've seen a picture. *No* means people keep opening Gig mode from the setlist, and three of the first films change to show that.
+5. **Five musicians for one evening.** They try the first two films and show us where they get lost. *Recommended:* yes, before we film the rest. You'd help find five who have never seen the app. *No* means we learn it from the beta bands instead.

@@ -35,6 +35,8 @@ Starts on: Last Call already playing. The gold line moves twice. Ring it.
 | even | Pat | A line two below the gold one | That line turns gold | Yes |
 | close | Pat | The X | Tonight's page | Yes |
 
+The line "again" names Gig mode's three dots and rings them. It doesn't tap them.
+
 ## What you do in a band on GigLine
 Starts on: Sam's Home. Ring the band's name.
 
@@ -77,7 +79,7 @@ Starts on: Pat's tablet on stage: Last Call, the gold line moving.
 | in | Sam | In | A green note: "Answer sent: In." | Yes |
 | out | Eli | Out | A green note: "Answer sent: Out." | Yes |
 | book | Pat | Book it | New gig, filled in from the offer | Yes |
-| book | Pat | Add gig | GigLine's Calendar, with a ticket on the 19th | Yes |
+| book | Pat | Add gig | The form closes and Pat is back on Home, with a green note that it's booked. It doesn't open the Calendar | Yes |
 | join | Rosa | Join band | Home (cut past the Welcome page, or show it, once it's live) | Yes |
 | gotit | Rosa | Got it | "You acknowledged this" | Yes |
 | start | Pat | Start | Get ready, then the count | Yes |
@@ -87,7 +89,7 @@ Starts on: Pat's tablet on stage: Last Call, the gold line moving.
 | feedback | Pat | The three dots on Home | Home's menu | Yes |
 | feedback | Pat | Send feedback | The feedback form | Yes |
 
-Result only, no tap shown: setlist, invite, change, pay. Practice and Rosa's page open already on screen. The overview tells a story; each job has its own lesson.
+Result only, no tap shown: the ticket on the Calendar at the end of "book" (it takes a tap on Calendar at the bottom), setlist, invite, change, pay. Join band cuts past the Welcome page. Practice and Rosa's page open already on screen. The overview tells a story; each job has its own lesson.
 
 ## Sub for one gig
 Starts on: The bandleader's text with the link. Ring the link.
@@ -107,6 +109,8 @@ Starts on: The bandleader's text with the link. Ring the link.
 | stage | Rosa | The gig under TONIGHT on Home | The gig's page | Yes |
 | stage | Rosa | Gig mode | Gig mode, ready on Last Call | Yes |
 | scroll | Rosa | Start | The count, then the words moving | Yes |
+
+The line "confirm" is about the link in GigLine's email. That tap happens in the email app, so the film doesn't show it.
 
 ## Move your band into GigLine
 Starts on: Pat's Home in a new, empty band. Ring the band's name.
@@ -133,7 +137,5 @@ Starts on: Pat's Home in a new, empty band. Ring the band's name.
 | sam | Sam | The link in the text | You're invited to join Harbor Street Band | Yes |
 | sam | Sam | Create an account and join | The sign-up form | Yes |
 | joins | Sam | Create account (cut) | Join Harbor Street Band? | No, on purpose |
-| joins | Sam | Join band | The Welcome page | Yes |
-| samwelcome | Sam | Not now | A small card: how many more times it opens | Yes |
-| samwelcome | Sam | Got it | Home | Yes |
+| joins | Sam | Join band | Home (cut past the Welcome page, which has Not now, then Got it) | Yes |
 | joined | Pat | The X on the invitation | Mates, with Sam | Yes |
