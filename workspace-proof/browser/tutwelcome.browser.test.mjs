@@ -1,11 +1,11 @@
 // Browser stories TW1 to TW5: the Welcome page (WELCOME-PAGE, the bandleader, Dec 31; js/oot-welcome-tutorials.js), as each
 // person meets it with nothing seeded in the band.
 //   TW1 Pat, a brand-new owner: the page once Home settles (gold band, his band's name, the features best first, the
-//       overview's real length); opens a feature, plays its film over the page and comes back to it, taps Done: it never
+//       gold button); opens a feature, plays its film over the page and comes back to it, taps Done: it never
 //       returns. The beta administrator's preview (Home ⋮ → Admin) shows it again and saves nothing.
 //   TW2 Sam joins by invitation in a beta band: never over the beta terms; three opens, each Not now says how many are left
 //       and that Pat wants him to look; after the last, Show me opens the list in Help; the fourth open has nothing.
-//       Lee, the same but watches the overview from the page: done for good. Neither ever sees "New here?" on Home.
+//       Lee, the same but taps the gold button, Your first steps: Help opens on them, done for good. Neither ever sees "New here?" on Home.
 //   TW3 Rosa, a sub: four features, no films, Got it, one open only. Pat then makes her a musician: she gets the full page.
 //   TW4 every size and theme: 412x892 (all nine without scrolling), 360x640, a phone on its side, a tablet both ways, a long
 //       band name; the buttons are always on screen and can be tapped; nothing cut or under 14 px.
@@ -66,7 +66,7 @@ const STAGING = () => { window.OOT_STAGING = true; };   // SHORTCUT: a build wit
 const NINE = ['Gig mode, with lyrics that scroll', 'Riffley fills in the form', 'See who’s in before you book', 'Gig changes, and who’s seen them', 'Song details fill themselves in',
   'One setlist on every phone', 'Gig pay, split and tracked', 'All your bands on one calendar', 'A gig flyer in a few taps'];
 const BAND = 'Harbor Street Band';
-const AGAIN = (title, times) => title + ' This page opens ' + times + '. Open any feature, or watch the overview, and it won’t come back. Got it Show me the features';
+const AGAIN = (title, times) => title + ' This page opens ' + times + '. Open any feature and it won’t come back. Got it Show me the features';
 const LAST = 'It’s all in Help Tap ⋮ at the top of Home, then Help & tutorials. This list is under the overview, as GigLine Special Features. Got it Show me';
 async function pic(page, name, themes = ['dark', 'light']) {
   if (!SHOTS) return;
@@ -107,9 +107,9 @@ test('TW1 a brand-new owner: the page, a feature and its film, Done, never again
   assert.equal(await text(p, '#oot-tutwelcome .wg-lab'), 'GigLine Special Features Tap to read more');
   assert.deepEqual(await titles(p), NINE, 'best first, in the bandleader\'s order');
   assert.equal(await p.locator('#oot-tutwelcome .ft-n:visible').count(), 0, 'all closed to start');
-  // The overview's length is the film's own.
-  const len = H.TUTORIALS.overview.len; assert.equal(len, '9:10');
-  assert.equal(await text(p, '#oot-tutwelcome .tw-go'), '▶ Watch the overview 9 minutes');
+  // The nine-minute overview isn't behind the gold button (request 588): it opens Your first steps. A short film takes it over.
+  assert.equal(H.TUTORIALS.overview.len, '9:10');
+  assert.equal(await text(p, '#oot-tutwelcome .tw-go'), 'Your first steps Get set up, one step at a time');
   assert.equal(await text(p, '#oot-tutwelcome .tw-later'), 'Not now');
   await pic(p, 'owner-1-welcome');
 
@@ -156,7 +156,7 @@ test('TW1 a brand-new owner: the page, a feature and its film, Done, never again
   await pat.ctx.close();
 });
 
-test('TW2 a musician joining by invitation: after the beta terms, on three opens; Not now says who and how many; Help at the end; the overview ends it', { timeout: 360000 }, async () => {
+test('TW2 a musician joining by invitation: after the beta terms, on three opens; Not now says who and how many; Help at the end; the gold button ends it', { timeout: 360000 }, async () => {
   await fresh();
   const pat = await newOwner('TW2-pat', CTX, true);
   const bandId = await pat.page.evaluate(() => window._ootBandIdNow());   // SHORTCUT (read only)
@@ -185,9 +185,10 @@ test('TW2 a musician joining by invitation: after the beta terms, on three opens
   const lee = await J.phone('TW2-lee', [], FRESH, CTX), l = lee.page;
   await J.join(lee, link2, 'Lee Park', 'lee@example.test', BAND, 'join');
   await page_(l).waitFor({ timeout: 20000 });
-  await l.click('#oot-tutwelcome .tw-go'); await playing(l, 'Watch the overview'); assert.equal(await l.locator('#oot-tutwelcome').count(), 0);
+  await l.click('#oot-tutwelcome .tw-go'); await l.waitForSelector('#hlp-p-start', { state: 'visible' }); assert.equal(await l.locator('#oot-tutwelcome').count(), 0);
+  assert.ok(await l.locator('#hlp-p-start .hlp-item').first().isVisible(), 'his first steps, open and on screen'); await pic(l, 'musician-4-first-steps');
   await l.click('#oot-help .hlp-close'); await helpGone(l);
-  await staysAway(l, 'watched'); await reopen(l); await staysAway(l, 'watching ends it for good');
+  await staysAway(l, 'started'); await reopen(l); await staysAway(l, 'starting his first steps ends it for good');
   for (const x of [pat, sam, lee]) await x.ctx.close();
 });
 
@@ -232,6 +233,16 @@ const faults = (page) => page.evaluate(() => {
   for (const b of ov.querySelectorAll('.ft-b')) if (b.getBoundingClientRect().height < 44) out.push('row under 44 px');
   return out;
 });
+test('TW6 the gold button becomes Watch the overview, with its real length, once the film is a short one', { timeout: 120000 }, async () => {
+  await fresh();
+  const pat = await newOwner('TW6-pat'), p = pat.page;
+  await page_(p).waitFor({ timeout: 20000 }); await p.click('#wg-pay'); await p.click('#oot-tutwelcome .tw-later'); await gone(p);
+  await p.evaluate(() => { OOT_HELP.TUTORIALS.overview.len = '1:58'; _ootWelcomeTut.preview(); });   // SHORTCUT: a short film's length, before one exists
+  assert.equal(await text(p, '#oot-tutwelcome .tw-go'), '▶ Watch the overview 1 min 58 sec');
+  await p.click('#oot-tutwelcome .tw-go'); await playing(p, 'Watch the overview');
+  await pat.ctx.close();
+});
+
 test('TW4 every size, dark and light: nine rows fit a 412x892 phone; a small phone, a phone on its side and a tablet both ways; a long band name', { timeout: 300000 }, async () => {
   await fresh();
   const pat = await newOwner('TW4-pat', { viewport: { width: 412, height: 892 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, appFonts: true }), p = pat.page;

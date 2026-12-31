@@ -2,19 +2,20 @@
  * The Welcome page (WELCOME-PAGE, the bandleader, Dec 31: "the welcom page... i like"; first asked for Dec 12: "a one-time
  * banner or splash screen on the homepage the next time somebody opens the app after they join"). A full page: a gold band
  * with the whole logo and "Welcome to / [band] / on [the app]", then the app's special features, best first
- * (js/oot-features.js, the same list Help shows under the overview), then Watch the overview and Not now, always on screen.
+ * (js/oot-features.js, the same list Help shows under the overview), then the gold button and Not now, always on screen.
  *
  * When: the first time Home is on screen in band mode on this phone, once nothing else is open (the beta terms, profile
  * set-up, a sheet, a dialog). It waits for Home to be settled for two checks in a row so it never flashes during sign-in.
  *   A feature opens in place, one at a time; its See how plays its film over the page, and closing the film comes back here.
- *   Watch the overview   plays the overview straight away; closing it returns to Home. Its length is the film's own.
+ *   The gold button      Your first steps, in Help, open. Once the overview is short (SHORT_S), it is Watch the overview with
+ *                        the film's own length: the nine-minute one isn't offered here (the bandleader, request 588).
  *   Not now              a small card: how many more times it opens, and who wants them to look. The phone's Back means Not now.
  *   Done                 what Not now becomes once a feature has been opened.
  *
  * SHOW-3-TIMES (Dec 26, the bandleader: "show it for the next three times they open it and when they try to close it you
  * can say it's going to open two more times because Rich really wants you to look at it and if they click through it you
  * don't have to show it again"): up to 3 app opens (a fresh start, or back after 30 minutes or more away), once per
- * open. Opening any feature, or watching the overview, ends it for good. After the third Not now it says where this lives.
+ * open. Opening any feature, or the gold button, ends it for good. After the third Not now it says where this lives.
  * A sub sees the four features a sub can use, on one open, with Got it. If they later become a musician or lead a band
  * on this phone, they get the full page then.
  *
@@ -101,6 +102,9 @@
     if (min >= 5) { min += sec >= 30 ? 1 : 0; sec = 0; }
     return min ? min + (sec ? ' min ' + sec + ' sec' : min === 1 ? ' minute' : ' minutes') : sec + ' seconds';
   }
+  var SHORT_S = 180;   // a film a newcomer will sit through: up to 3 minutes
+  /** The gold button is the overview only when the film the app has is a short one. */
+  function film() { var l = window.OOT_HELP && OOT_HELP.TUTORIALS.overview, m = /^(\d+):(\d\d)$/.exec((l && l.len) || ''); return !!(l && l.file && m && Number(m[1]) * 60 + Number(m[2]) <= SHORT_S); }
   function logo(big) { return '<img class="wg-logo" src="brand/GigLine-stacked-gold' + (big ? '.png' : '-480.webp') + '" alt="' + esc(OOT_BRAND.name) + '">'; }
   /** opts.preview: nothing saved. opts.back: the same open again, from the small card (not counted twice). */
   function open(opts) {
@@ -111,7 +115,7 @@
       '<div class="wg-gold">' + logo(window.innerWidth >= 700) + '<div class="wg-hi"><small>Welcome to</small>' +
         '<h1 class="' + (bn.length > 34 ? 'long' : bn.length > 22 ? 'mid' : '') + '">' + (bn ? esc(bn) : name) + '</h1>' + (bn ? '<small>on ' + name + '</small>' : '') + '</div></div>' +
       '<div class="wg-main"><div class="wg-lab"><h2>' + esc(F.TITLE) + '</h2><span>Tap to read more</span></div>' + F.html(r, 'wg') + '</div>' +
-      '<div class="wg-foot"><button type="button" class="wg-go tw-go"><b>▶ Watch the overview</b><small>' + esc(lengthLine()) + '</small></button>' +
+      '<div class="wg-foot"><button type="button" class="wg-go tw-go">' + (film() ? '<b>▶ Watch the overview</b><small>' + esc(lengthLine()) + '</small>' : '<b>Your first steps</b><small>Get set up, one step at a time</small>') + '</button>' +
         '<button type="button" class="wg-no tw-later wg-close">' + (sub ? 'Got it' : 'Not now') + '</button></div>');   // …-close: what the phone's Back taps (_ootBackOne)
     var main = ov.querySelector('.wg-main'), no = ov.querySelector('.tw-later'), opened = false;
     var edge = function () { main.classList.toggle('more', main.scrollHeight - main.scrollTop - main.clientHeight > 3); };
@@ -123,7 +127,7 @@
     });
     if (window.ResizeObserver) new ResizeObserver(edge).observe(main);
     setTimeout(edge, 0);
-    ov.querySelector('.tw-go').onclick = function () { if (!preview && !sub) done(); close(); help({ play: 'overview' }); };
+    ov.querySelector('.tw-go').onclick = function () { if (!preview && !sub) done(); close(); help(film() ? { play: 'overview' } : { groups: ['start'] }); };
     no.onclick = function () {
       if (sub || opened) return close();
       var left = preview ? TIMES - 1 : TIMES - shows();
@@ -142,7 +146,7 @@
   function again(left, preview) {
     var who = leaderFirst();
     small('Not now', who ? esc(who) + ' really wants you to see these' : iAmLeader() ? 'Worth a few minutes' : 'Your bandleader really wants you to see these',
-      'This page opens ' + (left === 1 ? 'one more time' : left === 2 ? 'two more times' : left + ' more times') + '. Open any feature, or watch the overview, and it won’t come back.',
+      'This page opens ' + (left === 1 ? 'one more time' : left === 2 ? 'two more times' : left + ' more times') + '. Open any feature' + (film() ? ', or watch the overview,' : '') + ' and it won’t come back.',
       'Got it', 'Show me the features', function () { open({ preview: preview, back: true }); });
   }
   /** After the last Not now: where it all is. */
@@ -205,5 +209,5 @@
   document.head.appendChild(css);
   OOT_FEATURES.css(document);
   setInterval(function () { try { tick(); } catch (e) {} }, 800);
-  window._ootWelcomeTut = { due: due, open: open, preview: function () { open({ preview: true }); }, lengthLine: lengthLine, KEY: KEY, VERSION: VERSION, SHOWS: SHOWS, TIMES: TIMES, SUB: SUB };
+  window._ootWelcomeTut = { due: due, open: open, preview: function () { open({ preview: true }); }, lengthLine: lengthLine, film: film, KEY: KEY, VERSION: VERSION, SHOWS: SHOWS, TIMES: TIMES, SUB: SUB };
 })();
