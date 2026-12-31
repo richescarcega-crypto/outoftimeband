@@ -496,6 +496,7 @@
     }, true);
     ov.querySelector('.sm-top').addEventListener('click', function (e) { if (bare() && !e.target.closest('button')) flipCtls(); });
     paintFull(); askNative();   // kept from last time (asked again at Start, if opening took too long to count as a tap)
+    if (root.OOT_STAGE_CLICK) root.OOT_STAGE_CLICK.unlock();   // the sound is awake before the first Start (only when it's on)
     if (opts.tip && !st.full) tip(ov);
     pinchAndSwipe(ov);
     ov.addEventListener('pointerdown', function () { if (st) st.touch = true; }, true);

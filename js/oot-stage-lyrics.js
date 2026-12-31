@@ -56,7 +56,8 @@
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function button(cls, text, aria) { var b = el('button', cls, text); b.type = 'button'; if (aria) b.setAttribute('aria-label', aria); return b; }
-  function now() { return Date.now(); }
+  /** The click's own time (js/oot-stage-click.js), so the words, the boxes and the sound can't part. */
+  function now() { var C = root.OOT_STAGE_CLICK; return C && C.now ? C.now() : Date.now(); }
   function pedalSeen() { try { return localStorage.getItem(PEDAL) === '1'; } catch (e) { return false; } }
   function markPedal() { try { localStorage.setItem(PEDAL, '1'); } catch (e) {} }
   function day() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
@@ -539,8 +540,8 @@
       var t = now(), first = t;
       if (clock && count.bars) {
         if (clock.running()) clock.stop();
-        clock.start(t);   // the first click sounds (and flashes) at Start
-        first = t;
+        clock.start();   // the first click sounds (and flashes) at Start
+        first = clock.origin();
         if (bx) bx.paint();
       }
       var settle = settleNow();

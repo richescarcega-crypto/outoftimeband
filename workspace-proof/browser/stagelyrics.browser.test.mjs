@@ -799,14 +799,15 @@ test('LYR5 Gig setup on a phone: the click Visual / Audio / Both / Off with the 
     await setBpm(p, title, bpm);
     await stageAt(p, title);
     await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 1000);
-    const t0 = await p.evaluate(() => { window.OOT_STAGE_CLICK.log.length = 0; return Date.now(); });
+    const tap = await p.evaluate(() => { window.OOT_STAGE_CLICK.log.length = 0; return Date.now(); });
     await p.click(SM + ' .sl-start');
     const beat = 60000 / bpm, bar = beat * beats;
     await p.clock.runFor(bar * 5 + beat / 2);
     const log = await p.evaluate(() => window.OOT_STAGE_CLICK.log.slice());
     const clicks = log.filter((e) => e.type === 'click'), spoken = log.filter((e) => e.type !== 'click');
     const tag = title + ' ' + beats + '/4 at ' + bpm;
-    assert.ok(Math.abs(clicks[0].at - t0) < 0.5, tag + ': the first click sounds at Start');
+    const t0 = clicks[0].at;   // CLICK-ACCURACY: the time this phone's sound takes to come out, after the tap
+    assert.ok(t0 - tap >= 15 && t0 - tap < 120, tag + ': the first click sounds at Start (' + (t0 - tap) + ' ms after the tap)');
     clicks.forEach((c, i) => assert.ok(Math.abs(c.at - (t0 + i * beat)) < 0.5, tag + ': click ' + (i + 1) + ' on its beat'));
     assert.ok(clicks.length >= beats * 5, tag + ': the click runs through get ready, the cue bar and the 3-bar count-in');
     clicks.forEach((c, i) => assert.equal(c.down, i % beats === 0, tag + ': click ' + (i + 1) + (i % beats ? ' plain' : ' accented (beat 1)')));
