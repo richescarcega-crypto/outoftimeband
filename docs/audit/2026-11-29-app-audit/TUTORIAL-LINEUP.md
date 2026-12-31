@@ -1,5 +1,7 @@
 # Tutorial lineup (request 564): the combined plan
 
+> A newer plan is waiting for approval: [TUTORIAL-PLAN.md](TUTORIAL-PLAN.md) (Dec 31).
+
 Proposed Dec 31 2026 UTC. Not approved; nothing in Help or any film changes without the bandleader's yes. From four independent plans (teaching, getting
 started, working bandleader, Help design) and two fresh judges. Filming waits until the bandleader says the changes have settled.
 
