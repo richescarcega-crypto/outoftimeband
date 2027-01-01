@@ -11,6 +11,12 @@ export async function homeMenuItem(page, label) {
   const item = page.locator('#home-menu-popup button', { hasText: label });
   const closed = page.locator('#home-menu-popup details:not([open])').filter({ has: page.locator('button', { hasText: label }) });
   if (await closed.count()) await closed.locator('summary').click();
+  return item;
+}
+
+/** The same for a row that must be there: when it isn't, the failure says what the menu had instead. Never for checking that a row is absent. */
+export async function homeMenuRow(page, label) {
+  const item = await homeMenuItem(page, label);
   await item.first().waitFor({ state: 'attached', timeout: 15000 }).catch(async () => {
     const has = await page.evaluate(() => { const m = document.getElementById('home-menu-popup'); const more = ' | tab ' + (document.querySelector('.sc.on') || {}).id + ', role ' + document.body.getAttribute('data-band-role') + ', in a band ' + (window._ootIsBandMode ? _ootIsBandMode() : '?') + ', assistant offered ' + (window.OOT_ASSIST_UI ? OOT_ASSIST_UI.offered() : 'not loaded'); return (m ? 'it has: ' + Array.from(m.querySelectorAll('.songs-sheet-btn-label')).map((x) => x.textContent).join(', ') : 'it is closed (last Back: ' + (window.__ootLastBack || 'none') + ')') + more; });
     throw new Error('Home ⋮ has no "' + label + '": ' + has);

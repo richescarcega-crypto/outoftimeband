@@ -202,7 +202,8 @@
   function call(name) { var f = W[name]; if (typeof f !== 'function') return undefined; try { return f.apply(null, [].slice.call(arguments, 1)); } catch (e) { try { console.warn('[assist] ' + name, e); } catch (_) {} return undefined; } }
   function esc(v) { return str(v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function toast(t, tone) { call('toast', t, { tone: tone || 'info' }); }
-  function on() { return !!A() && A().on() && !!PARSE() && !!SCHEMA(); }   // is it in this build: js/oot-assist.js
+  // Is it in this build: js/oot-assist.js. A page opened just before an update can have that file from before it: not offered until the next opening.
+  function on() { var a = A(); return !!a && typeof a.on === 'function' && a.on() && !!PARSE() && !!SCHEMA(); }
   function bandId() { return str(call('_ootBandIdNow') || ''); }
   function inBand() { return !!call('_ootIsBandMode') && !!bandId(); }
   function role() { var a = A(); return a ? a.role() : null; }
@@ -213,7 +214,7 @@
   // The same raised specificity js/oot-assist.js uses (the sheets' own button styles go to 11 :not()s).
   var X = ':root' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map(function (n) { return ':not(#_' + n + ')'; }).join('') + ' ';
   var NAME = (W.OOT_BRAND && W.OOT_BRAND.assistant) || 'Riffley';
-  var ICON = A().ICON;
+  var ICON = (A() || {}).ICON || '';
   /** RIFFLEY: the hello, on a phone's first two openings only; the words under the name always say what this is. */
   var HELLO_KEY = 'oot_riffley_hello';
   function hello() {
