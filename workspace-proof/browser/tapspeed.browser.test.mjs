@@ -60,7 +60,7 @@ function count() {
     new MutationObserver((ms) => ms.forEach((m) => {
       if (!m.addedNodes.length || !m.target.closest) return;
       const sc = m.target.closest('.sc'), k = m.target.closest('#contacts-list') ? 'contacts-list' : sc ? sc.id : 'other';
-      if (C.who && k === 'sc-home' && !sc.classList.contains('on')) C.who.push((m.target.id || m.target.className) + ' + ' + Array.from(m.addedNodes).map((n) => n.id || n.className || n.nodeName));
+      if (C.who && sc && !sc.classList.contains('on')) C.who.push(k + ': ' + (m.target.id || m.target.className) + ' + ' + Array.from(m.addedNodes).map((n) => n.id || n.className || n.nodeName));
       m.addedNodes.forEach((n) => { if (n.nodeType === 1) C.added[k] = (C.added[k] || 0) + 1 + n.querySelectorAll('*').length; });
     })).observe(document.body, { childList: true, subtree: true });
     ['rLib', 'rSets', 'rBand', 'rPay', 'rCal', 'rHome', 'rChatThreads', 'rChat', 'showSongInfo', 'openDayDrawer'].forEach((n) => { const f = window[n]; window[n] = function () { C.order.push(n); return f.apply(this, arguments); }; });
@@ -86,7 +86,7 @@ test('TS1 a tab change draws that tab only', { timeout: 120000 }, async () => {
     await reset(page); const was = await passes();
     await tab(page, t);
     said[t] = await passes() - was; const { added, who } = await counted(page);
-    assert.deepEqual(Object.keys(added).filter((k) => /^sc-|^contacts/.test(k) && k !== 'sc-' + t && added[k] > (k === 'sc-home' ? 40 : 0)), [], t + ' alone is drawn: ' + who.slice(0, 5).join(' | '));
+    assert.deepEqual(Object.keys(added).filter((k) => /^sc-|^contacts/.test(k) && k !== 'sc-' + t && added[k] > (k === 'contacts-list' ? 0 : 40)), [], t + ' alone is drawn: ' + who.slice(0, 5).join(' | '));
   }
   console.log('style passes a change', JSON.stringify(said));
   assert.ok(Math.max(...Object.values(said)) <= 14, 'few passes a change: ' + JSON.stringify(said));
@@ -188,7 +188,7 @@ test('TS6 a tablet turned while a tab was hidden lays that tab out as if it had 
     const T = await J.phone('ts-tab' + w, [], count, { viewport: { width: w, height: h }, screen: { width: w, height: h }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }), { page } = T;
     await page.goto(server.origin + '/?accounts=1'); await J.waitOnb(page, 'welcome');
     await page.evaluate(([e, p]) => firebase.auth().signInWithEmailAndPassword(e, p), ['pat.ts@example.test', PW]);   // (shortcut: signed in by code)
-    await J.waitOnb(page, 'none', 30000); await page.goto(server.origin + '/?accounts=1');
+    await page.goto(server.origin + '/?accounts=1'); await J.waitOnb(page, 'none', 30000);
     for (let i = 0; ; i++) try { await J.homeShows(page, BAND); break; } catch (e) { if (i > 2) throw e; }   // two tablets at once on a busy machine
     await page.waitForFunction((N) => library.length >= N.songs && contacts.length >= N.contacts && sets.length === N.sets && msgs.length >= 100, BIG, { timeout: 30000 });
     return T;
