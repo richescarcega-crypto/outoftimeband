@@ -48,13 +48,13 @@ const SC_FROM = PIER.bookedLoadin, SC_TO = PIER.loadin;
 const TIMES = new RegExp(`Load-in ${PIER.loadin} Sound check ${PIER.sc} Show ${PIER.settime}`, 'i');
 const WHERE = new RegExp(`Where ${PIER.venue} ${PIER.street}, ${CITY} Directions`, 'i');
 const GIGDAY = '2026-12-19T14:30:00-06:00';   // Saturday, the day of the gig
-// The published setlist as the show view lists it: four songs with their keys, Set 2 after Midnight Ferry.
+// The published setlist as the show view lists it, under its Gig mode button (request 606): four songs with their keys, Set 2 after Midnight Ferry.
 // The published setlist at rest: revision 2 (Last Call first), each song with its number and key, and the break.
 const SETRE = (() => {
   const sl = SETLISTS.find((x) => x.rid === 'set-pier'), cat = catalogue(), esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   let n = 0;
   const parts = sl.songs.map((x) => (x === '|' ? 'Set 2' : `${++n}\\. ${esc(cat[x].title)} ${esc(cat[x].key)}`));
-  return new RegExp('Setlist ' + sl.name + ' Published revision 2 .*' + parts.join('.*'), 'i');
+  return new RegExp('Setlist Gig mode ' + sl.name + ' Published revision 2 .*' + parts.join('.*'), 'i');
 })();
 void setRows;
 
