@@ -12245,7 +12245,7 @@ function _ootOnbScreen(state, title, html){
   OOT_ONB.from = OOT_ONB.fromNext || null; OOT_ONB.fromNext = null;   // CLOSE-BACK-ALL: the screen this one was opened from
   // The full branding image (logo + name) on the first-impression screens only (Dec 15, request 263).
   // ONB-BRANDED (content audit, Dec 24): "Choose a band" and the invitation problem pages carry it too (they were bare).
-  var logo = {'welcome':'is-big','welcome-back':'is-mid','invite':'is-mid','sign-in':'is-small','create-account':'is-small','choose-band':'is-small','home-screen-first':'is-small'}[state] || (/^invite-/.test(state) ? 'is-small' : '');
+  var logo = {'welcome':'is-big','welcome-back':'is-mid','invite':'is-mid','sign-in':'is-small','create-account':'is-small','choose-band':'is-small','home-screen-first':'is-small','signed-in-as':'is-small'}[state] || (/^invite-/.test(state) ? 'is-small' : '');
   ov.innerHTML = '<div class="onb-card">' + (logo ? '<img class="onb-logo ' + logo + '" src="brand/GigLine-stacked-gold-480.png" alt="' + _ootOnbEsc(OOT_BRAND.name) + '" width="480" height="480" decoding="async">' : '') + '<div class="onb-brand">YOUR BAND, IN ONE PLACE</div><h1 class="onb-title">' + _ootOnbEsc(title) + '</h1>' + html + '</div>';
   // TERMS-AT-SIGNUP: "Terms · Privacy policy" under the first screens open the pages over the screen.
   Array.prototype.forEach.call(ov.querySelectorAll('.onb-legal'), function(b){ b.onclick = function(){ if(window.OOT_LEGAL) window.OOT_LEGAL.open(b.getAttribute('data-k')); }; });
@@ -12329,9 +12329,10 @@ function _ootPendingJoin(op, value){
 /** Decides the next screen from: invitation in the link, signed-in account, its bands. */
 function _ootOnbRoute(){
   var S = window.OOT_BAND_SETUP;
+  // DEVICES-TOLD: another device's code, opened where someone else is signed in: say who, before their band opens.
+  if(window.OOT_DEVICES && OOT_DEVICES.ask(OOT_ONB.user, _ootOnbRoute)) return;
   // TERMS-AT-SIGNUP: a signed-in account that hasn't agreed to this version of the Terms and Privacy policy is asked first.
   if(OOT_ONB.user && window.OOT_LEGAL && OOT_ONB.termsOk !== OOT_ONB.user.uid) return _ootTermsGate(_ootOnbRoute);
-  if(OOT_ONB.user && window.OOT_DEVICES) OOT_DEVICES.arrived();
   if(OOT_ONB.joinParamBad) return _ootOnbInviteProblem('not-found', null);
   if(OOT_ONB.join){
     var j = OOT_ONB.join;
@@ -12526,7 +12527,7 @@ function _ootOnbAuth(mode, then){
     '<button class="onb-primary onb-submit" type="button">' + (create ? 'Create account' : 'Sign in') + '</button>' +
     '<button class="onb-link onb-switch" type="button">' + (create ? 'I already have an account' : 'New here? Create an account') + '</button>' +
     (create && window.OOT_DEVICES ? '<p class="onb-muted dv-line">' + _ootOnbEsc(window.OOT_DEVICES.LINE) + '</p>' : '') +
-    (create ? '' : '<button class="onb-link onb-forgot" type="button">Forgot your password?</button>' + _ootOnbLegalLinks()));
+    (create ? '' : '<button class="onb-link onb-forgot" type="button">Forgot your password?</button>' + (!inv && window.OOT_DEVICES ? window.OOT_DEVICES.inviteTip() : '') + _ootOnbLegalLinks()));
   card.querySelector('.onb-switch').onclick = function(){ _ootOnbAuth(create ? 'signin' : 'create', then); };
   var agree = create && window.OOT_LEGAL ? window.OOT_LEGAL.wireAgree(card, [card.querySelector('.onb-submit')]) : null;
   var gBtn = card.querySelector('.onb-google');
@@ -12559,7 +12560,7 @@ function _ootOnbAuth(mode, then){
     if(create && agree && !agree.ticked()){ btn.disabled = true; return; }
     var p = create
       ? auth.createUserWithEmailAndPassword(email, pw).then(function(c){ OOT_ONB.newAccount = true; return c.user.updateProfile({ displayName: name }).then(function(){ _ootVerifySend(c.user, true); return c.user; }); })
-      : auth.signInWithEmailAndPassword(email, pw).then(function(c){ return c.user; });
+      : auth.signInWithEmailAndPassword(email, pw).then(function(c){ OOT_ONB.signedInNow = true; return c.user; });
     p.then(function(u){ OOT_ONB.user = u; return create ? _ootTermsRecord(u) : null; })
      .then(function(){ (then || _ootOnbRoute)(); }, function(err){
        btn.disabled = false;
@@ -12593,7 +12594,7 @@ function _ootOnbGoogle(card, gBtn, then, agreed){
   firebase.auth().signInWithPopup(prov).then(function(c){
     OOT_ONB.user = c.user;
     // TERMS-AT-SIGNUP: ticked on Create your account → stored now. From Sign in, a brand-new Google account is asked next.
-    if(c.additionalUserInfo && c.additionalUserInfo.isNewUser) OOT_ONB.newAccount = true;
+    if(c.additionalUserInfo && c.additionalUserInfo.isNewUser) OOT_ONB.newAccount = true; else OOT_ONB.signedInNow = true;
     return (agreed ? _ootTermsRecord(c.user) : Promise.resolve()).then(function(){ (then || _ootOnbRoute)(); });
   }, function(err){
     gBtn.disabled = false;
@@ -12666,6 +12667,8 @@ function _ootOnbAwaitInvite(){
 function _ootOnbCreate(){
   var u = OOT_ONB.user;
   var card = _ootOnbScreen('create-band', 'Create my band',
+    // DEVICES-TOLD: just signed in with an address that has no band: the wrong one, for someone whose band is on another device.
+    (OOT_ONB.signedInNow && !OOT_ONB.appStarted && !(OOT_ONB.bands || []).length ? '<p class="onb-muted onb-newaddr"><b>' + _ootOnbEsc(u.email || 'This address') + '</b> isn’t in a band. If you already use ' + _ootOnbEsc(OOT_BRAND.name) + ' on another device, sign out below and choose the address you use there.</p>' : '') +
     // CREATE-KEEP: after an error, or Back from another screen, the name typed is still here.
     '<label class="onb-label">Band name<input class="onb-input onb-band-name" maxlength="60" placeholder="e.g. The Night Owls" value="' + _ootOnbEsc(OOT_ONB.draftBandName || '') + '"></label>' +
     '<label class="onb-label">Your name in the band<input class="onb-input onb-my-name" maxlength="60" value="' + _ootOnbEsc(u.displayName || '') + '"></label>' +
@@ -12872,6 +12875,7 @@ function _ootOnbEnterBand(bandId, membership, bandName, info){
   OOT_ONB.join = null; OOT_ONB.invite = null; OOT_ONB.wantBand = '';
   _ootPendingJoin('clear');
   _ootOnbStripParams();
+  if(window.OOT_DEVICES) OOT_DEVICES.arrived();   // DEVICES-TOLD: in a band: the code's mark has done its job
   ME = String(membership.memberId);
   myName = String(membership.displayName || (OOT_ONB.user && OOT_ONB.user.displayName) || 'Me');
   // JOIN-OPENS-READY (Dec 27): someone who just joined or started a band keeps this screen until that band's Home is drawn.

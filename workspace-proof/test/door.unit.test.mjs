@@ -27,6 +27,11 @@ test('DOOR-U2 its words are the real sign-in screen\'s words', () => {
     'Joining a band someone else set up?', 'Open the invitation link your bandleader sent you. It brings you straight to their band after you sign in.']) {
     assert.ok(app.includes(t), 'the app says: ' + t); assert.ok(door.includes(t), 'the first screen says: ' + t);
   }
+  // Opened from the icon: Sign in (js/oot-app.js _ootOnbAuth and js/oot-devices.js inviteTip).
+  const all = app + fs.readFileSync(path.join(ROOT, 'js', 'oot-devices.js'), 'utf8');
+  for (const t of [' on another device? Sign in the same way here.', 'Continue with Google', 'or use email', 'New here? Create an account', 'Forgot your password?', 'It opens in your browser. Join the band there, then come back and sign in here the same way.']) {
+    assert.ok(all.includes(t), 'the app says: ' + t); assert.ok(door.includes(t), 'the first screen says: ' + t);
+  }
 });
 
 test('DOOR-U3 a page without its viewport or manifest tag stops the build', () => {

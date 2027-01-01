@@ -105,6 +105,16 @@
   /** The gold button is the overview only when the film the app has is a short one. */
   function film() { var l = window.OOT_HELP && OOT_HELP.TUTORIALS.overview, m = /^(\d+):(\d\d)$/.exec((l && l.len) || ''); return !!(l && l.file && m && Number(m[1]) * 60 + Number(m[2]) <= SHORT_S); }
   function logo(big) { return '<img class="wg-logo" src="brand/GigLine-stacked-gold' + (big ? '.png' : '-480.webp') + '" alt="' + esc(OOT_BRAND.name) + '">'; }
+  /** The name beside the logo needs more height than the logo has: the gold band makes room (.tall), until the window changes size. */
+  function fitName(ov) {
+    var gold = ov.querySelector('.wg-gold'), hi = ov.querySelector('.wg-hi'), logo = ov.querySelector('.wg-logo'), w = 0;
+    var fit = function () {
+      if (!ov.isConnected) return;
+      if (w !== window.innerWidth) { w = window.innerWidth; ov.classList.remove('tall'); }
+      if (!ov.classList.contains('tall') && getComputedStyle(gold).flexDirection === 'row' && hi.offsetHeight > logo.offsetHeight - 20) ov.classList.add('tall');
+    };
+    fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(hi);
+  }
   /** opts.preview: nothing saved. opts.back: the same open again, from the small card (not counted twice). */
   function open(opts) {
     opts = opts || {};
@@ -116,6 +126,7 @@
       '<div class="wg-main"><div class="wg-lab"><h2>' + esc(F.TITLE) + '</h2><span>Tap to read more</span></div>' + F.html(r, 'wg') + (window.OOT_DEVICES ? '<p class="dv-line">' + esc(OOT_DEVICES.LINE) + '</p>' : '') + '</div>' +
       '<div class="wg-foot"><button type="button" class="wg-go tw-go">' + (film() ? '<b>▶ Watch the overview</b><small>' + esc(lengthLine()) + '</small>' : '<b>Your first steps</b><small>Get set up, one step at a time</small>') + '</button>' +
         '<button type="button" class="wg-no tw-later wg-close">Not now</button></div>');   // …-close: what the phone's Back taps (_ootBackOne)
+    fitName(ov);
     var main = ov.querySelector('.wg-main'), no = ov.querySelector('.tw-later'), opened = false;
     var edge = function () { main.classList.toggle('more', main.scrollHeight - main.scrollTop - main.clientHeight > 3); };
     main.addEventListener('scroll', edge, { passive: true });
@@ -167,14 +178,17 @@
     '#oot-tutwelcome{z-index:9995;outline:0;font-family:"Exo 2",sans-serif;--g:172px;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);}',
     '#oot-tutwelcome *{box-sizing:border-box;}',
     '#oot-tutwelcome.wg{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0;background:var(--sh-bg);color:var(--sh-value);}',
-    '.wg-gold{flex:0 0 calc(var(--g) + var(--st));padding-top:var(--st);display:flex;align-items:center;background:' + GOLD + ' 0 var(--st)/100% var(--g) no-repeat #f8cf1a;box-shadow:0 3px 12px rgba(4,20,60,.35);position:relative;z-index:1;}',
+    '.wg-gold{flex:0 0 calc(var(--g) + var(--st));padding-top:var(--st);display:flex;align-items:center;background:' + GOLD + ' 0 50%/100% var(--g) no-repeat content-box border-box,linear-gradient(#f8cf1a 50%,#f0ba09 50%);box-shadow:0 3px 12px rgba(4,20,60,.35);position:relative;z-index:1;}',
+    // A name too tall for the band (a long one, or large letters): the band grows around the logo in the logo's own two
+    // edge colors, so there is no seam; on a phone the logo steps down to give the words more room.
+    '.wg.tall .wg-hi{padding-top:14px;padding-bottom:14px;} @media (max-width:699px) and (orientation:portrait){#oot-tutwelcome.wg.tall{--g:112px;}.wg.tall .wg-hi{padding-left:8px;}}',
     '.wg .wg-logo{display:block;flex:0 0 var(--g);width:var(--g);height:var(--g);}',
     '.wg-hi{flex:1;min-width:0;padding:0 14px 0 2px;color:#0b1a36;}',
     '.wg-hi small{display:block;font:700 16px/1.25 "Exo 2",sans-serif;color:#0b1a36;}',
     '.wg-hi h1{margin:2px 0 3px;font:400 26px/1.12 "Russo One",sans-serif;color:#0b1a36;letter-spacing:0;text-wrap:balance;overflow-wrap:break-word;} .wg-hi h1.mid{font-size:22px;} .wg-hi h1.long{font-size:19px;line-height:1.15;}',
     '.wg-main{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px 12px 12px;display:flex;flex-direction:column;}',
     '.wg-main.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent);}',
-    '.wg-lab{flex:0 0 auto;display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 4px 11px;} .wg-lab h2{margin:0;font:400 18px/1.2 "Russo One",sans-serif;color:#ffd84a;} .wg-lab span{font:600 14.5px/1.2 "Exo 2",sans-serif;color:var(--sh-value);}',
+    '.wg-lab{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:3px 10px;margin:0 4px 11px;} .wg-lab h2{margin:0;font:400 18px/1.2 "Russo One",sans-serif;color:#ffd84a;} .wg-lab span{font:600 14.5px/1.2 "Exo 2",sans-serif;color:var(--sh-value);}',
     '.wg-foot{flex:0 0 auto;display:flex;gap:10px;padding:11px 12px calc(13px + var(--sb));border-top:1px solid var(--sh-line);background:var(--sh-bg);}',
     '#oot-tutwelcome button{cursor:pointer;-webkit-tap-highlight-color:transparent;}',
     '#oot-tutwelcome :is(.wg-foot,.b) button:focus-visible{outline:3px solid #fff;outline-offset:2px;} body.light #oot-tutwelcome :is(.wg-foot,.b) button:focus-visible{outline-color:#12346e;}',
@@ -196,7 +210,7 @@
     '.wg .ft-side{display:grid;grid-template-columns:300px 1fr;gap:0 20px;align-items:start;}.wg .ft-pic{margin:3px 0 0;}.wg .ft-side.aft{grid-template-columns:1fr 340px;grid-template-rows:auto 1fr;}.wg .ft-side.aft .ft-pic{grid-column:2;grid-row:1/3;margin:3px 0 0;}}',
     // A tablet held sideways: the logo's gold is the left panel.
     '@media (min-width:900px) and (min-height:481px) and (orientation:landscape){#oot-tutwelcome.wg{--g:372px;display:grid;grid-template-columns:372px 1fr;grid-template-rows:minmax(0,1fr) auto;}',
-    '.wg-gold{grid-row:1/3;flex-direction:column;justify-content:flex-start;gap:0;background-color:#f0ba09;box-shadow:3px 0 12px rgba(4,20,60,.3);}.wg-hi{flex:0 0 auto;width:100%;padding:40px 26px 0;text-align:center;}',
+    '.wg-gold{grid-row:1/3;flex-direction:column;justify-content:flex-start;gap:0;background:' + GOLD + ' 0 var(--st)/100% var(--g) no-repeat #f0ba09;box-shadow:3px 0 12px rgba(4,20,60,.3);}.wg-hi{flex:0 0 auto;width:100%;padding:40px 26px 0;text-align:center;}',
     '.wg-main{padding:calc(22px + var(--st)) 26px 14px;}.wg-foot{padding:14px 26px calc(18px + var(--sb));}.wg .ft{gap:7px;}.wg button.ft-b{min-height:59px;font-size:19px;}.wg-lab{margin-bottom:12px;}.wg-lab h2{font-size:23px;}.wg .ft-n p{font-size:17.5px;}}',
     // The small card after Not now.
     '#oot-tutwelcome.wg2{padding:16px;background:rgba(6,24,74,.62);}',

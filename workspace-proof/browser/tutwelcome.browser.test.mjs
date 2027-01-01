@@ -9,6 +9,7 @@
 //   TW3 Rosa, a sub: the same nine features and films as everyone (request 596), in words that say who does the job.
 //   TW4 every size and theme: 412x892 (all nine without scrolling), 360x640, a phone on its side, a tablet both ways, a long
 //       band name; the buttons are always on screen and can be tapped; nothing cut or under 14 px.
+//   TW7 a 60-letter band name with letters 30% larger on a 360-wide phone: room around the name, no seam in the gold.
 //   TW5 the phone's Back is Not now, then Got it; from a feature's film it comes back to the page; after a feature, it is Done.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
@@ -258,6 +259,31 @@ test('TW4 every size, dark and light: nine rows fit a 412x892 phone; a small pho
       if (!long && !row) await pic(p, 'size-' + n); if (!long && (row === 'riffley' || row === 'gigmode')) await pic(p, 'size-' + n + '-' + row); if (long && !row) await pic(p, 'long-' + n, ['dark']);
     }
     if (rows[0]) await p.click('#wg-flyer'); await p.locator('.wg-main').evaluate((m) => { m.scrollTop = 0; });
+  }
+  await pat.ctx.close();
+});
+
+test('TW7 a 60-letter band name, and letters 30% larger, on a 360-wide phone: the gold grows around the name with no seam', { timeout: 240000 }, async () => {
+  await fresh();
+  const pat = await newOwner('TW7-pat'), p = pat.page; await page_(p).waitFor({ timeout: 20000 });
+  for (const [n, w, h] of [['phone', 360, 780], ['tablet', 820, 1180]]) for (const big of [false, true]) {
+    await p.setViewportSize({ width: w, height: h });
+    // SHORTCUT: the long name is written in, and larger letters are set the way an Android phone's text size does, on every line.
+    await p.evaluate((k) => {
+      const h1 = document.querySelector('.wg-hi h1'); h1.textContent = 'The Saturday Night Harbor Street Rhythm and Blues Revue Band'; h1.className = 'long';
+      const all = [...document.querySelectorAll('#oot-tutwelcome *')]; all.forEach((e) => e.style.removeProperty('font-size'));
+      const z = all.map((e) => parseFloat(getComputedStyle(e).fontSize)); if (k) all.forEach((e, i) => e.style.setProperty('font-size', z[i] * 1.3 + 'px', 'important'));
+    }, big);
+    await p.waitForTimeout(400); const at = n + (big ? ' large' : '');
+    const m = await p.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), g = r('.wg-gold'), a = r('.wg-hi small'), z = [...document.querySelectorAll('.wg-hi small')].pop().getBoundingClientRect(), l = r('.wg-logo'), h = r('.wg-hi h1');
+      return { top: a.top - g.top, foot: g.bottom - z.bottom, side: innerWidth - h.right, logo: h.left - l.right, edge: Math.round(l.right), bottom: Math.round(g.bottom) }; });
+    assert.ok(m.top >= 10 && m.foot >= 10 && m.side >= 0 && m.logo >= 0, at + ' ' + JSON.stringify(m));
+    const seam = await p.evaluate(async ([b, x1, x2, end]) => {   // down the gold, beside the logo and at the right edge: no sudden change of color
+      const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const k = i.width / innerWidth; let worst = 0;
+      for (const x of [x1, x2]) { const d = g.getImageData(Math.round(x * k), 0, 1, Math.floor((end - 2) * k)).data; for (let y = 4; y < d.length; y += 4) worst = Math.max(worst, Math.abs(d[y] - d[y - 4]), Math.abs(d[y + 1] - d[y - 3])); }
+      return worst;
+    }, [(await p.screenshot()).toString('base64'), n === 'phone' ? 4 : m.edge - 4, w - 4, m.bottom]);
+    assert.ok(seam <= 4, at + ': a seam of ' + seam); await pic(p, 'name60-' + n + (big ? '-large' : ''));
   }
   await pat.ctx.close();
 });

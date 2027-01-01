@@ -879,7 +879,7 @@ html.oot-tablet body:not(.light) #oot-onboard input[type="checkbox"]{-webkit-app
 html.oot-tablet body:not(.light) #oot-onboard input[type="checkbox"]:checked{border-color:#f5c518 !important;background:#f5c518 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23071430' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/18px no-repeat !important;}
 html.oot-tablet #oot-onboard[data-onb="sign-in"] .onb-switch{float:left !important;}
 html.oot-tablet #oot-onboard[data-onb="sign-in"] .onb-forgot{float:right !important;}
-html.oot-tablet #oot-onboard[data-onb="sign-in"] .onb-legal-links{clear:both !important;}
+html.oot-tablet #oot-onboard[data-onb="sign-in"] :is(.onb-help,.onb-legal-links){clear:both !important;}
 /* DEVICES-TOLD: the one-login line shares the row under Create account, so the card is no taller than it was. */
 html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-switch{float:left !important;}
 html.oot-tablet #oot-onboard[data-onb="create-account"] .dv-line{margin:7px 0 0 !important;padding-left:12px !important;text-align:right !important;}

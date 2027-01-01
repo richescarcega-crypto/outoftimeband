@@ -4,7 +4,10 @@
  * device's camera, then says how this person signs in there, in their own case.
  *
  * The code is drawn here, on this device (js/vendor/qrcode-generator.js), so it works with no signal. It holds the app's
- * public web address and the plain mark ?signin, nothing about the person, the band or an invitation.
+ * public web address and the mark ?signin=, nothing about the person, the band or an invitation. The mark ends in five
+ * characters: two drawn at random each time, and three worked out from those and the account (tag()). They can't be turned
+ * back into an account, and two codes from one person don't match. A device that is already signed in works out its own
+ * three, so it can tell "the same person" (say nothing) from "someone else" (ask(): say who, and offer to switch).
  *
  * What ?signin does on the other device (js/oot-app.js _ootOnbWelcome calls land()): it opens Sign in, not Create an
  * account, so nobody makes a second account by mistake. On an iPhone or iPad in a browser tab it first shows how to put the
@@ -16,12 +19,24 @@
   var W = window, NAME = W.OOT_BRAND.name, MARK = 'signin';
   /** One line for sign-up, the Welcome page and the invitation message. */
   var LINE = 'Use ' + NAME + ' on your phone and tablet with one login.';
-  var fromOther = false, landed = false;
+  var fromOther = false, landed = false, stepsFirst = false, looked = false;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function onTablet() { try { return Math.min(screen.width, screen.height) >= 600; } catch (e) { return false; } }
   /** The other device, as the page calls it. */
   function other() { return onTablet() ? 'phone' : 'tablet'; }
-  function link(href) { return String(href || W.location.href).split(/[?#]/)[0].replace(/index\.html$/, '') + '?' + MARK; }
+  function home(href) { return String(href || W.location.href).split(/[?#]/)[0].replace(/index\.html$/, ''); }
+  /** Three characters from two random ones and the account: one account in 32,768 shares them, so they name nobody. */
+  function tag(salt, uid) {
+    var h = 2166136261, s = salt + ':' + uid;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13;
+    return ((h >>> 0) % 32768 + 32768).toString(32).slice(1);
+  }
+  function link(href, uid) {
+    if (!uid) return home(href) + '?' + MARK;
+    var salt = (Math.floor(Math.random() * 1024) + 1024).toString(32).slice(1);
+    return home(href) + '?' + MARK + '=' + salt + tag(salt, uid);
+  }
   function standalone() { try { return !!navigator.standalone || W.matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; } }
   function ios() { return W._ootIosInstall; }
 
@@ -49,7 +64,7 @@
   function open() {
     if (!offered()) return;
     var old = document.getElementById('oot-devices'); if (old) old.remove();
-    var u = W.OOT_ONB.user, h = how(u), o = other(), apple = o === 'tablet' ? 'iPad' : 'iPhone', url = link();
+    var u = W.OOT_ONB.user, h = how(u), o = other(), apple = o === 'tablet' ? 'iPad' : 'iPhone', url = link('', u.uid);
     var bands = W.OOT_ONB.bands || [], band = typeof W._ootBandName === 'function' ? W._ootBandName() : '';
     var step = function (n, words, more) { return '<li><i aria-hidden="true">' + n + '</i><div><p>' + words + '</p>' + (more || '') + '</div></li>'; };
     var ov = document.createElement('div'); ov.id = 'oot-devices'; ov.className = 'oot-sheet-ov';
@@ -75,22 +90,52 @@
     if (q('.dv-share')) q('.dv-share').onclick = function () { W._ootShareSheetOpen(); navigator.share({ title: NAME, url: url }).then(W._ootShareSheetClosed, W._ootShareSheetClosed); };
     if (q('.dv-forgot')) q('.dv-forgot').onclick = function () {
       var b = q('.dv-forgot'), s = q('.dv-sent'); b.disabled = true;
-      W.firebase.auth().sendPasswordResetEmail(h.email, { url: url.slice(0, -MARK.length - 1) }).then(function () {
+      W.firebase.auth().sendPasswordResetEmail(h.email, { url: home() }).then(function () {
         b.hidden = true; s.hidden = false; s.textContent = 'We emailed you a link to choose a new password. Then sign in with it on both devices.';
       }, function (err) { b.disabled = false; s.hidden = false; s.textContent = W._ootOnbAuthErrText(err); });
     };
   }
 
   /** This opening came from another device's code or link. */
-  function marked() { try { return new URL(W.location.href).searchParams.has(MARK); } catch (e) { return false; } }
-  /** Signed out, on the first screen: true when it opened Sign in (or the Home Screen steps) in place of Create an account. */
-  function land() {
-    if (landed || (!marked() && (!standalone() || (typeof W._ootOnbR968Name === 'function' && W._ootOnbR968Name())))) return false;   // the original app's musicians keep their own welcome
-    landed = true; fromOther = true;
-    if (marked() && !standalone() && ios() && ios().isApple()) homeScreenFirst(); else W._ootOnbAuth('signin');
+  function mark() { try { return new URL(W.location.href).searchParams.get(MARK); } catch (e) { return null; } }
+  function marked() { return mark() !== null; }
+  /**
+   * The app has just started from a code or link, and someone is signed in here already. The same account goes straight on.
+   * Anyone else is told who is signed in, with a way to switch; the band opened with no word before. A link without the
+   * five characters can't say whose it is, so it asks too. True when it asked; next() carries on.
+   */
+  function ask(u, next) {
+    var first = !looked, m = mark(); looked = true;
+    if (!first || !u || m === null) return false;
+    var told = /^[0-9a-v]{5}$/.test(m);
+    if (told && tag(m.slice(0, 2), u.uid) === m.slice(2)) return false;
+    var who = u.displayName || u.email || 'Someone';
+    var card = W._ootOnbScreen('signed-in-as', who + ' is signed in here',
+      '<p class="onb-muted">This device uses <b>' + esc(u.email || who) + '</b>.' + (told ? ' The code or link you opened is from a different account.' : '') + '</p>' +
+      '<button class="onb-primary dv-switch" type="button">Switch accounts</button>' +
+      '<button class="onb-secondary dv-stay" type="button">Keep using this account</button>' +
+      '<p class="onb-muted">Switching signs ' + esc(who) + ' out on this device. Then sign in the same way as on your other device.</p>');
+    card.querySelector('.dv-switch').onclick = function () { this.disabled = true; W._ootAccountSignOut(); };
+    card.querySelector('.dv-stay').onclick = function () { next(); };
     return true;
   }
-  /** Signed in: the mark has done its job. */
+  /** Signed out, on the first screen: true when it opened Sign in (or the Home Screen steps) in place of Create an account. */
+  function land() {
+    if (stepsFirst) { homeScreenFirst(); return true; }   // Back from "Sign in here instead"
+    if (landed || (!marked() && (!standalone() || (typeof W._ootOnbR968Name === 'function' && W._ootOnbR968Name())))) return false;   // the original app's musicians keep their own welcome
+    landed = true; fromOther = true;
+    if (marked() && !standalone() && ios() && ios().isApple()) { stepsFirst = true; homeScreenFirst(); } else W._ootOnbAuth('signin');
+    return true;
+  }
+  /** Sign in, opened from the app's icon: where an invited person goes first. An iPhone or iPad opens the link in the
+   *  browser, which keeps its own sign-in, so they join there and then sign in here. */
+  function inviteTip() {
+    if (!fromOther || !standalone()) return '';
+    return W._ootOnbHelp('Joining a band someone else set up?', ios() && ios().isApple()
+      ? 'Open the invitation link your bandleader sent you. It opens in your browser. Join the band there, then come back and sign in here the same way.'
+      : 'Open the invitation link your bandleader sent you. It brings you straight to their band after you sign in.');
+  }
+  /** In a band: the mark has done its job. Until then it stays, so signing out of the wrong account leads back to Sign in. */
   function arrived() {
     fromOther = false;
     try { if (marked()) { var u = new URL(W.location.href); u.searchParams.delete(MARK); W.history.replaceState(W.history.state, '', u.toString()); } } catch (e) {}
@@ -118,5 +163,5 @@
     '@media (orientation:landscape) and (min-width:640px){#oot-devices .oot-sheet-card{max-width:min(900px,96vw);}#oot-devices .dv-body{display:flex;gap:26px;align-items:flex-start;}#oot-devices .dv-code{flex:0 0 auto;width:min(400px,40vw,calc(88vh - 128px));margin:12px 0 8px;}#oot-devices .dv-steps{flex:1;min-width:0;}}'
   ].join('');
   document.head.appendChild(css);
-  W.OOT_DEVICES = { LINE: LINE, MARK: MARK, link: link, code: code, how: how, other: other, onTablet: onTablet, open: open, offered: offered, land: land, arrived: arrived, came: function () { return fromOther; } };
+  W.OOT_DEVICES = { LINE: LINE, MARK: MARK, link: link, code: code, how: how, other: other, onTablet: onTablet, open: open, offered: offered, ask: ask, tag: tag, inviteTip: inviteTip, land: land, arrived: arrived, came: function () { return fromOther; } };
 })();

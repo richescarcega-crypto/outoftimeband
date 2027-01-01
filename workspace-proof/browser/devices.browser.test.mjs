@@ -8,6 +8,9 @@
 //       opens it on the Home Screen steps, signs in once from the icon; two bands, so step 4 names the band to tap. The wrong
 //       Google address is told so before it becomes a second account. Android phone too: straight to Sign in.
 //   DV3 a sub, with no signal: the same menu item, the code still drawn and readable, Copy; her tablet opens the band.
+//   DV5 a device where someone is signed in already: the same person goes straight in; anyone else is told who is signed in
+//       and can switch or stay. An address with no band gets the "address you use there" line. Back from "Sign in here
+//       instead" returns to the Home Screen steps; the icon's Sign in says what to do with an invitation.
 //   DV4 every size, both themes: the code is big enough, nothing is cut or scrolls sideways, buttons 44 px, Back closes it.
 //       Every way an invitation is sent carries the line, and the invitation link itself is unchanged.
 //
@@ -118,7 +121,9 @@ async function send(page, words) {
   await page.locator('#chat-thread-screen', { hasText: words }).waitFor({ timeout: 15000 });
 }
 const reads = async (page, words) => { await J.openBandChat(page); await page.locator('#chat-thread-screen', { hasText: words }).waitFor({ timeout: 20000 }); };
-const app = () => server.origin + '/?signin';
+/** What a code may hold: the address, the mark and five characters that name nobody. */
+const plain = (link) => { assert.match(link, new RegExp('^' + server.origin.replace(/[.]/g, '\\.') + '/\\?signin=[0-9a-v]{5}$')); return link; };
+const app = () => server.origin + '/?signin';   // as in an older link, with no characters
 
 test('DV1 from a phone to a tablet, by email: scan, tap, sign in, the same band; an address already in use leads to Sign in', { timeout: 300000 }, async () => {
   await fresh();
@@ -135,12 +140,12 @@ test('DV1 from a phone to a tablet, by email: scan, tap, sign in, the same band;
     '3 Sign in the same way. Enter pat@example.test and your password, then tap Sign in. Forgot it? Email me a reset link']);
   assert.doesNotMatch(await say(p, '#oot-devices'), /computer|laptop|desktop/i);
   const got = await both(p, 'devices-phone');
-  assert.deepEqual(got, [app(), app()], 'the code reads in dark and light, and holds only the address and the mark');
-  assert.equal(await p.inputValue('#oot-devices .dv-link'), app());
+  assert.equal(plain(got[0]), got[1], 'the code reads in dark and light, and holds only the address and the mark');
+  assert.equal(await p.inputValue('#oot-devices .dv-link'), got[0]);
   await p.click('#oot-devices .dv-copy'); await p.locator('#oot-devices .dv-copy', { hasText: 'Copied' }).waitFor();
-  assert.equal(await p.evaluate(() => navigator.clipboard.readText()), app());
+  assert.equal(await p.evaluate(() => navigator.clipboard.readText()), got[0]);
   await p.click('#oot-devices .dv-share');
-  assert.deepEqual(await p.evaluate(() => window.__shared), [{ title: 'GigLine', url: app() }]);
+  assert.deepEqual(await p.evaluate(() => window.__shared), [{ title: 'GigLine', url: got[0] }]);
   await p.click('#oot-devices .dv-forgot'); await p.locator('#oot-devices .dv-sent').waitFor();
   assert.match(await say(p, '#oot-devices .dv-sent'), /^We emailed you a link to choose a new password\./);
 
@@ -183,9 +188,10 @@ test('DV2 from a tablet to a phone, with Google: the Home Screen first on an iPh
   assert.deepEqual(await steps(t), ['1 Point your phone’s camera at this code.',
     '2 Tap the link that comes up. On an iPhone, it first shows you how to put GigLine on the Home Screen. Then you sign in there, once.',
     '3 Sign in the same way. Tap Continue with Google and choose jo.park@example.test.', '4 Tap ' + BAND + '. You’re in 2 bands, so it asks which one to open.']);
-  assert.deepEqual(await both(t, 'devices-tablet'), [app(), app()]);
+  const jc = plain(await t.inputValue('#oot-devices .dv-link'));
+  assert.deepEqual(await both(t, 'devices-tablet'), [jc, jc]);
   await t.setViewportSize({ width: 1180, height: 820 }); await t.waitForTimeout(400);
-  assert.deepEqual(await both(t, 'devices-tablet-side'), [app(), app()], 'sideways too');
+  assert.deepEqual(await both(t, 'devices-tablet-side'), [jc, jc], 'sideways too');
   await t.setViewportSize(TABLET.viewport); await t.click('#oot-devices .dv-close'); await J.closeOverlays(t);
 
   // The iPhone's browser: the Home Screen comes first; the icon then opens on Sign in.
@@ -222,7 +228,7 @@ test('DV3 a sub with no signal: the code is still drawn and reads; an iPad gets 
   await r.waitForFunction(() => document.body.getAttribute('data-band-role') === 'guest', null, { timeout: 20000 });
   await rosa.ctx.setOffline(true);
   await openDevices(r);
-  assert.equal(await scan(r), app(), 'drawn and readable with no signal');
+  assert.equal(plain(await scan(r)), await r.inputValue('#oot-devices .dv-link'), 'drawn and readable with no signal');
   assert.match((await steps(r))[2], /^3 Sign in the same way\. Enter rosa@example\.test/);
   await rosa.ctx.setOffline(false);
   const ipad = await J.phone('DV3-ipad', [], null, IPAD), t = ipad.page;
@@ -235,6 +241,59 @@ test('DV3 a sub with no signal: the code is still drawn and reads; an iPad gets 
   await J.waitOnb(i, 'none'); await J.homeShows(i, BAND);
   assert.equal(await i.evaluate(() => document.body.getAttribute('data-band-role')), 'guest', 'still a sub, in the same band');
   for (const x of [pat, rosa, ipad, icon]) await x.ctx.close();
+});
+
+test('DV5 a device already signed in says who, unless it is the same person; an address with no band; Back to the Home Screen steps', { timeout: 300000 }, async () => {
+  await fresh();
+  const pat = await J.phone('DV5-pat', [], null, PHONE), p = pat.page;
+  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
+  const kim = await J.phone('DV5-kim', [], null, TABLET), t = kim.page;
+  await J.startBand(kim, 'Kim Lowe', 'kim@example.test', 'Pier Three');
+  await openDevices(p);
+  const code = plain(await scan(p)); await p.click('#oot-devices .dv-close');
+  // Two codes from one person don't match, and neither holds the account.
+  const two = await p.evaluate(() => [OOT_DEVICES.link('', OOT_ONB.user.uid), OOT_DEVICES.link('', OOT_ONB.user.uid), OOT_ONB.user.uid]);
+  assert.ok(!two[0].includes(two[2].slice(0, 5)) && plain(two[0]) && plain(two[1]));
+
+  // Kim's tablet, Pat's code: not a word of Kim's band opens before someone says so.
+  await t.goto(opened(code)); await J.waitOnb(t, 'signed-in-as');
+  assert.match(await say(t, '#oot-onboard'), /Kim Lowe is signed in here This device uses kim@example\.test\. The code or link you opened is from a different account\. Switch accounts Keep using this account Switching signs Kim Lowe out on this device\./);
+  await pic(t, 'signed-in-as');
+  await t.click('#oot-onboard .dv-stay'); await J.waitOnb(t, 'none'); await J.homeShows(t, 'Pier Three');
+  assert.equal(new URL(t.url()).searchParams.has('signin'), false);
+  await t.goto(opened(app())); await J.waitOnb(t, 'signed-in-as');
+  assert.doesNotMatch(await say(t, '#oot-onboard'), /different account/, 'an older link can’t tell, so it only says who is signed in');
+  await t.goto(opened(code)); await J.waitOnb(t, 'signed-in-as'); await t.click('#oot-onboard .dv-switch'); await J.waitOnb(t, 'sign-in');
+
+  // An address with no band: first made on a phone, then typed here by mistake. Signing out leads back to Sign in.
+  const lee = await J.phone('DV5-lee', [], null, PHONE), l = lee.page;
+  await l.goto(server.origin + '/?accounts=1'); await J.waitOnb(l, 'welcome'); await l.click('#oot-onboard .onb-go-create'); await J.waitOnb(l, 'create-account');
+  await J.createAccount(l, 'Pat Rivera', 'pat.old@example.test'); await J.waitOnb(l, 'create-band');
+  assert.equal(await l.locator('#oot-onboard .onb-newaddr').count(), 0, 'someone new isn’t asked about another device');
+  const sign = async (x, email) => { await x.fill('#oot-onboard .onb-email', email); await x.fill('#oot-onboard .onb-password', PW); await x.click('#oot-onboard .onb-submit'); };
+  await sign(t, 'pat.old@example.test'); await J.waitOnb(t, 'create-band');
+  assert.equal(await say(t, '#oot-onboard .onb-newaddr'), 'pat.old@example.test isn’t in a band. If you already use GigLine on another device, sign out below and choose the address you use there.');
+  await pic(t, 'no-band');
+  await t.click('#oot-onboard .onb-signout'); await J.waitOnb(t, 'sign-in');
+  await sign(t, 'pat@example.test'); await J.waitOnb(t, 'none'); await J.homeShows(t, BAND);
+  // Pat's code again, now that Pat is signed in here: straight in, nothing asked.
+  await t.evaluate(() => { window.__seen = []; });
+  await t.addInitScript(() => { window.__seen = []; new MutationObserver(() => { const o = document.getElementById('oot-onboard'), s = o && o.getAttribute('data-onb'); if (s && !window.__seen.includes(s)) window.__seen.push(s); }).observe(document, { childList: true, subtree: true, attributes: true }); });
+  await t.goto(opened(code)); await J.homeShows(t, BAND);
+  assert.equal((await t.evaluate(() => window.__seen)).includes('signed-in-as'), false);
+  assert.equal(new URL(t.url()).searchParams.has('signin'), false);
+
+  // iPhone: Sign in here instead, then Back, is the Home Screen steps again.
+  const tab = await J.phone('DV5-iphone', [], null, IPHONE), i = tab.page;
+  await i.goto(opened(code)); await J.waitOnb(i, 'home-screen-first'); await i.click('#oot-onboard .dv-here'); await J.waitOnb(i, 'sign-in');
+  await i.click('#oot-onboard .onb-topback'); await J.waitOnb(i, 'home-screen-first');
+  await i.click('#oot-onboard .dv-here'); await J.waitOnb(i, 'sign-in'); assert.equal(await i.locator('#oot-onboard .onb-help').count(), 0, 'the tip is for the icon');
+  // The icon, added before the invitation was opened: Sign in says where to go.
+  const icon = await J.phone('DV5-icon', [], ICON, IPHONE), k = icon.page;
+  await k.goto(server.origin + '/?accounts=1'); await J.waitOnb(k, 'sign-in'); await k.click('#oot-onboard .onb-help summary');
+  assert.equal(await say(k, '#oot-onboard .onb-help'), 'Joining a band someone else set up? Open the invitation link your bandleader sent you. It opens in your browser. Join the band there, then come back and sign in here the same way.');
+  await pic(k, 'icon-tip');
+  for (const x of [pat, kim, lee, tab, icon]) await x.ctx.close();
 });
 
 test('DV4 every size and theme; the invitation carries the line and its link is unchanged', { timeout: 300000 }, async () => {
@@ -252,6 +311,7 @@ test('DV4 every size and theme; the invitation carries the line and its link is 
   assert.equal(await p.evaluate(() => navigator.clipboard.readText()), link, 'Copy link is the link alone');
   await pic(p, 'invite-phone'); await p.click('#oot-invite .inv-close');
   await openDevices(p);
+  const code = plain(await p.inputValue('#oot-devices .dv-link'));
   for (const [w, h, name, min] of [[412, 892, 'phone', 230], [360, 640, 'small-phone', 230], [844, 390, 'phone-side', 210], [820, 1180, 'tablet', 380], [1180, 820, 'tablet-side', 380], [1366, 1024, 'big-tablet-side', 380]]) {
     await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(350);
     await p.locator('#oot-devices .oot-sheet-card').evaluate((c) => { c.scrollTop = 0; });
@@ -262,7 +322,7 @@ test('DV4 every size and theme; the invitation carries the line and its link is 
       return { code: Math.round(q.width), square: Math.abs(q.width - q.height) < 1, on: q.top >= 0 && q.bottom <= innerHeight, side: c.scrollWidth <= c.clientWidth, small, cut };
     });
     assert.ok(m.code >= min && m.square && m.on && m.side, name + ' ' + JSON.stringify(m)); assert.deepEqual([m.small, m.cut], [[], []], name);
-    assert.deepEqual(await both(p, 'size-' + name), [app(), app()], name + ' reads in both themes');
+    assert.deepEqual(await both(p, 'size-' + name), [code, code], name + ' reads in both themes');
   }
   await p.setViewportSize(PHONE.viewport);
   await p.goBack(); await p.waitForSelector('#oot-devices', { state: 'detached' });
