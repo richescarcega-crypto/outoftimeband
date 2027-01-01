@@ -9,7 +9,7 @@
 //       Google address is told so before it becomes a second account. Android phone too: straight to Sign in.
 //   DV3 a sub, with no signal: the same menu item, the code still drawn and readable, Copy; her tablet opens the band.
 //   DV5 a device where someone is signed in already: the same person goes straight in; anyone else is told who is signed in
-//       and can switch or stay; a double tap on Switch erases nothing, and Erase and switch erases what wasn't sent. An address with no band gets the "address you use there" line. Back from "Sign in here
+//       and can switch or stay; a double tap on Switch, or Enter held or pressed twice, erases nothing, and Erase and switch erases what wasn't sent. An address with no band gets the "address you use there" line. Back from "Sign in here
 //       instead" returns to the Home Screen steps; the icon's Sign in says what to do with an invitation.
 //   DV4 every size, both themes: the code is big enough, nothing is cut or scrolls sideways, buttons 44 px, Back closes it.
 //       Every way an invitation is sent carries the line, and the invitation link itself is unchanged.
@@ -302,6 +302,14 @@ test('DV5 a device already signed in says who, unless it is the same person; an 
   await m.evaluate(() => { const box = document.getElementById('app-confirm'); new MutationObserver((l, o) => { if (box.style.display === 'none') return; o.disconnect(); const e = document.getElementById('app-confirm-ok'); e.click(); for (let t = 50; t <= 400; t += 50) setTimeout(() => e.click(), t); }).observe(box, { attributes: true }); });   // SHORTCUT: taps from the page
   await m.click('#oot-onboard .dv-switch'); await m.locator('#app-confirm-ok').waitFor(); await m.waitForTimeout(700); assert.equal(await m.locator('#app-confirm').isVisible(), true, 'nothing erased in the first half second'); assert.equal(await drafts(), 1);
   await m.click('#app-confirm-cancel'); await m.locator('#app-confirm').waitFor({ state: 'hidden' });
+  // With a keyboard: Enter held down on Switch accounts, then pressed twice. Neither answers the question.
+  for (const held of [true, false]) {
+    await m.focus('#oot-onboard .dv-switch');
+    if (held) { for (let i = 0; i < 30; i++) { await m.keyboard.down('Enter'); await m.waitForTimeout(40); } await m.keyboard.up('Enter'); }   // the first is the press, the rest are its repeats: over a second
+    else { await m.keyboard.press('Enter'); await m.waitForTimeout(150); await m.keyboard.press('Enter'); }
+    await m.locator('#app-confirm-ok').waitFor(); await m.waitForTimeout(700); assert.equal(await m.locator('#app-confirm').isVisible(), true, 'Enter ' + (held ? 'held' : 'twice') + ' erases nothing'); assert.equal(await drafts(), 1);
+    await m.click('#app-confirm-cancel'); await m.locator('#app-confirm').waitFor({ state: 'hidden' });
+  }
   // A message sent with no way to the database, and another half written. Keep using this account first: that is where they are.
   await m.click('#oot-onboard .dv-stay'); await J.waitOnb(m, 'none'); await J.homeShows(m, 'Pier Four'); await J.openBandChat(m);
   const cut = (u) => u.port === String(FIRESTORE.port);

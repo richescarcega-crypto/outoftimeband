@@ -36,7 +36,7 @@
   function countShow() { set(SHOWS, VERSION + ':' + (shows() + 1)); }
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { hiddenAt = Date.now(); return; }
-    if (hiddenAt && Date.now() - hiddenAt >= AWAY_MS) shownThisOpen = false;
+    if (hiddenAt && Date.now() - hiddenAt >= AWAY_MS && !document.getElementById('oot-tutwelcome')) shownThisOpen = false;   // left open: it is still the same one
     hiddenAt = 0;
   });
   /** The bandleader's first name (the band's owner on the roster), or '' if it isn't known or it's me. */
@@ -67,7 +67,7 @@
   function homeOn() { var h = document.getElementById('sc-home'); return !!h && shown(h) && h.getBoundingClientRect().width > 0; }
   function blocked() {
     if (BLOCKERS.some(function (id) { return shown(document.getElementById(id)); })) return true;
-    if (Array.prototype.some.call(document.querySelectorAll('.oot-sheet-ov, .modal.on, [role="dialog"]'), function (el) { return el.id !== 'oot-tutwelcome' && shown(el); })) return true;
+    if (Array.prototype.some.call(document.querySelectorAll('.oot-sheet-ov, .modal.on, .ov.on:not(.oot-docked), #oot-show, [role="dialog"]'), function (el) { return el.id !== 'oot-tutwelcome' && shown(el); })) return true;
     return false;
   }
   /** Should the card open now? */

@@ -1,4 +1,4 @@
-// Browser stories TW1 to TW5: the Welcome page (WELCOME-PAGE, the bandleader, Dec 31; js/oot-welcome-tutorials.js), as each
+// Browser stories TW1 to TW9: the Welcome page (WELCOME-PAGE, the bandleader, Dec 31; js/oot-welcome-tutorials.js), as each
 // person meets it with nothing seeded in the band.
 //   TW1 Pat, a brand-new owner: the page once Home settles (gold band, his band's name, the features best first, the
 //       gold button); opens a feature, plays its film over the page and comes back to it, taps Done: it never
@@ -10,12 +10,15 @@
 //   TW4 every size and theme: 412x892 (all nine without scrolling), 360x640, a phone on its side, a tablet both ways, a long
 //       band name; the buttons are always on screen and can be tapped; nothing cut or under 14 px.
 //   TW7 a 60-letter band name with letters 30% larger on a 360-wide phone: room around the name, no seam in the gold.
+//   TW8 Sam, new, opens Display mode, then tonight's gig, before the page appears: it waits, and comes once each is closed.
+//   TW9 left open while the phone is away 35 minutes: still the same opening, so Not now and Got it end it; away with it closed, it opens again.
 //   TW5 the phone's Back is Not now, then Got it; from a feature's film it comes back to the page; after a feature, it is Done.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - the harness marks the page as already seen on every phone (so other tests' screens stay as they are); these tests
 //     clear that mark once per tab with a start-up script (FRESH);
-//   - "opening the app again" is a page reload; coming back after 30 minutes away isn't exercised here;
+//   - "opening the app again" is a page reload; in TW9 being away is made by code: the page is told it is hidden, its clock is
+//     moved on 35 minutes, and it is told it is showing again;
 //   - the band is put in the beta, and Pat made its administrator, by writing betaBands / betaAdmins in the emulator;
 //   - window.OOT_STAGING is injected (as staging/build-staging.mjs writes it) so the assistant is in the build, but in TW2;
 //   - the app's lettering comes from saved copies of the web fonts (appfonts.mjs), as the test browser is kept offline;
@@ -285,6 +288,42 @@ test('TW7 a 60-letter band name, and letters 30% larger, on a 360-wide phone: th
     }, [(await p.screenshot()).toString('base64'), n === 'phone' ? 4 : m.edge - 4, w - 4, m.bottom]);
     assert.ok(seam <= 4, at + ': a seam of ' + seam); await pic(p, 'name60-' + n + (big ? '-large' : ''));
   }
+  await pat.ctx.close();
+});
+
+test('TW8 never over an open window: Display mode, then the Tonight page; it comes once each is closed', { timeout: 300000 }, async () => {
+  await fresh();
+  const pat = await newOwner('TW8-pat', CTX, true), p = pat.page;
+  await J.addGig(p, { months: 0, day: new Date().getDate(), name: 'Pier Street Hall', venue: 'Pier Street Hall' });
+  const sam = await J.phone('TW8-sam', [], FRESH, CTX), s = sam.page;
+  await J.join(sam, await J.inviteLink(p), 'Sam Rivers', 'sam@example.test', BAND);
+  // On another tab first: the page opens only on Home, so there is time to open each window before it.
+  for (const which of ['Display mode', 'the Tonight page']) {
+    if (which !== 'Display mode') await reopen(s);
+    await s.click('#tb-songs'); await s.waitForSelector('#sc-songs.on'); await s.locator('#oot-splash').waitFor({ state: 'hidden', timeout: 15000 }); await staysAway(s, 'not over Songs');
+    await s.click('#tb-home');
+    if (which === 'Display mode') { await s.click('#home-menu-btn'); await (await homeMenuItem(s, 'Display mode')).click(); await s.waitForSelector('#display-mode-modal.on'); }
+    else { await s.click('#oot-twin .oot-pill-gig'); await s.waitForSelector('#oot-show .sv-title'); }
+    await staysAway(s, 'not over ' + which);
+    if (which === 'Display mode') { await s.click('#display-mode-modal .moh button'); await s.waitForFunction(() => !document.querySelector('#display-mode-modal.on')); await J.closeOverlays(s); }
+    else { await s.click('#oot-show .sv-close'); await s.waitForSelector('#oot-show', { state: 'detached' }); }
+    await page_(s).waitFor({ timeout: 10000 }); await s.click('#oot-tutwelcome .tw-later'); await s.click('#oot-tutwelcome .tw-ok'); await gone(s);
+  }
+  await pat.ctx.close(); await sam.ctx.close();
+});
+
+test('TW9 away 35 minutes with the page open: the same opening, not another; away with it closed: it opens again', { timeout: 240000 }, async () => {
+  await fresh();
+  const pat = await newOwner('TW9-pat'), p = pat.page;
+  await page_(p).waitFor({ timeout: 20000 });
+  // SHORTCUT: away and back, made by code.
+  const away = () => p.evaluate(() => {
+    const now = Date.now, show = (h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') }); document.dispatchEvent(new Event('visibilitychange')); };
+    show(true); Date.now = () => now.call(Date) + 35 * 60 * 1000; show(false);
+  });
+  const notNow = async (times) => { await p.click('#oot-tutwelcome .tw-later'); assert.equal(await text(p), AGAIN('Worth a few minutes', times)); await p.click('#oot-tutwelcome .tw-ok'); await gone(p); };
+  await away(); await notNow('two more times'); await staysAway(p, 'it was the same opening');
+  await away(); await page_(p).waitFor({ timeout: 10000 }); await notNow('one more time');
   await pat.ctx.close();
 });
 

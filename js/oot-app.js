@@ -93,7 +93,7 @@ function appConfirm(opts){
     function keyHandler(e){
       if(opts.stay) return;
       if(e.key === 'Escape') close(false);
-      else if(e.key === 'Enter') close(opts.preferCancel ? false : true);
+      else if(e.key === 'Enter' && !okBtn.disabled && !e.repeat) close(opts.preferCancel ? false : true);
     }
 
     okBtn.onclick = function(){ close(true); };

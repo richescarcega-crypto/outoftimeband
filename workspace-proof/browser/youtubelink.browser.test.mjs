@@ -43,7 +43,6 @@ test('YT1 the band\'s YouTube page: added by the leader, three buttons a thumb c
   const G = devices['Galaxy S9+'];
   const kit = await J.phone('YT1-kit', [], null, { ...G, viewport: { width: 412, height: 915 }, deviceScaleFactor: SHOTS ? 2 : 1, appFonts: !!SHOTS }), k = kit.page; await standIns(kit.ctx);
   await J.startBand(kit, 'Kit Lane', 'kit@copperlane.example.test', 'Copper Lane');
-  await k.waitForSelector('#oot-newhere .nh-x', { timeout: 5000 }).then(() => k.click('#oot-newhere .nh-x'), () => {});
   await k.click('#oot-home-photo .oot-home-photo-add'); await mediaPick(k, PHOTO); await mediaFill(k); await k.click('#oot-media .med-save');
   await k.waitForSelector('#oot-home-photo img.oot-home-photo-img');
 
@@ -90,7 +89,6 @@ test('YT1 the band\'s YouTube page: added by the leader, three buttons a thumb c
   const rue = await J.phone('YT1-rue', [], null, devices['iPhone 13']), r = rue.page; await standIns(rue.ctx);
   await J.join(rue, link, 'Rue Park', 'rue@copperlane.example.test', 'Copper Lane');
   await J.openTab(r, 'home', '#home-menu-btn');
-  await r.waitForSelector('#oot-newhere .nh-x', { timeout: 5000 }).then(() => r.click('#oot-newhere .nh-x'), () => {});
   await r.waitForSelector('#oot-home-photo .oot-link-yt', { state: 'visible' });
   assert.deepEqual((await links(r)).map((x) => x[2]), ['https://facebook.com/copperlane', 'https://www.instagram.com/copperlane/', YT]);
   const opened = []; rue.ctx.on('page', (p) => opened.push(p));
