@@ -801,6 +801,7 @@ test('DBG11 whole run: no production traffic, no unexpected hosts, no page error
   // With no signal (DBG9) the database library itself asks www.google.com for a 1-pixel picture, to see if the phone is online.
   blockedHosts.delete('www.google.com');
   // The thrown errors this file causes on purpose are its own; anything else still fails.
-  pageErrors.splice(0, pageErrors.length, ...pageErrors.filter((e) => !/^\[DBG\d[^\]]*\] (Uncaught )?(Error: )?FIRESTORE \(10\.7\.1\) INTERNAL ASSERTION FAILED/.test(e)));
+  pageErrors.splice(0, pageErrors.length, ...pageErrors.filter((e) => !/^\[DBG\d[^\]]*\] (Uncaught )?(Error: )?FIRESTORE \(10\.7\.1\) INTERNAL ASSERTION FAILED/.test(e)
+    && !/^\[DBG26-pat\] Failed to obtain exclusive access to the persistence layer\./.test(e)));   // DBG26 opens the app twice to cause this one; from any other page it still fails
   assertCleanRun();
 });
