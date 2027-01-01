@@ -17,8 +17,9 @@ async function run(steps){const p=await br.newPage({viewport:{width:412,height:9
  await p.route('**/*',r=>{const u=r.request().url();if(u.includes('/assist')){sent.push(JSON.parse(r.request().postData()).action+': '+JSON.parse(r.request().postData()).text);return r.abort();}
   return u==='http://x.test/'?r.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}):r.abort();});
  await p.goto('http://x.test/');
- await p.evaluate(()=>{Object.assign(window,{OOT_STAGING:true,OOT_ASSIST_URL:'http://x.test',OOT_ASSIST_CONFIRM:true,OOT_BRAND:{name:'App',assistant:'Riffley'},members:[{id:1,name:'Sam Lee'}],ME:9,events:[],_ootBandIdNow:()=>window.B||'b1',_ootIsBandMode:()=>true,_ootBandName:()=>'Band',firebase:{auth:()=>({currentUser:null})},
-  OOT_ASSIST:{role:()=>'owner',get:()=>true,register(){},open(a){window.opened=a;return true},fill(){},fromAssistant(s){window.said=s}}});});
+ await p.evaluate(()=>{Object.assign(window,{OOT_STAGING:true,OOT_ASSIST_URL:'http://x.test',OOT_ASSIST_CONFIRM:true,OOT_BRAND:{name:'App',assistant:'Riffley'},members:[{id:1,name:'Sam Lee'}],ME:9,events:[],_ootBandIdNow:()=>window.B||'b1',_ootIsBandMode:()=>true,_ootBandName:()=>'Band',firebase:{auth:()=>({currentUser:null})}});});
+ await p.addScriptTag({content:fs.readFileSync(new URL('../../js/oot-assist.js', import.meta.url),'utf8')});   // its real switch and mark; the forms it opens are stood in for
+ await p.evaluate(()=>{const real=OOT_ASSIST;window.OOT_ASSIST={on:real.on,ICON:real.ICON,role:()=>'owner',get:()=>true,register(){},open(a){window.opened=a;return true},fill(){},fromAssistant(s){window.said=s}};});
  for(const f of ['schema','parse','forms','talk','ui'])await p.addScriptTag({content:fs.readFileSync(new URL('../../js/oot-assist'+(f?'-'+f:'')+'.js', import.meta.url),'utf8')});
  const o='#oot-assist ';
  const A={open:()=>p.evaluate(()=>OOT_ASSIST_UI.open()),x:()=>p.click(o+'.as-close'),

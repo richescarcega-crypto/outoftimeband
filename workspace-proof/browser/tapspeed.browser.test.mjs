@@ -96,12 +96,17 @@ test('TS1 a tab change draws that tab only', { timeout: 120000 }, async () => {
   for (const t of TABS) await tab(page, t);
   await page.waitForFunction(() => document.getElementById('library-list')._whole, null, { timeout: 30000 });   // the rest of the songs follow the first screenful (TS2b)
   await page.waitForTimeout(1500);
-  const said = {};
+  const said = {}, at = {}; for (const t of TABS) { const b = await page.locator('#tb-' + t).boundingBox(); at[t] = { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }
+  // The finger alone, and nothing of the test's in the page until the tab is up: a look at the page from the test (its tap, its waiting,
+  // and the harness reading all its words on every frame, app-page.mjs) has the browser work the page out at once, which now and then added a whole pass of the tab to what was counted as the app's.
+  const press = async (t) => { cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at[t]] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await new Promise((r) => setTimeout(r, 900)); };
+  const words = await page.evaluate(() => { const w = window.__forbiddenMarkers; window.__forbiddenMarkers = []; return w; });
   for (const t of TABS.filter((x) => x !== 'band')) {
     await reset(page);
-    said[t] = await styled(() => tab(page, t)); const { added, who } = await counted(page);
+    said[t] = await styled(() => press(t)); assert.equal(await page.locator('.sc.on').getAttribute('id'), 'sc-' + t); const { added, who } = await counted(page);
     assert.deepEqual(Object.keys(added).filter((k) => /^sc-|^contacts/.test(k) && k !== 'sc-' + t && added[k] > (k === 'contacts-list' ? 0 : 40)), [], t + ' alone is drawn: ' + who.slice(0, 5).join(' | '));
   }
+  await page.evaluate((w) => { window.__forbiddenMarkers = w; }, words);
   console.log('elements styled a change', JSON.stringify(said));
   // (The live app before this: every tab's elements, 15 to 23 times over.)
   const own = await page.evaluate(() => Object.fromEntries(Array.from(document.querySelectorAll('#cnt > .sc')).map((x) => [x.id.slice(3), x.querySelectorAll('*').length])));
@@ -404,4 +409,12 @@ test('TS13 a tap or a key in the moment after a tab is tapped comes after that t
   const at2 = { x: 200, y: 520 }; cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at2] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 200, y: 470 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
   assert.equal(await page.evaluate(() => document.querySelector('.sc.on').id), 'sc-cal', 'the scroll opened the tab'); await page.waitForTimeout(1200); assert.ok(await page.evaluate(() => __cancels) > 0, 'the browser gave the touch up'); await page.focus('#zz-shared'); await cdp.send('Input.dispatchKeyEvent', { type: 'char', text: '\r', key: 'Enter' });
   assert.equal(await page.textContent('#zz-shared'), 'sc-cal', 'a press with no finger before it is kept after a scroll'); await page.evaluate(() => document.getElementById('zz-shared').remove());
+});
+
+test('TS14 a page opened as an update goes out, with js/oot-app.js still the one before it: every tab opens', { timeout: 120000 }, async () => {
+  const { page } = S;   // (shortcut: the file before the update is this one without _ootTabTap, given to the page by the test)
+  await page.route('**/js/oot-app.js*', async (r) => { const a = await r.fetch(), t = await a.text(); assert.ok(t.includes('function _ootTabTap(')); await r.fulfill({ response: a, body: t.replace('function _ootTabTap(', 'function _ootTabTapNotYet(') }); });
+  try { await page.reload(); await J.homeShows(page, BAND); assert.equal(await page.evaluate(() => typeof window._ootTabTap), 'undefined');
+    for (const t of TABS) { await page.tap('#tb-' + t); await page.waitForSelector('#sc-' + t + '.on', { timeout: 8000 }); }
+  } finally { await page.unroute('**/js/oot-app.js*'); await page.reload(); await J.homeShows(page, BAND); }
 });
