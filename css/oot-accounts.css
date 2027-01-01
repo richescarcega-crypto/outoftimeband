@@ -1067,6 +1067,7 @@ body:has(#oot-show) #gig-detail-modal.ov.on{z-index:9995;}
 body:has(#oot-show) #oot-edit-review{z-index:9996;}
 #oot-edit-review{z-index:9994;}
 #oot-edit-review .er-lines{margin:8px 0;}
+body.light #oot-edit-review .er-lines .gc-line{color:var(--sh-value);}   /* EDIT-REVIEW-PALE: was near white on white */
 #oot-edit-review .er-who{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0 6px 22px;}
 #oot-edit-review .er-attn-list>div{margin-top:4px;color:#cfe0ff;}
 #oot-edit-review .er-attn-fly{color:#ffe9a8 !important;}
