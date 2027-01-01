@@ -7012,11 +7012,13 @@ function _ootLinkifyInto(el, text){
 /* TAP-LIGHT (the bandleader, Jan 1: "the tab didn't light up … took 4 seconds to light up and navigate"). A tab lights as the
    finger comes down, and that is on screen before the tab itself is drawn. The last tab tapped wins: one tapped and passed
    by before it was drawn is never drawn. Only the seven buttons come here; everything else calls go(), as before. */
-var _ootTabTaps = 0, _ootTabWaiting = '';
+var _ootTabTaps = 0, _ootTabWaiting = '', _ootTabDone = 0;
 function _ootTabLight(id){ ['home', 'cal', 'songs', 'sets', 'chat', 'band', 'pay'].forEach(function(t){ var b = document.getElementById('tb-' + t); if(b && b.classList.contains('on') !== (t === id)) b.classList.toggle('on', t === id); }); }
 function _ootTabTap(id, btn){
   var n = ++_ootTabTaps, done = false; _ootTabWaiting = id; _ootTabLight(id);
-  var run = function(){ if(done) return; done = true; if(n !== _ootTabTaps) return; _ootTabWaiting = ''; window._ootTabDrawing = id; try { go(id, btn); } finally { window._ootTabDrawing = ''; } };
+  var run = function(){ if(done) return; done = true; if(n !== _ootTabTaps) return; _ootTabWaiting = ''; window._ootTabDrawing = id; try { go(id, btn); } finally { window._ootTabDrawing = ''; _ootTabDone = performance.now(); } };
+  // This tap came while the tab tapped before it was being drawn: that one is passed over, so this is drawn before the next picture.
+  var e = window.event; if(e && e.isTrusted && e.type === 'click' && e.timeStamp < _ootTabDone){ run(); return; }
   requestAnimationFrame(function(){ setTimeout(run, 0); });
   setTimeout(run, 300);   // no frames are being made (the app is behind another window)
 }

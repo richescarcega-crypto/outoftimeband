@@ -19,6 +19,8 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'Moving from tab to tab is much quicker, most of all on a tablet and with a long song list. The button lights as soon as you touch it.'] },
+    { date: '2027-01-01-3', notes: [
       'The Facebook, Instagram and YouTube buttons on Home have new, bigger icons.'] },
     { date: '2027-01-01-2', notes: [
       'On the day of a gig, tap Gig mode on the Tonight page to start tonight\u2019s setlist. Close it and you\u2019re back on Tonight.',

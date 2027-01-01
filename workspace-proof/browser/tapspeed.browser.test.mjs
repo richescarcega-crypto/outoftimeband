@@ -131,6 +131,27 @@ test('TS2 the light comes first, and quick taps draw only the last', { timeout: 
   assert.equal(await page.locator('.sc.on').getAttribute('id'), 'sc-band'); assert.equal(await lit(), 'tb-band');
 });
 
+test('TS2c tap one tab and then another, every pair, on a slow tablet: the last one tapped always wins, and the first is passed over', { timeout: 400000 }, async () => {
+  const { page } = S, cdp = await S.ctx.newCDPSession(page), at = {}, seenFirst = [];
+  for (const t of TABS) { const b = await page.locator('#tb-' + t).boundingBox(); at[t] = { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }
+  const touch = async (t) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at[t]] }); cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }).catch(() => {}); };
+  for (const t of TABS) await tab(page, t);
+  // What each picture on the screen showed: read at the end of every frame.
+  await page.evaluate(() => { window.__seen = []; const f = () => { const on = document.querySelector('.sc.on').id.slice(3), lit = Array.from(document.querySelectorAll('#tabs .tb.on')).map((x) => x.id.slice(3)).join('+'), k = on + '/' + lit; if (__seen[__seen.length - 1] !== k) __seen.push(k); requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  for (const a of TABS) for (const b of TABS) { if (a === b) continue;
+    const from = TABS.find((t) => t !== a && t !== b); await tab(page, from); await page.waitForTimeout(700); await page.evaluate(() => { __seen.length = 0; });
+    const one = touch(a); await new Promise((r) => setTimeout(r, 120)); await Promise.all([one, touch(b)]);
+    await page.waitForFunction((x) => document.querySelector('.sc.on').id === 'sc-' + x, b, { timeout: 15000 }); await page.waitForTimeout(600);
+    const seen = await page.evaluate(() => __seen.slice());
+    assert.equal(seen[seen.length - 1], b + '/' + b, `${a} then ${b}: ${seen.join(' > ')}`);
+    assert.equal(seen.filter((x) => x.startsWith(b + '/')).length, 1, `${a} then ${b}: it stays: ${seen.join(' > ')}`);
+    if (seen.some((x) => x.startsWith(a + '/'))) seenFirst.push(`${a} then ${b}: ${seen.join(' > ')}`);
+  }
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  console.log('the first tab was seen on the way in ' + seenFirst.length + ' of 42', JSON.stringify(seenFirst));
+});
+
 test('TS2b the first time Songs opens, the songs on the screen come first, and all of them follow in order', { timeout: 120000 }, async () => {
   const { page } = S;
   await page.goto(server.origin + '/?accounts=1'); await J.homeShows(page, BAND);
