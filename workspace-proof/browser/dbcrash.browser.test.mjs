@@ -7,6 +7,7 @@
 // Accounts, bands and joining go through the app's own screens. Local emulators and made-up people only.
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
@@ -535,6 +536,26 @@ test('DBG19 no crash, but the server doesn\'t answer as the agreement is stored:
   assert.doesNotMatch((await s.screens()).join(), /terms/);
   assert.equal(s.loads, 1);
   await s.ctx.close();
+});
+
+test('DBG20 a real crash, not a made one: with only the prevention taken out, the app notices it on a page nobody is touching, reconnects, and works', async () => {
+  const src = fs.readFileSync(new URL('../../js/oot-db-guard.js', import.meta.url), 'utf8'), hold = 'patchListen(fs.DocumentReference.prototype); patchListen(fs.Query.prototype);';
+  assert.ok(src.includes(hold));
+  server.useBuild({ files: { '/js/oot-db-guard.js': src.replace(hold, '') } });
+  try {
+    const s = await phone('DBG20-pat'), p = s.page; let real = '';
+    p.on('console', (m) => { if (!real && /INTERNAL ASSERTION/.test(m.text())) real = m.text(); });
+    await startBand(s, 'Pat Lane', 'pat.dbg20@example.test', BAND);
+    const was = s.loads;
+    for (let i = 0; i < 8 && s.loads === was; i++) await race(p).catch(() => {});   // SHORTCUT: the refused reads are started and stopped by the test
+    await reloaded(s, was);
+    assert.match(real, /Unexpected state/, 'the library itself crashed');
+    await J.homeShows(p, BAND);
+    await p.waitForFunction(() => /reconnected.* at [0-9a-z]+</.test(localStorage.getItem(OOT_ERROR_LOG.KEY) || ''), null, { timeout: 15000 });
+    await J.openBandChat(p); await say(p, 'Back again'); await seesInChat(p, 'Back again');
+    await p.waitForFunction(() => OOT_DB_GUARD._stats().pending === 0);
+    await s.ctx.close();
+  } finally { server.useBuild(null); }
 });
 
 test('DBG11 whole run: no production traffic, no unexpected hosts, no page errors', () => {

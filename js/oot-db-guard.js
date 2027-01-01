@@ -7,7 +7,7 @@
  *  1. Avoid (hold): the cause we can reproduce. A read the server is about to refuse is stopped and started again
  *     before the refusal arrives; the library then counts one answer too many and dies. So a listener stopped before
  *     its first answer goes quiet at once, but is let go of only when that answer is in.
- *  2. Notice: the library's own error log (firebase.onLog), confirmed by asking it for something harmless.
+ *  2. Notice: the failed call, or the page's own error event, confirmed by asking it for something harmless.
  *  3. Recover: the page loads again by itself, on the same tab. Never over someone typing, an open window or Stage
  *     mode: then a small notice offers Reconnect, and it waits.
  *  4. Finish the save: saves with no answer yet are kept across the reload, compared with what the band really has, and
@@ -261,15 +261,22 @@
   function notice(saving) {
     if (saving && tapped()) asked = true;
     if (dead || leaving) return;
-    if (!gone()) { [50, 500].forEach(function (ms) { setTimeout(function () { if (!dead && gone()) died(); }, ms); }); return; }   // the log line comes just before it stops
+    if (!gone()) { [50, 500].forEach(function (ms) { setTimeout(function () { if (!dead && gone()) died(); }, ms); }); return; }   // the error can come just before it stops
     died();
   }
   var diedAt = 0;
   function died() { dead = true; diedAt = Date.now(); if (diedAt - lastStep < 3000) cut = cut || 'step ' + stepAt; setTimeout(decide, 400); }   // a moment for a tap's other saves to be added
-  var where = '';   // where in the library it failed: "Unexpected state" alone names any of some 70 places. The library's second line has the stack
-  safely(function () { fb.onLog(function (l) { if (!(CRASH.test(String(l.message)) || (l.args || []).some(crashed))) return; where = where || placeOf(l.message); notice(); }, { level: 'error' }); });
-  root.addEventListener('error', function (e) { if (crashed(e.error || e.message)) notice(); });
-  root.addEventListener('unhandledrejection', function (e) { if (crashed(e.reason)) notice(); });
+  // The page's own error events tell. (firebase.onLog can't: each Firebase file has its own logger, so Firestore's lines never
+  // reach it.) The first ones also say where in the library it failed: "Unexpected state" alone names any of some 70 places.
+  var where = [];
+  function told(e) {
+    if (!crashed(e)) return;
+    var at = placeOf(e && e.stack).split('<').slice(0, 6).join('<');
+    if (at && where.length < 2 && where.indexOf(at) < 0) where.push(at);
+    notice();
+  }
+  root.addEventListener('error', function (e) { told(e.error || e.message); });
+  root.addEventListener('unhandledrejection', function (e) { told(e.reason); });
 
   // 3. Recover.
   var TEXT = /^(text|search|email|tel|url|number|date|time|datetime-local|month|week)$/;
@@ -375,7 +382,7 @@
     var me = uid(), left = open && (!me || me === open.uid) ? open : null;   // died again before the last reconnect had finished: carry its saves on
     var writes = (left ? left.writes : []).concat(pending);
     writes.forEach(function (w) { if (Date.now() - w.at > FRESH_MS) w.old = 1; });   // compared, never repeated: a bandmate may have changed it since
-    var rec = { at: Date.now(), uid: me || (left ? left.uid : ''), writes: writes, lost: running > 0 || !!(left && left.lost), where: (left && left.where) || where, check: (left && left.check) || cut, chat: inChat(), onb: !left && lastTap > 0 && shown(doc.getElementById('oot-onboard')), keep: {},
+    var rec = { at: Date.now(), uid: me || (left ? left.uid : ''), writes: writes, lost: running > 0 || !!(left && left.lost), where: (left && left.where) || where.join('/'), check: (left && left.check) || cut, chat: inChat(), onb: !left && lastTap > 0 && shown(doc.getElementById('oot-onboard')), keep: {},
       tab: (left && left.tab) || (safely(function () { return doc.querySelector('.sc.on').id; }, '') || '').replace(/^sc-/, ''),
       // words that are part of a save being finished aren't shown again
       typed: (left && left.typed || []).concat(unsaved().filter(function (el) { return el.id !== 'cin'; }).map(function (el) { return { n: nameOf(el), t: words(el) }; })) };   // chat's own box keeps its draft by itself (js/oot-drafts.js)
