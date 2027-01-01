@@ -15627,6 +15627,12 @@ function _ootFlyerReviewReasons(ev){
 }
 var _ootFlyerCache = {};
 
+/** Why a sheet's button did nothing, above that button. It scrolls into view: on a long sheet it opened past the bottom edge. */
+function _ootSheetError(e, words){
+  e.style.display = 'block'; e.textContent = words;
+  [e.nextElementSibling, e].forEach(function(x){ if(x) x.scrollIntoView({ block: 'nearest' }); });
+}
+
 // ── The change sheet (and Cancel gig) ──
 function _ootOpenGigChange(ev, opts){
   opts = opts || {};
@@ -15646,7 +15652,7 @@ function _ootOpenGigChange(ev, opts){
     (st.cancel && window.OOT_PAY_TERMS ? OOT_PAY_TERMS.cancelHtml(ev) : '') +   // PAY-TERMS: a deposit that was in
     '<label class="onb-label">Note (optional)<input class="onb-input gc-note" maxlength="300" placeholder="' + (st.cancel ? 'e.g. Venue closed for repairs' : 'e.g. Use the side entrance') + '" value="' + _ootE(opts.note || '') + '"></label>' +
     '<div class="gc-who-box"></div>' +
-    '<div class="onb-label">Preview</div><div class="gc-preview"></div><div class="onb-error gc-err" style="display:none"></div>' +
+    '<div class="onb-label">Preview</div><div class="gc-preview"></div><div class="onb-error gc-err" role="alert" style="display:none"></div>' +
     '<button type="button" class="onb-primary gc-save' + (st.cancel ? ' oot-danger-btn' : '') + '" disabled>' + (st.cancel ? 'Cancel this gig' : 'Save change') + '</button></div>';
   var q = function(s){ return ov.querySelector(s); };
   q('.gc-close').onclick = function(){ ov.remove(); };
@@ -15697,8 +15703,8 @@ function _ootOpenGigChange(ev, opts){
     }).then(function(res){
       if(res.alreadyCanceled){ ov.remove(); toast('This gig was already canceled' + (st.cancel ? ' — nothing more to do.' : '.'), {tone:'info', duration:5000}); return; }
       if(res.conflict){
-        var e = q('.gc-err'); e.style.display = 'block'; saving = false; stale = true; upd();
-        e.textContent = _ootRehName(res.conflict.by) + ' changed this gig a moment ago. Nothing was saved — close this and review the gig again.';
+        saving = false; stale = true; upd();
+        _ootSheetError(q('.gc-err'), _ootRehName(res.conflict.by) + ' changed this gig a moment ago. Nothing was saved — close this and review the gig again.');
         return;
       }
       try { if(st.cancel && window.OOT_PAY_TERMS) OOT_PAY_TERMS.cancelSave(ev, ov); } catch(e){}   // PAY-TERMS: Kept / Refunded / fee
@@ -16282,7 +16288,7 @@ function _ootOpenPublish(s, after){
       '<div class="gc-gig"><b>' + _ootE(s.name) + '</b> for ' + _ootE(ev.title || 'the gig') + ' · ' + _ootE(_ootNoticeDate(ev.date)) + '<br><span class="onb-muted">' + _ootE(_ootBandName()) + (last ? ' · replaces revision ' + last.rev : '') + '</span></div>' +
       '<div class="onb-label">What changed</div><div class="gc-pv pub-summary">' + summary.map(function(l){ return '<div class="ns-line">' + _ootE(l) + '</div>'; }).join('') + '</div>' +
       '<div class="pub-who-box"></div>' +
-      '<div class="onb-error pub-err" style="display:none"></div><button type="button" class="onb-primary pub-save">Publish revision ' + rev + '</button>' +
+      '<div class="onb-error pub-err" role="alert" style="display:none"></div><button type="button" class="onb-primary pub-save">Publish revision ' + rev + '</button>' +
       _ootOnbHelp('Working draft vs. published', 'Edits to a setlist stay a <b>working draft</b>. Musicians\' show view and stage exports use the <b>published</b> version until you publish again. Each published version asks for its own Got it.') + '</div>';
     ov.querySelector('.pub-close').onclick = function(){ ov.remove(); };
     // Who needs to know: the same list as Change the gig (js/oot-pickers.js), with its count and Select all / none.
@@ -16310,7 +16316,7 @@ function _ootOpenPublish(s, after){
         return GC().apply({ db: db, bandId: _ootBandIdNow(), gigId: String(ev.id), expectLastChangeId: expect, built: built, gigUpdate: {}, supersedeNotices: supersede,
           extraSets: [{ path: 'setlistPubs/' + s.id + '__r' + rev, data: pub }] });
       }).then(function(res){
-        if(res.conflict){ publishing = false; stale = true; pubBtn(); var e = ov.querySelector('.pub-err'); e.style.display = 'block'; e.textContent = 'The gig changed a moment ago. Nothing was published — close this and publish again.'; return; }
+        if(res.conflict){ publishing = false; stale = true; pubBtn(); _ootSheetError(ov.querySelector('.pub-err'), 'The gig changed a moment ago. Nothing was published — close this and publish again.'); return; }
         ov.remove(); toast('Published revision ' + rev + (recipients.length ? ' — sent to ' + recipients.length : ''), {tone:'success'});
         if(recipients.length) _ootPushEvent('setlist-published', 'changeId', changeId);   // Setlist updates: Alert me
         _ootLoadPubs(s.id).then(function(){ try { rSets(); } catch(e){} try { _ootRenderShow(); } catch(e){} if(after) after(); });

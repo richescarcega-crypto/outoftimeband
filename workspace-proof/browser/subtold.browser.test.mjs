@@ -8,6 +8,8 @@
 //   SUBT3 a setlist sent to everyone adds people to the next change; a save that fails leaves the button and the preview
 //         counting who is ticked now; the line is announced, once; long names stay in their buttons at 360 px and with
 //         letters twice the size; the names say "(sub)"; Edit gig's change is readable in light mode.
+//   SUBT4 another leader changes the gig while Change, Publish or Cancel is open: the button saves nothing, says so on screen
+//         and stays off; closed, opened again and sent, the notice is on a bandmate's phone.
 // Shortcuts a customer can't take: accounts made on the emulator with `?accounts=1` (journeys.mjs) and links carried from
 // phone to phone by the test; "no signal" is Playwright's setOffline; SUBT3 sets twice-as-large letters and light mode with page.evaluate; "Theo got nothing" is read on Theo's phone and also in the database.
 import { test, before, after } from 'node:test';
@@ -412,4 +414,68 @@ test('SUBT3 a setlist adds people; a failed save counts who is ticked now; the l
   await fresh();
   await t.test('Publish: names stay in their rows', async () => { await openPublish(p, 'Pier Set'); assert.deepEqual(await spills(p, '#oot-pub label.ow-row'), []); });
   for (const s of [pat, ...phones]) await s.ctx.close();
+});
+
+test('SUBT4 another leader changes the gig while Change, Publish or Cancel is open: it says so, sends nothing and stays off; opened again, it reaches Sam', { timeout: 600000 }, async (t) => {
+  const pat = await start(), p = pat.page, when = { months: 1, day: 12 };
+  const sam = await joins(p, 'Sam Okafor'), kit = await joins(p, 'Kit Malone');
+  // Pat makes Kit an admin: a second leader.
+  await J.openTab(p, 'band', '#band-roster-menu-btn');
+  await p.click('#band-roster-menu-btn');
+  await p.locator('#band-roster-action-sheet button', { hasText: 'Roles' }).first().click();
+  await p.locator('#oot-roles .roles-row', { hasText: 'Kit Malone' }).locator('.roles-set[data-role="admin"]').click();
+  await waitForToast(p, (x) => x.text === 'Role updated');
+  await kit.page.waitForFunction(() => _ootMyBandRole() === 'admin', null, { timeout: 15000 });   // Kit's phone knows (reads the app, changes nothing)
+  await p.reload(); await p.waitForSelector('#home-menu-btn', { state: 'visible', timeout: 30000 });
+  await J.addGig(p, { ...when, name: 'Winter Supper', venue: 'Harbor Hall', loadin: '5:30', settime: '8' });
+  await addSetlist(p, 'Supper Set', 'Winter Supper');
+  const B = await bandId();
+  const sent = async () => Object.values(await listDocs(testEnv, `bands/${B}/gigChanges`)).length;
+
+  /** Pat's sheet is open; Kit changes the load-in and it's sent; Pat presses the button. */
+  const beaten = async (sheet, save, err, loadin, says) => {
+    await openChange(kit.page, when, loadin);
+    await kit.page.click('#oot-gc .gc-save');
+    await kit.page.waitForSelector('#oot-gc', { state: 'detached', timeout: 15000 });
+    await hears(sam, new RegExp('Load-in.*' + loadin));
+    const n = await sent();
+    await p.click(`${sheet} ${save}`);
+    await p.waitForSelector(`${sheet} ${err}`, { state: 'visible', timeout: 15000 });
+    assert.equal(flat(await p.innerText(`${sheet} ${err}`)), says);
+    const seen = await p.$eval(`${sheet} ${err}`, (e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && [r.top + 3, r.bottom - 3].every((y) => y > 0 && y < innerHeight && e.contains(document.elementFromPoint((r.left + r.right) / 2, y))); });
+    assert.ok(seen, 'the whole message is on screen, with nothing over it');
+    const off = async (why) => assert.equal(await p.isDisabled(`${sheet} ${save}`), true, why);
+    await off('off once the message shows');
+    await p.locator(`${sheet} .gc-who`, { hasText: 'Kit Malone' }).locator('input').uncheck();
+    await off('still off after a name changes');
+    if (await p.locator(`${sheet} .gc-note`).count()) { await p.fill(`${sheet} .gc-note`, 'Use the side door'); await off('still off after typing a note'); }
+    assert.equal(await sent(), n, 'nothing was sent');
+  };
+
+  await t.test('Change the gig', async () => {
+    await openChange(p, when, '5:00 PM');
+    await beaten('#oot-gc', '.gc-save', '.gc-err', '6:15 PM', 'Kit Malone changed this gig a moment ago. Nothing was saved — close this and review the gig again.');
+    await p.click('#oot-gc .gc-close');
+    await openChange(p, when, '4:45 PM');
+    assert.match(flat(await p.innerText('#oot-gc .gc-preview')), /6:15 PM → 4:45 PM/, 'it starts from Kit’s change');
+    await p.click('#oot-gc .gc-save');
+    await hears(sam, /Load-in.*4:45 PM/);
+  });
+  await t.test('Publish setlist', async () => {
+    await openPublish(p, 'Supper Set');
+    await beaten('#oot-pub', '.pub-save', '.pub-err', '6:30 PM', 'The gig changed a moment ago. Nothing was published — close this and publish again.');
+    await p.click('#oot-pub .pub-close');
+    await openPublish(p, 'Supper Set');
+    await p.click('#oot-pub .pub-save');
+    await hears(sam, /New setlist: Supper Set/);
+  });
+  await t.test('Cancel gig', async () => {
+    await openChange(p, when);
+    await beaten('#oot-gc', '.gc-save', '.gc-err', '6:45 PM', 'Kit Malone changed this gig a moment ago. Nothing was saved — close this and review the gig again.');
+    await p.click('#oot-gc .gc-close');
+    await openChange(p, when);
+    await p.click('#oot-gc .gc-save');
+    await hears(sam, /Winter Supper is canceled/);
+  });
+  for (const s of [pat, sam, kit]) await s.ctx.close();
 });

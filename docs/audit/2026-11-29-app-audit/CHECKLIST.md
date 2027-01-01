@@ -7316,6 +7316,8 @@ theme and to show the import toast, the reminder banner and the suggestion notic
   read. No rules change. *Proof:* `subtold.browser.test.mjs` SUBT1 and SUBT2 (to the sub's own phone, and with no signal), GC6b, PK-U4.
 - [ ] **CHANGE-COPIES-SETLIST (built with SUB-NOT-TOLD, same branch)** Change the gig started with the people the gig's last notice went to, a setlist's too:
   after a setlist sent to one player, a load-in change started with only that player. *Now:* a later setlist adds people and drops nobody. *Proof:* SUBT2, SUBT3, GC6c.
+- [ ] **CONFLICT-OFFSCREEN (built with SUB-NOT-TOLD, same branch)** Another leader changes the gig while Change the gig is open: the button did nothing and the reason
+  opened past the bottom of the sheet, cut off. It now scrolls into view and is announced, in Change, Cancel and Publish. *Proof:* SUBT4.
 - [ ] **EDIT-REVIEW-PALE (built with SUB-NOT-TOLD, same branch)** Edit gig → Save, light mode: the line that says what changed ("Load-in: 5:30 PM → 5:00 PM") was
   almost white on white, live too. It now has the same ink as the text under it. *Proof:* SUBT3 (contrast), pictures 1 and 7.
 - [ ] **GUEST-OR-SUB** (Dec 31; needs the bandleader's yes on one word) The four gig lists (Edit, Change, Cancel, Publish) now say "(sub)". The same person is still a
