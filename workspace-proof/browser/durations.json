@@ -78,6 +78,7 @@
  "browser/tutorial-overview.browser.test.mjs": 94,
  "browser/flyerimport.browser.test.mjs": 15,
  "browser/homelinks.browser.test.mjs": 17,
+ "browser/youtubelink.browser.test.mjs": 40,
  "browser/socialopen.browser.test.mjs": 14,
  "browser/songlookup.browser.test.mjs": 386,
  "browser/foundreport.browser.test.mjs": 64,

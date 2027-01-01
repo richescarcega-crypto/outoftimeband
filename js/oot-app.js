@@ -7785,15 +7785,15 @@ function _handleLateExternalRestoreLeaving(reason){
 // which lets the OS treat it as a proper external navigation. iOS/Android
 // will hand off to the appropriate app (YouTube app if installed) or
 // browser, in both cases with proper back-to-app navigation.
-/** A Facebook or Instagram address without the share-tracking extras a copied link carries (igsh, mibextid…). */
+/** A Facebook, Instagram or YouTube address without the share-tracking extras a copied link carries (igsh, mibextid, si…). */
 function _ootSocialHref(url){
   try {
     var u = new URL(url);
-    ['igsh', 'igshid', 'mibextid', 'fbclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'ref', 'rdid', 'share_url'].forEach(function(k){ u.searchParams.delete(k); });
+    ['igsh', 'igshid', 'mibextid', 'fbclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'ref', 'rdid', 'share_url', 'si', 'feature'].forEach(function(k){ u.searchParams.delete(k); });
     return u.toString();
   } catch(e){ return url; }
 }
-/** How the phone opens a band's Facebook or Instagram button.
+/** How the phone opens a band's Facebook, Instagram or YouTube button.
  *  Android (SOCIAL-BACK, 2026-12-06): the band's page in place of Out of Time, in the same tab, so the phone's Back
  *  returns to Home with one swipe. Rich's Galaxy tests: opening the Facebook or Instagram app (SOC1) took three Backs
  *  (Instagram's Back went to its camera); asking for a Chrome tab (choice A) also took three, once ending on the phone's
@@ -7801,7 +7801,7 @@ function _ootSocialHref(url){
  *  iPhone and computers: the plain https link in a new tab (an iPhone shows ◀ <app name> at the top left). */
 function _ootSocialLaunchUrl(url, kind, ua){
   var clean = _ootSocialHref(url);
-  if((kind !== 'instagram' && kind !== 'facebook') || !/Android/i.test(ua || '')) return { how: 'tab', url: clean };
+  if((kind !== 'instagram' && kind !== 'facebook' && kind !== 'youtube') || !/Android/i.test(ua || '')) return { how: 'tab', url: clean };
   return { how: 'here', url: clean };
 }
 var _ootSocialLast = { at: 0, url: '' };
@@ -13441,20 +13441,27 @@ function _ootRenderBandHomeImages(){
   }
 }
 
-// ── Band links: the band's own Facebook and Instagram, on its Home photo (as Out of Time's are on r968). ──
+// ── Band links: the band's own Facebook, Instagram and YouTube, on its Home photo (as Out of Time's are on r968). ──
 function _ootCleanBandLink(kind, raw){
   var v = String(raw || '').trim();
   if(!v) return '';
   if(kind === 'instagram' && /^@?[A-Za-z0-9._]{1,30}$/.test(v)) return 'https://www.instagram.com/' + v.replace(/^@/, '') + '/';
+  // YOUTUBE-LINK: a bare name is the channel's @handle.
+  if(kind === 'youtube' && /^@?[A-Za-z0-9._-]{3,30}$/.test(v) && !/\.(com|be)$/i.test(v)) return 'https://www.youtube.com/@' + v.replace(/^@/, '');
   if(!/^https?:\/\//i.test(v)) v = 'https://' + v;
   var u; try { u = new URL(v); } catch(e){ return null; }
   var host = u.hostname.toLowerCase().replace(/^(www\.|m\.)/, '');
   var ok = kind === 'facebook' ? /(^|\.)(facebook\.com|fb\.com|fb\.me)$/.test(host) : /(^|\.)instagram\.com$/.test(host);
+  if(kind === 'youtube'){   // the band's page only: a single video, Short or playlist isn't one
+    if(!/(^|\.)youtube\.com$/.test(host) || !/^\/(@[^\/]+|(channel|c|user)\/[^\/]+|(?!(watch|shorts|playlist|embed|live|feed|results|hashtag|v)(\/|$))[^\/@]+)(\/|$)/i.test(u.pathname)) return null;
+    ok = true;
+  }
   if(!ok) return null;
   u.protocol = 'https:';
   return _ootSocialHref(u.toString());
 }
-function _ootBandLinks(){ var l = (_ootBrand.branding || {}).links || {}; return { facebook: l.facebook || '', instagram: l.instagram || '' }; }
+function _ootBandLinks(){ var l = (_ootBrand.branding || {}).links || {}; return { facebook: l.facebook || '', instagram: l.instagram || '', youtube: l.youtube || '' }; }
+function _ootHasBandLinks(){ var l = _ootBandLinks(); return !!(l.facebook || l.instagram || l.youtube); }
 function _ootOpenBandLinks(){
   var ov = document.getElementById('oot-links'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-links'; document.body.appendChild(ov); }
   ov.className = 'oot-sheet-ov';
@@ -13463,6 +13470,7 @@ function _ootOpenBandLinks(){
     '<p class="onb-muted">Shown on ' + _ootE(_ootBandName()) + '\'s Home photo for every bandmate. Leave one empty to hide it.</p>' +
     '<label class="onb-label">Facebook page</label><input class="onb-input links-fb" type="url" inputmode="url" autocomplete="off" placeholder="facebook.com/yourband" value="' + _ootE(cur.facebook) + '">' +
     '<label class="onb-label">Instagram</label><input class="onb-input links-ig" type="text" inputmode="url" autocomplete="off" placeholder="@yourband or instagram.com/yourband" value="' + _ootE(cur.instagram) + '">' +
+    '<label class="onb-label">YouTube</label><input class="onb-input links-yt" type="text" inputmode="url" autocomplete="off" placeholder="@yourband or youtube.com/@yourband" value="' + _ootE(cur.youtube) + '">' +
     '<div class="links-err onb-muted" style="color:#ff8a9a;min-height:1em"></div>' +
     '<button type="button" class="onb-primary links-save">Save links</button></div>';
   var close = function(){ ov.remove(); };
@@ -13471,11 +13479,13 @@ function _ootOpenBandLinks(){
   ov.querySelector('.links-save').onclick = function(){
     var fb = _ootCleanBandLink('facebook', ov.querySelector('.links-fb').value);
     var ig = _ootCleanBandLink('instagram', ov.querySelector('.links-ig').value);
+    var yt = _ootCleanBandLink('youtube', ov.querySelector('.links-yt').value);
     var err = ov.querySelector('.links-err');
     if(fb === null){ err.textContent = 'That Facebook link doesn\u2019t look like a facebook.com address.'; return; }
     if(ig === null){ err.textContent = 'That Instagram link doesn\u2019t look like an instagram.com address or @name.'; return; }
+    if(yt === null){ err.textContent = 'That isn\u2019t a YouTube channel link. Open your channel, copy its address (youtube.com/@yourband), or type your @name.'; return; }
     var st; try { st = _ootSetlistStore(); } catch(e){ return; }
-    window.OOT_MEDIA.setBranding(db, st.bandId, { links: { facebook: fb, instagram: ig } }, ME).then(function(){
+    window.OOT_MEDIA.setBranding(db, st.bandId, { links: { facebook: fb, instagram: ig, youtube: yt } }, ME).then(function(){
       close(); toast('Band links saved', {tone:'success'});
     }, function(){ err.textContent = 'Couldn\u2019t save. Check your connection and try again.'; });
   };
@@ -13485,14 +13495,14 @@ function _ootRenderBandLinks(slot){
   var l = _ootBandLinks();
   var old = slot.querySelector('.oot-home-links'); if(old) old.remove();
   var oldAdd = slot.querySelector('.oot-links-add'); if(oldAdd) oldAdd.remove();
-  if(!l.facebook && !l.instagram){
+  if(!_ootHasBandLinks()){
     // The leader sees where the band's social buttons will go, and adds them from there. Only on the empty
     // panel: over a photo it could take the tap meant for the photo (Home ⋮ → Add social links is always there).
     if(_ootIsBandAdmin() && !slot.querySelector('.oot-home-photo-img')){
       var add = document.createElement('button'); add.type = 'button'; add.className = 'oot-links-add'; add.textContent = '+ Social links';
       // Pinned to the photo's top-right corner here, not only in CSS: never over the photo's middle, where a tap opens the photo.
       add.style.cssText = 'position:absolute;top:10px;right:10px;left:auto;bottom:auto;margin:0;';
-      add.setAttribute('aria-label', 'Add social links (Facebook, Instagram)');
+      add.setAttribute('aria-label', 'Add social links (Facebook, Instagram, YouTube)');
       add.onclick = function(e){ e.stopPropagation(); _ootOpenBandLinks(); };
       slot.appendChild(add);
     }
@@ -13502,14 +13512,16 @@ function _ootRenderBandLinks(slot){
   box.className = 'oot-home-links';
   var fbSvg = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M13.5 21v-7.5h2.55l.38-2.94h-2.93V8.7c0-.85.24-1.43 1.46-1.43h1.55V4.66c-.27-.04-1.19-.12-2.27-.12-2.24 0-3.78 1.37-3.78 3.88v2.16H7.92v2.94h2.54V21h3.04z" fill="#fff"/></svg>';
   var igSvg = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.2" fill="#fff"/></svg>';
+  var ytSvg = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M5.5 5h13A3.5 3.5 0 0 1 22 8.5v7a3.5 3.5 0 0 1-3.5 3.5h-13A3.5 3.5 0 0 1 2 15.5v-7A3.5 3.5 0 0 1 5.5 5zM10 8.6v6.8l5.8-3.4z" fill="#fff"/></svg>';
   // Only web addresses become links (a saved javascript: or data: link is dropped, as everywhere else).
-  var fbUrl = _ootWebUrl(l.facebook), igUrl = _ootWebUrl(l.instagram);
+  var fbUrl = _ootWebUrl(l.facebook), igUrl = _ootWebUrl(l.instagram), ytUrl = _ootWebUrl(l.youtube);
   if(fbUrl) box.innerHTML += '<a class="oot-link-fb" href="' + _ootE(fbUrl) + '" target="_blank" rel="noopener noreferrer" title="Facebook" aria-label="' + _ootE(_ootBandName()) + ' on Facebook">' + fbSvg + '</a>';
   if(igUrl) box.innerHTML += '<a class="oot-link-ig" href="' + _ootE(igUrl) + '" target="_blank" rel="noopener noreferrer" title="Instagram" aria-label="' + _ootE(_ootBandName()) + ' on Instagram">' + igSvg + '</a>';
+  if(ytUrl) box.innerHTML += '<a class="oot-link-yt" href="' + _ootE(ytUrl) + '" target="_blank" rel="noopener noreferrer" title="YouTube" aria-label="' + _ootE(_ootBandName()) + ' on YouTube">' + ytSvg + '</a>';
   // A tap on the pad around the buttons is a near miss: it does nothing (it used to fall through to the photo and open its editor).
   box.onclick = function(e){ e.stopPropagation(); if(e.target === box) e.preventDefault(); };
   box.querySelectorAll('a').forEach(function(a){
-    a.onclick = function(e){ e.preventDefault(); e.stopPropagation(); _ootOpenSocialLink(a.href, a.classList.contains('oot-link-ig') ? 'instagram' : 'facebook', { tab: 'home', externalKind: 'home-social', restoreAfterMs: 1200 }); };
+    a.onclick = function(e){ e.preventDefault(); e.stopPropagation(); _ootOpenSocialLink(a.href, a.classList.contains('oot-link-ig') ? 'instagram' : a.classList.contains('oot-link-yt') ? 'youtube' : 'facebook', { tab: 'home', externalKind: 'home-social', restoreAfterMs: 1200 }); };
   });
   slot.appendChild(box);
 }
@@ -36097,8 +36109,7 @@ function toggleHomeMenu(ev){
     // TAGLINE-HOME (MEDIA-SHEET-SIMPLE): the words under the logo moved here from the logo sheet, after the two pictures.
     var tgNow = _ootBandTaglineForEditor();
     gYours.items.push(mk('Words under the logo', '❝', function(){ _ootEditTagline(); }, { cls: 'hm-tagline', sub: tgNow ? _ootE(tgNow) : 'A short line under the logo on Home' }));
-    var l = _ootBandLinks();
-    gYours.items.push(mk((l.facebook || l.instagram) ? 'Band links (Facebook, Instagram)' : 'Add social links', '🔗', function(){ _ootOpenBandLinks(); }, { sub: 'Shown on the Home photo' }));
+    gYours.items.push(mk(_ootHasBandLinks() ? 'Band links (Facebook, Instagram, YouTube)' : 'Add social links', '🔗', function(){ _ootOpenBandLinks(); }, { sub: 'Shown on the Home photo' }));
   }
   // ASSIST-P2 (staging only): the Assistant box first in Band (js/oot-assist-ui.js).
   if(band && window.OOT_ASSIST_UI && OOT_ASSIST_UI.offered()) gBand.items.unshift(mk('Ask ' + OOT_BRAND.assistant, OOT_ASSIST_UI.ICON, function(){ OOT_ASSIST_UI.open(); }, { cls: 'hm-assist', sub: 'Your AI assistant: say it, and the form is filled in' }));
