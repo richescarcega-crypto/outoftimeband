@@ -6743,7 +6743,7 @@ function _collapseBandContactsForReset(reason){
     // TAP-SPEED: Mates is being left, or is about to be drawn: its places are put back once, after it has been drawn ('enter-band-after-render').
     var going = /^(tab-leave-band|enter-band)$/.test(reason || ''), beside = _ootTab() && !!document.getElementById('contacts-pane');   // beside: a tablet's Contacts stays up; only its open rows close
     if(typeof cardStates !== 'undefined'){
-      cardStates['contacts-list'] = true;
+      cardStates['contacts-list'] = !beside;
       Object.keys(cardStates).forEach(function(k){
         if(/^ct_/.test(k)) cardStates[k] = true;
       });

@@ -349,7 +349,7 @@
     win._ootContactsPillText = function () {
       var pill = $('contacts-pill'); if (!pill) return;
       var n = (win.contacts || []).length, open = !!$('sc-band') && $('sc-band').classList.contains('contacts-open');
-      var t = pill.querySelector('.oot-expand-pill-title'); if (t) t.textContent = 'Contacts';
+      var t = pill.querySelector('.oot-expand-pill-title'); if (t && t.textContent !== 'Contacts') t.textContent = 'Contacts';
       var sub = $('contacts-pill-sub');
       if (sub) { sub.textContent = n ? '' : 'Venues, sound, booking: the people you call'; sub.hidden = !!n; }
       var chips = pill.querySelector('.cd-chips'); if (chips) chips.remove();
@@ -357,7 +357,7 @@
       if (!ch) { ch = doc.createElement('span'); ch.className = 'cd-chev'; ch.setAttribute('aria-hidden', 'true'); ch.innerHTML = CHEV; pill.appendChild(ch); }
       if (tab()) pill.removeAttribute('aria-expanded'); else pill.setAttribute('aria-expanded', open ? 'true' : 'false');
       if (!open && !tab()) return;   // closed: nothing to measure (it is measured as it opens)
-      var el = $('contacts-list'); if (el) el.style.setProperty('--ct-stick', stickTop() + 'px');
+      var el = $('contacts-list'), st = stickTop() + 'px'; if (el && el.style.getPropertyValue('--ct-stick') !== st) el.style.setProperty('--ct-stick', st);
       var az = open && $('ct-az'); if (az && !(tab() && az._fit === win.innerWidth + 'x' + win.innerHeight)) fitAz();   // a tablet's list is as tall as the screen lets it be: fitted already
     };
     /** A tablet has Contacts beside the roster, open for good (js/oot-tablet-panes.js): the list scrolls there by itself. */
