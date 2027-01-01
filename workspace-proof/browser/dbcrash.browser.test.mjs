@@ -32,7 +32,11 @@ beforeEach(async () => { await loadRules(composeBrowserRules()); await testEnv.c
 /** A phone whose crash is meant (the helper fails any other test that has one). Counts its page loads. */
 async function phone(label) {
   expectDbCrash(label);
-  const s = await J.phone(label);
+  // Every sign-up screen shown, across reloads: the shared helper taps Agree by itself, which would hide a second question.
+  const s = await J.phone(label, [], () => { const t = setInterval(() => { const o = document.getElementById('oot-onboard'); if (!o) return; clearInterval(t);
+    const note = () => { const a = JSON.parse(sessionStorage.getItem('__screens') || '[]'), n = o.style.display === 'none' ? 'none' : o.getAttribute('data-onb'); if (a[a.length - 1] !== n) { a.push(n); sessionStorage.setItem('__screens', JSON.stringify(a)); } };
+    note(); new MutationObserver(note).observe(o, { attributes: true, attributeFilter: ['data-onb', 'style'] }); }, 5); });
+  s.screens = () => s.page.evaluate(() => JSON.parse(sessionStorage.getItem('__screens') || '[]'));
   s.loads = 0; s.page.on('load', () => { s.loads++; });
   return s;
 }
@@ -56,11 +60,13 @@ const race = (page) => page.evaluate(async () => {
 });
 /** The words said after the reload; when they are others, why the guard asked. */
 const toastLike = (p, re) => waitForToast(p, (t) => re.test(t.text), 25000).catch(async (e) => { throw new Error(e.message + ' because: ' + await p.evaluate(() => OOT_DB_GUARD.asked)); });
+/** Starts the band, then waits until nothing tapped is still being done: a crash in the first 3 seconds after asks them to check. */
+const startBand = async (s, ...a) => { await J.startBand(s, ...a); await s.page.waitForTimeout(3200); };
 test('DBG1 the real trigger: a refused read stopped and started again kills the library without the guard, and not with it', async () => {
   const phoneOn = async (label, name, email, band) => {
     const s = await phone(label); s.died = false;
     s.page.on('console', (m) => { if (/INTERNAL ASSERTION/.test(m.text())) s.died = true; });
-    await J.startBand(s, name, email, band);
+    await startBand(s, name, email, band);
     return s;
   };
   // First with the guard left out: how many rounds until it dies.
@@ -118,7 +124,7 @@ test('DBG2 Create my band, with the library dead before the tap, at the tap, and
 
 test('DBG3 a message sent just as the library dies arrives once on the bandmate\'s phone; an idle phone that dies gets new messages again', async () => {
   const pat = await phone('DBG3-pat'), sam = await phone('DBG3-sam');
-  await J.startBand(pat, 'Pat Lane', 'pat.dbg3@example.test', BAND);
+  await startBand(pat, 'Pat Lane', 'pat.dbg3@example.test', BAND);
   await J.join(sam, await J.inviteLink(pat.page), 'Sam Reed', 'sam.dbg3@example.test', BAND);
   await J.openBandChat(sam.page); await J.openBandChat(pat.page);
   await say(pat.page, 'Soundcheck at five'); await seesInChat(sam.page, 'Soundcheck at five');
@@ -145,7 +151,7 @@ test('DBG3 a message sent just as the library dies arrives once on the bandmate\
 
 test('DBG4 never under someone typing: a plain notice waits, their words stay, and after Reconnect they are shown to copy; a Save finishes itself', async () => {
   const s = await phone('DBG4-pat'), p = s.page;
-  await J.startBand(s, 'Pat Lane', 'pat.dbg4@example.test', BAND);
+  await startBand(s, 'Pat Lane', 'pat.dbg4@example.test', BAND);
   const editMe = async () => {
     await J.openTab(p, 'band', '#band-roster-menu-btn');
     await p.locator('#ml [data-mid]', { hasText: 'Pat Lane' }).first().locator('.oot-pop-kebab').click();
@@ -200,6 +206,7 @@ test('DBG6 the library dies as the account is made (what the server test hit): t
     await J.waitOnb(p, 'none'); await J.homeShows(p, BAND);
     assert.equal(Object.keys(await listDocs(testEnv, 'bands')).length, 1, 'one band');
     assert.ok(Object.values(await listDocs(testEnv, 'users'))[0].termsV, 'their agreement to the terms is stored');
+    assert.doesNotMatch((await s.screens()).join(), /terms/, 'and never asked for twice');
     await p.waitForTimeout(1500);
     assert.equal(await p.locator('#oot-kept').count(), 0, 'their name and email are not shown back as unsaved');
     assert.equal(s.loads, was + 1);
@@ -213,7 +220,7 @@ test('DBG7 dying again after every reload: it stops after three, says so, keeps 
   const s = await J.phone('DBG7-pat', [], `(() => { if (!localStorage.getItem('kill')) return; const t = setInterval(() => { try { if (!firebase.auth().currentUser || !window.db) return; clearInterval(t); ${KILL} } catch (e) {} }, 5); })()`);
   s.loads = 0; s.page.on('load', () => { s.loads++; });
   const p = s.page;
-  await J.startBand(s, 'Pat Lane', 'pat.dbg7@example.test', BAND);
+  await startBand(s, 'Pat Lane', 'pat.dbg7@example.test', BAND);
   await J.openBandChat(p);
   await p.fill('#cin', 'Van leaves at noon');
   const was = s.loads;
@@ -235,7 +242,7 @@ test('DBG7 dying again after every reload: it stops after three, says so, keeps 
 
 test('DBG8 Stage mode is never interrupted, even with a save waiting; closing it reconnects and finishes the save', async () => {
   const s = await phone('DBG8-pat'), p = s.page;
-  await J.startBand(s, 'Pat Lane', 'pat.dbg8@example.test', BAND);
+  await startBand(s, 'Pat Lane', 'pat.dbg8@example.test', BAND);
   await J.openBandChat(p);   // the conversation the message below is for
   await J.openTab(p, 'songs', '#library-list');
   for (const t of ['Harbor Lights', 'Northbound Train']) {
@@ -278,7 +285,7 @@ test('DBG9 no signal: with the app kept on the phone it opens again offline and 
   expectDbCrash('DBG9-kept');
   const s = await J.phone('DBG9-kept', [], null, { serviceWorkers: 'allow' }), p = s.page;
   s.loads = 0; p.on('load', () => { s.loads++; });
-  await J.startBand(s, 'Pat Lane', 'pat.dbg9@example.test', BAND);
+  await startBand(s, 'Pat Lane', 'pat.dbg9@example.test', BAND);
   await p.reload(); await J.homeShows(p, BAND);
   await p.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller), null, { timeout: 20000 });
   await J.openBandChat(p);
@@ -293,7 +300,7 @@ test('DBG9 no signal: with the app kept on the phone it opens again offline and 
   await s.ctx.close();
 
   const c = await phone('DBG9-nocopy');   // the helper's usual phone: no service worker
-  await J.startBand(c, 'Sam Reed', 'sam.dbg9@example.test', 'Copper Moon Band');
+  await startBand(c, 'Sam Reed', 'sam.dbg9@example.test', 'Copper Moon Band');
   await c.ctx.setOffline(true);
   was = c.loads; await kill(c.page);
   await c.page.waitForFunction(() => /It reconnects when your signal is back\. Keep it open\./.test((document.getElementById('oot-dbg') || {}).innerText || ''), null, { timeout: 15000 });
@@ -307,7 +314,7 @@ test('DBG9 no signal: with the app kept on the phone it opens again offline and 
 
 test('DBG10 two tabs of the app: one dying reloads only itself; both dying reload once each', async () => {
   const s = await phone('DBG10-pat');
-  await J.startBand(s, 'Pat Lane', 'pat.dbg10@example.test', BAND);
+  await startBand(s, 'Pat Lane', 'pat.dbg10@example.test', BAND);
   const two = { page: await s.ctx.newPage(), loads: 0 };
   two.page.on('load', () => { two.loads++; });
   await two.page.goto(J.appUrl()); await J.homeShows(two.page, BAND);
@@ -326,7 +333,7 @@ test('DBG10 two tabs of the app: one dying reloads only itself; both dying reloa
 
 test('DBG12 taking something away is finished too: a reaction taken back is gone; pay taken off a player is gone, and the person is asked to check it', async () => {
   const s = await phone('DBG12-pat'), p = s.page;
-  await J.startBand(s, 'Pat Lane', 'pat.dbg12@example.test', BAND);
+  await startBand(s, 'Pat Lane', 'pat.dbg12@example.test', BAND);
   const b = await bandId();
   await J.openBandChat(p); await say(p, 'Hello all'); await seesInChat(p, 'Hello all');
   await p.waitForFunction(() => OOT_DB_GUARD._stats().pending === 0);
@@ -354,7 +361,7 @@ test('DBG13 storage refused: it never reloads by itself, says the change can\'t 
     if (!localStorage.getItem('kill')) return; const t = setInterval(() => { try { if (!firebase.auth().currentUser || !window.db) return; clearInterval(t); ${KILL} } catch (e) {} }, 5); })()`);
   s.loads = 0; s.page.on('load', () => { s.loads++; });
   const p = s.page;
-  await J.startBand(s, 'Pat Lane', 'pat.dbg13@example.test', BAND);
+  await startBand(s, 'Pat Lane', 'pat.dbg13@example.test', BAND);
   await J.openBandChat(p); await p.fill('#cin', 'Load in at six');
   const was = s.loads;
   await kill(p, "localStorage.setItem('full', '1'); localStorage.setItem('kill', '1'); document.getElementById('send-btn').click();");
@@ -371,7 +378,7 @@ test('DBG13 storage refused: it never reloads by itself, says the change can\'t 
 
 test('DBG14 writing in chat: it asks first, and after Reconnect the same conversation is open with the words in the box', async () => {
   const s = await phone('DBG14-pat'), p = s.page;
-  await J.startBand(s, 'Pat Lane', 'pat.dbg14@example.test', BAND);
+  await startBand(s, 'Pat Lane', 'pat.dbg14@example.test', BAND);
   await J.openBandChat(p); await p.click('#cin');
   await p.locator('#cin').pressSequentially('Can everyone get to', { delay: 30 });
   await p.waitForTimeout(3200);
@@ -390,7 +397,7 @@ test('DBG14 writing in chat: it asks first, and after Reconnect the same convers
 
 test('DBG15 a form with words in it is never closed by a save that isn\'t those words: the app\'s own records, or another change', async () => {
   const s = await phone('DBG15-pat'), p = s.page;
-  await J.startBand(s, 'Pat Lane', 'pat.dbg15@example.test', BAND);
+  await startBand(s, 'Pat Lane', 'pat.dbg15@example.test', BAND);
   await J.openTab(p, 'cal', '#sc-cal .dc'); await J.toMonth(p, 1);
   await p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: /^14$/ }) }).first().click(); await p.waitForSelector('#evm.on');
   await p.locator('#evm button', { hasText: 'Show, performance' }).click(); await p.waitForSelector('#gd-name');
@@ -408,7 +415,7 @@ test('DBG15 a form with words in it is never closed by a save that isn\'t those 
 
 test('DBG16 no longer sharing a personal event: if the library dies at Save, bandmates still stop seeing the busy time', async () => {
   const s = await phone('DBG16-pat'), p = s.page;
-  await J.startBand(s, 'Pat Lane', 'pat.dbg16@example.test', BAND);
+  await startBand(s, 'Pat Lane', 'pat.dbg16@example.test', BAND);
   const b = await bandId(), busy = async () => Object.keys(await listDocs(testEnv, 'bands/' + b + '/busy')).length;
   // SHORTCUT: the sheet is opened by its own function; filling it, the ticks and Save are the person's.
   const open = (id) => p.evaluate((x) => _ootOpenPersonalSheet('2027-02-14', x ? _ootPersonal.find((e) => e.id === x) : null), id);
@@ -426,6 +433,88 @@ test('DBG16 no longer sharing a personal event: if the library dies at Save, ban
   const then = s.loads; await kill(p, "document.getElementById('app-confirm-ok').click();"); await reloaded(s, then);
   await toastLike(p, /^Reconnected\. Your last change is saved\.$/);
   assert.equal(await busy(), 0); assert.deepEqual(await listDocs(testEnv, 'users/' + uid + '/personal'), {});
+  await s.ctx.close();
+});
+
+/** Opens the app (or an invitation) and fills in Create your account up to the button. */
+async function signUpForm(p, url) {
+  await p.goto(url || J.appUrl());
+  await J.waitOnb(p, url ? 'invite' : 'welcome'); await p.click('#oot-onboard .onb-go-create'); await J.waitOnb(p, 'create-account');
+}
+// SHORTCUT: the app's own "store the agreement" is wrapped, so the library dies exactly there.
+const AT_TERMS = { dead: `const real = OOT_LEGAL.record; OOT_LEGAL.record = function () { ${KILL} return real.apply(this, arguments); };`,
+  sent: `const real = OOT_LEGAL.record; OOT_LEGAL.record = function () { db.disableNetwork(); const r = real.apply(this, arguments); setTimeout(() => { ${KILL} }, 300); return r; };` };
+
+test('DBG17 the library dies while the agreement is being stored: it is stored, never asked for twice, and one tap makes the band', async () => {
+  for (const when of ['dead', 'sent']) {
+    await testEnv.clearFirestore();
+    const s = await phone('DBG17-' + when), p = s.page;
+    await signUpForm(p); await p.evaluate(AT_TERMS[when]);
+    const was = s.loads;
+    await J.createAccount(p, 'Pat Lane', when + '.dbg17@example.test'); await reloaded(s, was);
+    await p.waitForFunction(() => document.getElementById('oot-onboard').getAttribute('data-onb') === 'create-band', null, { timeout: 15000 });
+    assert.doesNotMatch((await s.screens()).join(), /terms/, when + ': not asked to agree again');
+    assert.equal(await p.inputValue('#oot-onboard .onb-my-name'), 'Pat Lane');
+    await p.fill('#oot-onboard .onb-band-name', BAND); await p.click('#oot-onboard .onb-create-band');
+    await J.waitOnb(p, 'none'); await J.homeShows(p, BAND);
+    assert.ok(Object.values(await listDocs(testEnv, 'users'))[0].termsV, when + ': the agreement is on the server');
+    assert.equal(Object.keys(await listDocs(testEnv, 'bands')).length, 1);
+    assert.equal(s.loads, was + 1);
+    await s.ctx.close();
+  }
+});
+
+test('DBG18 the library dies at each step of an invitation: as it opens, while the agreement is stored, at Join band, and with the join on its way: they end up in the band under the name they typed', async () => {
+  const pat = await phone('DBG18-pat');
+  await startBand(pat, 'Pat Lane', 'pat.dbg18@example.test', BAND);
+  const b = await bandId();
+  for (const when of ['open', 'terms', 'tap', 'sent']) {
+    const link = await J.inviteLink(pat.page);
+    const s = await phone('DBG18-' + when), p = s.page;
+    await signUpForm(p, link);
+    let was = s.loads;
+    if (when === 'open') { await kill(p); await reloaded(s, was); await J.waitOnb(p, 'invite'); await p.click('#oot-onboard .onb-go-create'); await J.waitOnb(p, 'create-account'); was = s.loads; }
+    if (when === 'terms') await p.evaluate(AT_TERMS.dead);
+    await J.createAccount(p, 'Sam Cole', when + '.dbg18@example.test');
+    if (when === 'terms') await reloaded(s, was);
+    await p.waitForFunction(() => document.getElementById('oot-onboard').getAttribute('data-onb') === 'join', null, { timeout: 15000 });
+    await p.fill('#oot-onboard .onb-my-name', 'Sammy ' + when);
+    was = s.loads;
+    if (when === 'tap') await kill(p, "document.querySelector('#oot-onboard .onb-join').click();");
+    else {
+      // SHORTCUT: the network is held, so there is a moment between sending the join and its answer (as in DBG2).
+      if (when === 'sent') await p.evaluate(() => { const real = firebase.firestore.WriteBatch.prototype.commit; firebase.firestore.WriteBatch.prototype.commit = function () { db.disableNetwork(); const r = real.apply(this, arguments); setTimeout(() => { window.__sent = 1; }, 300); return r; }; });
+      await p.click('#oot-onboard .onb-join');
+      if (when === 'sent') { await p.waitForFunction(() => window.__sent === 1); await kill(p); }
+    }
+    if (when === 'tap' || when === 'sent') await reloaded(s, was);
+    await J.waitOnb(p, 'none', 25000); await J.homeShows(p, BAND);
+    await waitForToast(p, (t) => t.text === 'You joined ' + BAND + '.', 15000);
+    const uid = await p.evaluate(() => firebase.auth().currentUser.uid);
+    const m = (await listDocs(testEnv, 'bands/' + b + '/memberships'))[uid];
+    assert.equal(m.status, 'active'); assert.equal(m.displayName, 'Sammy ' + when);
+    assert.ok((await listDocs(testEnv, 'users'))[uid].termsV, when + ': the agreement is stored');
+    assert.doesNotMatch((await s.screens()).join(), /terms|create-band/, when + ': no second question, and never sent to make a band');
+    assert.equal(await p.locator('#oot-kept').count(), 0, 'nothing to type again');
+    await s.ctx.close();
+  }
+  assert.equal(Object.keys(await listDocs(testEnv, 'bands')).length, 1);
+  await pat.ctx.close();
+});
+
+test('DBG19 no crash, but the server doesn\'t answer as the agreement is stored: Create account doesn\'t hang, and the agreement is stored when it does', async () => {
+  const s = await phone('DBG19-pat'), p = s.page;
+  await signUpForm(p);
+  // SHORTCUT: the database's network is switched off and on by its own functions, as a signal that comes and goes.
+  await p.evaluate(() => { const real = OOT_LEGAL.record; OOT_LEGAL.record = function () { db.disableNetwork(); return real.apply(this, arguments); }; });
+  await J.createAccount(p, 'Pat Lane', 'pat.dbg19@example.test');
+  await p.waitForFunction(() => document.getElementById('oot-onboard').getAttribute('data-onb') === 'create-band', null, { timeout: 15000 });
+  await p.evaluate(() => db.enableNetwork());
+  await p.fill('#oot-onboard .onb-band-name', BAND); await p.click('#oot-onboard .onb-create-band');
+  await J.waitOnb(p, 'none'); await J.homeShows(p, BAND);
+  assert.ok(Object.values(await listDocs(testEnv, 'users'))[0].termsV);
+  assert.doesNotMatch((await s.screens()).join(), /terms/);
+  assert.equal(s.loads, 1);
   await s.ctx.close();
 });
 

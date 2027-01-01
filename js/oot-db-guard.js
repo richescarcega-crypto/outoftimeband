@@ -284,12 +284,12 @@
     return String(t || el.getAttribute('aria-label') || el.getAttribute('placeholder') || 'Text').replace(/\s+/g, ' ').trim().slice(0, 60);
   }
   /** What was typed and isn't saved. Search boxes don't matter; Create my band
-   *  puts its own words back (js/oot-app.js). */
+   *  and Join put their own words back (js/oot-app.js). */
   function typed() {
     return touched.filter(function (el) {
       if (!shown(el) || el.type === 'search' || !words(el)) return false;
       var o = el.closest('#oot-onboard'), at = o ? o.getAttribute('data-onb') : '';
-      return at !== 'create-band' && !(at === 'create-account' && uid());   // the account is made: its name and email are in it
+      return at !== 'create-band' && at !== 'join' && !(/^(create-account|sign-in)$/.test(at) && uid());   // the account is made: its name and email are in it
     });
   }
   /** …and isn't in a save that is waiting either. */
@@ -402,7 +402,7 @@
       return finishSaves(rec);
     });
     // The app's first screen waits for this (a band half made must be there, or not, before it asks), but not for ever.
-    api.ready = Promise.race([finish, new Promise(function (r) { setTimeout(r, navigator.onLine === false ? 0 : 8000); })]).then(function () {}, function () {});
+    api.ready = Promise.race([finish, new Promise(function (r) { setTimeout(r, navigator.onLine === false ? 0 : 12000); })]).then(function () {}, function () {});
     finish.then(function (r) { if (r) atHome(function () { back(rec, r); }); }, function () {});
   }
   function online() { return navigator.onLine !== false ? Promise.resolve() : new Promise(function (r) { root.addEventListener('online', r, { once: true }); }); }
@@ -451,7 +451,7 @@
     var b = doc.getElementById('tb-' + rec.tab);
     if (rec.tab && rec.tab !== 'home' && b && !lastTap) safely(function () { root.go(rec.tab, b); if (rec.tab === 'chat' && rec.chat) root.openThread(rec.chat); });
     var say = root.toast || function () {};
-    if (rec.keep['create-band'] && r.ok) return;   // the band opens with its own welcome
+    if ((rec.keep['create-band'] || rec.keep.join) && r.ok) return;   // the band opens with its own welcome
     // "Saved" only when all of it is proven. Otherwise they are asked to look.
     var mine = (rec.personal ? 'Please check your personal event: your bands may still see you as busy.' : '');
     if (!r.ok) say('Reconnected. ' + (mine || 'We couldn\'t tell if your last change was saved. Please check it.'), { tone: 'error', duration: 8000 });

@@ -12306,6 +12306,18 @@ function _ootPendingJoin(op, value){
 /** Decides the next screen from: invitation in the link, signed-in account, its bands. */
 function _ootOnbRoute(){
   var S = window.OOT_BAND_SETUP;
+  // DB-CRASH: after a reconnect, any half-made save (the agreement, a band, a join) is finished before the next screen is
+  // chosen; then a band being created or joined carries on by itself.
+  var G = window.OOT_DB_GUARD;
+  if(G && G.resuming){
+    G.resuming = false;
+    return G.ready.then(function(){
+      OOT_ONB.again = G.kept('create-band'); OOT_ONB.joinAgain = G.kept('join');
+      var u = OOT_ONB.user;
+      if(!G.kept('terms') || !u || !window.OOT_LEGAL) return null;
+      return window.OOT_LEGAL.agreed(db, u.uid).then(function(ok){ return ok ? null : _ootTermsRecord(u); }, function(){});   // the box was ticked: it isn't asked twice
+    }).then(_ootOnbRoute);
+  }
   // TERMS-AT-SIGNUP: a signed-in account that hasn't agreed to this version of the Terms and Privacy policy is asked first.
   if(OOT_ONB.user && window.OOT_LEGAL && OOT_ONB.termsOk !== OOT_ONB.user.uid) return _ootTermsGate(_ootOnbRoute);
   if(OOT_ONB.joinParamBad) return _ootOnbInviteProblem('not-found', null);
@@ -12318,9 +12330,10 @@ function _ootOnbRoute(){
         var state = S.inviteState(inv, Date.now());
         // REJOIN-REMOVED: a sub (Guest) opening a musician's unused link is offered the step up; anyone else already in goes in.
         var raise = m && m.status === 'active' && m.role === 'guest' && S.inviteRole(inv) === 'member' && state === 'active';
-        if(m && m.status === 'active' && !raise) return _ootOnbAskR968(j.bandId, m, inv, (inv && inv.bandName) || j.bandId, {});
+        if(m && m.status === 'active' && !raise) { var ja = OOT_ONB.joinAgain; OOT_ONB.joinAgain = null; return _ootOnbAskR968(j.bandId, m, inv, (inv && inv.bandName) || j.bandId, { joined: !!(ja && ja.started) }); }
         if(state !== 'active') return _ootOnbInviteProblem(state, inv);
-        return _ootOnbJoinConfirm();
+        var again = OOT_ONB.joinAgain; OOT_ONB.joinAgain = null;
+        return _ootOnbJoinConfirm(again);
       });
     }, function(err){ return _ootOnbInviteProblem('not-found', null); });
   }
@@ -12383,9 +12396,6 @@ function _ootFastCheck(r){
   }, function(err){ if(err && err.code === 'permission-denied') again(); });   // no signal: the next opening checks
 }
 function _ootOnbLoadBandsAndGo(){
-  // DB-CRASH: after a reconnect, any half-made save is finished first, and a band being created carries on.
-  var G = window.OOT_DB_GUARD;
-  if(G && G.resuming){ G.resuming = false; return G.ready.then(function(){ OOT_ONB.again = G.kept('create-band'); return _ootOnbLoadBandsAndGo(); }); }
   var again = OOT_ONB.again; OOT_ONB.again = null;
   var fast = OOT_ONB.fastTried || again ? null : _ootFastRecord();
   OOT_ONB.fastTried = true;
@@ -12538,6 +12548,7 @@ function _ootOnbAuth(mode, then){
     btn.disabled = true; _ootOnbErr(card, '');
     var auth = firebase.auth();
     if(create && agree && !agree.ticked()){ btn.disabled = true; return; }
+    _ootOnbSlow(btn);   // SIGNUP-HANG: a slow answer says so here too
     var p = create
       ? auth.createUserWithEmailAndPassword(email, pw).then(function(c){ OOT_ONB.newAccount = true; return c.user.updateProfile({ displayName: name }).then(function(){ _ootVerifySend(c.user, true); return c.user; }); })
       : auth.signInWithEmailAndPassword(email, pw).then(function(c){ return c.user; });
@@ -12579,10 +12590,17 @@ function _ootOnbGoogleErrText(err){
   return _ootOnbAuthErrText(err);
 }
 /** TERMS-AT-SIGNUP: stores this account's agreement (version + server time on users/{uid}). Never blocks: if it can't
-    be saved now, the account is asked again before its bands open (_ootTermsGate). */
+    be saved now, the account is asked again before its bands open (_ootTermsGate). SIGNUP-HANG (Jan 1): a save with no
+    answer, neither yes nor no, held Create account for ever. After 5 seconds sign-up goes on; the save stays queued and is
+    remembered as agreed only once the server has it, so a later opening asks again if it never got there. */
 function _ootTermsRecord(u){
   if(!window.OOT_LEGAL || !u) return Promise.resolve();
-  return window.OOT_LEGAL.record(db, u.uid, firebase.firestore.FieldValue.serverTimestamp()).then(function(){ OOT_ONB.termsOk = u.uid; }, function(){});
+  var ok = function(){ OOT_ONB.termsOk = u.uid; };
+  return Promise.race([window.OOT_LEGAL.record(db, u.uid, firebase.firestore.FieldValue.serverTimestamp()).then(ok, function(){}),
+    new Promise(function(go){ setTimeout(function(){
+      var G = window.OOT_DB_GUARD; if(G && G._stats().dead) return;   // the library died: the reconnect carries on from here
+      ok(); go();
+    }, 5000); })]);
 }
 /** TERMS-AT-SIGNUP: before a signed-in account's bands open, it has agreed to this version, or it's asked once. If the
     record can't be read (offline), the band opens and the question waits for a later open: nobody is locked out. */
@@ -12678,6 +12696,18 @@ try { if(window.OOT_DB_GUARD) OOT_DB_GUARD.keep('create-band', function(){
   var b = o.querySelector('.onb-create-band');
   return { started: b.disabled, bandId: b.getAttribute('data-band') || '', bandName: o.querySelector('.onb-band-name').value, myName: o.querySelector('.onb-my-name').value, payOpen: window.OOT_PAY_OPEN ? OOT_PAY_OPEN.setupValue(o.querySelector('.onb-card')) : false };
 }); } catch(e){}
+try { if(window.OOT_DB_GUARD){
+  OOT_DB_GUARD.keep('join', function(){
+    var o = document.getElementById('oot-onboard'); if(!o || o.style.display === 'none' || o.getAttribute('data-onb') !== 'join' || !OOT_ONB.join) return null;
+    return { started: o.querySelector('.onb-join').disabled, token: OOT_ONB.join.token, myName: o.querySelector('.onb-my-name').value };
+  });
+  // The agreement was given (the box ticked and the account made, or Agree tapped) and may not be stored yet.
+  OOT_DB_GUARD.keep('terms', function(){
+    var o = document.getElementById('oot-onboard'), u = firebase.auth().currentUser; if(!o || o.style.display === 'none' || !u || OOT_ONB.termsOk === u.uid) return null;
+    var at = o.getAttribute('data-onb'), box = o.querySelector('.onb-terms'), b = o.querySelector('.onb-terms-agree');
+    return (at === 'create-account' && box && box.checked) || (/^terms/.test(at) && b && b.disabled && (!box || box.checked)) ? 1 : null;
+  });
+} } catch(e){}
 /** The account has started its 3 bands (js/oot-band-setup.js 'band-cap'). Nothing was created. */
 function _ootOnbBandCap(){
   var u = OOT_ONB.user;
@@ -12744,7 +12774,7 @@ function _ootOnbInvitePreview(){
   card.querySelector('.onb-go-create').onclick = function(){ _ootOnbAuth('create'); };
   card.querySelector('.onb-go-signin').onclick = function(){ _ootOnbAuth('signin'); };
 }
-function _ootOnbJoinConfirm(){
+function _ootOnbJoinConfirm(again){
   var inv = OOT_ONB.invite, u = OOT_ONB.user, j = OOT_ONB.join;
   var card = _ootOnbScreen('join', 'Join ' + inv.bandName + '?',
     '<p class="onb-muted">Invited by <b>' + _ootOnbEsc(inv.invitedByName || 'the bandleader') + '</b>. You\'re signed in as ' + _ootOnbEsc(u.email || '') + '.</p>' +
@@ -12772,6 +12802,8 @@ function _ootOnbJoinConfirm(){
         _ootOnbErr(card, _ootOnbSetupErrText(err));
       });
   };
+  // DB-CRASH: the app had to reconnect here. The name typed is back; a join already asked for carries on by itself.
+  if(again && again.token === j.token){ card.querySelector('.onb-my-name').value = again.myName; if(again.started) btn.click(); }
 }
 /**
  * The invitation named a musician from the original app: ask "Are you <name>?". Yes records a claim the
