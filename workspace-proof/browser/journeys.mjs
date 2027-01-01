@@ -131,10 +131,11 @@ export function journeys(getServer) {
     // (Older builds some regression tests run, e.g. 3d5bf16, don't mark it: no wait there.)
     await page.waitForFunction(() => !!document.body.getAttribute('data-band-role') || typeof window._ootApplyMemberContacts !== 'function', null, { timeout: 15000 });
   }
-  async function startBand(s, name, email, bandName) {
+  /** icon: the app was opened from its Home Screen icon, so a signed-out person starts on Sign in (DEVICES-TOLD) and taps New here? */
+  async function startBand(s, name, email, bandName, { icon = false } = {}) {
     await s.page.goto(appUrl());
-    await waitOnb(s.page, 'welcome');
-    await s.page.click('#oot-onboard .onb-go-create');
+    await waitOnb(s.page, icon ? 'sign-in' : 'welcome');
+    await s.page.click('#oot-onboard ' + (icon ? '.onb-switch' : '.onb-go-create'));
     await waitOnb(s.page, 'create-account');
     await createAccount(s.page, name, email);
     await waitOnb(s.page, 'create-band');

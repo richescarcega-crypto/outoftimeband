@@ -2,7 +2,8 @@
 //   GD-WHO-SUB      Rosa, a sub: first her own screen shows she can't add songs, suggest a song or vote on one. Help
 //                   then lists no lesson whose permission her role lacks (js/oot-help.js NEEDS: profile photo,
 //                   contacts, adding/importing songs and lyrics, details, song and rehearsal suggestions, gig offers);
-//                   search doesn't find them and a video's Next skips them. Pat, the owner, still has them all.
+//                   search doesn't find them and a video's Next skips them. Pat, the owner, still has them all. The special
+//                   features play every film for her too (request 596); the headings follow once the lesson plan is approved.
 //   GD-WHO-SETLIST  Sam, a musician in a band where only owners and admins make setlists, has no Add setlist: Help
 //                   keeps the Build a setlist video for him but offers no Show me. Once Pat lets everyone change
 //                   setlists, Sam is offered Show me and its first steps reach Add setlist.
@@ -59,9 +60,9 @@ async function openHelp(p) {
   await p.waitForSelector('#oot-help .hlp-overview');
 }
 async function closeHelp(p) { await p.click('#oot-help .hlp-close'); await p.waitForSelector('#oot-help', { state: 'detached' }); }
-/** The lessons Help lists (every row, video or Show me), by id. */
-const listed = (p) => p.$$eval('#oot-help .hlp-panel [data-l], #oot-help .hlp-panel [data-g], #oot-help .hlp-panel [data-id]',
-  (es) => [...new Set(es.map((e) => e.getAttribute('data-l') || e.getAttribute('data-g') || e.getAttribute('data-id')))]);
+/** The lessons Help lists under its headings (every row, video or Show me), by id; `feat`: the special features' films. */
+const listed = (p, feat) => p.$$eval('#oot-help .hlp-panel [data-l], #oot-help .hlp-panel [data-g], #oot-help .hlp-panel [data-id]',
+  (es, f) => [...new Set(es.filter((e) => !!e.closest('#hlp-p-special') === f).map((e) => e.getAttribute('data-l') || e.getAttribute('data-g') || e.getAttribute('data-id')))], !!feat);
 const showMe = (p, id) => p.locator(`#oot-help button[data-g="${id}"]`).count();
 /** Type in Help's search box; the lesson rows left showing. */
 async function search(p, words) {
@@ -76,6 +77,7 @@ async function nextAfter(p, id) {
   const row = p.locator(`#oot-help .hlp-panel [data-l="${id}"]`).first();
   const t = await row.evaluate((e) => e.closest('.hlp-topic').getAttribute('data-t'));
   if ((await p.getAttribute('#hlp-t-' + t, 'aria-expanded')) !== 'true') await p.click('#hlp-t-' + t);
+  if (t === 'special') await row.evaluate((e) => e.closest('.ft-row').querySelector('.ft-b').id).then((b) => p.click('#' + b));
   await row.click();
   await p.waitForFunction(() => { const v = document.querySelector('#oot-help video'); return v && v.currentSrc; }, null, { timeout: 15000 });
   await p.evaluate(async () => {   // SHORTCUT (named above): seek to the end, as help.browser.test.mjs does
@@ -140,7 +142,8 @@ test('GD-WHO-SUB Help: a sub isn\'t offered lessons her role can\'t do (list, se
   await openHelp(rp);
   const ids = await listed(rp);
   for (const id of Object.keys(NEEDS)) assert.ok(!ids.includes(id), `a sub's Help doesn't list ${id} (needs ${NEEDS[id]}): ${ids.join(' ')}`);
-  for (const id of ['bandmate-busy', 'share-rehearsal', 'flyer', 'pay-me', 'gig-day']) assert.ok(ids.includes(id), `a sub's Help still lists ${id}`);
+  for (const id of ['bandmate-busy', 'share-rehearsal', 'pay-me', 'gig-day']) assert.ok(ids.includes(id), `a sub's Help still lists ${id}`);
+  assert.deepEqual((await listed(rp, true)).sort(), ['change-gig', 'flyer', 'gig-offer', 'import-songs', 'pay', 'publish-setlist'], 'every special feature plays its film for a sub');   // no assistant in this build
   for (const [w, id] of [['tempo', 'fill-details'], ['rehearsal vote', 'propose-rehearsal'], ['suggest', 'propose-song'], ['vote', 'vote-song'], ['import', 'import-songs'], ['offer', 'gig-offer']]) {
     const hits = await search(rp, w);
     assert.ok(!hits.includes(id), `searching "${w}" doesn't find ${id} for a sub: ${hits.join(' ')}`);

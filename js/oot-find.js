@@ -244,6 +244,8 @@
       words: 'riffley assistant ai ask smart voice fill form type it', lesson: 'assistant', go: { menu: 'home', item: 'Ask Riffley', missing: 'Riffley isn\u2019t switched on for this band yet.' } },
     { id: 'display', name: 'Light or dark mode', where: 'Home → ⋮ → Display mode', tab: 'home',
       words: 'dark light theme display mode night colors colours bright', go: { menu: 'home', item: 'Display mode' } },
+    { id: 'devices', name: 'Use the app on another device', where: 'Home → ⋮ → Use … on another device', tab: 'home', lesson: 'phone-setup',
+      words: 'another device tablet ipad phone second qr code scan link sign in same login', go: { menu: 'home', item: /^Use( |$)/ } },
     { id: 'arrange-tabs', name: 'Arrange tabs', where: 'Home → ⋮ → Arrange tabs', tab: 'home',
       words: 'tabs order arrange reorder hide tab bar', go: { menu: 'home', item: 'Arrange tabs' } },
     { id: 'privacy', name: 'Privacy & data', where: 'Home → ⋮ → Privacy & data', tab: 'home',

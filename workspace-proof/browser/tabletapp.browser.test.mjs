@@ -25,7 +25,7 @@
 //   TA12 Calendar turned into a phone's window and back; no signal; a new band's, and its first gig as a sub sees it.
 //   TA14 Home at every size, dark and light: the logo whole, then a gig offer to answer, then the next rehearsal and gig, all on
 //       screen beside the photo (above it, upright); a photo framed very wide shows whole; Next gig opens; a new band's Home, with
-//       "New here?" in the column on a tablet and on the photo in a phone's window; and an announcement over it all.
+//       "Set up your band" in the column on a tablet and on the photo in a phone's window; and an announcement over it all.
 //   TA15 Rehearsal proposals dims the whole screen, the tabs too; a tap outside closes it and stays on the Calendar.
 //   TA16-TA17 Songs: a song open beside the list; unsaved changes asked about or kept; the same page over a setlist; add, delete.
 //   TA18 Mates: Contacts, or the bandmate tapped, beside the roster at every size; a contact opens in it, is found, added and seen
@@ -718,14 +718,14 @@ test('TA14 Home at every size: logo, offer, next dates and photo; a new band; an
     assert.ok(x.news.r - x.news.l > w - 130 && x.news.b - x.news.t > 40 && x.hero.t - x.news.b === 10 && x.gig.b <= x.page.b - 10, at + ' ' + JSON.stringify(x)); assert.deepEqual(await faults(jo, '#sc-home'), [], at); await shot(jo, 'home-news-' + w);
   }
   await jo.click('#announce-card .ann-b-x'); await jo.waitForFunction(() => !document.querySelector('#announce-card .ann-b-card, .ann-space, .ann-ghost'), null, { timeout: 15000 }); await size(jo, 1194, 834); await pause(jo, 600); homeFits(await homeBoxes(jo), 1194, true, 'the announcement put away');
-  // A new band: what to add is where it will be, and "New here?" is in the column, not over the photo's place.
-  const s = await J.phone('newhome', [], INIT, opts(1194, 834)), n = s.page; await J.startBand(s, 'Kit Wren', 'kit-home@example.com', 'The Pilots'); await n.waitForSelector('#oot-newhere', { timeout: 15000 });
+  // A new band: what to add is where it will be, and "Set up your band" is in the column, not over the photo's place.
+  const s = await J.phone('newhome', [], null, opts(1194, 834)), n = s.page; await J.startBand(s, 'Kit Wren', 'kit-home@example.com', 'The Pilots'); await n.waitForSelector('#oot-setup', { timeout: 15000 });
   for (const [w, h] of [[1194, 834], [1024, 768], [834, 1194]]) {
-    await size(n, w, h); await pause(n, 500); const x = await homeBoxes(n), at = 'a new band, ' + w + ' x ' + h, nh = await n.evaluate(() => { const e = document.getElementById('oot-newhere'), b = e.getBoundingClientRect(); return { in: e.parentNode.id, t: Math.round(b.top), b: Math.round(b.bottom), r: Math.round(b.right) }; });
+    await size(n, w, h); await pause(n, 500); const x = await homeBoxes(n), at = 'a new band, ' + w + ' x ' + h, nh = await n.evaluate(() => { const e = document.getElementById('oot-setup'), b = e.getBoundingClientRect(); return { in: e.parentNode.id, t: Math.round(b.top), b: Math.round(b.bottom), r: Math.round(b.right) }; });
     assert.deepEqual([x.over, x.side, x.cut, nh.in], [0, 0, [], 'sc-home'], at); assert.ok(x.reh.t - nh.b === 10 && (w > h ? nh.r < x.photo.l : nh.b < x.photo.t), at + ': in the column ' + JSON.stringify(nh)); assert.deepEqual(await faults(n, '#sc-home'), [], at); await shot(n, 'home-new-' + w);
   }
-  await windowOn(n, 420, 834, 1194, 834); await pause(n, 600); assert.equal(await n.evaluate(() => document.getElementById('oot-newhere').parentNode.id), 'home-social-row', 'in a phone\'s window: on the photo\'s place, as on a phone');
-  await windowOn(n, 1194, 834, 1194, 834); await pause(n, 600); assert.equal(await n.evaluate(() => document.getElementById('oot-newhere').parentNode.id), 'sc-home');
+  await windowOn(n, 420, 834, 1194, 834); await pause(n, 600); assert.equal(await n.evaluate(() => document.getElementById('oot-setup').parentNode.id), 'home-social-row', 'in a phone\'s window: on the photo\'s place, as on a phone');
+  await windowOn(n, 1194, 834, 1194, 834); await pause(n, 600); assert.equal(await n.evaluate(() => document.getElementById('oot-setup').parentNode.id), 'sc-home');
   await n.click('.oot-home-photo-add'); await pause(n, 700); assert.ok(await n.locator('#oot-media:visible, .oot-sheet-ov:visible').count(), 'Add a band photo opens'); await shot(n, 'home-new-photo');
   await s.ctx.close(); assert.deepEqual(pageErrors, []);
 });

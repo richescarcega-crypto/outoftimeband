@@ -593,7 +593,6 @@ html.oot-tablet #sc-home>#home-payopen-notice{grid-row:9 !important;}
 html.oot-tablet #sc-home>#home-suggestion-notice{grid-row:10 !important;}
 html.oot-tablet #sc-home>#home-verify-notice{grid-row:11 !important;}
 html.oot-tablet #sc-home>#home-leaver-notice{grid-row:12 !important;}
-html.oot-tablet #sc-home>#oot-newhere{grid-row:13 !important;}
 html.oot-tablet #sc-home>#oot-setup{grid-row:14 !important;}
 html.oot-tablet #sc-home>#oot-twin{grid-row:15 !important;}
 html.oot-tablet #sc-home>#oot-vote-strip{grid-row:16 !important;}
@@ -630,8 +629,7 @@ html.oot-tablet :is(#home-gigoffer .gof-k,#home-rehvote .rvc-k){font-size:15px !
 html.oot-tablet :is(#home-gigoffer .gof-what,#home-rehvote .rvc-what){font-size:18px !important;line-height:1.3 !important;}
 html.oot-tablet :is(#home-gigoffer .gof-sub,#home-rehvote .rvc-sub){font-size:15px !important;}
 html.oot-tablet #home-gigoffer .gof-go,html.oot-tablet #home-rehvote .rvc-go{width:44px !important;height:44px !important;margin:-14px -12px -14px -2px !important;}
-html.oot-tablet :is(#oot-newhere,#oot-setup){position:static !important;width:auto !important;max-width:none !important;}
-html.oot-tablet #oot-newhere .nh-go{min-height:60px !important;border-radius:16px !important;font-size:16px !important;line-height:1.25 !important;}
+html.oot-tablet #oot-setup{position:static !important;width:auto !important;max-width:none !important;}
 html.oot-tablet #oot-setup .su-main{min-height:60px !important;border-radius:16px !important;font-size:16px !important;}
 html.oot-tablet #oot-setup .su-n{font-size:14px !important;}
 /* On the photo. */
@@ -766,6 +764,7 @@ html.oot-tablet body.light #oot-help .hlp-ov .hlp-overview.hlp-hero{box-shadow:0
 html.oot-tablet #oot-help .hlp-allbar{margin:9px 2px 7px !important;}
 html.oot-tablet #oot-help .hlp-all{display:none !important;}   /* one topic at a time: there is nothing to open all of */
 html.oot-tablet #oot-help .hlp-list .hlp-topic.hlp-topic,html.oot-tablet #oot-help .hlp-list .hlp-topic.hlp-topic:last-child{margin:0 0 6px !important;border:0 !important;}
+html.oot-tablet #oot-help .hlp-list .hlp-topic.hf-topic.hf-topic{margin:12px 0 12px !important;}   /* the special features, under the overview */
 html.oot-tablet #oot-help .hlp-list .hlp-topics{padding:0 0 6px !important;}
 html.oot-tablet #oot-help .hlp-list .hlp-tbtn,html.oot-tablet #oot-help .hlp-list .hlp-feat .hlp-tbtn{box-sizing:border-box !important;min-height:44px !important;padding:5px 12px !important;border-radius:12px !important;}
 html.oot-tablet #oot-help .hlp-list .hlp-ttl,html.oot-tablet #oot-help .hlp-list .hlp-feat .hlp-ttl{font:700 16px/1.2 'Exo 2',sans-serif !important;}
@@ -881,12 +880,17 @@ html.oot-tablet body:not(.light) #oot-onboard input[type="checkbox"]{-webkit-app
 html.oot-tablet body:not(.light) #oot-onboard input[type="checkbox"]:checked{border-color:#f5c518 !important;background:#f5c518 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23071430' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/18px no-repeat !important;}
 html.oot-tablet #oot-onboard[data-onb="sign-in"] .onb-switch{float:left !important;}
 html.oot-tablet #oot-onboard[data-onb="sign-in"] .onb-forgot{float:right !important;}
-html.oot-tablet #oot-onboard[data-onb="sign-in"] .onb-legal-links{clear:both !important;}
+html.oot-tablet #oot-onboard[data-onb="sign-in"] :is(.onb-help,.onb-legal-links){clear:both !important;}
+/* DEVICES-TOLD: the one-login line shares the row under Create account, so the card is no taller than it was. */
+html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-switch{float:left !important;}
+html.oot-tablet #oot-onboard[data-onb="create-account"] .dv-line{margin:7px 0 0 !important;padding-left:12px !important;text-align:right !important;}
 /* A low window (a small tablet on its side): Create account's email and password are beside each other, so its button is in sight. */
 @media (min-height:601px) and (max-height:800px){
 html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-card{width:min(580px,100%) !important;display:grid !important;grid-template-columns:1fr 1fr !important;column-gap:16px !important;align-items:start !important;}
 html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-card>*{grid-column:1 / -1 !important;}
 html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-card>.onb-label+.onb-label{grid-column:span 1 !important;}
+html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-card>.onb-switch{grid-column:1 !important;justify-self:start !important;}
+html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-card>.dv-line{grid-column:2 !important;}
 }
 /* The keyboard on a sideways tablet: the boxes beside each other, and the button in the heading where it can be reached. */
 @media (max-height:600px){
@@ -903,6 +907,8 @@ html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-card>.onb-label{gri
 html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-card>.onb-label+.onb-label{grid-column:span 2 !important;}
 html.oot-tablet #oot-onboard[data-onb="sign-in"] .onb-card>.onb-switch{grid-column:1 / 3 !important;justify-self:start !important;}
 html.oot-tablet #oot-onboard[data-onb="sign-in"] .onb-card>.onb-forgot{grid-column:3 / -1 !important;justify-self:end !important;}
+html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-card>.onb-switch{grid-column:1 / 3 !important;justify-self:start !important;}
+html.oot-tablet #oot-onboard[data-onb="create-account"] .onb-card>.dv-line{grid-column:3 / -1 !important;}
 html.oot-tablet #oot-onboard .onb-card>.onb-google{min-height:48px !important;margin-top:12px !important;}
 html.oot-tablet #oot-onboard .onb-card>.onb-or{margin:8px 0 0 !important;}
 }

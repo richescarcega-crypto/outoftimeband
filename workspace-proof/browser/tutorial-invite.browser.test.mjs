@@ -306,7 +306,7 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   { const h = { g };
     saveCut(R, sam, h, (b) => { const o = document.getElementById('oot-onboard'); if (o && o.style.display !== 'none' && o.getAttribute('data-onb')) return false;
       if ((document.querySelector('#sc-home .hero-tagline') || {}).textContent !== b || !document.body.getAttribute('data-band-role')) return false;
-      if (!/Musician/.test((document.getElementById('oot-band-bar') || {}).textContent || '') || !document.querySelector('#oot-band-logo') || !document.querySelector('#oot-home-photo img.oot-home-photo-img') || !document.querySelector('#oot-newhere .nh-go')) return false;
+      if (!/Musician/.test((document.getElementById('oot-band-bar') || {}).textContent || '') || !document.querySelector('#oot-band-logo') || !document.querySelector('#oot-home-photo img.oot-home-photo-img')) return false;
       return [...document.querySelectorAll('#sc-home img, #oot-band-bar img')].every((i) => !i.getClientRects().length || (i.complete && i.naturalWidth > 0)); }, BAND,
       async () => { await J.waitOnb(sp, 'none'); await J.homeShows(sp, BAND); await homeHasArt(sp); await imagesReady(sp); });
     await P.tap(sam, '#oot-onboard .onb-join', 'Join band');
@@ -320,14 +320,14 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   assert.ok(await sp.locator('#home-verify-notice').isVisible(), 'Home asks Sam to confirm the email, as a new account sees it');
   // Truth review (Dec 28): the harness hid the welcome card every new member gets a few seconds after joining. It's real
   // here: it opens by itself once the "You joined" note has gone.
-  const welcome = sp.locator('#oot-tutwelcome .tw-card');
+  const welcome = sp.locator('#oot-tutwelcome.wg');
   await P.hold(sam, 500);
   R.seg.end(g, sam);   // the few seconds until the card comes are cut (3.9 s without words on the first take)
   { const ended = g, at0 = Date.now(); await welcome.waitFor({ state: 'visible', timeout: 15000 });
     if (RECORD) { for (let k = 0; k < 100 && !(ended.endMark && ended.endMark.off != null); k++) await sp.waitForTimeout(50);
       await sp.waitForTimeout(Math.max(900, 1500 - (Date.now() - at0))); }
     g = R.seg.start(sam, 'sam'); }
-  assert.match(flat(await welcome.innerText()), /Welcome to Harbor Street Band.s app/);
+  assert.match(flat(await welcome.innerText()), /^Welcome to Harbor Street Band on GigLine/);
   if (RECORD) await sp.waitForTimeout(300);
   R.say(sam, 'welcome');
   await R.showEach(sam, [welcome]);

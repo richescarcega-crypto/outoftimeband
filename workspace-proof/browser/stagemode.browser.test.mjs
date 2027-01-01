@@ -242,13 +242,13 @@ test('STAGE1 Gig mode: a musician plays the sent setlist one song at a time: Nex
   await kit.page.click('#oot-stagemode .sm-x'); await openStage(kit.page);
   assert.equal(await kit.page.locator('.sm-tip').count(), 0, 'watched: never offered again');
   await kit.page.click('#oot-stagemode .sm-x');
-  // Help: the lesson is in Videos to get started, the first heading (FIRST-VIDEOS, Dec 29), right above Your first steps.
+  // Help: the lesson is in the special features' first row, Gig mode, and nowhere else (HELP-FEATURES, Dec 31).
   await kit.page.evaluate(() => _ootOpenHelp());
-  await kit.page.waitForSelector('#oot-help .hlp-feat[data-t="first"]');
-  assert.deepEqual(await kit.page.$$eval('#oot-help .hlp-feat', (e) => e.map((x) => x.getAttribute('data-t'))), ['first', 'start']);
+  await kit.page.waitForSelector('#oot-help .hf-topic');
+  assert.equal(await kit.page.locator('#oot-help [data-l="stage-mode"]').count(), 1, 'listed once');
   await themeShots(kit.page, 'stage-help');
-  if (await kit.page.getAttribute('#hlp-t-first', 'aria-expanded') !== 'true') await kit.page.click('#hlp-t-first');
-  await kit.page.waitForSelector('#hlp-p-first [data-l="stage-mode"]'); await themeShots(kit.page, 'stage-help-open');
+  await kit.page.click('#hlp-t-special'); await kit.page.click('#hf-gigmode');
+  await kit.page.waitForSelector('#hf-gigmode-n .ft-see[data-l="stage-mode"]'); await themeShots(kit.page, 'stage-help-open');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
   await kit.ctx.close(); await rue.ctx.close();
 });

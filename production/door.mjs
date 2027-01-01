@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import { trimText } from './trim.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -17,7 +18,8 @@ export function addDoor(html) {
   const head = html.slice(start, end).split(/(<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<!--[\s\S]*?-->)/)
     .map((part, i) => (i % 2 ? part : part.replace(TAGS, (t) => { moved.push(t.trim()); return ''; }))).join('');
   if (!moved.some((t) => /name="viewport"/.test(t)) || !moved.some((t) => /rel="manifest"/.test(t))) throw new Error('door: the viewport or manifest tag was not found');
-  const js = trimText('door.js', fs.readFileSync(path.join(HERE, 'door.js'), 'utf8')).trim();
+  const js = trimText('door.js', fs.readFileSync(path.join(HERE, 'door.js'), 'utf8').replace('__OOT_NAME__', createRequire(import.meta.url)('../js/oot-brand.js').name)).trim();
+  if (js.includes('__OOT_NAME__')) throw new Error('door: the app\'s name is missing');
   if (/<\/script/i.test(js)) throw new Error('door: a closing script tag inside the script');
   return html.slice(0, start) + '\n' + moved.join('\n') + '\n<script>' + js + '</script>\n' + head + html.slice(end);
 }

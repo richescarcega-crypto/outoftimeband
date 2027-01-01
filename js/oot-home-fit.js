@@ -142,7 +142,7 @@
     }
     // HOME-CROWDED: keep the photo a fair share of the screen; the logo panel gives up the height.
     var vh = window.innerHeight || document.documentElement.clientHeight || 800;
-    var overlay = !!(document.getElementById('oot-newhere') || document.getElementById('oot-setup') || document.getElementById('oot-tonight-other'));
+    var overlay = !!(document.getElementById('oot-setup') || document.getElementById('oot-tonight-other'));
     var minPhoto = Math.max(Math.round(vh * MIN_PHOTO_SHARE), overlay ? MIN_PHOTO_OVERLAY : 0);
     if (wholeH) minPhoto = Math.min(minPhoto, wholeH);                               // never taller than the whole photo
     var over = Math.max(0, sc.scrollHeight - sc.clientHeight);                       // Home runs past the screen
