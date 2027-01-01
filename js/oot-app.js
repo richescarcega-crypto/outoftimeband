@@ -5638,9 +5638,10 @@ function _ootBandPushSend(payload, rec){
 }
 /** On each musician's notice: what happened to their phone alert (the leader's status list reads it). */
 function _ootRecordPhone(bandId, changeId, rec, push){
+  var own = window.OOT_DB_GUARD ? OOT_DB_GUARD.own : function(fn){ return fn(); };   // the app's own note, not a change of the leader's
   rec.forEach(function(mid){
     var phone = push.state === 'not-configured' ? 'not-set-up' : ((push.sent || []).indexOf(mid) >= 0 ? 'sent' : ((push.failed || []).indexOf(mid) >= 0 ? 'failed' : ((push.muted || []).indexOf(mid) >= 0 ? 'muted' : 'unavailable')));
-    db.doc('bands/' + bandId + '/gigNotices/' + changeId + '__' + mid).update({ phone: phone, phoneAt: Date.now() }).catch(function(){});
+    own(function(){ return db.doc('bands/' + bandId + '/gigNotices/' + changeId + '__' + mid).update({ phone: phone, phoneAt: Date.now() }); }).catch(function(){});
   });
 }
 /** What the leader is told about who heard: always in the app; phone alerts only as far as they really went out. */

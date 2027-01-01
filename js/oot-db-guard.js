@@ -310,7 +310,8 @@
     var how = String((o && o.method) || (u && u.method) || 'GET').toUpperCase(), to = String((u && u.url) || u);
     var p = realFetch.apply(root, arguments);
     if (how === 'GET' || how === 'HEAD' || /google\.firestore/.test(to)) return p;
-    var ended = follow('call'); calls++; var end = function () { ended(); calls--; lastCall = Date.now(); }; p.then(end, end);
+    // A phone alert is the end of a change, never on the way to its next step: all that's saved after it is who it reached (the app's own note).
+    var ended = root.OOT_BAND_PUSH && to === String(root.OOT_BAND_PUSH.url) ? function () {} : follow('call'); calls++; var end = function () { ended(); calls--; lastCall = Date.now(); }; p.then(end, end);
     return p;
   };
   /** One is under way, or just answered (its next step follows). Waited for up to 12 s after the library died. */

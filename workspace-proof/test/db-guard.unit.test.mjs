@@ -125,10 +125,10 @@ async function page(run) {
   let loaded; const reloaded = new Promise((r) => { loaded = r; });
   const g = { firebase: { firestore, auth: () => ({ currentUser: { uid: 'u1' } }) }, document, setTimeout, clearTimeout, setInterval, clearInterval, Promise, URL, console, navigator: { onLine: true },
     sessionStorage: { getItem: (k) => (k in kept ? kept[k] : null), setItem: (k, v) => { kept[k] = v; }, removeItem: (k) => { delete kept[k]; } },
-    fetch: () => Promise.resolve({ ok: true }), addEventListener: (t, f) => { (on[t] = on[t] || []).push(f); }, location: { href: 'http://x/', reload: () => loaded() } };
+    fetch: (u) => (/slow/.test(u) ? new Promise((r) => setTimeout(() => r({ ok: true }), 900)) : Promise.resolve({ ok: true })), OOT_BAND_PUSH: { url: 'https://push.test/slow' }, addEventListener: (t, f) => { (on[t] = on[t] || []).push(f); }, location: { href: 'http://x/', reload: () => loaded() } };
   g.self = g; vm.runInNewContext(fs.readFileSync(new URL('../../js/oot-db-guard.js', import.meta.url), 'utf8'), g);
   const tap = (cls) => { const b = { id: '', getAttribute: () => cls, closest: (q) => (/oot-dbg/.test(q) ? null : b) }; on.click.forEach((f) => f({ target: b })); };
-  await run({ Doc, tap, answers, guard: g.OOT_DB_GUARD, boom, die: (how) => { dead = how || true; on.error.forEach((f) => f({ error: boom() })); } });
+  await run({ Doc, tap, fetch: (u) => g.fetch(u, { method: 'POST' }), answers, guard: g.OOT_DB_GUARD, boom, die: (how) => { dead = how || true; on.error.forEach((f) => f({ error: boom() })); } });
   await reloaded; return JSON.parse(kept.oot_db_resume);
 }
 const tick = () => new Promise((r) => setTimeout(r, 5));
@@ -162,6 +162,13 @@ test('DBG-U12 a save answered a moment ago is a reason to ask only while it may 
   assert.equal((await run(async (x) => { new x.Doc('bands/b').get(); await nap(400); x.answers[1].ok({}); await nap(400); })).check, '', 'answered, and nothing came of it');
   assert.equal((await page(async (x) => { x.tap('onb-primary'); new x.Doc(inv).set({}); x.answers[0].ok(); await nap(400); x.die(); })).check, 'step ' + inv, 'nothing else tapped: still the last thing they did');
   assert.equal((await run(async (x) => { new x.Doc('bands/b').get(); await nap(400); }, 'bands/b/invites/i')).check, '', 'an invitation is done in one save: its list still loading is no reason to ask');
+});
+
+test('DBG-U16 a gig added, then a message: its phone alert still going out is no reason to ask; another call is', async () => {
+  const gig = 'bands/b/events/1', nap = (ms) => new Promise((r) => setTimeout(r, ms));
+  const run = (url) => page(async (x) => { x.tap('oot-btn-primary'); new x.Doc(gig).set({ type: 'gig' }); x.answers[0].ok(); await tick(); x.fetch(url); await nap(400); x.tap('send'); new x.Doc('bands/b/messages/m').set({ t: 'hi' }); x.die(); });
+  const rec = await run('https://push.test/slow'); assert.equal(rec.check, ''); assert.equal(rec.writes.length, 1, 'the message is kept');
+  assert.equal((await run('https://other.test/slow')).check, 'step ' + gig + ' then call');
 });
 
 test('DBG-U13 a save the app makes by itself is kept to be done again, but is never the person\'s', async () => {
