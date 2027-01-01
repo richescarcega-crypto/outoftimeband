@@ -5,6 +5,7 @@
 //      works out the look of little more than that tab.
 // TS2: a tab lights as the finger comes down and is on screen before the tab is drawn; of several quick taps only the last
 //      tab is drawn; a finger that slides away changes nothing.
+// TS2d: a quick tap while the page is busy is never taken for a hold (which would start moving the tabs); a real hold still is.
 // TS3: what changed while a tab was hidden is there right after it opens (a song, a contact, Chat's red count); a new
 //      contact is drawn once.
 // TS4: hidden tabs take no part in styling, and keep their scroll place; Mates' search text and Contacts work as before.
@@ -129,6 +130,20 @@ test('TS2 the light comes first, and quick taps draw only the last', { timeout: 
   ({ order } = await counted(page));
   assert.deepEqual(order.filter((x) => /^r[A-Z]/.test(x)), ['rBand'], 'Setlists and Pay were passed by');
   assert.equal(await page.locator('.sc.on').getAttribute('id'), 'sc-band'); assert.equal(await lit(), 'tb-band');
+});
+
+test('TS2d a tap on a busy page is never taken for a hold; a real hold still moves the tabs', { timeout: 60000 }, async () => {
+  const { page } = S, cdp = await S.ctx.newCDPSession(page), editing = () => page.evaluate(() => _tabEdit.active);
+  await tab(page, 'home'); await page.waitForTimeout(500);
+  const b = await page.locator('#tb-songs').boundingBox(), at = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  const down = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] }), up = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  // The page is busy for 700 ms from just after the finger comes down, as when another tab is being drawn.
+  await page.evaluate(() => { window.__busy = 0; window.addEventListener('pointerdown', () => setTimeout(() => { const t = performance.now(); while (performance.now() - t < 700); __busy = 1; }, 20), { once: true, capture: true }); });
+  await down(); await page.waitForFunction(() => __busy === 1); assert.equal(await editing(), false, 'not a hold'); await up();
+  await page.waitForTimeout(700); assert.equal(await editing(), false);
+  await tab(page, 'home'); await page.waitForTimeout(300);
+  await down(); await page.waitForFunction(() => _tabEdit.active, null, { timeout: 5000 }); await up();
+  await page.evaluate(() => _tabEditExit()); assert.equal(await page.locator('.sc.on').getAttribute('id'), 'sc-home', 'a hold opens nothing');
 });
 
 test('TS2c tap one tab and then another, every pair, on a slow tablet: the last one tapped always wins, and the first is passed over', { timeout: 400000 }, async () => {

@@ -4760,7 +4760,14 @@ function _tabEditOnPointerDown(e){
   window.addEventListener('pointerup',   cancelOnUp,   true);
   window.addEventListener('pointercancel', cancelOnUp, true);
 
-  _tabEdit.pressTimer = setTimeout(function(){
+  // Only time the page was free to notice the finger lifting counts as holding. While a tab was being drawn on a slow
+  // tablet, a quick tap's lift waited its turn, the half second ran out first, and the tap was taken for a hold: the tabs
+  // went into moving, and taps did nothing for 8 seconds.
+  var held = 0, last = performance.now();
+  _tabEdit.pressTimer = setTimeout(function tick(){
+    var now = performance.now(), gone = now - last; last = now;
+    if(gone < 100 && !_ootTabWaiting) held += gone;
+    if(held < TAB_EDIT_LONG_PRESS_MS){ _tabEdit.pressTimer = setTimeout(tick, 50); return; }
     _tabEdit.pressTimer = null;
     window.removeEventListener('pointermove', cancelOnMove, true);
     window.removeEventListener('pointerup',   cancelOnUp,   true);
@@ -4769,7 +4776,7 @@ function _tabEditOnPointerDown(e){
     // Auto-start a drag on the long-pressed tab so user can keep dragging
     // without lifting their finger.
     _tabEditStartDrag(tb, { clientX: startX, clientY: startY, pointerId: e.pointerId });
-  }, TAB_EDIT_LONG_PRESS_MS);
+  }, 50);
 }
 
 // While in edit mode, intercept taps on tabs so they don't navigate.
