@@ -21,6 +21,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, pageErrors, forbiddenSeen } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
+import { SET_CLOCK, now, months } from './set-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -29,7 +30,6 @@ const J = journeys(() => server);
 const BAND = 'Harbor Lights Trio';
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const flat = (s) => String(s).replace(/\s+/g, ' ').trim();
-const months = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
 // $600 − $60 = $540 over 3.5 shares: Lee $154.29, Sam (1.5 shares) $231.43, Eli $154.28.
 const BAND_ONLY = ['$600.00', '$540.00', '$60.00', 'Gross', 'Bar tab'];
 const LEE = '$154.29', SAM = '$231.43', ELI = '$154.28';
@@ -63,15 +63,15 @@ async function waitText(page, sel, re, ms = 20000) {
 
 test('PP-B1 a new band: Lee logs a payout; Sam\'s phone shows only Sam\'s pay, Eli\'s only Eli\'s; the payout itself is unreadable to them', { timeout: 420000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const lee = await J.phone('PP-lee', [], null, PHONE), p = lee.page;
+  const lee = await J.phone('PP-lee', [], SET_CLOCK, PHONE), p = lee.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
   await J.startBand(lee, 'Lee Park', 'lee@example.test', BAND);
   // Each musician's phone fails the test if the band's totals or a bandmate's amount ever show on it.
-  const sam = await J.phone('PP-sam', [...BAND_ONLY, LEE, ELI], null, PHONE), sp = sam.page;
+  const sam = await J.phone('PP-sam', [...BAND_ONLY, LEE, ELI], SET_CLOCK, PHONE), sp = sam.page;
   await J.join(sam, await J.inviteLink(p), 'Sam Okafor', 'sam@example.test', BAND);
-  const eli = await J.phone('PP-eli', [...BAND_ONLY, LEE, SAM], null, PHONE), ep = eli.page;
+  const eli = await J.phone('PP-eli', [...BAND_ONLY, LEE, SAM], SET_CLOCK, PHONE), ep = eli.page;
   await J.join(eli, await J.inviteLink(p), 'Eli Moss', 'eli@example.test', BAND);
-  const gd = new Date(Date.now() - 3 * 864e5);
+  const gd = new Date(+now() - 3 * 864e5);
   await J.addGig(p, { months: months(gd), day: gd.getDate(), name: 'Friday at the Elks', venue: 'Elks Lodge', settime: '8:00 PM' });
   await J.closeOverlays(p);
 

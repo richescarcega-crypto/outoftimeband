@@ -205,7 +205,9 @@ const slow = (p) => p.evaluate(() => {   // a server that doesn't answer about l
 test('TS3 words corrected on the phone reach the tablet: never while the song plays, by itself at Ready, and on opening again', { timeout: 420000 }, async () => {
   tb = await signIn('TS-tablet', { viewport: { width: 834, height: 1194 }, serviceWorkers: 'allow' });
   const p = tb.page, k = ph.page, first = async () => (await lines(p))[0];
-  await openStage(p); await toSong(p, 2); assert.match(await first(), /^I have been walking/);
+  await openStage(p); await toSong(p, 2);
+  await p.waitForSelector(SM + ' .sl-line', { timeout: 10000 });   // a tablet signed in a moment ago: Gig mode opens with the words it has, and the rest arrive
+  assert.match(await first(), /^I have been walking/);
   await p.keyboard.press('PageDown'); await p.waitForFunction(() => document.querySelector('#oot-stagemode .sl-line.cur'), null, { timeout: 20000 });
   const fix = (w) => putLyrics(k, 'Boardwalk Letter', LONG.replace('I have been', w), true);
   await fix('CHANGED ONCE been'); await putLyrics(k, 'Harbor Lights', HARBOR.replace('The harbor', 'CHANGED harbor'), true);

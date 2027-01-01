@@ -89,14 +89,16 @@ function appConfirm(opts){
         resolve(result);
       }, 180);
     }
+    // stay: something typed hangs on the answer, so only its two buttons give one (not a tap outside, Escape or Back).
     function keyHandler(e){
+      if(opts.stay) return;
       if(e.key === 'Escape') close(false);
       else if(e.key === 'Enter') close(opts.preferCancel ? false : true);
     }
 
     okBtn.onclick = function(){ close(true); };
-    cancelBtn.onclick = function(){ close(false); };
-    ov.onclick = function(e){ if(e.target === ov) close(false); };
+    cancelBtn.onclick = function(e){ if(!(opts.stay && e && e.isTrusted === false)) close(false); };   // Back taps it from code
+    ov.onclick = function(e){ if(e.target === ov && !opts.stay) close(false); };
     document.addEventListener('keydown', keyHandler);
 
     ov.style.display = 'flex';
@@ -5034,7 +5036,7 @@ var _ootDrawerNow = null; // the Event Details drawer that is open: {CY, CM, day
 function _ootTab(){ return !!(window.OOT_TABLET && OOT_TABLET.on() && window.OOT_TABLET_PANES); }
 /** The tabs run down the left edge (a tablet held sideways), not along the bottom. */
 function _ootSideTabs(){ return !!(window.OOT_TABLET && OOT_TABLET.side()); }
-/** A tablet's Calendar: the day that is chosen is always open beside the month (or under it), in #cal-drawer. */
+/** A tablet's Calendar: the day that is tapped opens beside the month (or under it), in #cal-drawer. */
 function _ootCalPane(){ return _ootTab() && _ootTrailOn(); }
 function _ootTrailOn(){ try { return _ootIsBandMode(); } catch(e){ return false; } }
 function _ootTrailTop(){ return _ootTrail.length ? _ootTrail[_ootTrail.length - 1] : null; }
@@ -5158,7 +5160,8 @@ function _ootBackLevels(){
   var props = document.getElementById('proposals-list');
   if(props && props.style.display === 'block' && typeof closeRehearsalProposalsWorkspace === 'function') n++;
   var trail = _ootTrail.length;
-  if(!_ootCalPane() && vis(document.getElementById('cal-drawer')) && _ootDrawerNow){ var t = _ootTrailTop(); if(!t || t.tab === 'cal') n++; }   // from another tab, closing it goes back there in the same press
+  try { if(_ootTab() && (OOT_TABLET_PANES.payIsOpen() || OOT_TABLET_PANES.matesIsOpen())) n++; } catch(e){}   // a payout, or Mates' pane held upright, has a ✕, so Back closes it
+  if(vis(document.getElementById('cal-drawer')) && _ootDrawerNow){ var t = _ootTrailTop(); if(!t || t.tab === 'cal') n++; }   // from another tab, closing it goes back there in the same press
   n += trail;
   if(!trail){
     if(!_ootTab() && vis(document.getElementById('chat-thread-screen'))) n++;   // tablets: the conversation is beside its list, not over it
@@ -5217,7 +5220,9 @@ function _ootBackOne(){
   }
   var props = document.getElementById('proposals-list');
   if(props && props.style.display === 'block' && typeof closeRehearsalProposalsWorkspace === 'function'){ closeRehearsalProposalsWorkspace(); return 'proposals'; }
-  if(!_ootCalPane() && vis(document.getElementById('cal-drawer')) && _ootDrawerNow){ _ootCloseDrawerByPerson(); return 'drawer'; }   // tablets: the day is beside the month, not over it
+  if(_ootTab() && OOT_TABLET_PANES.payIsOpen()){ OOT_TABLET_PANES.payShut(); return 'payout'; }
+  if(_ootTab() && OOT_TABLET_PANES.matesIsOpen()){ OOT_TABLET_PANES.matesShut(); return 'mates-pane'; }
+  if(vis(document.getElementById('cal-drawer')) && _ootDrawerNow){ _ootCloseDrawerByPerson(); return 'drawer'; }
   if(_ootTrail.length && _ootTrailBack()) return 'trail';
   if(!_ootTab() && vis(document.getElementById('chat-thread-screen')) && typeof showChatList === 'function'){ showChatList(); return 'chat-thread'; }
   if(typeof setsViewState !== 'undefined' && setsViewState === 'edit' && vis(document.getElementById('se')) && typeof clEd === 'function'){ if(_ootIsBandMode()) _ootSetlistEditorClose(); else clEd(); return 'setlist-editor'; }
@@ -5507,17 +5512,34 @@ function _ootGigEditReview(ev, beforeDet, dateStr, name, det, commit){
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Save changes to ' + _ootE(String(name || ev.title || 'gig')) + '</div>' + _ootCloseBtn('inv-close er-close', 'Keep editing') + '</div>' +
     '<div class="er-lines">' + ch.map(function(c){ return '<div class="gc-line">' + _ootE(GCm.line(c)) + '</div>'; }).join('') + '</div>' +
     '<label class="med-check er-tell-wrap"><input type="checkbox" class="er-tell" checked> <b>Tell the band</b> — a notice in the app they confirm with Got it, and a line in band chat</label>' +
-    '<div class="er-who">' + (roster.length ? roster.map(function(m){ return '<label class="med-check gc-who"><input type="checkbox" class="er-r" value="' + _ootE(m.id) + '"' + (defaults.indexOf(String(m.id)) >= 0 ? ' checked' : '') + '> ' + _ootE(m.name) + (m.role === 'guest' ? ' <span class="onb-muted">(guest)</span>' : '') + '</label>'; }).join('') : '<div class="onb-muted">No bandmates yet.</div>') + '</div>' +
+    '<div class="er-who">' + (roster.length ? roster.map(function(m){ return '<label class="med-check gc-who"><input type="checkbox" class="er-r" value="' + _ootE(m.id) + '"' + (defaults.indexOf(String(m.id)) >= 0 ? ' checked' : '') + '> <span>' + _ootE(m.name) + (m.role === 'guest' ? ' <span class="onb-muted">(sub)</span>' : '') + '</span></label>'; }).join('') : '<div class="onb-muted">No bandmates yet.</div>') + '</div><div class="er-subs"></div>' +
     '<label class="onb-label">Note for the band (optional)<textarea class="onb-input er-note" rows="2" maxlength="280" placeholder="e.g. The venue moved us to Sunday"></textarea></label>' +
     '<div class="er-attn"><div class="onb-label">Also needs attention</div><div class="er-attn-list onb-muted">Checking the flyer…</div></div>' +
     '<button type="button" class="onb-primary er-save"></button>' +
     '<button type="button" class="onb-secondary er-quiet">Save without telling anyone</button></div>';
   var q = function(x){ return ov.querySelector(x); };
   var who = function(){ return q('.er-tell').checked ? Array.prototype.map.call(ov.querySelectorAll('.er-r:checked'), function(c){ return c.value; }) : []; };
-  var label = function(){ var n = who().length; q('.er-save').textContent = n ? 'Save and tell ' + n + ' bandmate' + (n === 1 ? '' : 's') : 'Save'; };
-  ov.querySelectorAll('.er-r').forEach(function(c){ c.onchange = label; });
-  q('.er-tell').onchange = function(){ q('.er-who').style.display = q('.er-tell').checked ? '' : 'none'; label(); };
+  // SUB-NOT-TOLD: a sub starts ticked only when this gig's last change went to them; the line under the names asks about
+  // the others (js/oot-pickers.js, the same as Change the gig and Publish).
+  var subs = roster.filter(function(m){ return m.role === 'guest'; }), touched = {}, saving = false;
+  var waiting = subs.length > 0 && !!beforeDet.lastChange;
+  var box = function(id){ return Array.prototype.find.call(ov.querySelectorAll('.er-r'), function(c){ return c.value === String(id); }); };
+  var askSubs = OOT_PICKERS.subAsk(q('.er-subs'), {
+    subs: function(){ return waiting ? [] : subs.filter(function(m){ return !box(m.id).checked; }); },
+    tell: function(id){ var c = box(id); c.checked = true; touched[id] = true; label(); c.focus({ preventScroll: true }); }
+  });
+  var label = function(){
+    if(saving) return;
+    var n = who().length; q('.er-save').textContent = n ? 'Save and tell ' + n + ' bandmate' + (n === 1 ? '' : 's') : 'Save';
+    q('.er-save').disabled = waiting;
+    askSubs();
+  };
+  ov.querySelectorAll('.er-r').forEach(function(c){ c.onchange = function(){ touched[c.value] = true; label(); }; });
+  q('.er-tell').onchange = function(){ q('.er-who').style.display = q('.er-subs').style.display = q('.er-tell').checked ? '' : 'none'; label(); };
   label();
+  if(waiting) OOT_PICKERS.recall({ last: beforeDet.lastChange,
+    got: function(told){ if(saving) return; subs.forEach(function(m){ if(!touched[String(m.id)]) box(m.id).checked = GCm.startsTicked({ id: m.id, guest: true }, told); }); label(); },
+    ready: function(){ waiting = false; label(); } });
   q('.er-close').onclick = function(){ ov.remove(); };
   // What else still shows the old details: the saved flyer (and the setlist stays linked).
   var attn = [];
@@ -5538,7 +5560,7 @@ function _ootGigEditReview(ev, beforeDet, dateStr, name, det, commit){
   var go = function(tell){
     // EDIT-GIG-OFFLINE-LOCK: with no signal the save waits, so × keeps working and the sheet says what is happening.
     var btns = [q('.er-save'), q('.er-quiet')], pressed = q(tell ? '.er-save' : '.er-quiet'), words = pressed.textContent, rec = tell ? who() : [];
-    btns.forEach(function(b){ b.disabled = true; }); pressed.textContent = 'Saving…';
+    saving = true; btns.forEach(function(b){ b.disabled = true; }); pressed.textContent = 'Saving…';
     var slow = setTimeout(function(){
       var n = document.createElement('div'); n.className = 'onb-muted er-slow'; n.setAttribute('role', 'status'); n.style.marginTop = '8px';
       n.textContent = 'Not sent yet. It goes when your signal is back.' + (rec.length ? ' Your bandmates are told then, so keep ' + OOT_BRAND.name + ' open.' : '') + ' You can close this.';
@@ -6977,7 +6999,9 @@ function go(id, btn) {
   // r260: never let the Calendar legend persist into another tab.
   if(id !== 'cal'){ try { closeCalLegend(); } catch(e){} }
   // r443: Contacts should not remain expanded behind another tab.
-  if(id !== 'band'){ try { _collapseBandContactsForReset('tab-leave-band'); } catch(e){} }
+  if(id !== 'band'){ try { _collapseBandContactsForReset('tab-leave-band'); if(_ootTab()) OOT_TABLET_PANES.matesLeft(); } catch(e){} }
+  // PAY-LOG-SHUT: nor a tablet's Pay log.
+  if(id !== 'pay' && _ootTab()){ try { OOT_TABLET_PANES.payLeft(); } catch(e){} }
   document.querySelectorAll('.sc').forEach(function(s) { s.classList.remove('on'); });
   document.querySelectorAll('.tb').forEach(function(b) { b.classList.remove('on'); });
   var sc = document.getElementById('sc-' + id);
@@ -15266,7 +15290,7 @@ function _ootFollowDeepLink(tries){
   if(d.open === 'pay'){
     _ootDeepLinkDone = true; _ootClearDeepLink();
     window._ootUserNavAt = Date.now(); try { _cancelForceHomeDefaultTimers(); } catch(e){}
-    try { go('pay', document.getElementById('tb-pay')); } catch(e){}
+    try { go('pay', document.getElementById('tb-pay')); if(_ootTab()) OOT_TABLET_PANES.payLog(); } catch(e){}   // a tablet: with the Pay log open
     return;
   }
   if(d.open === 'suggestion'){
@@ -15629,6 +15653,12 @@ function _ootFlyerReviewReasons(ev){
 }
 var _ootFlyerCache = {};
 
+/** Why a sheet's button did nothing, above that button. It scrolls into view: on a long sheet it opened past the bottom edge. */
+function _ootSheetError(e, words){
+  e.style.display = 'block'; e.textContent = words;
+  [e.nextElementSibling, e].forEach(function(x){ if(x) x.scrollIntoView({ block: 'nearest' }); });
+}
+
 // ── The change sheet (and Cancel gig) ──
 function _ootOpenGigChange(ev, opts){
   opts = opts || {};
@@ -15637,7 +15667,7 @@ function _ootOpenGigChange(ev, opts){
   var cur = { loadin: det.loadin || '', sc: det.sc || '', settime: det.settime || '', venue: det.venue || '', street: det.street || '', city: det.city || '', dayContact: det.dayContact || '' };
   var next = Object.assign({}, cur, opts.prefill || {});
   var st = { ev: ev, cancel: !!opts.cancel, changeId: GC().newId(), expect: det.lastChange ? det.lastChange.id : null, sourceMessageId: opts.sourceMessageId || null };
-  var prevRecipients = null, who = null;   // Who needs to know: js/oot-pickers.js
+  var who = null, saving = false, stale = false;   // stale: someone else changed the gig, so this can't be sent. Who needs to know: js/oot-pickers.js
   var ov = document.getElementById('oot-gc'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-gc'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
   var F = [['loadin', 'Load-in · musicians only, never printed'], ['sc', 'Sound check · musicians only, never printed'], ['settime', 'Show time · public, on flyers'], ['venue', 'Venue · public'], ['street', 'Street · public'], ['city', 'City · public'], ['dayContact', 'Day-of contact · the band only']];
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">' + (st.cancel ? 'Cancel gig' : 'Change the gig') + '</div>' + _ootCloseBtn('inv-close gc-close') + '</div>' +
@@ -15648,21 +15678,19 @@ function _ootOpenGigChange(ev, opts){
     (st.cancel && window.OOT_PAY_TERMS ? OOT_PAY_TERMS.cancelHtml(ev) : '') +   // PAY-TERMS: a deposit that was in
     '<label class="onb-label">Note (optional)<input class="onb-input gc-note" maxlength="300" placeholder="' + (st.cancel ? 'e.g. Venue closed for repairs' : 'e.g. Use the side entrance') + '" value="' + _ootE(opts.note || '') + '"></label>' +
     '<div class="gc-who-box"></div>' +
-    '<div class="onb-label">Preview</div><div class="gc-preview"></div><div class="onb-error gc-err" style="display:none"></div>' +
+    '<div class="onb-label">Preview</div><div class="gc-preview"></div><div class="onb-error gc-err" role="alert" style="display:none"></div>' +
     '<button type="button" class="onb-primary gc-save' + (st.cancel ? ' oot-danger-btn' : '') + '" disabled>' + (st.cancel ? 'Cancel this gig' : 'Save change') + '</button></div>';
   var q = function(s){ return ov.querySelector(s); };
   q('.gc-close').onclick = function(){ ov.remove(); };
   try { if(st.cancel && window.OOT_PAY_TERMS) OOT_PAY_TERMS.wireCancel(ov); } catch(e){}
-  who = OOT_PICKERS.who(q('.gc-who-box'), { cls: 'gc-r', onChange: function(){ upd(); } });
-  // Prefill recipients from the previous change on this gig, if any. CANCEL-SKIPS-NEW: never for a cancellation, which
-  // everyone needs to hear, a sub or bandmate added since the last change above all.
-  if(det.lastChange && !st.cancel) _ootBandScopedCollection('gigChanges').doc(det.lastChange.id).get().then(function(s){
-    if(!s.exists) return; prevRecipients = s.data().recipients || [];
-    who.tick(prevRecipients);
-  }, function(){});
+  // A gig's first change starts with everyone ticked, subs too; a later one with the people its last change went to (never
+  // a setlist's notice) and anyone who joined the band since. CANCEL-SKIPS-NEW: a cancellation copies nobody: everyone
+  // starts ticked, subs too, whom it costs the most to miss. SUB-NOT-TOLD: a line asks about any sub who isn't ticked.
+  who = OOT_PICKERS.who(q('.gc-who-box'), { cls: 'gc-r', gig: String(ev.id), last: st.cancel ? null : det.lastChange, copy: true, onChange: function(){ upd(); } });
   function values(){ var v = {}; ov.querySelectorAll('.gc-f').forEach(function(i){ var k = i.getAttribute('data-k'); v[k] = (k === 'loadin' || k === 'sc' || k === 'settime') && i.value.trim() ? GC().normTime(i.value) : i.value.trim(); }); return v; }
   function recipients(){ return who ? who.recipients() : []; }
   function upd(){
+    if(saving) return;
     var ch = st.cancel ? null : GC().diff(cur, values());
     var r = recipients();
     var title = st.cancel ? (ev.title || 'Gig') + ' is canceled' : GC().headline(ch);
@@ -15673,13 +15701,13 @@ function _ootOpenGigChange(ev, opts){
       (!st.cancel && GC().touchesPublic(ch) ? '<div class="onb-muted">A saved flyer for this gig will be flagged for review (the approved one is kept).</div>' : '')
       : '<div class="onb-muted">Change a value above to see what musicians will get.</div>';
     var b = q('.gc-save');
-    b.disabled = !(st.cancel || ch.length);
+    b.disabled = stale || !(st.cancel || ch.length) || !!(who && who.waiting());
     b.textContent = OOT_PICKERS.whoButton(st.cancel ? 'cancel-gig' : 'change', r.length, !!(who && who.havePeople()));
   }
   ov.querySelectorAll('.gc-f, .gc-note').forEach(function(i){ i.oninput = upd; i.onblur = function(){ if(/^(loadin|sc|settime)$/.test(i.getAttribute('data-k') || '') && i.value.trim()) i.value = GC().normTime(i.value); upd(); }; });
   upd();
   q('.gc-save').onclick = function(){
-    var btn = q('.gc-save'); btn.disabled = true;
+    var btn = q('.gc-save'); btn.disabled = true; saving = true;
     var v = st.cancel ? {} : values();
     var ch = st.cancel ? [] : GC().diff(cur, v);
     var built = GC().build({ changeId: st.changeId, kind: st.cancel ? 'cancel' : 'change', gigId: ev.id, gig: { title: ev.title, date: ev.date }, changes: ch, recipients: recipients(), note: q('.gc-note').value, by: ME, byName: myName, sourceMessageId: st.sourceMessageId });
@@ -15701,8 +15729,8 @@ function _ootOpenGigChange(ev, opts){
     }).then(function(res){
       if(res.alreadyCanceled){ ov.remove(); toast('This gig was already canceled' + (st.cancel ? ' — nothing more to do.' : '.'), {tone:'info', duration:5000}); return; }
       if(res.conflict){
-        var e = q('.gc-err'); e.style.display = 'block';
-        e.textContent = _ootRehName(res.conflict.by) + ' changed this gig a moment ago. Nothing was saved — close this and review the gig again.';
+        saving = false; stale = true; upd();
+        _ootSheetError(q('.gc-err'), _ootRehName(res.conflict.by) + ' changed this gig a moment ago. Nothing was saved — close this and review the gig again.');
         return;
       }
       try { if(st.cancel && window.OOT_PAY_TERMS) OOT_PAY_TERMS.cancelSave(ev, ov); } catch(e){}   // PAY-TERMS: Kept / Refunded / fee
@@ -15719,7 +15747,7 @@ function _ootOpenGigChange(ev, opts){
       }
       _ootFlyerCache[String(ev.id)] = undefined;
       try { _ootRefreshOpenGig(); } catch(e){}
-    }, function(err){ btn.disabled = false; _ootBandWriteFailed(err, 'gig'); });
+    }, function(err){ btn.disabled = false; saving = false; upd(); _ootBandWriteFailed(err, 'gig'); });
   };
 }
 /** REMINDED-BY: who followed up last and when, beside the name, for every leader. */
@@ -16054,7 +16082,8 @@ function _ootRenderShow(){
     (mine ? '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">' + (mine === myAll[0] ? 'Latest change' : 'Earlier change') + ' · from ' + _ootE((function(n){ return n === String(mine.by) ? 'a bandmate' : n; })(_ootRehName(mine.by))) + '</div>' + (mine.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') + (mine.note ? '<div class="ns-note">“' + _ootE(mine.note) + '”</div>' : '') +
       (mine.ackAt ? '<div class="gc-acked">✓ You acknowledged this</div>' : '<button type="button" class="onb-primary sv-ack" style="margin-top:8px">Got it</button>') + '</div>' : '') +
     (det.notes ? '<div class="sv-sec"><span>For this show</span><div class="sv-note">' + _ootE(det.notes) + '</div></div>' : '') +
-    '<div class="sv-sec"><span>Setlist</span>' + (sl ? '<b>' + _ootE(sl.name || 'Setlist') + '</b><div class="sv-rev">' + _ootE(slLabel) + '</div><ol class="sv-songs">' + (function(){ var n = 0; return slSongs.map(function(s){ s = Object.assign({}, s); if(!s.divider) s._n = ++n; return s; }); })().map(function(s){
+    // TONIGHT-GIG-MODE: tonight's setlist in Gig mode, one tap. Only when there is something to play.
+    '<div class="sv-sec"><span>Setlist</span>' + (sl && window.OOT_STAGE_MODE && !(ev.canceled || det.canceled) && slSongs.some(function(s){ return s && !s.divider; }) ? '<button type="button" class="sv-gigmode"><svg width="11" height="14" viewBox="0 0 8 10" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1 1.1v7.8c0 .5.5.7.9.5l5.7-3.9c.3-.2.3-.7 0-.9L1.9.6C1.5.4 1 .6 1 1.1z"/></svg><span>Gig mode</span></button>' : '') + (sl ? '<b>' + _ootE(sl.name || 'Setlist') + '</b><div class="sv-rev">' + _ootE(slLabel) + '</div><ol class="sv-songs">' + (function(){ var n = 0; return slSongs.map(function(s){ s = Object.assign({}, s); if(!s.divider) s._n = ++n; return s; }); })().map(function(s){
       if(s.divider) return '<li class="sv-div">' + _ootE(String(s.t || '').toUpperCase()) + '</li>';
       var lid = s.libId != null ? String(s.libId) : '';
       var sd = lid && songDetails[lid] ? songDetails[lid] : {};
@@ -16067,6 +16096,7 @@ function _ootRenderShow(){
   ov.innerHTML = html;
   try { var _nt = ov.querySelector('.sv-notempo'); if(_nt) OOT_STAGE_TEMPO.showLine(_nt, pub ? pub.songs : _ootPlaySongs(slSongs), sl && sl.id); } catch(e){}
   try { var _ss = ov.querySelector('.sv-stageset'); if(_ss) _ss.onclick = function(e){ e.stopPropagation(); OOT_STAGE_SETTINGS.open(); }; } catch(e){}
+  var _gm = ov.querySelector('.sv-gigmode'); if(_gm) _gm.onclick = function(){ _ootOpenStageMode(sl); };   // TONIGHT-GIG-MODE
   ov.style.display = 'flex';
   ov.querySelector('.sv-close').onclick = _ootCloseShow;
   try { OOT_EVENT_CANCEL.decorateShow(ov, ev); } catch(e){}   // leaders: ⋮ Edit / Send a gig change / Cancel gig / Share
@@ -16281,26 +16311,27 @@ function _ootOpenPublish(s, after){
     var changeId = GC().newId();
     var det = gigDetails[String(ev.id)] || {};
     var expect = det.lastChange ? det.lastChange.id : null;
-    var defaults = GC().defaultRecipients(members, ME);   // every active bandmate but guests; sample mates have no account
     var ov = document.getElementById('oot-pub'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-pub'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
     ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Publish setlist · revision ' + rev + '</div>' + _ootCloseBtn('inv-close pub-close') + '</div>' +
       '<div class="gc-gig"><b>' + _ootE(s.name) + '</b> for ' + _ootE(ev.title || 'the gig') + ' · ' + _ootE(_ootNoticeDate(ev.date)) + '<br><span class="onb-muted">' + _ootE(_ootBandName()) + (last ? ' · replaces revision ' + last.rev : '') + '</span></div>' +
       '<div class="onb-label">What changed</div><div class="gc-pv pub-summary">' + summary.map(function(l){ return '<div class="ns-line">' + _ootE(l) + '</div>'; }).join('') + '</div>' +
       '<div class="pub-who-box"></div>' +
-      '<div class="onb-error pub-err" style="display:none"></div><button type="button" class="onb-primary pub-save">Publish revision ' + rev + '</button>' +
+      '<div class="onb-error pub-err" role="alert" style="display:none"></div><button type="button" class="onb-primary pub-save">Publish revision ' + rev + '</button>' +
       _ootOnbHelp('Working draft vs. published', 'Edits to a setlist stay a <b>working draft</b>. Musicians\' show view and stage exports use the <b>published</b> version until you publish again. Each published version asks for its own Got it.') + '</div>';
     ov.querySelector('.pub-close').onclick = function(){ ov.remove(); };
     // Who needs to know: the same list as Change the gig (js/oot-pickers.js), with its count and Select all / none.
     // A leader can send a revision to only some bandmates; everyone still sees it on Setlists.
-    var who = OOT_PICKERS.who(ov.querySelector('.pub-who-box'), { cls: 'gc-r', onChange: function(){ pubBtn(); } });
+    // SUB-NOT-TOLD: every bandmate starts ticked; a sub only when this gig's last change went to them.
+    var publishing = false, stale = false;   // stale: the gig changed meanwhile, so this can't be sent
+    var who = OOT_PICKERS.who(ov.querySelector('.pub-who-box'), { cls: 'gc-r', gig: String(ev.id), last: det.lastChange, onChange: function(){ pubBtn(); } });
     function pubBtn(){
-      var b = ov.querySelector('.pub-save'); if(!b || !who) return;
+      var b = ov.querySelector('.pub-save'); if(!b || !who || publishing) return;
+      b.disabled = stale || who.waiting();
       b.textContent = 'Publish revision ' + rev + (!who.recipients().length && who.havePeople() ? ' without telling anyone' : '');
     }
-    who.tick(defaults);
     pubBtn();
     ov.querySelector('.pub-save').onclick = function(){
-      var btn = this; btn.disabled = true;
+      var btn = this; btn.disabled = true; publishing = true;
       var recipients = who.recipients();
       var built = GC().build({ changeId: changeId, kind: 'setlist', gigId: ev.id, gig: { title: ev.title, date: ev.date }, recipients: recipients, by: ME, byName: myName,
         changes: [{ field: 'setlist', label: 'Setlist', audience: 'band', from: last ? 'revision ' + last.rev : '', to: 'revision ' + rev }],
@@ -16313,11 +16344,11 @@ function _ootOpenPublish(s, after){
         return GC().apply({ db: db, bandId: _ootBandIdNow(), gigId: String(ev.id), expectLastChangeId: expect, built: built, gigUpdate: {}, supersedeNotices: supersede,
           extraSets: [{ path: 'setlistPubs/' + s.id + '__r' + rev, data: pub }] });
       }).then(function(res){
-        if(res.conflict){ var e = ov.querySelector('.pub-err'); e.style.display = 'block'; e.textContent = 'The gig changed a moment ago. Nothing was published — close this and publish again.'; return; }
+        if(res.conflict){ publishing = false; stale = true; pubBtn(); _ootSheetError(ov.querySelector('.pub-err'), 'The gig changed a moment ago. Nothing was published — close this and publish again.'); return; }
         ov.remove(); toast('Published revision ' + rev + (recipients.length ? ' — sent to ' + recipients.length : ''), {tone:'success'});
         if(recipients.length) _ootPushEvent('setlist-published', 'changeId', changeId);   // Setlist updates: Alert me
         _ootLoadPubs(s.id).then(function(){ try { rSets(); } catch(e){} try { _ootRenderShow(); } catch(e){} if(after) after(); });
-      }, function(err){ btn.disabled = false; _ootBandWriteFailed(err, 'setlist'); });
+      }, function(err){ btn.disabled = false; publishing = false; pubBtn(); _ootBandWriteFailed(err, 'setlist'); });
     };
   }, function(err){ _ootBandWriteFailed(err, 'setlist'); });
 }
@@ -21585,7 +21616,7 @@ function _ootListenScoped(name, attach){
 function _ootBandWriteFailed(err, noun){
   try { console.warn('[band] write failed', err); } catch(e){}
   var code = err && (err.code || (err.cause && err.cause.code));
-  var text = code === 'permission-denied' ? 'You don\'t have permission to change this ' + (noun || 'event') + '.'
+  var text = code === 'not-found' && noun === 'song' ? 'Someone removed this song.' : code === 'permission-denied' ? 'You don\'t have permission to change this ' + (noun || 'event') + '.'
     : (code === 'unavailable' ? 'No connection. Check your signal and try again.' : 'Could not save the change.');
   toast('Not saved — ' + text, {tone:'error', duration:5000});
 }
@@ -23439,7 +23470,6 @@ function _ootRenderPropBtn(){
   if(act.confirm.length){ m.setAttribute('data-due', String(act.confirm.length)); m.setAttribute('aria-label', 'Calendar options: ' + (act.confirm.length === 1 ? 'a rehearsal proposal is ready to confirm' : act.confirm.length + ' rehearsal proposals are ready to confirm')); }
   else { m.removeAttribute('data-due'); m.setAttribute('aria-label', 'Calendar options'); }
   bar.appendChild(m); // always last
-  if(_ootCalPane()) OOT_TABLET_PANES.keyButton(true);
 }
 function _ootTapPropAction(){
   var act = _ootProposalActions();
@@ -23988,7 +24018,7 @@ function collapseCalendarLowerAccordionsForReset(reason){
 function closeDayDrawer(){
   _drawerDay = null;
   _ootDrawerNow = null;
-  if(window.OOT_TABLET_PANES) OOT_TABLET_PANES.dropGigs();
+  if(window.OOT_TABLET_PANES) OOT_TABLET_PANES.dayShut();
   try { _ootCloseEventMenus(); } catch(e){}
   if(_calHeaderNextGigStandaloneDrawer && typeof _setHeaderNextGigStandaloneMode === 'function') _setHeaderNextGigStandaloneMode(false);
   var d = document.getElementById('cal-drawer');
@@ -24021,7 +24051,7 @@ function openDayDrawer(day, de, opts){
   var d = document.getElementById('cal-drawer');
   if(!d) return;
   var ds = fD(CY,CM,day);
-  // Tablets: the whole day, always, in the pane beside the month; it has no way to close because nothing is behind it.
+  // Tablets: the whole day, in the pane beside the month.
   var pane = _ootCalPane() ? OOT_TABLET_PANES.dayOpen(ds, opts) : null;
   if(pane){ de = pane.items; opts = { skipScroll: true }; }
   d.innerHTML = '';
@@ -24063,7 +24093,7 @@ function openDayDrawer(day, de, opts){
     _back.textContent = _toOther ? ('\u2039 ' + _ootTrailLabel(_tTop)) : '\u2715';
     _back.setAttribute('aria-label', _toOther ? ('Back to ' + _ootTrailLabel(_tTop)) : 'Close event details');
     _back.onclick = function(e){ e.stopPropagation(); _ootCloseDrawerByPerson(); };
-    if(!pane || _toOther) head.appendChild(_back);
+    head.appendChild(_back);
     var _ids = (de || []).map(function(x){ return String(x.id); });
     _ootDrawerNow = { CY: CY, CM: CM, day: day, ids: _ids, standalone: !!(opts.headerNextGigStandalone || opts.standaloneEventDetail),
       label: (de && de.length === 1 && de[0].title) ? String(de[0].title) : (MO[CM] + ' ' + day) };
@@ -32879,7 +32909,8 @@ function songsFilterTap(label){
 
 function rLib() {
   _ootDrawLib();
-  if(_ootTab()) OOT_TABLET_PANES.songFill();   // tablets: a song is always open beside the list
+  if(_ootTab()) OOT_TABLET_PANES.songFill();   // a tablet held sideways: a song is always open beside the list
+  _ootSiNews();
 }
 function _ootDrawLib() {
   try { if(window.OOT_SONG_FIXES && OOT_SONG_FIXES.autoFix) OOT_SONG_FIXES.autoFix(); } catch(e){}   // CAPS-AUTO: old "Don'T" capitals fixed by themselves
@@ -33155,7 +33186,7 @@ function _ootSiLenLookup(id, retry){
     _ootSiMeta.ytLen = du;
     // The song lookup's studio length wins over the video's runtime (which can carry an intro or credits).
     var sw = (document.getElementById('song-info-modal') || {})._ootSave, swClean = !!(sw && editingSongId && !sw.dirty());
-    if(swClean) setTimeout(function(){ sw.rebase(); }, 0);   // filled as the song opened: not an edit
+    if(swClean) setTimeout(function(){ var d = _ootSiFacts().dur; _ootSiAutoLen = _ootSiWas && d !== _ootSiWas.dur ? d : null; sw.rebase(); }, 0);   // filled as the song opened: not an edit
     if(el && (!String(el.value || '').trim() || (!L.mine && L.src !== 'lookup'))){ el.value = du; L.mine = false; L.src = 'video'; _ootSiMeta.sources.dur = 'YouTube'; if(_ootAF) _ootAF.auto.dur = true; }
     _ootSiLenRender(); _ootAddFindSave();
   }, function(why){ if(L.id !== id) return; L.state = why === 'nokey' ? 'nokey' : 'fail'; _ootSiLenRender(); });
@@ -34058,6 +34089,7 @@ function _ootListenBandSongs(){
       if(setsViewState==='edit' && aSL) rEd();
       else rSets();
     }
+    _ootSiNews();   // the song page over any tab
     var picker = document.getElementById('song-picker');
     if(picker && picker.style.display !== 'none' && typeof rPicker === 'function') rPicker();
     // Back from YouTube after the phone reloaded the app: reopen Add Song as it was (query, results, place, recording).
@@ -34080,9 +34112,9 @@ function _ootSavePersonalNote(songId, text){
 }
 
 // r38: Helper used by mutation sites to persist a library item.
-function _saveLibrarySong(s){
+function _saveLibrarySong(s, only){   // only: the fields to write (the rest stays as the band has it)
   if(!db || !s || s.id == null) return Promise.resolve();
-  if(_ootIsBandMode()) return _ootBandWrite(function(){ return _ootBandScopedCollection('library').doc(String(s.id)).set(s, {merge: false}); }, 'song');
+  if(_ootIsBandMode()) return _ootBandWrite(function(){ return _ootBandScopedCollection('library').doc(String(s.id))[only ? 'update' : 'set'](only ? only.reduce(function(o, k){ o[k] = s[k]; return o; }, {}) : s); }, 'song');   // update: a song removed meanwhile isn't made again from one box
   try {
     return db.collection('library').doc(String(s.id)).set(s, {merge: false}).catch(function(){});
   } catch(e){ return Promise.resolve(); }
@@ -34092,6 +34124,7 @@ function _saveLibrarySong(s){
 // so callers only report success after it is confirmed.
 function _deleteLibrarySong(id){
   if(!db || id == null) return Promise.resolve();
+  _ootSongsOff[String(id)] = 1;
   try {
     return _ootBandScopedCollection('library').doc(String(id)).delete();
   } catch(e){ return Promise.reject(e); }
@@ -34976,6 +35009,135 @@ function _ootSiLinksOut(det, s){
   if(was.dup && changed.yt !== undefined && changed.practice === undefined) all.practice = changed.practice = '';
   return { all: all, changed: changed };
 }
+/**
+ * SONG-PAGE-OLD-FACTS: the song as it was when its page was filled (_ootSiWas), so Save can tell what this person changed.
+ * A bandmate's change that arrived meanwhile, or an old value still on screen, is never written back over the band's.
+ */
+var _ootSiOver = {};   // boxes typed in that a bandmate changed meanwhile: whatever is typed there last is saved, the old value too
+var _ootSiWas = null, _ootSiAutoLen = null;   // the length the app filled in as the song opened: saved with the next Save, but not an edit
+var SI_BOX = { 'si-title-edit': 'title', 'si-artist-edit': 'artist', 'si-key': 'key', 'si-bpm': 'bpm', 'si-vocal': 'vocal', 'si-dur': 'dur', 'si-yt': 'yt', 'si-lyrics': 'lyrics', 'si-practice': 'practice', keys: 'keys', band: 'notes', mine: 'mine' };
+/** What the page's boxes say now. */
+function _ootSiFacts(){
+  var o = {}, n = document.getElementById('si-notes'), d = { band: _siNotesDraft.band || '', mine: _siNotesDraft.mine || '' };
+  Object.keys(SI_BOX).forEach(function(id){ var el = document.getElementById(id); if(el) o[SI_BOX[id]] = String(el.value || '').trim(); });
+  if(n) d[notesMode] = n.value;
+  o.bpm = parseInt(o.bpm) || 0; o.keys = !!editingSongKeys; o.notes = d.band; o.mine = d.mine;
+  o.ts = _ootSiTsVal(); o.ytLen = String(_ootSiMeta.ytLen || ''); o.sources = JSON.stringify(_ootSiMetaOut().sources || {});
+  return o;
+}
+/** The same, as the band has it now. */
+function _ootSiSaved(s, det, mine){
+  var f = function(k){ return det[k] || s[k] || ''; };
+  return { title: s.title || '', artist: s.artist || '', key: f('key'), bpm: parseInt(f('bpm')) || 0, vocal: f('vocal'), dur: f('dur'), yt: f('yt'), lyrics: f('lyrics'), practice: f('practice'),
+    keys: !!f('keys'), notes: f('notes'), mine: mine || '', ts: det.ts || '4/4', ytLen: String(det.ytLen || ''), sources: JSON.stringify(det.sources || {}) };
+}
+/**
+ * Notes changed in two places at once, whole lines at a time: lines added stay, lines taken out stay out, and a line
+ * both wrote over is kept twice, each one whole.
+ */
+function _ootNotesBoth(was, mine, theirs){
+  var w = was.trim(), m = mine.trim(), t = theirs.trim(), L = function(x){ return x ? x.split('\n') : []; };
+  var added = function(x){ return w && x.indexOf(w + '\n') === 0 ? x.slice(w.length + 1).replace(/^\n+/, '') : null; };
+  var has = function(big, small){ return ('\n' + big + '\n').indexOf('\n' + small + '\n') >= 0; };
+  var out = function(x){   // x is the old notes with lines taken out, and nothing else: which ones
+    var k = 0, a = L(x), gone = []; L(w).forEach(function(l){ if(k < a.length && a[k] === l) k++; else gone.push(l); }); return k === a.length ? gone : null;
+  };
+  var less = function(x, gone){ gone = gone.slice(); return L(x).filter(function(l){ var i = gone.indexOf(l); if(i >= 0) gone.splice(i, 1); return i < 0; }).join('\n').trim(); };
+  var am = added(m), at = added(t), g;
+  if(am !== null) return at !== null ? (has(at, am) ? t : has(am, at) ? m : t + '\n' + am) : t ? t + '\n' + am : am;
+  if(at !== null) return m ? m + '\n' + at : at;
+  if(w && (g = out(m))) return less(t, g);
+  if(w && (g = out(t))) return less(m, g);
+  if(!t || has(m, t)) return mine;
+  if(!m || has(t, m)) return theirs;
+  return m + '\n\n' + t;
+}
+/** -> { v: every value as it should be now, ch: { field: true } the ones to write, clash: [{ f, theirs, mine }] changed by both }. */
+function _ootSiToSave(was, now, cur, over){   // over: _ootSiOver
+  var v = {}, ch = {}, clash = [];
+  Object.keys(now).forEach(function(f){
+    if(was && now[f] === was[f] && !(over && over[f])){ v[f] = cur[f]; return; }
+    v[f] = now[f]; ch[f] = true;
+    if(!was || cur[f] === was[f] || cur[f] === now[f] || f === 'ytLen' || f === 'sources' || (f === 'practice' && _ootSiLinksWas && _ootSiLinksWas.dup)) return;
+    if(f === 'notes' || f === 'mine') v[f] = _ootNotesBoth(was[f], now[f], cur[f]);
+    if(v[f] !== now[f] || (f !== 'notes' && f !== 'mine')) clash.push({ f: f, theirs: cur[f], mine: now[f] });
+  });
+  return { v: v, ch: ch, clash: clash };
+}
+/** What Save says when a bandmate changed the same box meanwhile. '' when nobody did. */
+function _ootSiClashText(p){
+  var N = { title: 'title', artist: 'artist', key: 'key', bpm: 'BPM', vocal: 'lead vocal', dur: 'duration', keys: 'Keyboards switch', ts: 'time signature', yt: 'YouTube link', lyrics: 'lyrics link', practice: 'other recording' };
+  var box = p.clash.filter(function(c){ return N[c.f]; }), out = [];
+  if(box.length === 1){
+    var c = box[0], plain = !/^(yt|lyrics|practice|keys)$/.test(c.f);
+    out.push('Someone else ' + (plain && c.theirs ? 'changed the ' + N[c.f] + ' to ' + c.theirs : !plain || c.mine ? 'changed the ' + N[c.f] : 'cleared the ' + N[c.f]) + ' while you were typing. Yours' + (plain && c.mine ? ', ' + c.mine + ',' : '') + ' is saved.');
+  } else if(box.length) out.push('Someone else changed the ' + box.slice(0, -1).map(function(c){ return N[c.f]; }).join(', ') + ' and ' + N[box[box.length - 1].f] + ' while you were typing. Yours are saved.');
+  if(p.clash.some(function(c){ return c.f === 'notes'; })) out.push('Someone else changed the band notes too. Their change and yours are both saved.');
+  if(p.clash.some(function(c){ return c.f === 'mine'; })) out.push('Your own notes were changed on another device too. Both changes are saved.');
+  return out.join(' ');
+}
+/** Boxes this person changed (title, key ...). Not the runtime or where a value came from: nobody types those. */
+function _ootSiTyped(){
+  var o = {}, now = _ootSiFacts(); if(!_ootSiWas) return o;
+  Object.keys(now).forEach(function(f){ if(f !== 'ytLen' && f !== 'sources' && (now[f] !== _ootSiWas[f] || _ootSiOver[f]) && !(f === 'dur' && now.dur === _ootSiAutoLen)) o[f] = true; });
+  return o;
+}
+/**
+ * A bandmate removed the song whose page is open here. Nothing typed: the page closes and says so. Something typed:
+ * it can be added again with that, or left. (Nobody is named: the band's records don't say who removed a song.)
+ */
+function _ootSiGone(){
+  var m = document.getElementById('song-info-modal'), sid = editingSongId, ready = false;
+  try { ready = _ootSongStore().status() === 'ready'; } catch(e){}
+  if(!ready || !sid || !_ootSiWas || !m.classList.contains('on') || m._ootGone) return;
+  if(_ootTab() && OOT_TABLET_PANES.songAway()) return;   // beside the list, with another tab in front: when Songs is back
+  var title = _ootSiWas.title, mine = _ootSongsOff[String(sid)], shut = function(){ m._ootGone = false; if(editingSongId !== sid) return; _ootSaveForget('song-info-modal'); clM('song-info-modal'); rLib(); };
+  if(mine || !Object.keys(_ootSiTyped()).length){ shut(); if(!mine) toast('Someone removed ' + title + ' from Songs.', {tone:'info', duration:6000}); return; }
+  m._ootGone = true;
+  appConfirm({ title: 'This song was removed', message: 'Someone removed ' + title + ' from Songs while you had it open. Add it again with what you typed, or close it without your changes.', okLabel: 'Add it again', cancelLabel: 'Close without them', destructive: false, stay: true }).then(function(again){
+    if(!again) return shut();
+    m._ootGone = false; if(editingSongId !== sid) return;
+    _ootSaveForget('song-info-modal'); editingSongId = null; _ootSaveSongInfoNow();
+  });
+}
+var _ootSongsOff = {};   // songs removed on this phone
+/**
+ * The band's songs arrived while this page is open, on a phone or a tablet: every box nobody typed in here shows what
+ * the band has now. A box that was changed, or has the cursor in it, stays exactly as it is.
+ */
+function _ootSiNews(){
+  var m = document.getElementById('song-info-modal');
+  if(!_ootIsBandMode() || !_ootSiWas || !m || !m.classList.contains('on') || !m._ootSave) return;
+  var sid = String(editingSongId), s = library.find(function(x){ return String(x.id) === sid; }); if(!s) return _ootSiGone();
+  var el = function(id){ return document.getElementById(id); }, det = songDetails[sid] || {}, cur = _ootSiSaved(s, det, personalNotes[sid]), now = _ootSiFacts(), a = document.activeElement, left = false, did = {};
+  var dup = OOT_SONG_PAGE.sameLink(cur.yt, cur.practice); if(dup) cur.practice = '';
+  Object.keys(cur).forEach(function(f){ if(typeof cur[f] === 'string' && f !== 'notes' && f !== 'mine') cur[f] = cur[f].trim(); });   // as a box is read
+  var free = function(f){ return now[f] === _ootSiWas[f] && cur[f] !== now[f] && !_ootSiOver[f]; };
+  // A length the app filled in, and the band has one now: the band's shows. It was never this person's edit.
+  if(_ootSiAutoLen != null && cur.dur !== _ootSiWas.dur){ if(now.dur === _ootSiAutoLen) _ootSiWas.dur = now.dur; _ootSiAutoLen = null; }
+  Object.keys(SI_BOX).forEach(function(id){
+    var f = SI_BOX[id]; if(now[f] === cur[f] && (now[f] !== _ootSiWas[f] || _ootSiOver[f])){ _ootSiWas[f] = now[f]; delete _ootSiOver[f]; did[id] = true; return; }   // the band has it already: nothing to save
+    if(now[f] !== _ootSiWas[f] && cur[f] !== _ootSiWas[f] && f !== 'notes' && f !== 'mine'){ _ootSiOver[f] = true; if(f === 'yt' || f === 'lyrics' || f === 'practice') _ootSiLinksWas[f] = String(cur[f] || ''); }
+    if(!free(f)) return;
+    var box = f === 'notes' || f === 'mine' ? (notesMode === (f === 'mine' ? 'mine' : 'band') ? el('si-notes') : null) : el(id);
+    if(box && box === a){ left = true; return; }   // the cursor is in it: when it leaves
+    if(f === 'keys') toggleSongKeys();
+    else if(f === 'notes' || f === 'mine'){ _siNotesDraft[f === 'mine' ? 'mine' : 'band'] = cur[f]; if(box) box.value = cur[f]; }
+    else { if(f === 'vocal') _ootFillVocalOptions(cur.vocal); if(box) box.value = cur[f] || ''; }
+    did[id] = true; _ootSiWas[f] = _ootSiFacts()[f];
+    if(f === 'title') _applySITitle(cur.title);
+    if(f === 'artist' && el('si-artist-display')) el('si-artist-display').textContent = cur.artist;
+    if(f === 'dur'){ _ootSiLen.mine = !!cur.dur; _ootSiLenRender(); }
+    if(f === 'yt' || f === 'lyrics' || f === 'practice'){ _ootSiLinksWas[f] = _ootSiLinkNow(id); if(f === 'practice') _ootSiLinksWas.dup = dup; }
+  });
+  if(free('ts')){ if(a && /^si-ts/.test(a.id)) left = true; else { _ootSiTsSet(cur.ts); _ootSiWas.ts = _ootSiTsVal(); } }
+  if(free('ytLen')){ _ootSiMeta.ytLen = cur.ytLen; _ootSiWas.ytLen = cur.ytLen; }
+  if(free('sources')){ _ootSiMeta.sources = Object.assign({}, det.sources || {}); _ootSiWas.sources = _ootSiFacts().sources; }
+  if(did['si-yt'] || did['si-lyrics'] || did['si-practice']) OOT_SONG_PAGE.links();
+  if(!m._ootNews){ m._ootNews = 1; m.addEventListener('focusout', function(){ setTimeout(_ootSiNews, 0); }); }
+  if(window.OOT_TABLET_PANES) OOT_TABLET_PANES.songNews(did, left);   // also in a phone's window, which may grow into a tablet's
+  m._ootSave.update();
+}
 function _ootSaveSongInfoNow(){
   var newTitle = _ootTitleCaseText(document.getElementById('si-title-edit').value.trim());
   if(!newTitle){ toast('Song title is required.', {tone:'error'}); try { OOT_SONG_PAGE.names(true); } catch(e){} return; }   // its box may be put away, or scrolled off
@@ -35029,32 +35191,31 @@ function _ootSaveSongInfoNow(){
     toast(newSong.title + ' added' + (newSong.dur ? ' · ' + newSong.dur : ''), {tone:'success'});
     return;
   }
-  var newTitle = _ootTitleCaseText(document.getElementById('si-title-edit').value.trim());
-  var newArtist = _ootTitleCaseText(document.getElementById('si-artist-edit').value.trim());
-  // Flush the visible tab into the draft, then read both
+  // Flush the visible tab into the draft, then read every box
   var liveNotesEl = document.getElementById('si-notes');
   if(liveNotesEl){ _siNotesDraft[notesMode] = liveNotesEl.value; }
-  var newBandNotes = _siNotesDraft.band || '';
-  var newMineNotes = _siNotesDraft.mine || '';
+  // SONG-PAGE-OLD-FACTS: only what this person changed is saved; everything else stays as the band has it now.
+  var s = library.find(function(x){return x.id===editingSongId;}), curDet = songDetails[String(editingSongId)] || {}, band = _ootIsBandMode();
+  if(band && !s){ _ootSiGone(); return; }
+  var P = _ootSiToSave(_ootSiWas, _ootSiFacts(), _ootSiSaved(s || {}, curDet, personalNotes[String(editingSongId)]), _ootSiOver), v = P.v, ch = P.ch;
+  var newTitle = ch.title || !band ? _ootTitleCaseText(v.title) : v.title;
+  var newArtist = ch.artist || !band ? _ootTitleCaseText(v.artist) : v.artist;
+  var newBandNotes = v.notes, newMineNotes = v.mine;
   var det = {
-    keys: editingSongKeys,
-    key: document.getElementById('si-key').value.trim(),
-    bpm: parseInt(document.getElementById('si-bpm').value)||0,
-    vocal: document.getElementById('si-vocal').value,
-    dur: document.getElementById('si-dur').value.trim(),
-    yt: document.getElementById('si-yt').value.trim(),
-    lyrics: document.getElementById('si-lyrics').value.trim(),
-    discog: ((songDetails[String(editingSongId)] || {}).discog) || '',   // field removed (Dec 21); a link saved earlier is kept
-    practice: document.getElementById('si-practice').value.trim(),
+    keys: v.keys, key: v.key, bpm: v.bpm, vocal: v.vocal, dur: v.dur, yt: v.yt, lyrics: v.lyrics,
+    discog: curDet.discog || '',   // field removed (Dec 21); a link saved earlier is kept
+    practice: v.practice,
     notes: newBandNotes
   };
   Object.assign(det, _ootSiMetaOut());
+  if(!ch.ts && band){ if(curDet.ts) det.ts = curDet.ts; else delete det.ts; }
+  if(!ch.ytLen && curDet.ytLen) det.ytLen = curDet.ytLen;
+  if(!ch.sources && curDet.sources) det.sources = curDet.sources; else if(ch.sources && !det.sources) det.sources = {};
   var writes = [];
   // What lookups couldn't find stays remembered while the title, artist and recording are unchanged (STILL-MISSING).
-  var s = library.find(function(x){return x.id===editingSongId;});
-  var lk = _ootSiLinksOut(songDetails[String(editingSongId)] || {}, s || {});
+  var lk = _ootSiLinksOut(curDet, s || {});
   Object.assign(det, lk.all);
-  try { var keepLk = OOT_SONG_FIXES.keepLookup(songDetails[String(editingSongId)], { title: newTitle, artist: newArtist, yt: det.yt || det.practice }); if(keepLk) det.lookup = keepLk; } catch(e){}
+  try { var keepLk = OOT_SONG_FIXES.keepLookup(curDet, { title: newTitle, artist: newArtist, yt: det.yt || det.practice }); if(keepLk) det.lookup = keepLk; } catch(e){}
   // Also update library item
   if(s){
     if(newTitle) s.title = newTitle;
@@ -35066,24 +35227,38 @@ function _ootSaveSongInfoNow(){
     s.keys = det.keys;
     s.notes = newBandNotes;
     Object.assign(s, lk.changed);   // a link kept here too (songs from before, and every song added with one) follows the box
-    writes.push(_saveLibrarySong(s));  // r38: persist edits to library row
+  }
+  if(!band){
+    if(s) writes.push(_saveLibrarySong(s));  // r38: persist edits to library row
+    writes.push(_ootSongDetailsWrite(editingSongId, det));
+  } else {
+    var links = Object.keys(lk.changed), has = function(k){ return ch[k]; };
+    var rowF = ['title', 'artist', 'key', 'bpm', 'vocal', 'dur', 'keys', 'notes'].filter(has).concat(links);
+    var detF = ['key', 'bpm', 'vocal', 'dur', 'keys', 'notes', 'ts', 'ytLen', 'sources'].filter(has).filter(function(k){ return det[k] !== undefined; }).concat(links), out = Object.assign({}, det);
+    if(curDet.lookup && !det.lookup && (ch.title || ch.artist || links.length)){ out.lookup = firebase.firestore.FieldValue.delete(); detF.push('lookup'); }
+    if(s && rowF.length) writes.push(_saveLibrarySong(s, rowF));
+    if(detF.length) writes.push(_ootSongDetailsWrite(editingSongId, out, { mergeFields: detF }));
   }
   // Update modal title display
   _applySITitle(newTitle || s.title);
   var artistDisp = document.getElementById('si-artist-display');
   if(artistDisp) artistDisp.textContent = newArtist || (s ? (s.artist||'') : '');
-  writes.push(_ootSongDetailsWrite(editingSongId, det));
   songDetails[String(editingSongId)] = det;
   // Save personal note for the current user
-  if(myName || _ootIsBandMode()){
+  if(band ? ch.mine : myName){
     writes.push(_ootSavePersonalNote(editingSongId, newMineNotes));
     personalNotes[String(editingSongId)] = newMineNotes;
   }
+  // Notes may have a bandmate's words in them now. What's in the boxes is what the next Save compares with.
+  _siNotesDraft.band = newBandNotes; _siNotesDraft.mine = newMineNotes; if(liveNotesEl) liveNotesEl.value = _siNotesDraft[notesMode];
+  _ootSiWas = _ootSiFacts(); _ootSiOver = {}; _ootSiAutoLen = null; _ootSiLinksWas = Object.assign({}, _ootSiLinksWas, { yt: _ootSiWas.yt, lyrics: _ootSiWas.lyrics, practice: _ootSiWas.practice });
   _ootSaveDone('song-info-modal');   // saved: the new values are the baseline (Save dims)
-  if(_ootTab()) OOT_TABLET_PANES.songSaved(editingSongId);
+  if(_ootTab()) OOT_TABLET_PANES.songSaved(editingSongId, ch);
   clM('song-info-modal');
   rLib();
-  if(_ootTab() && OOT_TABLET_PANES.songStays()) _ootAfterWrite(Promise.all(writes), function(){ toast('Song saved', {tone:'success'}); });   // on a phone the page closing says it
+  var clash = band ? _ootSiClashText(P) : '';
+  if(clash) _ootAfterWrite(Promise.all(writes), function(){ toast(clash, {tone:'info', duration:9000}); });
+  else if(_ootTab() && OOT_TABLET_PANES.songStays()) _ootAfterWrite(Promise.all(writes), function(){ toast('Song saved', {tone:'success'}); });   // on a phone the page closing says it
   // Song details are also the source for every setlist line and total. Refresh the open setlist immediately;
   // the live listener will repeat this for bandmates when the write arrives.
   try { var setsSc = document.getElementById('sc-sets'); if(setsSc && setsSc.classList.contains('on')){ if(setsViewState === 'edit' && aSL) rEd(); else rSets(); } } catch(e){}
@@ -35383,8 +35558,9 @@ function showSongInfo(id) {
   // The song's recording is known: show its length; a saved length stays as it is (the band's arrangement).
   try { _ootSiMetaReset(det); } catch(e){}
   try { if(_ootIsBandMode()){ _ootSiLenReset(); var _yid = _ootYtIdOf(document.getElementById('si-yt').value); if(_yid) _ootSiLenLookup(_yid); } } catch(e){}
+  _ootSiWas = _ootSiFacts(); _ootSiOver = {}; _ootSiAutoLen = null;
   _ootSongSaveWatch(false);
-  if(_ootTab()) OOT_TABLET_PANES.songShown(id);
+  if(window.OOT_TABLET_PANES) OOT_TABLET_PANES.songShown(id);   // also in a phone's window, which may grow into a tablet's
 }
 /** Song details' Save: dimmed until a field differs from the song as opened; closing with changes asks Discard changes?
  *  (js/oot-close.js _ootSaveWatch). Both notes tabs and the Keyboards switch count. Add song keeps its Save as it was. */
@@ -35392,6 +35568,7 @@ function _ootSongSaveWatch(add){
   if(add){ _ootSaveForget('song-info-modal'); return; }
   if(!window._ootSaveWatch) return;
   _ootSaveWatch(document.getElementById('song-info-modal'), { save: '#si-save-btn', what: 'song',
+    changed: _ootIsBandMode() ? function(){ return Object.keys(_ootSiTyped()).length > 0; } : null,   // against what the band had, box by box (_ootSiNews)
     fields: document.querySelector('#song-info-modal .mo'), skip: '#si-notes, #si-notes-toggle *, #si-body *, #si-lkone *, #si-dur-note *',
     read: function(){ var d = { band: _siNotesDraft.band || '', mine: _siNotesDraft.mine || '' }, n = document.getElementById('si-notes'); if(n) d[notesMode] = n.value; return editingSongKeys + '\u0003' + d.band + '\u0003' + d.mine; } });
 }
@@ -35442,7 +35619,7 @@ function _ootPayBreakdown(row, roster){
   // PAY-SHARES: a payout logged with who played has its own sheet (shares, paid back, paid or owed): js/oot-pay.js.
   if(row.basis === 'lineup' && window.OOT_PAY_UI) return window.OOT_PAY_UI.breakdown(row, roster);
   var M = window.OOT_MONEY, g = row.entry;
-  var beside = _ootTab() && OOT_TABLET_PANES.payHere();   // a tablet: beside the Pay log
+  var beside = _ootTab() && OOT_TABLET_PANES.payHere();   // a tablet: beside the Pay log, or over it held upright
   var ov = document.getElementById('oot-pay-split'); if(ov && beside){ ov.remove(); ov = null; } if(!ov){ ov = document.createElement('div'); ov.id = 'oot-pay-split'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
   var basis = {
     kept: 'Split as r968 showed it when the band moved' + (g.split && g.split.count ? ' (' + g.split.count + ' ways)' : '') + '. It stays this way when someone joins, leaves or is renamed.',

@@ -25,6 +25,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, pageErrors, forbiddenSeen } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
+import { SET_CLOCK, now, months } from './set-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -35,7 +36,6 @@ const PHONE = { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isM
 const SHOTS = process.env.OOT_SUBPAY_SHOTS || '';
 const BEFORE = process.env.OOT_SUBPAY_BEFORE === '1';
 const flat = (s) => String(s).replace(/\s+/g, ' ').trim();
-const months = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -78,13 +78,13 @@ async function waitText(page, sel, re, ms = 20000) {
 
 test('SUBPAY1 a sub sees their own pay: Rosa\'s Pay tab comes with her first paid gig, only her line, Paid after Mark paid, her own report; nobody else\'s line', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const lee = await J.phone('SP-lee', [], null, PHONE), p = lee.page;
+  const lee = await J.phone('SP-lee', [], SET_CLOCK, PHONE), p = lee.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
   await J.startBand(lee, 'Lee Park', 'lee@example.test', BAND);
-  const sam = await J.phone('SP-sam', ['$600.00', '$450.00', '$150.00'], null, PHONE), sp = sam.page;
+  const sam = await J.phone('SP-sam', ['$600.00', '$450.00', '$150.00'], SET_CLOCK, PHONE), sp = sam.page;
   await J.join(sam, await J.inviteLink(p), 'Sam Okafor', 'sam@example.test', BAND);
   // Rosa's phone fails the test if the band's totals or a bandmate's pay ever show on it.
-  const rosa = await J.phone('SP-rosa', ['$600.00', '$450.00', '$225.00'], null, PHONE), rp = rosa.page;
+  const rosa = await J.phone('SP-rosa', ['$600.00', '$450.00', '$225.00'], SET_CLOCK, PHONE), rp = rosa.page;
   await J.join(rosa, await J.inviteLink(p), 'Rosa Diaz', 'rosa@example.test', BAND);
   // Lee makes Rosa a sub: Mates → her ⋮ → Change role… → Guest.
   await J.openTab(p, 'band', '#band-roster-menu-btn');
@@ -101,7 +101,7 @@ test('SUBPAY1 a sub sees their own pay: Rosa\'s Pay tab comes with her first pai
   assert.equal(await rp.isVisible('#tb-pay'), false, 'no Pay tab before her first paid gig');
 
   // ── Lee logs the Elks Lodge payout: $600, Rosa $150 flat (agreed rate), Lee and Sam $225 each. ──
-  const gd = new Date(Date.now() - 3 * 864e5);
+  const gd = new Date(+now() - 3 * 864e5);
   await J.addGig(p, { months: months(gd), day: gd.getDate(), name: 'Friday at the Elks', venue: 'Elks Lodge', settime: '8:00 PM' });
   await J.closeOverlays(p);
   await J.openTab(p, 'pay', '#sc-pay button.ab');

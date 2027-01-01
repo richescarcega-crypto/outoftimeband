@@ -8,7 +8,9 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
-const W = 'Elks Lodge Saturday at 8 pm', P = 'zebra hearing with Marla Friday at 3 pm';
+// Weekdays a few days off: said on that very day, the app rightly asks first whether it's today or next week.
+const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-US', { weekday: 'long' }); };
+const W = `Elks Lodge ${day(2)} at 8 pm`, P = `zebra hearing with Marla ${day(4)} at 3 pm`;
 let br; before(async () => { br = await chromium.launch(); }); after(async () => { await br?.close(); });
 async function run(steps){const p=await br.newPage({viewport:{width:412,height:900}});
  p.setDefaultTimeout(8000);const sent=[],errs=[];p.on('pageerror',e=>errs.push(e.message));

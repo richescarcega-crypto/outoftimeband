@@ -1635,6 +1635,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
 /* r311: keep the Calendar lower pill stack locked to the tab row and keep All events close to Rehearsal Proposals. */
 (function(){
   function syncCalendarBottomStack(){
+    if(window._ootCalPane && window._ootCalPane()) return;   // a tablet's stylesheet has the bar's height, and no pills to pin; writing these on the root styles the whole page again
     var tabs = document.getElementById('tabs');
     if(!tabs) return;
     var h = Math.ceil(tabs.getBoundingClientRect().height || 72);
@@ -1675,6 +1676,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
     var sc = document.getElementById('sc-cal');
     // r510: only write closed Calendar stack measurements while Calendar is the active visible tab.
     // Hidden/inactive measurements can seed stale CSS variables that make the lower stack appear too high on first entry.
+    if(window._ootCalPane && window._ootCalPane()) return;   // a tablet's month is placed by its stylesheet
     if(!sc || !sc.classList.contains('cal-header-fit') || !sc.classList.contains('on')) return;
 
     // r323: when a lower Calendar drawer is open, do not let the closed-stack
@@ -1799,6 +1801,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
     return h;
   }
   function _syncCalendarDrawerShift(){
+    if(window._ootCalPane && window._ootCalPane() && !(document.getElementById('proposals-list') || {style:{}}).style.display.match(/block/)) return;   // a tablet: only Rehearsal proposals is placed from here
     var sc = document.getElementById('sc-cal');
     if(!sc || !sc.classList.contains('cal-header-fit')) return;
     var tabs = document.getElementById('tabs');

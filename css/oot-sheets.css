@@ -224,6 +224,12 @@ body.light{
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show :is(.sv-stageset, .sv-maps){ display: flex !important; align-items: center !important; justify-content: center !important; width: fit-content !important; max-width: 100% !important; padding: 3px 16px 0 !important; line-height: 1.25 !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-maps{ margin: 10px 0 2px !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .gc-btn.sv-stageset{ border-color: #f5c518 !important; }
+/* TONIGHT-GIG-MODE: the gold Gig mode button an open setlist has on a tablet, in the Setlist card's top corner. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-gigmode{ float: right; display: flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important; width: auto !important; min-height: 48px !important; margin: 0 0 6px 12px !important; padding: 0 18px !important; border: 1px solid #f5c518 !important; border-radius: 24px !important; background: linear-gradient(180deg,#ffd43a,#f0bb0c) !important; color: #0b1a36 !important; -webkit-text-fill-color: #0b1a36 !important; font: 700 17px 'Exo 2', sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; cursor: pointer; }
+/* The name wraps beside the button, whatever it says and in any letters (one very long word breaks); the songs start under it. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-gigmode ~ b{ overflow-wrap: anywhere; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-gigmode ~ .sv-songs{ clear: both; }
+body:has(#oot-show) #oot-pub.oot-sheet-ov{ z-index: 9994 !important; }   /* "Send changes first", asked from the Tonight page (9993), opens over it, not behind it */
 /* Size E (the bandleader's pick of five): the gear in its own column, the small line starting under the S of Stage. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-stageset{ align-items: flex-start !important; justify-content: flex-start !important; gap: 7px !important; padding: 9px 16px !important; text-align: left !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-stageset :is(.ss-g, .ss-t){ font-size: 22px !important; line-height: 1.2 !important; }

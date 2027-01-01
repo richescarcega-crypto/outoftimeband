@@ -22,17 +22,21 @@ import {
   startWatchedPage, forbiddenSeen, openApp, visibleText
 } from './app-page.mjs';
 
+import { CLOCK, clockScript } from './tutorial-kit.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const EXPORT_DIR = process.env.OOT_EXPORT_DIR || '';
 const PAY_LEDGER = require('../../js/oot-pay-ledger.js');
+// Shortcut: the phones' clock is set to Dec 10 (CLOCK). The seeded pay is dated in November, so it is this year's and older than a payout
+// logged "today" whatever day the tests run; by the real date it lay in the future from January until the end of November.
+const TODAY = new Date(Date.parse(CLOCK));
 
 let testEnv, server, browser;
 
 const ALPHA = 'alpha-crew';
 const BRAVO = 'bravo-unit';
 const SAME_ID = '1700000000001';
-const THIS_YEAR = String(new Date().getFullYear());   // PAY-REWORK: Pay shows this year's figures; the seeded pay is dated this year
+const THIS_YEAR = String(TODAY.getFullYear());   // PAY-REWORK: Pay shows this year's figures; the seeded pay is dated this year
 const ROSTER = {
   [ALPHA]: [['a1', 'Avery Alpha', 'Guitar'], ['a2', 'Blake Alpha', 'Bass'], ['a3', 'Dana Both', 'Keys']],
   [BRAVO]: [['b1', 'Emery Bravo', 'Vocals'], ['b2', 'Finley Bravo', 'Sax'], ['b3', 'Gray Bravo', 'Drums'], ['b4', 'Dana Both', 'Keys']]
@@ -178,7 +182,8 @@ before(async () => {
   testEnv = await initTestEnv();
   server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
   browser = await chromium.launch();
-  configureHarness({ browser, origin: server.origin });
+  const clocked = { newContext: async (o) => { const c = await browser.newContext(o); await c.addInitScript(clockScript(CLOCK)); return c; } };
+  configureHarness({ browser: clocked, origin: server.origin });
 });
 after(async () => {
   if (browser) await browser.close();
@@ -207,7 +212,7 @@ test('PC1 ALPHA (3 members): $100.10 − $90.05 shows $10.05; a new $100 gig spl
   p = await payScreen(a1.page);
   assert.deepEqual([p.total, p.mine], ['$110.05', '$36.69']);
   const stored = Object.values(await listDocs(testEnv, `bands/${ALPHA}/pay`)).find((x) => x.venue === 'ALPHA Pier Night');
-  const d = new Date();
+  const d = TODAY;
   assert.equal(stored.date, d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), 'local date');
   await shot(a1.page, 'pc1-alpha-pay');
   await assertNoSharedPayContacts(a1.page, 'ALPHA owner');

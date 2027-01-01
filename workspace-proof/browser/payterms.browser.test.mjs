@@ -76,7 +76,15 @@ async function shot(page, name) {
   await page.screenshot({ path: path.join(SHOTS, name + '-light.png') });
   await page.evaluate(() => toggleDarkMode()); await page.waitForTimeout(150);
 }
-async function scrollTo(page, sel) { await page.locator(sel).first().scrollIntoViewIfNeeded(); await page.waitForTimeout(200); }
+/** The gig's page is drawn again each time something of it arrives (pay, the setlist, a saved copy), so the line found may have just been
+ *  replaced: then the new one is scrolled to. Anything else that goes wrong still fails. */
+async function scrollTo(page, sel) {
+  for (let i = 0; ; i++) {
+    try { await page.locator(sel).first().scrollIntoViewIfNeeded({ timeout: 10000 }); break; }
+    catch (e) { if (i === 4 || !/not attached to the DOM/.test(e.message)) throw e; }
+  }
+  await page.waitForTimeout(200);
+}
 const card = (page) => page.locator('#gd-body .oot-pt-card');
 const pill = async (page) => (await card(page).locator('.pt-pill').count()) ? card(page).locator('.pt-pill').getAttribute('data-status') : '';
 
