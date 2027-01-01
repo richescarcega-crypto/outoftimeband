@@ -153,14 +153,15 @@ test('DBG-U11 a read that fails with the crash waits for the new page and is not
 });
 
 test('DBG-U12 a save answered a moment ago is a reason to ask only while it may have a next step', async () => {
-  const inv = 'bands/b/invites/i', msg = 'bands/b/messages/m', nap = (ms) => new Promise((r) => setTimeout(r, ms));
-  const run = (between) => page(async (x) => { x.tap('onb-primary'); new x.Doc(inv).set({}); x.answers[0].ok(); await tick(); await between(x); x.tap('send'); new x.Doc(msg).set({ t: 'hi' }); x.die(); });
+  const inv = 'bands/b/memberships/i', msg = 'bands/b/messages/m', nap = (ms) => new Promise((r) => setTimeout(r, ms));
+  const run = (between, first = inv) => page(async (x) => { x.tap('onb-primary'); new x.Doc(first).set({}); x.answers[0].ok(); await tick(); await between(x); x.tap('send'); new x.Doc(msg).set({ t: 'hi' }); x.die(); });
   const done = await run(() => nap(400));
   assert.equal(done.check, '', 'finished, and they went on to something else'); assert.equal(done.writes.length, 1);
   assert.equal((await run(() => {})).check, 'step ' + inv, 'answered only just now: its next step may be starting');
-  assert.equal((await run(async (x) => { new x.Doc('bands/b').get(); await nap(400); })).check, 'step ' + inv, 'it looked something up, not answered yet');
+  assert.equal((await run(async (x) => { new x.Doc('bands/b').get(); await nap(400); })).check, 'step ' + inv + ' then bands/b', 'it looked something up, not answered yet');
   assert.equal((await run(async (x) => { new x.Doc('bands/b').get(); await nap(400); x.answers[1].ok({}); await nap(400); })).check, '', 'answered, and nothing came of it');
   assert.equal((await page(async (x) => { x.tap('onb-primary'); new x.Doc(inv).set({}); x.answers[0].ok(); await nap(400); x.die(); })).check, 'step ' + inv, 'nothing else tapped: still the last thing they did');
+  assert.equal((await run(async (x) => { new x.Doc('bands/b').get(); await nap(400); }, 'bands/b/invites/i')).check, '', 'an invitation is done in one save: its list still loading is no reason to ask');
 });
 
 test('DBG-U13 a save the app makes by itself is kept to be done again, but is never the person\'s', async () => {

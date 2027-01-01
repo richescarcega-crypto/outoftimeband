@@ -129,12 +129,13 @@
     return { again: again.sort(function (a, b) { return a - b; }), unsure: unsure };
   }
   /**
-   * Is this save the whole of what the person did? Only for ones known to be a single step (a message, a reaction, a
-   * personal event and its busy times: js/oot-app.js starts all of those at once). Anywhere else the app may have had a next
-   * step the crash cut off, which can't be seen from here: the person is asked to check instead of told "saved".
+   * Is this save the whole of what the person did? Only for ones known to be a single step: a message, a reaction, a
+   * personal event and its busy times (js/oot-app.js starts all of those at once), and an invitation made or canceled (only
+   * the list of them is looked up after). Anywhere else the app may have had a next step the crash cut off, which can't be
+   * seen from here: the person is asked to check instead of told "saved".
    */
-  var ONE_STEP = /^(bands\/[^/]+\/(dms\/[^/]+\/)?(messages|reactions)\/[^/]+|users\/[^/]+\/personal\/[^/]+)$/, BUSY = /^bands\/[^/]+\/busy\/[^/]+__p[^/]*$/;
-  function whole(w) { return w.ops.length > 0 && w.ops.every(function (o) { return ONE_STEP.test(o.p) || BUSY.test(o.p); }); }
+  var ONE_STEP = /^(bands\/[^/]+\/(dms\/[^/]+\/)?(messages|reactions)\/[^/]+|users\/[^/]+\/personal\/[^/]+)$/, INVITE = /^bands\/[^/]+\/invites\/[^/]+$/, BUSY = /^bands\/[^/]+\/busy\/[^/]+__p[^/]*$/;
+  function whole(w) { return w.ops.length > 0 && w.ops.every(function (o) { return ONE_STEP.test(o.p) || INVITE.test(o.p) || BUSY.test(o.p); }); }
 
   /** What a save was of, when it's a whole save of something with a name: gig, rehearsal, song or setlist. '' anything else. */
   function thing(w) {
@@ -221,9 +222,9 @@
   function tapped() { return Date.now() - lastTap < 3000; }
   var steps = [];   // saves the person tapped for, that may have a next step, answered in the last 3 seconds
   /** A look-up or a call started as one was answered may lead to its next step. Gives what to do when that is over. */
-  function follow() {
+  function follow(what) {
     var now = Date.now(), on = steps.filter(function (x) { return now - x.last < 300; });
-    on.forEach(function (x) { x.open++; });
+    on.forEach(function (x) { x.open++; x.then = what; });
     return function () { on.forEach(function (x) { x.open--; x.last = Date.now(); }); };
   }
   /**
@@ -262,7 +263,8 @@
     if (own) w.own = 1; else if (tapped()) w.tap = lastTap;
     if (ops.some(function (o) { return o.no; })) w.no = 1;
     pending.push(w);
-    var done = function () { var i = pending.indexOf(w); if (i >= 0) pending.splice(i, 1); if (w.tap && !whole(w)) steps.push({ at: Date.now(), last: Date.now(), open: 0, tap: w.tap, n: thing(w), p: ops.map(function (o) { return o.p; }).join(' ') }); };
+    var done = function () { var i = pending.indexOf(w); if (i >= 0) pending.splice(i, 1); if (w.tap && w.tap === lastDo && ops.length === 1 && INVITE.test(ops[0].p)) lastDo = 0;   // that tap is finished: what's looked up now is only the list
+      if (w.tap && !whole(w)) steps.push({ at: Date.now(), last: Date.now(), open: 0, tap: w.tap, n: thing(w), p: ops.map(function (o) { return o.p; }).join(' ') }); };
     if (dead) { notice(mine); return never(); }
     var p;
     try { p = run(); } catch (e) { if (!crashed(e)) { done(); throw e; } notice(mine); return never(); }
@@ -293,7 +295,7 @@
     var real = proto[name];
     proto[name] = function () {
       var counted = counts && !quiet && !own, now = Date.now(), mine = !quiet && !own && (now - lastDo < 3000 || now < nextUntil) ? { p: this.path || 'list', tap: lastTap } : null;
-      if (counted) running++; if (mine) asks.push(mine); var ended = quiet || own ? function () {} : follow();
+      if (counted) running++; if (mine) asks.push(mine); var ended = quiet || own ? function () {} : follow(this.path || 'list');
       var end = function (ok) { ended(); if (counted) running--; var i = asks.indexOf(mine); if (i >= 0) { asks.splice(i, 1); if (ok) nextUntil = Date.now() + 100; } };
       var died = function (e) { notice(counted, e); return never(); };   // it stays in the list
       try { return real.apply(this, arguments).then(function (r) { end(true); return r; }, function (e) { if (over(e)) return died(e); end(); throw e; }); }
@@ -308,7 +310,7 @@
     var how = String((o && o.method) || (u && u.method) || 'GET').toUpperCase(), to = String((u && u.url) || u);
     var p = realFetch.apply(root, arguments);
     if (how === 'GET' || how === 'HEAD' || /google\.firestore/.test(to)) return p;
-    var ended = follow(); calls++; var end = function () { ended(); calls--; lastCall = Date.now(); }; p.then(end, end);
+    var ended = follow('call'); calls++; var end = function () { ended(); calls--; lastCall = Date.now(); }; p.then(end, end);
     return p;
   };
   /** One is under way, or just answered (its next step follows). Waited for up to 12 s after the library died. */
@@ -342,7 +344,7 @@
     [50, 500, 2000].forEach(function (ms) { setTimeout(function () { if (dead || suspect !== s) return; s.asked = true; if (ask()) died(); }, ms); });   // the error can come just before it stops
   }
   var diedAt = 0;
-  function died() { if (dead) return; dead = true; diedAt = Date.now(); if (recent().length) cut = 'step ' + steps[steps.length - 1].p; setTimeout(decide, 400); }   // a moment for a tap's other saves to be added
+  function died() { if (dead) return; dead = true; diedAt = Date.now(); if (recent().length) { var st = steps[steps.length - 1]; cut = 'step ' + st.p + (st.then ? ' then ' + st.then : ''); } setTimeout(decide, 400); }   // a moment for a tap's other saves to be added
   // The page's own error events tell. (firebase.onLog can't: each Firebase file has its own logger, so Firestore's lines never
   // reach it.) The first ones also say where in the library it failed: "Unexpected state" alone names any of some 70 places.
   var where = [];
