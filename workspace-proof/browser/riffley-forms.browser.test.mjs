@@ -437,7 +437,10 @@ test('RE6 "Choose different date" ends the fill: the next New gig opened by hand
   assert.deepEqual(pageErrors, []);
 });
 
-const OWN = ['colonoscopy Tuesday at 9', 'AA meeting Tuesday at 7', 'custody hearing', 'chemo', 'MRI', 'job interview', 'court date', 'couples counseling', 'doctor appointment Tuesday at 9 during the show', 'is my chemo on the same day as the gig?', 'does the hernia thing clash with the gig?', 'zebra thing on Tuesday at 9', 'custody hearing Tuesday 10am', 'Marla’s hearing Tuesday 10am', 'thing with Dana Friday 8pm'];
+// Weekdays a few days off: said on that very day, the app rightly asks first whether it's today or next week.
+const dayIn = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-US', { weekday: 'long' }); };
+const DAY3 = dayIn(3), DAY4 = dayIn(4);
+const OWN = [`colonoscopy ${DAY3} at 9`, `AA meeting ${DAY3} at 7`, 'custody hearing', 'chemo', 'MRI', 'job interview', 'court date', 'couples counseling', `doctor appointment ${DAY3} at 9 during the show`, 'is my chemo on the same day as the gig?', 'does the hernia thing clash with the gig?', `zebra thing on ${DAY3} at 9`, `custody hearing ${DAY3} 10am`, `Marla’s hearing ${DAY3} 10am`, `thing with Dana ${DAY4} 8pm`];
 for (const talk of [false, true]) test(`RE7 from Home${talk ? ', with follow-up questions on' : ''}: words the phone can’t place, or that are the person’s own business, are never sent; the forms are offered first, Personal among them; a band form chosen sends them`, { timeout: 600000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
   const avery = await phone('RE7-avery', false, talk), p = avery.page, wire = [];
@@ -451,11 +454,11 @@ for (const talk of [false, true]) test(`RE7 from Home${talk ? ', with follow-up 
     if (wire.length) { leaked.push(w); wire.length = 0; }
     if (!/\?$/.test(w)) assert.ok(await p.locator('#oot-assist .as-results [data-a="personal"]').count(), 'Personal is offered for: ' + w);
     assert.equal(await p.locator('#oot-assist .as-best[data-a="gig"]:visible, #oot-assist .as-suggest-gig:visible').count(), 0, 'a day and a time alone are not a gig: ' + w);
-    if (w === 'zebra thing on Tuesday at 9') await shoot(p, 'home-unplaced' + (talk ? '-talk' : ''));
+    if (w === `zebra thing on ${DAY3} at 9`) await shoot(p, 'home-unplaced' + (talk ? '-talk' : ''));
     if (w === 'does the hernia thing clash with the gig?') await shoot(p, 'home-unclear' + (talk ? '-talk' : ''));
   }
   // The long way round: Show everything, "Or just tell me what's happening".
-  for (const w of ['chemo on Tuesday', 'zebra thing on Tuesday at 9']) {
+  for (const w of [`chemo on ${DAY3}`, `zebra thing on ${DAY3} at 9`]) {
     await p.click('#oot-assist .as-close'); await home(); await p.fill('#oot-assist .as-find', ''); await p.click('#oot-assist .as-all'); await p.click('#oot-assist .as-free'); await p.fill('#oot-assist .as-text', w); await p.click('#oot-assist .as-go'); await p.waitForTimeout(900);
     if (wire.length) { leaked.push('just tell me: ' + w); wire.length = 0; }
     assert.ok(await p.locator('#oot-assist .as-results [data-a="personal"]:visible').count(), 'Personal is offered for: ' + w);
@@ -466,7 +469,7 @@ for (const talk of [false, true]) test(`RE7 from Home${talk ? ', with follow-up 
   assert.match(await val(p, '.av-start'), /^\d{4}-/); assert.deepEqual(wire, [], 'nothing sent for a blackout');
   await p.reload(); await J.homeShows(p, BAND);
   // Picking another band form is the person's say-so: then its words go, once, for that form.
-  await home(); await p.fill('#oot-assist .as-find', 'zebra thing on Tuesday at 9'); await p.press('#oot-assist .as-find', 'Enter');
+  await home(); await p.fill('#oot-assist .as-find', `zebra thing on ${DAY3} at 9`); await p.press('#oot-assist .as-find', 'Enter');
   await p.locator('#oot-assist .as-rcard[data-a="gig"]').click(); await p.waitForSelector('#gd-date');
   assert.deepEqual(wire.map((b) => JSON.parse(b).action), ['gig']);
   assert.deepEqual(pageErrors, []);
@@ -538,7 +541,7 @@ test('RE9 the form picked on "Not quite: change type" is the form from then on; 
   await p.fill(say, 'zebra hearing with Marla'); await p.click('#oot-assist .as-task-chip'); await p.locator('#oot-assist .as-task[data-a="gig"]').click(); await p.waitForTimeout(400);
   assert.equal(await p.inputValue(say), 'zebra hearing with Marla', 'kept in the box'); assert.equal(await safe(), mine);
   // An emptied box is a fresh start: what's said next is said for the gig.
-  await p.fill(say, ''); await p.fill(say, 'Elks Lodge Saturday at 8 pm'); assert.notEqual(await safe(), mine);
+  await p.fill(say, ''); await p.fill(say, `Elks Lodge ${DAY3} at 8 pm`); assert.notEqual(await safe(), mine);
   await p.fill(say, ''); await x();
   // A reason said for a blackout, or for Personal, and closed: New gig's own link starts empty.
   for (const own of ['busy', 'personal']) {
@@ -555,30 +558,28 @@ test('RE9 the form picked on "Not quite: change type" is the form from then on; 
   }
   assert.ok(!wire.some((w) => /zebra|Marla/.test(JSON.stringify(w))), 'none of those words were ever sent');
   // The card, "None of these": no form is chosen any more, so changed words aren't sent for the old one.
-  await home(); await book(); await p.fill(say, 'Elks Lodge Saturday at 8 pm'); await p.click('#oot-assist .as-go'); await p.locator('#oot-assist .as-notquite').click(); wire.length = 0;
+  await home(); await book(); await p.fill(say, `Elks Lodge ${DAY3} at 8 pm`); await p.click('#oot-assist .as-go'); await p.locator('#oot-assist .as-notquite').click(); wire.length = 0;
   await p.locator('#oot-assist .as-opt', { hasText: 'None of these' }).click(); await p.waitForFunction(() => document.querySelector('#oot-assist .as-task-name').textContent === 'Just tell me');
-  await p.fill(say, 'zebra hearing with Marla Saturday at 8 pm'); await p.click('#oot-assist .as-go'); await p.waitForTimeout(900); assert.deepEqual(wire, [], 'nothing sent after None of these'); await p.fill('#oot-assist .as-find', ''); await x();
+  await p.fill(say, `zebra hearing with Marla ${DAY3} at 8 pm`); await p.click('#oot-assist .as-go'); await p.waitForTimeout(900); assert.deepEqual(wire, [], 'nothing sent after None of these'); await p.fill('#oot-assist .as-find', ''); await x();
   // "None of these", then a form from the list: the words said for the gig are still there, as the line promised.
-  await home(); await book(); await p.fill(say, 'Elks Lodge Saturday at 8 pm'); await p.click('#oot-assist .as-go'); await p.locator('#oot-assist .as-notquite').click();
+  await home(); await book(); await p.fill(say, `Elks Lodge ${DAY3} at 8 pm`); await p.click('#oot-assist .as-go'); await p.locator('#oot-assist .as-notquite').click();
   await p.locator('#oot-assist .as-opt', { hasText: 'None of these' }).click(); await p.locator('#oot-assist .as-to-list').click(); await p.locator('#oot-assist .as-task[data-a="gigOffer"]').click(); await p.waitForTimeout(400);
-  assert.equal(await p.inputValue(say), 'Elks Lodge Saturday at 8 pm', 'the words are kept for the form picked next'); await x();
+  assert.equal(await p.inputValue(say), `Elks Lodge ${DAY3} at 8 pm`, 'the words are kept for the form picked next'); await x();
   // An answer that comes after another form was picked shows no card over it, and the button works again.
-  await home(); await book(); await p.fill(say, 'Elks Lodge Saturday at 8 pm'); worker.set({ delayMs: 2500 }); await p.click('#oot-assist .as-go');
+  await home(); await book(); await p.fill(say, `Elks Lodge ${DAY3} at 8 pm`); worker.set({ delayMs: 2500 }); await p.click('#oot-assist .as-go');
   await p.click('#oot-assist .as-task-chip'); await p.locator('#oot-assist .as-task[data-a="rehearsal"]').click(); await p.waitForTimeout(400); assert.equal(await p.locator('#oot-assist .as-go').isEnabled(), true);
   await p.waitForTimeout(3200); worker.set({ delayMs: 0 }); assert.equal(await p.locator('#oot-assist .as-confirm:visible').count(), 0, 'no gig card over the rehearsal form'); assert.match(await p.innerText('#oot-assist .as-task-name'), /rehearsal/i); await x(); wire.length = 0;
   // The card: a gig, then "I'm busy" instead. Words changed after that are the blackout's.
   await home(); await book();
-  await p.fill(say, 'Elks Lodge Saturday at 8 pm'); await p.click('#oot-assist .as-go'); await p.locator('#oot-assist .as-notquite').click();
+  await p.fill(say, `Elks Lodge ${DAY3} at 8 pm`); await p.click('#oot-assist .as-go'); await p.locator('#oot-assist .as-notquite').click();
   assert.deepEqual(wire.map((b) => b.action), ['gig'], 'the gig’s words went, for the gig'); wire.length = 0;
   await p.locator('#oot-assist .as-opt', { hasText: /busy/i }).click(); await p.waitForSelector('#oot-assist .as-confirm'); await shoot(p, 'changed-type');
   assert.match(await p.innerText('#oot-assist .as-task-name'), /busy/i); assert.match(await p.innerText('#oot-assist .as-safe'), /aren’t sent to the AI/);
-  await p.fill(say, 'zebra hearing with Marla Saturday at 8 pm'); await p.click('#oot-assist .as-go'); await p.waitForSelector('#oot-assist .as-confirm:visible');
+  await p.fill(say, `zebra hearing with Marla ${DAY3} at 8 pm`); await p.click('#oot-assist .as-go'); await p.waitForSelector('#oot-assist .as-confirm:visible');
   assert.deepEqual(wire, [], 'nothing sent after changing to a blackout');
   await p.click('#oot-assist .as-open-form'); await p.waitForSelector('#gd-body .av-start'); assert.match(await val(p, '.av-start'), /^\d{4}-/);
-  // A weekday that isn't today's: on a Friday, "Friday" is rightly asked about first (today or next week).
-  const ahead = new Date(); ahead.setDate(ahead.getDate() + 3); const dayAhead = ahead.toLocaleDateString('en-US', { weekday: 'long' });
   // The open New blackout form: hours that could be day or night are asked before anything goes in its boxes.
-  await kindOf('blackout')(p); await linkOf(p, 'busy').click(); await p.locator(say).waitFor(); await p.fill(say, `busy ${dayAhead} 10 to 2`); await p.click('#oot-assist .as-go');
+  await kindOf('blackout')(p); await linkOf(p, 'busy').click(); await p.locator(say).waitFor(); await p.fill(say, `busy ${DAY3} 10 to 2`); await p.click('#oot-assist .as-go');
   await p.locator('#oot-assist .as-opt').first().waitFor(); assert.deepEqual((await p.locator('#oot-assist .as-opt').allInnerTexts()).map(flat), ['10:00 AM to 2:00 PM', '10:00 PM to 2:00 AM']); await shoot(p, 'day-or-night');
   const times = () => p.evaluate(() => [...document.querySelectorAll('#gd-body input')].map((e) => e.value));
   assert.ok(!(await times()).some((v) => /^\d\d:\d\d$/.test(v)), 'no hours in the form before the answer');
