@@ -117,6 +117,9 @@ async function publish() {
     'Rules go live first, by Rich, with his approval; once they are deployed, run this again with --rules-are-live.');
   if (rulesChanged) say('   rules changed (' + rulesChanged.split('\n').join(', ') + '); Rich confirmed they are deployed (--rules-are-live)');
   if (liveSha.startsWith(sha) || sha.startsWith(liveSha)) stop('that version is already live');
+  let older = false;
+  try { git(['merge-base', '--is-ancestor', sha, liveSha]); older = true; } catch { /* newer than the live version: go on */ }
+  if (older) stop('that version is older than the live one. To go back a version, use the rollback, never a publish.');
 
   say('4. Building…');
   const back = git(['rev-parse', 'HEAD']);
