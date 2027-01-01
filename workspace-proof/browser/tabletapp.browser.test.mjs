@@ -490,6 +490,8 @@ test('TA6 a brand-new band on a tablet: nothing yet, a first setlist, then one s
 
 /** The day that is open, '' when none is. */
 const calDay = (p) => p.evaluate(() => { const t = document.querySelector('#cal-drawer .cal-drawer-title'); return t && t.getClientRects().length ? t.innerText.replace(/\s+/g, ' ').trim() : ''; });
+/** The Calendar back on this month, by its own button (shown in any other month). */
+const thisMonth = async (p) => { const b = p.locator('#calendar-hero-today:visible'); if (await b.count()) { await b.click(); await pause(p, 400); } assert.ok(await p.evaluate(() => document.getElementById('sc-cal').classList.contains('cal-current-month')), 'on this month'); };
 const tapDay = async (p, d) => { await p.locator('#cgrid .dc').filter({ has: p.locator('.dn', { hasText: new RegExp('^' + d + '$') }) }).first().click(); await pause(p, 350); };
 /** Words in the month that are cut off by their day, or a day's words under its marks (read-only). */
 const cutNames = (p) => p.evaluate(() => Array.from(document.querySelectorAll('#cgrid .dc')).flatMap((c) => {
@@ -1226,11 +1228,11 @@ test('TA32 no words under a button: an open setlist at every width, a payout, So
   let a = await adds(); assert.ok(a[0][0] === a[1][0] && a[0][1] && a[1][1], 'side by side ' + JSON.stringify(a)); await p.evaluate(() => document.querySelectorAll('#si-adds button').forEach((b) => b.style.setProperty('font-size', '32px', 'important'))); a = await adds(); assert.ok(a.every((x) => x[1]) && a[1][0] >= a[0][0] + 48, 'under each other ' + JSON.stringify(a)); await p.evaluate(() => document.querySelectorAll('#si-adds button').forEach((b) => b.style.removeProperty('font-size'))); await p.goBack(); await pause(p, 400);
   // The Calendar's heading with a day open: the name clear of the key and of the way back to this month.
   const wrong = []; for (const w of [960, 1024, 1133, 1194, 1280]) for (const other of [false, true]) {
-    await windowOn(p, w, 552, w, 600); await tab(p, 'home'); await tab(p, 'cal'); await pause(p, 300); if (other) { await p.locator('#cnav-right-slot .calendar-hero-arrow').click(); await pause(p, 400); } await tapDay(p, 19); await pause(p, 300);
+    await windowOn(p, w, 552, w, 600); await tab(p, 'home'); await tab(p, 'cal'); await pause(p, 300); await thisMonth(p); if (other) { await p.locator('#cnav-right-slot .calendar-hero-arrow').click(); await pause(p, 400); } await tapDay(p, 19); await pause(p, 300);
     const s = await p.evaluate(() => { const g = document.createRange(); g.selectNodeContents(document.querySelector('#sc-cal .oot-hero-title')); const t = g.getBoundingClientRect(), k = ['#calendar-hero-menu-btn', '#calendar-hero-today'].map((q) => document.querySelector(q)).filter((e) => e && e.getClientRects().length).map((e) => e.getBoundingClientRect().left); return [Math.round(t.right), Math.round(Math.min(...k)), Math.round(t.height)]; });
     if (s[0] > s[1] || s[2] > 60) wrong.push([w, other, ...s].join(' ')); await shot(p, 'cal-head-' + w + (other ? '-other' : ''));
   }
-  assert.deepEqual(wrong, [], 'width, another month, where the name ends, where the first button starts'); await size(p, 1194, 834); await size(jo, 1194, 834); assert.deepEqual(pageErrors.splice(0), []);
+  await thisMonth(p); assert.deepEqual(wrong, [], 'width, another month, where the name ends, where the first button starts'); await size(p, 1194, 834); await size(jo, 1194, 834); assert.deepEqual(pageErrors.splice(0), []);
 });
 test('TA30 the Pay log is closed until its heading is tapped, and opens by itself for someone sent to a payout', { timeout: 240000 }, async () => {
   const p = pat, shut = [false, false], open = [true, true];
