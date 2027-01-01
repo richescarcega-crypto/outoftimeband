@@ -152,14 +152,19 @@ test('SV9 a length the app filled in never goes over the band\'s, and the first 
   await shut(jo); await open(jo); await jo.fill('#si-yt', 'https://youtu.be/AAAAAAAAAA9'); await jo.fill('#si-dur', ''); await save(jo); await both(jo, 'dur', '', 'no length'); await shut(jo);
   // Shortcut: the recording's length comes from this line, not from YouTube (no key here).
   for (const p of [pat, jo]) await p.evaluate(() => { window._ootRecLenFetch = (ids) => Promise.resolve(Object.fromEntries(ids.map((i) => [i, '3:45']))); });
-  const elsewhere = async (p) => { await p.locator('#library-list .song-lib-card:not(:has-text("' + SONG + '"))').first().locator('.song-card-main').click(); await pause(p, 500); };
-  await reaches(pat, 'yt', 'https://youtu.be/AAAAAAAAAA9'); await tab(pat, 'songs'); await elsewhere(pat); await open(pat); await pat.waitForFunction(() => document.getElementById('si-dur').value === '3:45');
-  assert.equal(await pat.evaluate(() => Object.keys(_ootSiTyped()).length), 0, 'filling it in is no edit');
-  await open(jo); await jo.fill('#si-dur', '4:10'); await save(jo); await pat.waitForFunction(() => document.getElementById('si-dur').value === '4:10', null, { timeout: 15000 });
-  await pat.fill('#si-key', 'F#m'); await save(pat); await both(pat, 'key', 'F#m', 'the key'); await pause(pat, 800); await both(pat, 'dur', '4:10', 'the bandmate\'s length');
-  // 4:10 on opening, a bandmate makes it 5:00, and 4:10 is typed again.
-  await elsewhere(pat); await open(pat); assert.equal(await val(pat, '#si-dur'), '4:10'); await pause(pat, 500); await shut(jo); await open(jo); await jo.fill('#si-dur', '5:00'); await save(jo); await pat.waitForFunction(() => document.getElementById('si-dur').value === '5:00', null, { timeout: 15000 });
-  await pat.fill('#si-dur', '4:10'); await pause(pat, 500); assert.ok(await pat.evaluate(() => !document.getElementById('si-save-btn').classList.contains('oot-save-idle')), 'Save lights'); await save(pat); await both(pat, 'dur', '4:10', 'typed again');
+  const other = (p) => p.locator('#library-list .song-lib-card:not(:has-text("' + SONG + '"))').first().locator('.song-card-main').click();
+  const shows = (p, v) => p.waitForFunction((x) => document.getElementById('si-dur').value === x, v, { timeout: 15000 });
+  // On the phone, and on the tablet with the cursor in another box: there the page isn't drawn again, each box takes the news by itself.
+  for (const [me, mate, k] of [[jo, pat, 'F#m'], [pat, jo, 'Gm']]) {
+    const fresh = async () => { await shut(jo); if (me === pat) { await tab(pat, 'songs'); await other(pat); await pause(pat, 500); } await open(me); await me.click('#si-key'); };
+    await shut(jo); await open(mate); if ((await stored(mate))[1].dur) { await mate.fill('#si-dur', ''); await save(mate); } await both(mate, 'dur', '', 'no length');
+    await reaches(me, 'dur', ''); await fresh(); await shows(me, '3:45'); await pause(me, 300); assert.equal(await me.evaluate(() => Object.keys(_ootSiTyped()).length), 0, 'filling it in is no edit');
+    await open(mate); await mate.fill('#si-dur', '4:10'); await save(mate); await reaches(me, 'dur', '4:10'); await pause(me);
+    await me.fill('#si-key', k); await save(me); await both(me, 'key', k, 'the key'); await pause(me, 800); await both(me, 'dur', '4:10', 'the bandmate\'s length');
+    // 4:10 on opening, a bandmate makes it 5:00, and 4:10 is typed again.
+    await fresh(); await shows(me, '4:10'); await pause(me, 500); await open(mate); await mate.fill('#si-dur', '5:00'); await save(mate); await shows(me, '5:00');
+    await me.fill('#si-dur', '4:10'); await pause(me, 500); assert.ok(await me.evaluate(() => !document.getElementById('si-save-btn').classList.contains('oot-save-idle')), 'Save lights'); await save(me); await both(me, 'dur', '4:10', 'typed again'); await reaches(mate, 'dur', '4:10');
+  }
 });
 
 test('SV10 a key waiting in Songs is still there, and theirs is said, after the same song is saved from a setlist', { timeout: 240000 }, async () => {
@@ -167,4 +172,26 @@ test('SV10 a key waiting in Songs is still there, and theirs is said, after the 
   await open(jo); await jo.fill('#si-key', 'G#m'); await save(jo); await reaches(pat, 'key', 'G#m');
   await pat.locator('#sl-pane .setlist-expanded-song', { hasText: SONG }).locator('.setlist-expanded-info').click(); await pat.waitForSelector('body > #song-info-modal.on'); await pause(pat); await pat.fill('#si-bpm', '123'); await save(pat); await both(pat, 'bpm', 123, 'the tempo saved there');
   await tab(pat, 'songs'); await pause(pat, 700); assert.equal(await val(pat, '#si-key'), 'B', 'still waiting'); await save(pat); assert.equal(await toasts(pat), 'Someone else changed the key to G#m while you were typing. Yours, B, is saved.'); await both(pat, 'key', 'B', 'yours');
+});
+
+test('SV11 a key waiting in Songs, and a bandmate changes it while the same song is open over a setlist: theirs is still said', { timeout: 240000 }, async () => {
+  await shut(jo); await pause(pat, 9500); await open(pat); await pat.fill('#si-key', 'C'); await tab(pat, 'sets'); await pat.click('#sll .slc:has-text("Pier Street Set")'); await pause(pat);
+  await pat.locator('#sl-pane .setlist-expanded-song', { hasText: SONG }).locator('.setlist-expanded-info').click(); await pat.waitForSelector('body > #song-info-modal.on'); await pause(pat);
+  await open(jo); await jo.fill('#si-key', 'Ebm'); await save(jo); await pat.waitForFunction(() => document.getElementById('si-key').value === 'Ebm', null, { timeout: 15000 });
+  await pat.fill('#si-bpm', '117'); await save(pat); await both(pat, 'bpm', 117, 'the tempo saved there');
+  await tab(pat, 'songs'); await pause(pat, 700); assert.equal(await val(pat, '#si-key'), 'C', 'still waiting'); await save(pat); assert.equal(await toasts(pat), 'Someone else changed the key to Ebm while you were typing. Yours, C, is saved.'); await both(pat, 'key', 'C', 'yours');
+});
+
+test('SV12 the tablet turns with a box half typed: a bandmate\'s changes show both ways up, the typed box stays, and Save says who changed it', { timeout: 300000 }, async () => {
+  const shows = (q, v) => pat.waitForFunction(([a, b]) => document.querySelector(a).value === b, [q, v], { timeout: 15000 });
+  const turn = async (w, h) => { await pat.setViewportSize({ width: w, height: h }); await pause(pat, 900); assert.equal(await pat.evaluate(() => document.getElementById('song-info-modal').classList.contains('oot-docked')), w > h, w > h ? 'beside the list' : 'on its own page'); };
+  const mate = async (q, v) => { if (!(await jo.isVisible('#song-info-modal.on'))) await open(jo); await jo.fill(q, v); await save(jo); await pause(jo, 500); };
+  await shut(jo); await pause(pat, 9500); await open(pat); await pat.fill('#si-bpm', '131');
+  await turn(834, 1194); assert.equal(await val(pat, '#si-bpm'), '131'); await mate('#si-key', 'Am'); await shows('#si-key', 'Am'); assert.equal(await val(pat, '#si-bpm'), '131', 'upright');
+  await turn(1194, 834); assert.deepEqual([await val(pat, '#si-bpm'), await val(pat, '#si-key')], ['131', 'Am'], 'turned back'); await mate('#si-key', 'Dm'); await shows('#si-key', 'Dm'); await mate('#si-bpm', '95'); await reaches(pat, 'bpm', 95); assert.equal(await val(pat, '#si-bpm'), '131', 'sideways');
+  await turn(834, 1194); await turn(1194, 834); await tab(pat, 'home'); await tab(pat, 'songs'); await pause(pat, 600); assert.deepEqual([await val(pat, '#si-bpm'), await val(pat, '#si-key')], ['131', 'Dm']);
+  await save(pat); assert.equal(await toasts(pat), 'Someone else changed the BPM to 95 while you were typing. Yours, 131, is saved.'); await both(pat, 'bpm', 131, 'yours'); await both(pat, 'key', 'Dm', 'theirs'); await pause(pat, 9500);
+  // Opened upright, then turned: the same.
+  await turn(834, 1194); if (await pat.isVisible('#song-info-modal.on')) { await pat.goBack(); await pause(pat); } await open(pat); await pat.fill('#si-bpm', '133'); await mate('#si-key', 'Em'); await shows('#si-key', 'Em'); await turn(1194, 834); assert.deepEqual([await val(pat, '#si-bpm'), await val(pat, '#si-key')], ['133', 'Em']);
+  await save(pat); await both(pat, 'bpm', 133, 'yours'); await both(pat, 'key', 'Em', 'theirs'); assert.deepEqual(pageErrors.splice(0).filter((e) => !/not-found|No document|permission|insufficient/i.test(e)), [], 'no page errors');
 });
