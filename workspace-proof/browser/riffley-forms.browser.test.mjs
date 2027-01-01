@@ -628,8 +628,9 @@ test('RE11 a page opened as an update goes out, with one file still the one befo
   const all = await open(); assert.ok(all.includes('Ask Riffley') && all.length > 8, all.join(', '));
   // (Shortcut: the file before the update is this one without what the update added, or not there at all, given to the page by the test.)
   for (const gone of [false, true]) {
-    await p.route('**/js/oot-assist.js*', async (r) => { if (gone) return r.abort(); const a = await r.fetch(), t = await a.text(), was = t.replace(/^    on: function/m, '    notYet: function').replace(/^    ICON: /m, '    notYetEither: '); assert.ok(!/^    (on|ICON): /m.test(was)); await r.fulfill({ response: a, body: was }); });
-    assert.deepEqual(await open(), all.filter((x) => x !== 'Ask Riffley'), 'every other row'); await p.unroute('**/js/oot-assist.js*');
+    let swapped = false;   // what was swapped is checked, not assumed: the published copy of the file (OOT_TRIM) is laid out differently
+    await p.route('**/js/oot-assist.js*', async (r) => { if (gone) { swapped = true; return r.abort(); } const a = await r.fetch(), t = await a.text(), was = t.replace(/\bon: ?function/, 'notYet:function').replace(/\bICON: ?/, 'notYetEither:'); swapped = was.includes('notYet:function') && was.includes('notYetEither:') && !/\b(on: ?function|ICON:)/.test(was); await r.fulfill({ response: a, body: was }); });
+    const rows = await open(); assert.ok(swapped, 'the file before the update was given'); assert.deepEqual(rows, all.filter((x) => x !== 'Ask Riffley'), 'every other row'); await p.unroute('**/js/oot-assist.js*');
     assert.equal(await p.evaluate(() => !!window.OOT_ASSIST_UI && OOT_ASSIST_UI.offered()), false); assert.deepEqual(errs.splice(0), []);
   }
   assert.deepEqual(await open(), all, 'and the next opening has it again');

@@ -142,7 +142,7 @@ function toast(message, opts){
   }
   // TOAST-SPOT (the bandleader's yes, Dec 28): the note sits just above the tab bar, never on its buttons.
   try { var _tb = document.getElementById('tabs'), _tr = _tb && _tb.getBoundingClientRect(); el.style.setProperty('--toast-tabs', (_tr && _tr.height && _tr.top < window.innerHeight && !_ootSideTabs() ? Math.round(window.innerHeight - _tr.top) : 0) + 'px'); } catch(e){}
-  el.style.display = 'block';
+  el.style.display = 'block'; _ootToastPlace();
   requestAnimationFrame(function(){
     el.style.opacity = '1';
     el.style.transform = 'translateX(-50%) translateY(0)';
@@ -151,6 +151,18 @@ function toast(message, opts){
   var T = window.OOT_TOAST_TIME;
   _toastArm(T ? T.ms(message, opts) : Math.max(opts.duration || 0, 4000));
   _toastHoldWire();
+}
+/** TOAST-PLACE: where the note goes depends on what is open under it (css: #app-toast.tn-…): a window, a pay sheet, sign-up, a guide, the
+ *  message box. Asked when it shows, and again at any change in the page while it is up, before the page is drawn. */
+var _ootToastOver = {
+  top: '.oot-sheet-ov:not([style*="display: none"]):not([style*="display:none"]), #oot-invite, #oot-r968-links, #oot-r968-pick, #oot-fb, :is(#oot-media, #oot-venue):not([style*="display: none"]):not([style*="display:none"]), .ov.on:not(.oot-docked), #reh-sheet, .oot-action-backdrop, #oot-stagemode',
+  pay: '.oot-pay-sheet, #oot-fb', onb: '#oot-onboard[style*="flex"]', guide: '#oot-guide', box: '#sc-chat.on, #sc-sets.on.sl-editing'
+}, _ootToastEye = null;
+function _ootToastPlace(){
+  var el = document.getElementById('app-toast'), up = !!el && el.style.display === 'block';
+  if(up) Object.keys(_ootToastOver).forEach(function(k){ el.classList.toggle('tn-' + k, !!document.body.querySelector(_ootToastOver[k])); });
+  if(up && !_ootToastEye){ _ootToastEye = new MutationObserver(_ootToastPlace); _ootToastEye.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'id'] }); }
+  if(!up && _ootToastEye){ _ootToastEye.disconnect(); _ootToastEye = null; }
 }
 // ACK-NOTE-WRAP (publish-setlist frame review, Dec 23): the note's last short word or number ("it", "to 4") is kept with
 // the word before it, so a note never ends on a lone word; css/oot-app.css balances the lines. The text is unchanged.

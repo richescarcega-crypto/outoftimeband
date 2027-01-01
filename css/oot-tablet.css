@@ -81,8 +81,8 @@ html.oot-tablet #sc-cal.cal-header-fit.on:not(:has(#proposals-list[style*="displ
 /* Notes and the way back sit in the middle of the page, not of the page and the tabs. */
 html.oot-tablet :is(#app-toast,#oot-offline-note){left:calc((100vw + var(--tab-left)) / 2) !important;max-width:min(560px,calc(100vw - var(--tab-left) - 32px)) !important;}
 html.oot-tablet #app-toast{bottom:calc(var(--oot-tabs-h) + 12px) !important;}
-html.oot-tablet body:has(#sc-chat.on,#sc-sets.on.sl-editing) #app-toast:where([style*="display: block"]){bottom:calc(var(--oot-tabs-h) + 100px) !important;}   /* not over the message box or Save order */
-html.oot-tablet body:has(.oot-sheet-ov:not([style*="display: none"]):not([style*="display:none"]), #oot-invite, #oot-r968-links, #oot-r968-pick, #oot-fb, :is(#oot-media, #oot-venue):not([style*="display: none"]):not([style*="display:none"]), .ov.on:not(.oot-docked), #reh-sheet, .oot-action-backdrop, #oot-stagemode) #app-toast:where([style*="display: block"]){bottom:auto !important;left:50vw !important;}   /* over an open window: at the top, as on a phone */
+html.oot-tablet body #app-toast#app-toast.tn-box.tn-box:where([style*="display: block"]){bottom:calc(var(--oot-tabs-h) + 100px) !important;}   /* not over the message box or Save order */
+html.oot-tablet body #app-toast#app-toast.tn-top.tn-top:where([style*="display: block"]){bottom:auto !important;left:50vw !important;}   /* over an open window: at the top, as on a phone */
 html.oot-tablet body:has(#sc-chat.on,#sc-sets.on) #oot-offline-note{left:calc(var(--tab-left) + var(--tab-gap) + var(--tab-col) / 2) !important;box-sizing:border-box !important;max-width:var(--tab-col) !important;}   /* under the list, never over the message box */
 html.oot-tablet body:has(#sc-chat.on) #oot-offline-note{left:calc(var(--tab-left) + var(--tab-gap) + var(--tab-chat) / 2) !important;max-width:var(--tab-chat) !important;}
 html.oot-tablet #oot-trail-back{left:calc(var(--tab-left) + 14px) !important;bottom:calc(var(--oot-tabs-h) + 14px) !important;min-height:44px !important;font-size:14px !important;}
