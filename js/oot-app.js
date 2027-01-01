@@ -30974,6 +30974,7 @@ function rChat() {
   var nearBottom = (el.scrollHeight - el.scrollTop - el.clientHeight) < 150;
   // Also default to "near bottom" on first render (when scrollHeight==0)
   if(el.scrollHeight === 0 || el.scrollHeight === el.clientHeight) nearBottom = true;
+  if(el._endAt === el.scrollTop) nearBottom = true;   // it was at the newest message, and only the screen's size has changed since (turned behind another tab)
   if(el.dataset) el.dataset.wasNearBottom = nearBottom ? '1' : '0';
   // The confirmed musician's earlier messages (under their stand-in) show in the same conversation.
   var _dmIds = chatTo==='band' ? [] : [String(chatTo)].concat(_ootLinkedStandIns(chatTo).map(function(x){ return String(x.id); }));

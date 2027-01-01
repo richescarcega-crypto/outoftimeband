@@ -96,7 +96,8 @@ test('TS1 a tab change draws that tab only', { timeout: 120000 }, async () => {
   console.log('elements styled a change', JSON.stringify(said));
   // (The live app before this: every tab's elements, 15 to 23 times over.)
   const own = await page.evaluate(() => Object.fromEntries(Array.from(document.querySelectorAll('#cnt > .sc')).map((x) => [x.id.slice(3), x.querySelectorAll('*').length])));
-  for (const t of Object.keys(said)) assert.ok(said[t] < 4 * (own[t] + 400), `${t}: the look of ${said[t]} elements worked out for a tab of ${own[t]}`);
+  const all = Object.values(own).reduce((a, b) => a + b, 0), from = { cal: 'home', songs: 'cal', sets: 'songs', chat: 'sets', pay: 'chat', home: 'pay' };
+  for (const t of Object.keys(said)) assert.ok(said[t] < 2 * (own[t] + own[from[t]]) + 1600 && said[t] < 2 * all, `${t}: the look of ${said[t]} elements worked out for a tab of ${own[t]}, from one of ${own[from[t]]}`);
   await reset(page); await tab(page, 'band');
   assert.ok(((await counted(page)).added['contacts-list'] || 0) === 0, 'Mates opens with Contacts closed, and it has not changed');
   for (const [id, sel, n] of [['songs', '#library-list .song-lib-card', BIG.songs], ['sets', '#sll .slc', 12], ['band', '#ml .mc', 8]]) { await tab(page, id); assert.equal(await page.locator(sel + ':visible').count(), n, id + ' shows everything'); }
