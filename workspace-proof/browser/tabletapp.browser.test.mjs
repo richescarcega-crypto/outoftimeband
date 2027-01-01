@@ -55,7 +55,7 @@
 //   - TA23 asks for the open song's page again directly, as a lyrics import does when it finishes, and waits by reading page data;
 //   - boxes and what is under a point are measured with read-only page.evaluate; light is the app's own body class.
 // Pictures: OOT_TABLETAPP_OUT=<dir>.
-import { test, before, after } from 'node:test';
+import { test, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -91,6 +91,16 @@ before(async () => {
   await lessonBand(J, testEnv, { pat: a, jo: b }, { trio: false });
   pat = a.page; jo = b.page;
   jo.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') joSaid.push(m.text().slice(0, 300)); }); jo.on('pageerror', (e) => joSaid.push('page error: ' + String(e).slice(0, 300)));
+});
+// Each test starts from a clean screen, so one that stopped half way can't hide the rest: a window it left open goes with a fresh start of the app.
+const ready = (p) => p.waitForFunction(() => window.events && events.length && window.library && library.length && !document.getElementById('oot-splash') && document.getElementById('tb-cal').getClientRects().length, null, { timeout: 30000 });
+beforeEach(async () => {
+  for (const p of [pat, jo]) {
+    const left = await p.evaluate(() => [...document.querySelectorAll('.ov.on, .oot-sheet-ov, .oot-action-backdrop, #app-confirm, #oot-help, #oot-find, #oot-stage')].filter((e) => !e.closest('#song-pane, #pay-pane') && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map((e) => e.id || e.className));
+    if (left.length) { console.log('# left open by the test before, started afresh: ' + left.join(', ')); await p.reload(); await ready(p); await pause(p, 1500); await J.closeOverlays(p).catch(() => {}); pageErrors.splice(0); }
+    if (p.__cdp || await p.evaluate(() => innerWidth !== 1194 || innerHeight !== 834)) await size(p, 1194, 834);
+    await light(p, false);
+  }
 });
 after(async () => {
   if (browser) await browser.close();
@@ -144,16 +154,24 @@ const faults = (p, scope, skip = '') => p.evaluate(([q, sk]) => {
       if (under(top)) bad.push(name + ' is under ' + (top.id || top.className || top.tagName) + ' of ' + ((top.closest('[id]') || {}).id || 'the page'));
     }
   }
-  // Words with a button painted over them.
-  for (const root of document.querySelectorAll(q)) { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) {
-    const e = n.parentElement; if (!n.data.trim() || !e || /^(SCRIPT|STYLE|OPTION)$/.test(e.tagName) || getComputedStyle(e).visibility === 'hidden') continue;
-    const g = document.createRange(); g.selectNodeContents(n);
+  // Words with a button painted over them: take the button away and the words are what shows there. A panel or a bar in front of a list isn't
+  // that (its own ground shows there), nor is the empty part of a tap area, nor words that scrolling brings clear.
+  const paints = (z, x, y) => { const c = getComputedStyle(z), a = /rgba\([^)]*, ([\d.]+)\)/.exec(c.backgroundColor); if (c.visibility === 'hidden') return false;
+    if (/^(IMG|svg|VIDEO|CANVAS|INPUT|TEXTAREA|SELECT)$/.test(z.tagName) || z.ownerSVGElement || c.backgroundImage !== 'none' || (c.backgroundColor !== 'transparent' && (!a || +a[1] > 0.02))) return true;
+    return [...z.childNodes].some((n) => { if (n.nodeType !== 3 || !n.data.trim()) return false; const g = document.createRange(); g.selectNodeContents(n); return [...g.getClientRects()].some((b) => x > b.left && x < b.right && y > b.top && y < b.bottom); }); };
+  const over = (n, e) => { const g = document.createRange(); g.selectNodeContents(n);
     for (const r of g.getClientRects()) for (const x of [r.left + 2, r.left + r.width / 2, r.right - 2]) {
       const y = r.top + r.height / 2; if (r.width < 4 || r.height < 4 || x < 0 || x > vw || y < 0 || y > vh) continue;
       let cut = false; for (let s = e; s && s !== document.body; s = s.parentElement) { const b = s.getBoundingClientRect(), c = getComputedStyle(s); if ((c.overflowY !== 'visible' && (y < b.top || y > b.bottom)) || (c.overflowX !== 'visible' && (x < b.left || x > b.right))) cut = true; }
-      const t = cut ? null : document.elementFromPoint(x, y), k = t && t.closest('button, [role="button"], a'); if (!k || k.contains(e) || e.contains(k)) continue;
-      const b = k.getBoundingClientRect(); if (x > b.left && x < b.right && y > b.top && y < b.bottom) { bad.push('"' + n.data.trim().slice(0, 30) + '" is under the button "' + (k.getAttribute('aria-label') || k.textContent).trim().slice(0, 24) + '"'); break; }
-    }
+      if (cut) continue; const all = document.elementsFromPoint(x, y), t = all.find((z) => z === e || paints(z, x, y)), k = t && t.closest('button, [role="button"], a'); if (!k || k.contains(e) || e.contains(k)) continue;
+      const next = all.find((z) => !k.contains(z) && (z === e || paints(z, x, y))); if (next && next.contains(e)) return k; }
+    return null; };
+  for (const root of document.querySelectorAll(q)) { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) {
+    const e = n.parentElement; if (!n.data.trim() || !e || /^(SCRIPT|STYLE|OPTION)$/.test(e.tagName) || getComputedStyle(e).visibility === 'hidden' || !e.checkVisibility()) continue;   // folded away in a closed fold-out: not on screen
+    let k = over(n, e); if (!k) continue;
+    let f = e.parentElement; while (f && f !== document.body && !(f.scrollHeight > f.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(f).overflowY))) f = f.parentElement;
+    if (f && f !== document.body) { const was = f.scrollTop; e.scrollIntoView({ block: 'center' }); k = over(n, e); f.scrollTop = was; }
+    if (k) bad.push('"' + n.data.trim().slice(0, 30) + '" is under the button "' + (k.getAttribute('aria-label') || k.textContent).trim().slice(0, 24) + '"');
   } }
   return bad;
 }, [scope, skip]);
@@ -472,6 +490,8 @@ test('TA6 a brand-new band on a tablet: nothing yet, a first setlist, then one s
 
 /** The day that is open, '' when none is. */
 const calDay = (p) => p.evaluate(() => { const t = document.querySelector('#cal-drawer .cal-drawer-title'); return t && t.getClientRects().length ? t.innerText.replace(/\s+/g, ' ').trim() : ''; });
+/** The Calendar back on this month, by its own button (shown in any other month). */
+const thisMonth = async (p) => { const b = p.locator('#calendar-hero-today:visible'); if (await b.count()) { await b.click(); await pause(p, 400); } assert.ok(await p.evaluate(() => document.getElementById('sc-cal').classList.contains('cal-current-month')), 'on this month'); };
 const tapDay = async (p, d) => { await p.locator('#cgrid .dc').filter({ has: p.locator('.dn', { hasText: new RegExp('^' + d + '$') }) }).first().click(); await pause(p, 350); };
 /** Words in the month that are cut off by their day, or a day's words under its marks (read-only). */
 const cutNames = (p) => p.evaluate(() => Array.from(document.querySelectorAll('#cgrid .dc')).flatMap((c) => {
@@ -999,7 +1019,7 @@ test('TA22 the screens before a band is open, whole at every size and with the k
   const s = await J.phone('door', [], INIT, opts(1194, 834)), p = s.page, card = '#oot-onboard .onb-card';
   const at = async (state, up) => { await J.waitOnb(p, state); await pause(p, 400);
     for (const [w, h] of [...SIZES, ...(up ? [[1194, 480]] : [])]) for (const l of [false, true]) { await (h === 480 ? windowOn(p, w, h, 1194, 834) : size(p, w, h)); await light(p, l); await pause(p, 120); const n = state + ' ' + w + ' x ' + h + (l ? ' light' : ''), c = await rect(p, card), b = await rect(p, '#oot-onboard .onb-primary');
-      assert.ok(Math.abs((c.l + c.r) / 2 - w / 2) < 8 && c.r - c.l <= (h === 480 ? 641 : state === 'create-account' && h <= 800 ? 581 : 481), n + ' centred ' + JSON.stringify(c)); assert.ok(b.t >= 0 && b.b <= h, n + ' its button is in sight ' + JSON.stringify(b)); if (h !== 480) assert.ok(c.t >= 0 && (c.b <= h || h <= 768), n + ' whole ' + JSON.stringify(c)); assert.deepEqual(await faults(p, card, '[type=checkbox]'), [], n); await shot(p, 'door-' + state + '-' + w + 'x' + h + (l ? '-light' : '')); }
+      assert.ok(Math.abs((c.l + c.r) / 2 - w / 2) < 8 && c.r - c.l <= (h === 480 ? 641 : state === 'create-account' && h <= 800 ? 581 : 481), n + ' centred ' + JSON.stringify(c)); assert.ok(b.t >= 0 && b.b <= h, n + ' its button is in sight ' + JSON.stringify(b)); if (h !== 480) assert.ok(c.t >= 0 && (c.b <= h || h <= 768), n + ' whole ' + JSON.stringify(c)); await shot(p, 'door-' + state + '-' + w + 'x' + h + (l ? '-light' : '')); assert.deepEqual(await faults(p, card, '[type=checkbox]'), [], n); }
     await light(p, false); await size(p, 1194, 834); };
   await p.goto(J.appUrl()); await at('welcome'); await p.click('.onb-go-signin'); await at('sign-in', true); await p.click('.onb-switch'); await at('create-account', true);
   await windowOn(p, 1194, 480, 1194, 834); await J.createAccount(p, 'Jamie Cole', 'jamie-door@example.com'); await size(p, 1194, 834); await at('create-band', true); await windowOn(p, 1194, 480, 1194, 834); await p.fill('.onb-band-name', 'Copper Lane'); await p.click('.onb-create-band'); await J.homeShows(p, 'Copper Lane'); await size(p, 1194, 834);
@@ -1016,6 +1036,8 @@ test('TA23 news while something else is in front: no pane draws itself over it, 
   const say = async (from, to, words) => { await tab(from, 'chat'); await from.click('#chat-threads .chat-band-row .chat-thread-open'); await from.fill('#cin', words); await from.click('#send-btn'); await to.waitForFunction((w) => msgs.some((m) => m.txt === w), words, { timeout: 15000 }); };
   const setSong = async (from, to, title, box, val) => { await tab(from, 'songs'); await tapSong(from, title); await from.fill(box, val); await from.click('#si-save-btn'); await to.waitForFunction(([n, f, v]) => { const s = library.find((x) => x.title === n); return s && String((songDetails[String(s.id)] || {})[f] || s[f] || '') === v; }, [title, box.slice(4), val], { timeout: 15000 }); };
 
+  // The gig TA20 books, when this test runs on its own.
+  if (!(await p.evaluate(() => events.some((e) => e.title === 'Breakwater Night')))) { await tab(p, 'cal'); await tapDay(p, 22); await p.click('#cal-drawer button[data-type="gig"]'); await p.waitForSelector('#gig-detail-modal.on #gd-name'); await pause(p, 400); await p.fill('#gd-name', 'Breakwater Night'); await p.fill('#gd-venue', 'The Breakwater'); await p.click('#gd-body button.sb'); await jo.waitForFunction(() => events.some((e) => e.title === 'Breakwater Night'), null, { timeout: 15000 }); await pause(p, 500); }
   // The musician: a page left open in every tab, a song half changed, and a message half written in front.
   await tab(jo, 'songs'); await tapSong(jo, 'Harbor Lights'); await jo.fill('#si-bpm', '133');
   await tab(jo, 'cal'); await tapDay(jo, 22); assert.match(await text(jo, '#cal-drawer'), /Breakwater Night/);
@@ -1206,11 +1228,11 @@ test('TA32 no words under a button: an open setlist at every width, a payout, So
   let a = await adds(); assert.ok(a[0][0] === a[1][0] && a[0][1] && a[1][1], 'side by side ' + JSON.stringify(a)); await p.evaluate(() => document.querySelectorAll('#si-adds button').forEach((b) => b.style.setProperty('font-size', '32px', 'important'))); a = await adds(); assert.ok(a.every((x) => x[1]) && a[1][0] >= a[0][0] + 48, 'under each other ' + JSON.stringify(a)); await p.evaluate(() => document.querySelectorAll('#si-adds button').forEach((b) => b.style.removeProperty('font-size'))); await p.goBack(); await pause(p, 400);
   // The Calendar's heading with a day open: the name clear of the key and of the way back to this month.
   const wrong = []; for (const w of [960, 1024, 1133, 1194, 1280]) for (const other of [false, true]) {
-    await windowOn(p, w, 552, w, 600); await tab(p, 'home'); await tab(p, 'cal'); await pause(p, 300); if (other) { await p.locator('#cnav-right-slot .calendar-hero-arrow').click(); await pause(p, 400); } await tapDay(p, 19); await pause(p, 300);
+    await windowOn(p, w, 552, w, 600); await tab(p, 'home'); await tab(p, 'cal'); await pause(p, 300); await thisMonth(p); if (other) { await p.locator('#cnav-right-slot .calendar-hero-arrow').click(); await pause(p, 400); } await tapDay(p, 19); await pause(p, 300);
     const s = await p.evaluate(() => { const g = document.createRange(); g.selectNodeContents(document.querySelector('#sc-cal .oot-hero-title')); const t = g.getBoundingClientRect(), k = ['#calendar-hero-menu-btn', '#calendar-hero-today'].map((q) => document.querySelector(q)).filter((e) => e && e.getClientRects().length).map((e) => e.getBoundingClientRect().left); return [Math.round(t.right), Math.round(Math.min(...k)), Math.round(t.height)]; });
     if (s[0] > s[1] || s[2] > 60) wrong.push([w, other, ...s].join(' ')); await shot(p, 'cal-head-' + w + (other ? '-other' : ''));
   }
-  assert.deepEqual(wrong, [], 'width, another month, where the name ends, where the first button starts'); await size(p, 1194, 834); await size(jo, 1194, 834); assert.deepEqual(pageErrors.splice(0), []);
+  await thisMonth(p); assert.deepEqual(wrong, [], 'width, another month, where the name ends, where the first button starts'); await size(p, 1194, 834); await size(jo, 1194, 834); assert.deepEqual(pageErrors.splice(0), []);
 });
 test('TA30 the Pay log is closed until its heading is tapped, and opens by itself for someone sent to a payout', { timeout: 240000 }, async () => {
   const p = pat, shut = [false, false], open = [true, true];
@@ -1294,7 +1316,8 @@ test('TA26 held upright the songs have the page: a tapped song takes it, closing
     await windowOn(p, 800, 1232, 800, 1280); assert.equal(await p.locator('body > #song-info-modal.on').count(), own, n + ' upright'); await windowOn(p, 1280, 752, 1280, 800); await pause(p, 400); assert.deepEqual([await openSong(p), await up()], [was, 1], n + ' turned back');
     await p.goBack(); await pause(p, 500); await J.closeOverlays(p); await pause(p, 300); assert.deepEqual([await openSong(p), await up(), await p.locator('#song-pane #si-adds button:visible').count()], [was, 0, 2], n + ' closed'); assert.deepEqual(await faults(p, '#sc-songs'), [], n);
   }
-  // One that was only on show sideways isn't in the way upright.
+  // One that was only on show sideways isn't in the way upright. (The one + Setlist was used in is closed first, upright, by Back.)
+  await windowOn(p, 800, 1232, 800, 1280); assert.equal(await p.locator('body > #song-info-modal.on').count(), 1, 'one that was used stays'); await p.goBack(); await pause(p, 500); assert.equal(await p.locator('#song-info-modal.on').count(), 0);
   await tab(p, 'home'); await windowOn(p, 1280, 752, 1280, 800); await tab(p, 'songs'); await pause(p, 400); await windowOn(p, 800, 1232, 800, 1280); assert.equal(await p.locator('#song-info-modal.on').count(), 0, 'only on show: the list');
   // A payout: beside the log sideways, over it upright, the same one, both ways.
   await tab(p, 'pay'); await pause(p, 400); assert.equal(await p.locator('#oot-pay-split').count(), 0); await openLog(p); await p.locator('#pl .pay-log-row').nth(2).click(); await p.waitForSelector('#pay-pane > #oot-pay-split'); const pid = await p.getAttribute('#oot-pay-split', 'data-pay-id');
