@@ -14,16 +14,6 @@ export async function homeMenuItem(page, label) {
   return item;
 }
 
-/** The same for a row that must be there: when it isn't, the failure says what the menu had instead. Never for checking that a row is absent. */
-export async function homeMenuRow(page, label) {
-  const item = await homeMenuItem(page, label);
-  await item.first().waitFor({ state: 'attached', timeout: 15000 }).catch(async () => {
-    const has = await page.evaluate(() => { const m = document.getElementById('home-menu-popup'); const more = ' | tab ' + (document.querySelector('.sc.on') || {}).id + ', role ' + document.body.getAttribute('data-band-role') + ', in a band ' + (window._ootIsBandMode ? _ootIsBandMode() : '?') + ', assistant offered ' + (window.OOT_ASSIST_UI ? OOT_ASSIST_UI.offered() : 'not loaded'); return (m ? 'it has: ' + Array.from(m.querySelectorAll('.songs-sheet-btn-label')).map((x) => x.textContent).join(', ') : 'it is closed (last Back: ' + (window.__ootLastBack || 'none') + ')') + more; });
-    throw new Error('Home ⋮ has no "' + label + '": ' + has);
-  });
-  return item;
-}
-
 // Home ⋮ is a bottom sheet (#home-menu-popup backdrop covers the ⋮ button while open): open it with ⋮ if closed.
 export async function openHomeMenu(page) {
   if (!(await page.locator('#home-menu-popup').count())) await page.click('#home-menu-btn');
@@ -104,6 +94,9 @@ export async function mediaLogo(page, file, { size = null, round = null } = {}) 
 export async function mediaFill(page) { await page.fill('#oot-media .med-zoom', await page.getAttribute('#oot-media .med-zoom', 'data-fill')); }
 export async function mediaMenuItem(page, cls) { await mediaMenu(page); await page.click('#oot-media .med2-menu ' + cls); }
 
+/** Page -> the emails that ticked the agreement box at sign-up there (waitOnb won't tap Agree for them). */
+const tickedOn = new WeakMap();
+
 export function journeys(getServer) {
   const appUrl = () => getServer().origin + '/?accounts=1';
   /** ALL-BANDS-CAL: a musician in two bands is asked once, on Calendar, whether to share busy times. This one taps "Don't share". */
@@ -125,14 +118,23 @@ export function journeys(getServer) {
       // A sign-up step that never comes: say which step was showing and what the phone logged (so far, the database library's own crash).
       const at = await page.evaluate(() => { const o = document.getElementById('oot-onboard'); return o && o.getAttribute('data-onb'); }).catch(() => '?');
       e.message += '\nSTUCK-SIGN-UP wanted "' + state + '", showing "' + at + '", logged ' + JSON.stringify((page.ootSaid || []).slice(-6)); throw e; });
-    if ((await reached.jsonValue()) === 'terms') { await page.click('#oot-onboard .onb-terms-agree'); return waitOnb(page, state, timeout); }
+    if ((await reached.jsonValue()) === 'terms') {
+      // Someone who ticked the box as they made this account on this phone must never be asked again: that's a fault, not a step.
+      const email = await page.evaluate(() => (firebase.auth().currentUser || {}).email || '');
+      if ((tickedOn.get(page) || new Set()).has(email.toLowerCase())) throw new Error('asked for the Terms twice: ' + email + ' ticked the box at sign-up');
+      await page.click('#oot-onboard .onb-terms-agree'); return waitOnb(page, state, timeout);
+    }
   }
   async function createAccount(page, name, email) {
     await page.fill('#oot-onboard .onb-name', name);
     await page.fill('#oot-onboard .onb-email', email);
     await page.fill('#oot-onboard .onb-password', PW);
     // TERMS-AT-SIGNUP: the one agreement box (older builds some regression tests run don't have it).
-    if (await page.locator('#oot-onboard .onb-terms').count()) await page.check('#oot-onboard .onb-terms');
+    if (await page.locator('#oot-onboard .onb-terms').count()) {
+      await page.check('#oot-onboard .onb-terms');
+      if (!tickedOn.has(page)) tickedOn.set(page, new Set());
+      tickedOn.get(page).add(String(email).toLowerCase());
+    }
     await page.click('#oot-onboard .onb-submit');
   }
   async function homeShows(page, bandName) {

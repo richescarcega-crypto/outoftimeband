@@ -19,7 +19,11 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
-      'Moving from tab to tab is much quicker, most of all on a tablet and with a long song list. The button lights as soon as you touch it.'] },
+      'If the app ever stops saving, it now notices and reconnects. It finishes your last change when it can, and asks you to check it when it can\u2019t be sure. If you were typing, it asks before it reconnects.',
+      'Creating an account, starting a band or joining one no longer gets stuck if the app stops saving. It reconnects and carries on.',
+      'If you change or delete a personal event with no signal and close the app, your bands now see the right busy time once your signal is back.',
+      'If the app is open twice on one phone, both now keep saving.',
+      'If something stops your account from being deleted part-way, the app tells you and lets you finish.'] },
     { date: '2027-01-01-3', notes: [
       'The Facebook, Instagram and YouTube buttons on Home have new, bigger icons.'] },
     { date: '2027-01-01-2', notes: [

@@ -7,9 +7,9 @@
  */
 (function () {
   if (window._ootLater) return;
-  var ready = null, missed = [];
+  var ready = null;
   window._ootLater = function () {
-    if (ready) { missed.splice(0).forEach(function (again) { again(); }); return ready; }   // asked for again: the ones that failed are tried now
+    if (ready) return ready;
     var tags = Array.prototype.slice.call(document.querySelectorAll('script[type="oot/later"]'));
     ready = Promise.all(tags.map(function (t) {
       return new Promise(function (done) {
@@ -19,10 +19,7 @@
           s.async = false; s.src = t.getAttribute('src');
           s.onload = function () { done(true); };
           // A dropped signal: try again, waiting longer each time, up to a minute between tries.
-          s.onerror = function () {
-            s.remove(); var t1, again = function () { clearTimeout(t1); var i = missed.indexOf(again); if (i >= 0) missed.splice(i, 1); get(); };
-            missed.push(again); t1 = setTimeout(again, Math.min(60000, 3000 * Math.pow(2, tries++)));
-          };
+          s.onerror = function () { s.remove(); setTimeout(get, Math.min(60000, 3000 * Math.pow(2, tries++))); };
           document.head.appendChild(s);
         })();
       });

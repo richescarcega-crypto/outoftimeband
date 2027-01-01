@@ -297,7 +297,7 @@ test('HC3 switching bands in the same page: both journeys show the right band, n
   assert.deepEqual(await forbiddenSeen(s.page), [], 'Band A phase');
 
   // Switch from the Setlists screen (Band A content on screen) to Band B.
-  await s.page.click('#tb-home'); await s.page.waitForSelector('#sc-home.on');
+  await s.page.click('#tb-home');
   // Switch and re-arm the watcher in one step (no frame can render in between).
   const immediately = await s.page.evaluate((m) => { ootSwitchBand('velvet-static'); window.__forbiddenSeen = []; window.__forbiddenMarkers = m; return document.body.innerText; }, [...MARKERS.shared, ...MARKERS.a]);
   assert.deepEqual(MARKERS.a.filter((m) => immediately.includes(m)), [], 'right after the switch');
@@ -306,7 +306,7 @@ test('HC3 switching bands in the same page: both journeys show the right band, n
   await shot(s.page, 'hc3-after-switch-b');
 
   // And back to Band A, switching while the Calendar drawer for Band B is open.
-  await s.page.click('#tb-home'); await s.page.waitForSelector('#sc-home.on');
+  await s.page.click('#tb-home');
   await openNextGigDrawer(s.page);
   await s.page.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
   const back = await s.page.evaluate((m) => { ootSwitchBand('neon-lanterns'); window.__forbiddenSeen = []; window.__forbiddenMarkers = m; return document.body.innerText; }, [...MARKERS.shared, ...MARKERS.b]);
@@ -395,7 +395,7 @@ test('HC6 edit and delete from the gig views write only to the band, never to th
   assert.equal((await waitForDoc(testEnv, `bands/${BAND_A}/events/${GIG}`, (d) => d && d.title === 'Neon Harbor Encore')).title, 'Neon Harbor Encore');
   assert.equal((await readDoc(testEnv, `bands/${BAND_A}/gigdetails/${GIG}`)).venue, SHOWS.a.venue);
   // Delete gig-200: its ⋮ → Delete gig… → named confirmation.
-  await s.page.click('#tb-cal'); await s.page.waitForSelector('#sc-cal.on');
+  await s.page.click('#tb-cal');
   await s.page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
   await clickDay(s.page, SECOND_DAY);
   assert.ok((await visibleText(s.page, '#cal-drawer')).includes(SECOND.a.title));
@@ -451,7 +451,7 @@ test('HL2 legacy mode: unlinked gig and the corrected messages', async () => {
   await s.page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
   await clickDay(s.page, SECOND_DAY);
   assert.match(await s.page.locator('#cal-drawer .r633-setlist-pill').first().innerText(), /Add setlist/);
-  await s.page.click('#tb-sets'); await s.page.waitForSelector('#sc-sets.on');
+  await s.page.click('#tb-sets');
   await openLinkGig(s.page, 'Shared Unlinked Set');
   assert.ok(!/linked/i.test(await visibleText(s.page, '.r639-empty-setlist-actions')));
   assert.match(await visibleText(s.page, '.r633-linked-gig-wrap'), /On Calendar, this gig’s card shows a Setlist button/);

@@ -493,9 +493,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
 
   // ── Request 162: Sam's phone: the red dot on Chat means Pat replied. ──
   if (RECORD) await sp.evaluate(() => { for (const id of ['oot-park', 'oot-park-style']) { const e = document.getElementById(id); if (e) e.remove(); } });
-  await sp.locator('#tb-chat .tact-dot').waitFor({ state: 'visible', timeout: 15000 }).catch(async (e) => {   // what Sam's phone held, in the failure itself
-    throw new Error('no red dot on Sam\'s Chat: ' + JSON.stringify(await sp.evaluate(() => ({ tab: document.querySelector('.sc.on').id, marks: lastReadTs, unread: unreadCounts, last: msgs.slice(-4).map((m) => [m.txt, m.who === ME ? 'Sam' : 'bandmate', _ootMsgSecs(m), m.seenBy || []]) }))) + ' | ' + e.message.split('\n')[0]);
-  });
+  await sp.locator('#tb-chat .tact-dot').waitFor({ state: 'visible', timeout: 15000 });
   // NO-SPLASH (take 5, Dec 14): with the shorter holds, Pat's reply's 5 s in-app banner was still over Sam's phone at
   // the phone change. Off camera, it has gone before Sam's part starts (the red dot it leaves is the point).
   if (RECORD) await bannerSettled(sp);

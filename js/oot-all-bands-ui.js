@@ -119,6 +119,8 @@
     put(YES, yes); put(ASKED, asked); S.yes = yes; S.asked = asked;
     var p = b.commit(); changed(); return p;
   }
+  /** DB-CRASH: nobody tapped for these saves. If the library dies they're done again, and nobody is asked to check them. */
+  function byItself(fn) { return W.OOT_DB_GUARD ? W.OOT_DB_GUARD.own(fn) : fn(); }
   function sync() {
     if (!on() || !S.prefsIn || myBands().length < 2 || !W.navigator.onLine) return;
     if (S.syncing) { S.again = true; return; }
@@ -127,14 +129,14 @@
     S.syncing = true;
     Promise.all(all.map(function (b) {
       var col = db().collection('bands/' + b.bandId + '/busy'), docs = A.busyDocs(want[b.bandId] || {}), who = String(b.memberId || me), pre = who + '__';
-      return col.where('memberId', '==', who).get({ source: 'server' }).then(function (qs) {
+      return byItself(function () { return col.where('memberId', '==', who).get({ source: 'server' }); }).then(function (qs) { return byItself(function () {
         var ops = [], have = {};
         qs.forEach(function (d) { if (d.id.indexOf(pre + 'x') === 0) have[d.id.slice(pre.length)] = true; });
         Object.keys(docs).forEach(function (id) { if (!have[id]) ops.push(col.doc(pre + id).set(Object.assign({ memberId: who, updatedAt: Date.now() }, docs[id]))); });
         var said = S.yes.indexOf(String(b.bandId)) < 0;   // sharing is off: take everything back, whatever the signal says about the other bands
         Object.keys(have).forEach(function (id) { if (!docs[id] && (full || said)) ops.push(col.doc(pre + id).delete()); });
         return Promise.all(ops);
-      });
+      }); });
     })).catch(function (e) { try { W.console.warn('[all bands] busy times', e); } catch (x) {} }).then(function () { S.syncing = false; if (S.again) { S.again = false; later('sync', 300, sync); } });
   }
 

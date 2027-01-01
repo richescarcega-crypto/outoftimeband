@@ -126,3 +126,15 @@ test('LEGAL5 the app name and the beta host are never typed into the pages\' sou
   // The checkbox wording, as asked.
   assert.match(L.agreeHtml().replace(/<[^>]+>/g, ''), /^I’m 18 or older and agree to the Terms and Privacy policy$/);
 });
+
+test('LEGAL5 an agreement still on its way counts for now but is noted on the phone only once the server has it', async () => {
+  const kept = {}, was = globalThis.localStorage;
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: { getItem: (k) => (k in kept ? kept[k] : null), setItem: (k, v) => { kept[k] = String(v); } } });
+  try {
+    const db = (data, pending) => ({ doc: () => ({ get: async () => ({ exists: !!data, data: () => data, metadata: { hasPendingWrites: pending } }) }) });
+    const rec = { termsV: L.CONFIG.version };
+    assert.equal(await L.agreed(db(rec, true), 'u1'), true); assert.deepEqual(kept, {});
+    assert.equal(await L.agreed(db(null, false), 'u1'), false, 'it never got there: asked again');
+    assert.equal(await L.agreed(db(rec, false), 'u1'), true); assert.equal(Object.keys(kept).length, 1);
+  } finally { if (was === undefined) delete globalThis.localStorage; else globalThis.localStorage = was; }
+});

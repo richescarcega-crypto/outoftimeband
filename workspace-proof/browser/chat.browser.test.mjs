@@ -389,7 +389,7 @@ test('CH7 a message from a bandmate in another time zone, on a slow phone, shows
   const a1 = await mins(avery.page, 'Load-in is at five.'), a2 = await mins(avery.page, 'On my way.');
   assert.ok(gap(a1, nowIn('America/Los_Angeles')) <= 3 && gap(a1, a2) <= 3, 'on Avery\'s phone, in Los Angeles time: ' + a1 + ' / ' + a2);
   // The Chats list says the same time as the message itself.
-  await blake.page.click('#tb-home'); await blake.page.waitForSelector('#sc-home.on'); await blake.page.click('#tb-chat'); await blake.page.waitForSelector('#sc-chat.on');   // the tab lights first and is drawn in the next moment
+  await blake.page.click('#tb-home'); await blake.page.click('#tb-chat');
   if (await blake.page.locator('#chat-thread-screen').isVisible()) await blake.page.locator('#chat-thread-screen .chat-back-btn').first().click();
   const row = await blake.page.locator('#chat-threads .chat-band-row').innerText(), rm = /(\d{1,2}):(\d\d)\s?([AP])M/.exec(row);
   assert.ok(rm && gap((Number(rm[1]) % 12 + (rm[3] === 'P' ? 12 : 0)) * 60 + Number(rm[2]), got) <= 1, 'the list: ' + row);

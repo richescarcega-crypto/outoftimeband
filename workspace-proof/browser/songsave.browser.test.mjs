@@ -3,9 +3,8 @@
 //   SV2 A bandmate changes the key while a tempo is being typed, on a tablet and on a phone: both changes are there for everyone.
 //   SV3 Both change the same box: yours is saved and you're told theirs, also when yours waited in Songs. Both add to the band notes: both stay.
 //   SV4 What Save always did still works: a box emptied, a private note, a link.
-// Shortcuts a customer can't take: emulator accounts and the lesson band's songs; SV1 holds the song's details back from the page, so
-// the moment the old key is back (about 0.2 s by itself; found by chance in tabletapp TA23) lasts until the test lets go; what the
-// server holds is read with the app's own database.
+// Shortcuts a customer can't take: emulator accounts and the lesson band's songs; SV1 opens Songs from code at the moment the
+// old key is back (it lasts about 0.2 s; found by chance in tabletapp TA23); what the server holds is read with the app's own database.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -21,18 +20,14 @@ const SONG = 'Last Call';
 let testEnv, server, browser, pat, jo;
 const J = journeys(() => server);
 const opts = (w, h) => ({ viewport: { width: w, height: h }, hasTouch: true, timezoneId: 'America/Chicago', locale: 'en-US' });
-/** The details of the band's songs are held back from the page while window.__hold is on (the newest waits), as when that record is slow to come. */
-const HOLD_DETAILS = `document.addEventListener('DOMContentLoaded', () => { const P = firebase.firestore.Query.prototype, on = P.onSnapshot; window.__held = null;
-  P.onSnapshot = function (next, ...more) { if (!/\\/songdetails$/.test(this.path || '') || typeof next !== 'function') return on.call(this, next, ...more);
-    window.__gated = true; return on.call(this, (qs) => { if (window.__hold) window.__held = () => next(qs); else next(qs); }, ...more); };
-  window.__release = () => { window.__hold = false; const f = window.__held; window.__held = null; if (f) f(); return !!f; }; });`;
+
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
   testEnv = await initTestEnv();
   server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
   browser = await chromium.launch(); configureHarness({ browser, origin: server.origin });
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const a = await J.phone('pat', [], clockScript(CLOCK) + '\n' + HOLD_DETAILS, opts(1194, 834)), b = await J.phone('jo', [], clockScript(CLOCK), opts(430, 900));   // Pat's tablet, Jo's phone
+  const a = await J.phone('pat', [], clockScript(CLOCK), opts(1194, 834)), b = await J.phone('jo', [], clockScript(CLOCK), opts(430, 900));   // Pat's tablet, Jo's phone
   await lessonBand(J, testEnv, { pat: a, jo: b }, { trio: false }); pat = a.page; jo = b.page;
 });
 after(async () => { if (browser) await browser.close(); if (server) await server.close(); if (testEnv) await testEnv.cleanup(); });
@@ -48,24 +43,23 @@ const both = async (p, f, want, what) => { let r; for (let i = 0; i < 40; i++) {
 const reaches = (p, f, v) => p.waitForFunction(([t, k, x]) => { const s = library.find((y) => y.title === t); return s && (songDetails[String(s.id)] || {})[k] === x; }, [SONG, f, v], { timeout: 15000 });
 const toasts = (p) => p.waitForFunction(() => { const e = [...document.querySelectorAll('body *')].find((x) => !x.children.length && /Someone else|another device/.test(x.textContent) && x.getClientRects().length); return e ? e.textContent.trim() : ''; }, null, { timeout: 8000 }).then((h) => h.jsonValue());
 
-test('SV1 an old key back on screen for a moment is never saved over the new one', { timeout: 120000 }, async () => {
-  const p = pat, held = () => p.evaluate((t) => songDetails[String(library.find((x) => x.title === t).id)].key, SONG), song = '#song-pane > #song-info-modal.on';
-  // Saved once the band's key is back on the page, then saved while the old key still shows.
-  for (const [key, bpm, inside] of [['Eb', 141, false], ['Bm', 142, true]]) {
-    if (!inside) await open(p); await p.fill('#si-bpm', String(bpm)); await p.fill('#si-key', 'Abm');
-    await tab(p, 'sets'); if (!inside) await p.click('#sll .slc:has-text("Pier Street Set")'); await pause(p);
-    await p.locator('#sl-pane .setlist-expanded-song', { hasText: SONG }).locator('.setlist-expanded-info').click(); await p.waitForSelector('body > #song-info-modal.on'); await pause(p);
-    const old = await val(p, '#si-key'); assert.notEqual(old, key); await p.fill('#si-key', key); assert.equal(await p.evaluate(() => window.__gated), true, 'the details can be held back');
-    await p.evaluate(() => { window.__hold = true; }); await p.click('#si-save-btn');
-    // The song's row is back from the save and its details are not: the app holds the old key again.
-    await p.waitForFunction(([t, was]) => window.__held && songDetails[String(library.find((x) => x.title === t).id)].key === was, [SONG, old], { timeout: 15000 });
-    await p.waitForSelector('body > #song-info-modal.on', { state: 'detached' }); await p.click('#tb-songs'); await p.waitForSelector('#sc-songs.on'); await p.waitForSelector(song); await pause(p, 500);
-    assert.equal(await held(), old, 'Songs was opened in that moment'); assert.equal(await val(p, '#si-bpm'), String(bpm), 'the tempo typed still waits');
-    if (inside) { assert.equal(await val(p, '#si-key'), old, 'the old key shows'); await save(p); await both(p, 'bpm', bpm, 'the tempo, saved in that moment'); }
-    assert.equal(await p.evaluate(() => __release()), true); await pause(p, 500);
-    assert.equal(await val(p, '#si-bpm'), String(bpm), 'the tempo'); assert.equal(await val(p, '#si-key'), key, 'and the key is the band\'s again' + (inside ? '' : ', before Save')); if (!inside) await save(p);
-    await both(p, 'bpm', bpm, 'the tempo'); await both(p, 'key', key, 'the new key stays'); await pause(p, 800); assert.equal(await val(p, '#si-key'), key, 'and shows');
+test('SV1 an old key back on screen for a moment is never saved over the new one', { timeout: 240000 }, async () => {
+  const p = pat; await open(p); await p.fill('#si-bpm', '141'); await p.fill('#si-key', 'Abm');
+  await tab(p, 'sets'); await p.click('#sll .slc:has-text("Pier Street Set")'); await pause(p);
+  // The moment comes from the order the band's records arrive in, so not every save has it: save another key until one does.
+  let key = '', hit = false;
+  for (const k of ['Eb', 'Bm', 'Eb', 'Bm', 'Eb', 'Bm', 'Eb', 'Bm', 'Eb', 'Bm']) {
+    key = k; if (await p.isHidden('body > #song-info-modal.on')) { await p.locator('#sl-pane .setlist-expanded-song', { hasText: SONG }).locator('.setlist-expanded-info').click(); await p.waitForSelector('body > #song-info-modal.on'); } await pause(p);
+    const old = await val(p, '#si-key'); assert.notEqual(old, k); await p.fill('#si-key', k);
+    await p.evaluate(([t, was]) => { const r = window.__rSets = window.__rSets || window.rSets; window.__hit = window.__armed = false; window.rSets = function () { const o = r.apply(this, arguments), s = library.find((x) => x.title === t);
+      if (window.__armed && !window.__hit && songDetails[String(s.id)].key === was) { window.__hit = true; go('songs', document.getElementById('tb-songs')); } return o; }; }, [SONG, old]);
+    await p.click('#si-save-btn'); await p.evaluate(() => { window.__armed = true; }); await pause(p, 2500);
+    if ((hit = await p.evaluate(() => window.__hit))) break;
   }
+  await p.evaluate(() => { window.rSets = window.__rSets; });
+  assert.equal(hit, true, 'Songs was opened in that moment');
+  assert.equal(await val(p, '#si-bpm'), '141', 'the tempo typed still waits'); assert.equal(await val(p, '#si-key'), key, 'and the key is the band\'s again, before Save'); await save(p);
+  await both(p, 'bpm', 141, 'the tempo'); await both(p, 'key', key, 'the new key stays'); await pause(p, 800); assert.equal(await val(p, '#si-key'), key, 'and shows');
 });
 
 test('SV2 a bandmate changes another box while you type: both changes stay, tablet and phone', { timeout: 240000 }, async () => {

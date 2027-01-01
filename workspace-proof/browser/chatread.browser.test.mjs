@@ -14,16 +14,11 @@
 // CR4 A phone whose clock runs 2 minutes behind the server, and whose "seen" receipts never reach the server (so the
 //     per-phone read mark alone has to hold): Dana sends one more, Rich reads it, reopens: no badge.
 //
-// CR5 CHAT-DOT-SECOND: a reply in the same second as the last look at a conversation (a DM, then Band Chat) lights the dot.
-// CR6 The same with the phone's clock 3 minutes fast, and with a mark 3 minutes ahead left by an older version.
-//
 // Shortcuts (named, per CLAUDE.md): `?accounts=1`, the emulator test build (auth + Firestore emulators, injected
 // emulator config); phones emulated with Playwright; CR2 delays the phone's own roster reads (page.route); CR3 seeds
 // the stand-in, its merge mark and its old message with admin access (the copy script and the leader's confirm write
 // those in real life); CR4 sets the phone's clock back with an init script and blocks its Firestore writes while the
-// conversation is open (page.route); CR5 writes the reply
-// with admin access, so that it falls in that very second; CR6 sets the clock ahead, and puts the older mark in the phone's
-// storage. Badges are read from the screen; the app's own code is never called.
+// conversation is open (page.route). Badges are read from the screen; the app's own code is never called.
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -90,7 +85,6 @@ async function reopen(page) {
   await page.waitForTimeout(4000);
 }
 
-const markKey = (bandId, thread) => 'lastRead_band:' + bandId + ':' + thread;
 let rich, dana, sam;
 
 test('CR1 read DMs stay read after closing and reopening the app; a new DM shows 1', async () => {
@@ -198,46 +192,5 @@ test('CR4 clock 2 minutes behind and no "seen" receipts reaching the server: the
   await reopen(rich.page);
   assert.equal(await unreadOnRow(rich.page, 'Dana'), '', 'still clear after reopening');
   assert.equal(await chatTabDot(rich.page), 0, 'no dot on the Chat tab');
-  // CHAT-DOT-SECOND: the mark an older version left on the phone, a whole second, still covers what was read in that second.
-  await rich.page.evaluate(([k, v]) => localStorage.setItem(k, v), [markKey(bandId, [richId, danaId].sort().join('-')), String(m6.ts.seconds)]);
-  await reopen(rich.page);
-  assert.equal(await unreadOnRow(rich.page, 'Dana'), '', 'still clear with the older version\'s mark');
-  assert.equal(await chatTabDot(rich.page), 0, 'and no dot');
   await rich.page.unroute('**/google.firestore.v1.Firestore/Write/**');
-});
-
-const dot = (page, why) => page.waitForFunction(() => document.querySelectorAll('#tb-chat .tact-dot').length > 0, null, { timeout: 8000 }).catch(() => assert.fail(why));
-const ids = async () => {
-  const bands = await listDocs(testEnv, 'bands'), bandId = Object.keys(bands).find((id) => bands[id].name === BAND), roster = await listDocs(testEnv, `bands/${bandId}/members`);
-  const id = (n) => Object.keys(roster).find((x) => roster[x].name === n && !roster[x].sample);
-  return { bandId, richId: id('Rich'), danaId: id('Dana') };
-};
-
-test('CR5 a reply in the same second as the last look lights the dot, in a DM and in Band Chat', async () => {
-  const { bandId, richId, danaId } = await ids(), p = rich.page;
-  await reopen(p);
-  for (const [thread, to, path] of [[[richId, danaId].sort().join('-'), richId, `bands/${bandId}/dms/${[richId, danaId].sort().join('__')}/messages`], ['band', 'band', `bands/${bandId}/messages`]]) {
-    const where = to === 'band' ? 'Band Chat' : 'the DM', before = `Dana, before, ${where}`;
-    await dana.page.bringToFront(); await J.openTab(dana.page, 'chat', '#chat-threads .chat-thread-row'); if (to === 'band') await dana.page.click('.chat-band-row .chat-thread-open'); else await J.openDm(dana.page, 'Rich');
-    await new Promise((r) => setTimeout(r, 1000 - Date.now() % 1000)); await send(dana.page, before);   // early in a second, so there is room after it
-    await p.bringToFront(); await J.openTab(p, 'chat', '#chat-threads .chat-thread-row'); if (to === 'band') await p.click('.chat-band-row .chat-thread-open'); else await J.openDm(p, 'Dana');
-    await p.waitForFunction((t) => document.getElementById('cmsgs').innerText.includes(t), before, { timeout: 10000 }); await p.waitForTimeout(1200);
-    await J.openTab(p, 'home', '#home-menu-btn'); await p.waitForFunction(() => !document.querySelector('#tb-chat .tact-dot'), null, { timeout: 8000 });
-    const mark = Math.floor(Number(await p.evaluate((k) => localStorage.getItem(k), markKey(bandId, thread)))); assert.ok(mark > 1e9, 'a mark was saved');
-    await seed(testEnv, [[path + '/same-second-' + to, { who: danaId, to, txt: 'Same second, ' + where, time: '9:00 AM', day: 'Mon', ts: new Date(mark * 1000 + 990) }]]);
-    await dot(p, where + ': the reply lights the dot');
-    await J.openTab(p, 'chat', '#chat-threads .chat-thread-row'); if (to === 'band') await p.click('.chat-band-row .chat-thread-open'); else await J.openDm(p, 'Dana'); await p.waitForTimeout(1200);
-    await J.openTab(p, 'home', '#home-menu-btn'); assert.equal(await chatTabDot(p), 0, where + ': and reading it clears it');
-  }
-});
-
-test('CR6 a phone 3 minutes fast, and one with a mark left 3 minutes ahead by an older version, still show the dot', async () => {
-  const { bandId, richId, danaId } = await ids(), p = rich.page;
-  await J.openTab(dana.page, 'chat', '#chat-threads .chat-thread-row'); await J.openDm(dana.page, 'Rich');
-  await p.evaluate(([k, v]) => localStorage.setItem(k, v), [markKey(bandId, [richId, danaId].sort().join('-')), String(Math.floor(Date.now() / 1000) + 180)]);
-  await reopen(p); assert.equal(await chatTabDot(p), 0, 'nothing new yet');
-  await send(dana.page, 'Dana, after the update'); await dot(p, 'a mark from the future hides nothing new');
-  await p.addInitScript(() => { const real = Date.now.bind(Date); Date.now = () => real() + 300000; });   // (CR4 left it 2 minutes behind: 3 ahead now)
-  await reopen(p); await readConversation(p, 'Dana', 'Dana, after the update'); await J.openTab(p, 'home', '#home-menu-btn'); assert.equal(await chatTabDot(p), 0, 'read');
-  await send(dana.page, 'Dana, to the fast phone'); await dot(p, 'a fast clock hides nothing');
 });

@@ -11,7 +11,6 @@
 //   - Firestore is read with rules off to check nothing was written; never written;
 //   - `OOT_ASSIST_CONFIRM` (the card the live build has) injected in RE1, RE4 and RE5, and
 //     `OOT_RIFFLEY_TALK` (follow-up questions) in RE5;
-//   - RE10 keeps the assistant's files back until it has looked at the menu, as on a slow signal;
 //   - the light theme for pictures and the header check is a class switch (OOT_RIFFLEY_SHOTS=dir).
 // Accounts, the band, joining, the role change, the gig and every form are done through the screens.
 import { test, before, after } from 'node:test';
@@ -23,7 +22,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { startAssistSender } from './assist-sender.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, listDocs, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
-import { journeys, flyerPanel, homeMenuRow } from './journeys.mjs';
+import { journeys, flyerPanel, homeMenuItem } from './journeys.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const SHOTS = process.env.OOT_RIFFLEY_SHOTS || '';
@@ -370,7 +369,7 @@ test('RE5 with follow-up questions on: Home’s page answers them, a form’s pa
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
   const avery = await phone('RE5-avery', true, true), p = avery.page;
   await J.startBand(avery, 'Avery Lane', 'avery@ckc.example.test', BAND);
-  const home = async () => { await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuRow(p, 'Ask Riffley')).click(); await p.locator('#oot-assist .as-find:visible, #oot-assist .as-text:visible').first().waitFor(); };
+  const home = async () => { await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'Ask Riffley')).click(); await p.locator('#oot-assist .as-find:visible, #oot-assist .as-text:visible').first().waitFor(); };
   const ask = async (w) => { await p.fill('#oot-assist .as-find', w); await p.press('#oot-assist .as-find', 'Enter'); await p.waitForTimeout(1500); };
   await home(); await ask('When’s our next gig?');
   assert.equal(await p.locator('#oot-assist .as-turn .as-rif').count(), 1, 'Home answers');
@@ -447,7 +446,7 @@ for (const talk of [false, true]) test(`RE7 from Home${talk ? ', with follow-up 
   const avery = await phone('RE7-avery', false, talk), p = avery.page, wire = [];
   p.on('request', (r) => { const b = r.postData(); if (b && r.url().startsWith(worker.url)) wire.push(b); });
   await J.startBand(avery, 'Avery Lane', 'avery@ckc.example.test', BAND);
-  const home = async () => { await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuRow(p, 'Ask Riffley')).click(); await p.locator('#oot-assist .as-find').waitFor(); };
+  const home = async () => { await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'Ask Riffley')).click(); await p.locator('#oot-assist .as-find').waitFor(); };
   await home();
   const leaked = [];
   for (const w of OWN) {
@@ -480,7 +479,7 @@ test('RE8 a form’s page never touches Home’s unfinished words; "or Wednesday
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
   const avery = await phone('RE8-avery', false, true), p = avery.page;
   await J.startBand(avery, 'Avery Lane', 'avery@ckc.example.test', BAND);
-  const home = async () => { await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuRow(p, 'Ask Riffley')).click(); await p.locator('#oot-assist .as-find').waitFor(); };
+  const home = async () => { await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'Ask Riffley')).click(); await p.locator('#oot-assist .as-find').waitFor(); };
   const x = async () => { await p.click('#oot-assist .as-close'); await p.waitForSelector('#oot-assist', { state: 'detached' }); };
   const half = 'Book the Lantern Room on February';
   await home(); await p.fill('#oot-assist .as-find', half); await p.waitForTimeout(400); await x();
@@ -522,7 +521,7 @@ test('RE9 the form picked on "Not quite: change type" is the form from then on; 
   p.on('request', (r) => { const b = r.postData(); if (b && r.url().startsWith(worker.url)) wire.push(JSON.parse(b)); });
   await J.startBand(avery, 'Avery Lane', 'avery@ckc.example.test', BAND);
   // Riffley opens on the form left chosen last time; "Change", then "Or just tell me", is the way back to the bar.
-  const openR = async () => { await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuRow(p, 'Ask Riffley')).click(); await p.locator('#oot-assist .as-find:visible, #oot-assist .as-text:visible').first().waitFor(); };
+  const openR = async () => { await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'Ask Riffley')).click(); await p.locator('#oot-assist .as-find:visible, #oot-assist .as-text:visible').first().waitFor(); };
   const home = async () => { await openR(); if (await p.locator(say).isVisible()) { await p.fill(say, ''); await p.click('#oot-assist .as-task-chip'); if (await p.locator('#oot-assist .as-free').isVisible()) { await p.click('#oot-assist .as-free'); await x(); await openR(); } } await p.locator('#oot-assist .as-find').waitFor(); };
   const x = async () => { await p.click('#oot-assist .as-close'); await p.waitForSelector('#oot-assist', { state: 'detached' }); };
   const say = '#oot-assist .as-text', book = async () => { await p.click('#oot-assist .as-all'); await p.locator('#oot-assist .as-task[data-a="gig"]').click(); await p.locator(say).waitFor(); };
@@ -588,49 +587,4 @@ test('RE9 the form picked on "Not quite: change type" is the form from then on; 
   await p.waitForSelector('#oot-assist', { state: 'detached' }); await p.waitForTimeout(600);
   const got = await times(); assert.ok(got.includes('10:00') && got.includes('14:00'), 'the hours picked: ' + JSON.stringify(got));
   assert.deepEqual(wire, []); assert.deepEqual(pageErrors, []);
-});
-
-test('RE10 Home ⋮ opened before the assistant’s files have arrived has Ask Riffley from the start; tapped then, it opens as soon as they are in, and not over something else', { timeout: 300000 }, async () => {
-  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
-  const avery = await phone('RE10-avery', false, false), p = avery.page; await J.startBand(avery, 'Avery Lane', 'avery@ckc.example.test', BAND);
-  let held = [], hold = true; await p.route('**/js/oot-assist-*.js*', (r) => { if (hold) held.push(r); else r.continue(); });
-  const open = async () => { hold = true; held = []; await p.reload(); await J.homeShows(p, BAND); await p.click('#home-menu-btn'); await p.waitForSelector('#home-action-sheet'); return p.$$eval('#home-action-sheet .songs-sheet-btn-label', (x) => x.map((e) => e.textContent.trim())); };
-  const arrive = async () => { hold = false; for (const r of held.splice(0)) await r.continue(); await p.waitForFunction(() => window.OOT_ASSIST_UI && OOT_ASSIST_UI.offered(), null, { timeout: 20000 }); };
-  const early = await open(); assert.equal(await p.evaluate(() => !!window.OOT_ASSIST_UI), false, 'its files are still on their way'); assert.ok(early.includes('Ask Riffley'), 'the menu has: ' + early.join(', '));
-  await arrive(); await p.waitForTimeout(600); assert.deepEqual(await p.$$eval('#home-action-sheet .songs-sheet-btn-label', (x) => x.map((e) => e.textContent.trim())), early, 'no row moves while the menu is open');
-  await open(); await p.locator('#home-menu-popup .hm-assist').click(); await p.waitForFunction(() => /still loading/.test((document.getElementById('app-toast') || {}).textContent || ''), null, { timeout: 5000 }); await arrive();
-  await p.locator('#oot-assist .as-find, #oot-assist .as-text').first().waitFor({ timeout: 5000 }); await p.click('#oot-assist .as-close'); await p.waitForSelector('#oot-assist', { state: 'detached' });
-  await p.waitForFunction(() => { const t = document.getElementById('app-toast'); return t.style.opacity === '0' || !/still loading/.test(t.textContent); }, null, { timeout: 700 });   // the loading note goes as Riffley opens
-  const ask = () => p.locator('#home-menu-popup .hm-assist').click(), none = async (why) => { await p.waitForTimeout(1200); assert.equal(await p.locator('#oot-assist').count(), 0, why); };
-  // Tapped twice while it loads: once.
-  await open(); await ask(); await p.click('#home-menu-btn'); await ask(); await p.evaluate(() => { window.__n = 0; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((x) => { if (x.id === 'oot-assist') window.__n++; }))).observe(document.body, { childList: true }); }); await arrive(); await p.waitForSelector('#oot-assist'); await p.waitForTimeout(900); assert.equal(await p.evaluate(() => window.__n), 1, 'opened once');
-  // Gone on to something else: it stays away.
-  await open(); await ask(); await p.click('#tb-cal'); await p.waitForSelector('#sc-cal.on'); await arrive(); await none('on to Calendar');
-  await open(); await ask(); await p.click('#tb-cal'); await p.waitForSelector('#sc-cal.on'); await p.click('#tb-home'); await p.waitForSelector('#sc-home.on'); await arrive(); await none('to Calendar and back Home');
-  await open(); await ask(); await p.click('#home-menu-btn'); await arrive(); await none('⋮ opened again'); assert.equal(await p.locator('#home-menu-popup').count(), 1, 'and that menu stays');
-  await open(); await ask(); await p.click('#home-menu-btn'); await p.locator('#home-menu-popup .songs-sheet-btn', { hasText: 'Display mode' }).click(); await arrive(); await none('another row');
-  await open(); await ask(); await p.evaluate(() => { _ootBackOne(); }); await arrive(); await none('Back');   // (shortcut: Back by code)
-  // A file Riffley doesn't need is the one missing: it opens all the same.
-  await p.route('**/js/oot-stage-voice.js*', (q) => q.abort('internetdisconnected')); await open(); await ask(); await arrive(); await p.waitForSelector('#oot-assist', { timeout: 3000 }); await p.click('#oot-assist .as-close'); await p.unroute('**/js/oot-stage-voice.js*');
-  // They never come: it says so, and a second tap asks for them again.
-  hold = true; held = []; let fail = true, asked = 0; await p.unroute('**/js/oot-assist-*.js*'); await p.route('**/js/oot-assist-*.js*', (r) => { asked++; if (fail) r.abort('internetdisconnected'); else r.continue(); });
-  await p.reload(); await J.homeShows(p, BAND); await p.click('#home-menu-btn'); await ask(); await p.waitForFunction(() => /can’t open right now\. Check your signal and try again/.test((document.getElementById('app-toast') || {}).textContent || ''), null, { timeout: 16000 });
-  await p.waitForTimeout(3000); assert.equal(await p.evaluate(() => /still loading/.test(document.getElementById('app-toast').textContent)), false, 'not loading for ever');
-  fail = false; const before = asked; await p.click('#home-menu-btn'); await ask(); await p.waitForSelector('#oot-assist', { timeout: 2500 }); assert.ok(asked > before, 'asked for again at the tap');
-  await avery.ctx.close();
-});
-
-test('RE11 a page opened as an update goes out, with one file still the one before it: Home ⋮ opens with its other rows, and nothing fails', { timeout: 240000 }, async () => {
-  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const avery = await phone('RE11-avery', false, false), p = avery.page; await J.startBand(avery, 'Avery Lane', 'avery@ckc.example.test', BAND);
-  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-  const open = async () => { await p.reload(); await J.homeShows(p, BAND); await p.evaluate(() => _ootLater()); await p.click('#home-menu-btn'); await p.waitForSelector('#home-action-sheet'); return p.$$eval('#home-action-sheet .songs-sheet-btn-label', (x) => x.map((e) => e.textContent.trim())); };
-  const all = await open(); assert.ok(all.includes('Ask Riffley') && all.length > 8, all.join(', '));
-  // (Shortcut: the file before the update is this one without what the update added, or not there at all, given to the page by the test.)
-  for (const gone of [false, true]) {
-    await p.route('**/js/oot-assist.js*', async (r) => { if (gone) return r.abort(); const a = await r.fetch(), t = await a.text(), was = t.replace(/^    on: function/m, '    notYet: function').replace(/^    ICON: /m, '    notYetEither: '); assert.ok(!/^    (on|ICON): /m.test(was)); await r.fulfill({ response: a, body: was }); });
-    assert.deepEqual(await open(), all.filter((x) => x !== 'Ask Riffley'), 'every other row'); await p.unroute('**/js/oot-assist.js*');
-    assert.equal(await p.evaluate(() => !!window.OOT_ASSIST_UI && OOT_ASSIST_UI.offered()), false); assert.deepEqual(errs.splice(0), []);
-  }
-  assert.deepEqual(await open(), all, 'and the next opening has it again');
 });

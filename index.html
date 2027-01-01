@@ -433,6 +433,7 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging-compat.js"></script> 
+<script src="js/oot-db-guard.js"></script><!-- the database library can die: notice it, reconnect, finish the save (DB-CRASH) -->
 <link rel="stylesheet" href="css/oot-app.css">
 <link rel="stylesheet" href="css/oot-accounts.css">
 <link rel="stylesheet" href="css/oot-sheets.css">
@@ -806,13 +807,13 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
 
 </div>
 <div id="tabs">
-  <button class="tb on" id="tb-home" onclick="(window._ootTabTap||go)('home',this)" data-sc="home"><span class="i">&#127968;</span><span>Home</span></button>
-  <button class="tb" id="tb-cal" onclick="(window._ootTabTap||go)('cal',this)" data-sc="cal"><span class="i">&#128197;</span><span>Calendar</span></button>
-  <button class="tb" id="tb-songs" onclick="(window._ootTabTap||go)('songs',this)" data-sc="songs"><span class="i">&#128192;</span><span>Songs</span></button>
-  <button class="tb" id="tb-sets" onclick="(window._ootTabTap||go)('sets',this)" data-sc="sets"><span class="i">&#127925;</span><span>Setlists</span></button>
-  <button class="tb" id="tb-chat" onclick="(window._ootTabTap||go)('chat',this)" data-sc="chat"><span class="i">&#128172;</span><span>Chat</span></button>
-  <button class="tb" id="tb-band" onclick="(window._ootTabTap||go)('band',this)" data-sc="band"><span class="i oot-ico-band" aria-hidden="true"></span><span>Mates</span></button>
-  <button class="tb" id="tb-pay" onclick="(window._ootTabTap||go)('pay',this)" data-sc="pay"><span class="i">&#128176;</span><span>Pay</span></button>
+  <button class="tb on" id="tb-home" onclick="go('home',this)" data-sc="home"><span class="i">&#127968;</span><span>Home</span></button>
+  <button class="tb" id="tb-cal" onclick="go('cal',this)" data-sc="cal"><span class="i">&#128197;</span><span>Calendar</span></button>
+  <button class="tb" id="tb-songs" onclick="go('songs',this)" data-sc="songs"><span class="i">&#128192;</span><span>Songs</span></button>
+  <button class="tb" id="tb-sets" onclick="go('sets',this)" data-sc="sets"><span class="i">&#127925;</span><span>Setlists</span></button>
+  <button class="tb" id="tb-chat" onclick="go('chat',this)" data-sc="chat"><span class="i">&#128172;</span><span>Chat</span></button>
+  <button class="tb" id="tb-band" onclick="go('band',this)" data-sc="band"><span class="i oot-ico-band" aria-hidden="true"></span><span>Mates</span></button>
+  <button class="tb" id="tb-pay" onclick="go('pay',this)" data-sc="pay"><span class="i">&#128176;</span><span>Pay</span></button>
 </div>
 </div>
 
@@ -1692,13 +1693,10 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
       return;
     }
 
-    // TAP-SPEED: written only when it differs. These sit on the page itself, so each write has the whole app's look worked out
-    // again, and this runs several times as the Calendar opens.
-    function setRoot(k, v){ var st = document.documentElement.style; if(st.getPropertyValue(k) !== v) st.setProperty(k, v); }
     var tabs = document.getElementById('tabs');
     if(tabs){
       var th = Math.ceil(tabs.getBoundingClientRect().height || 72);
-      setRoot('--oot-tabs-h', th + 'px');
+      document.documentElement.style.setProperty('--oot-tabs-h', th + 'px');
     }
 
     var wrap = document.getElementById('cgrid-wrap');
@@ -1716,9 +1714,9 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
     var safeBottom = 2;
     var stackH = evlH + stackGap + proposalH;
 
-    setRoot('--oot-cal-proposals-h', proposalH + 'px');
-    setRoot('--oot-cal-stack-gap', stackGap + 'px');
-    setRoot('--oot-cal-stack-to-grid-gap', panelGap + 'px');
+    document.documentElement.style.setProperty('--oot-cal-proposals-h', proposalH + 'px');
+    document.documentElement.style.setProperty('--oot-cal-stack-gap', stackGap + 'px');
+    document.documentElement.style.setProperty('--oot-cal-stack-to-grid-gap', panelGap + 'px');
 
     var scRect = sc.getBoundingClientRect();
     var wrapRect = wrap.getBoundingClientRect();
@@ -1731,14 +1729,14 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
     var minH = (window.innerWidth <= 420) ? 300 : 320;
     var targetH = Math.max(minH, availableH);
     if(isFinite(targetH) && targetH > 0){
-      setRoot('--oot-cal-grid-wrap-h', targetH + 'px');
+      document.documentElement.style.setProperty('--oot-cal-grid-wrap-h', targetH + 'px');
     }
 
     // Position the stack directly below the blue calendar panel.
     var stackTop = Math.round(wrapRect.top + targetH + panelGap);
     var proposalTop = Math.round(stackTop + evlH + stackGap);
-    setRoot('--oot-cal-stack-top', stackTop + 'px');
-    setRoot('--oot-cal-proposals-top', proposalTop + 'px');
+    document.documentElement.style.setProperty('--oot-cal-stack-top', stackTop + 'px');
+    document.documentElement.style.setProperty('--oot-cal-proposals-top', proposalTop + 'px');
   }
 
   window.__ootCalStackLockRefresh = _scheduleCalendarStackLock;
@@ -1806,7 +1804,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
   function _syncCalendarDrawerShift(){
     if(window._ootCalPane && window._ootCalPane() && !(document.getElementById('proposals-list') || {style:{}}).style.display.match(/block/)) return;   // a tablet: only Rehearsal proposals is placed from here
     var sc = document.getElementById('sc-cal');
-    if(!sc || !sc.classList.contains('cal-header-fit') || !sc.classList.contains('on')) return;   // TAP-SPEED: placed as the Calendar opens, not on every change behind another tab
+    if(!sc || !sc.classList.contains('cal-header-fit')) return;
     var tabs = document.getElementById('tabs');
     var evlHead = sc.querySelector('.evl-head');
     var propHead = sc.querySelector('.proposals-head');

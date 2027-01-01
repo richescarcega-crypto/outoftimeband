@@ -139,14 +139,15 @@
    */
   function send(db, uid, rep, serverTime, nowMs) {
     var gate = db.doc('errorGate/' + uid), ref = db.collection('errorReports').doc();
-    return gate.get().then(function (g) {
+    var own = function (go) { return typeof OOT_DB_GUARD === 'object' ? OOT_DB_GUARD.background(go) : go(); };   // the app's own record, not something the person did (js/oot-db-guard.js)
+    return own(function () { return gate.get(); }).then(function (g) {
       var day = utcDay(nowMs || Date.now()), cur = g.exists ? (g.data() || {}) : null;
       var c = cur && cur.d === day ? (Number(cur.c) || 0) + 1 : 1;
       if (c > REP.perDay) return false;
       var b = db.batch();
       b.set(ref, Object.assign({}, rep, { at: serverTime }));
       b.set(gate, { d: day, c: c, last: ref.id });
-      return b.commit().then(function () { return true; });
+      return own(function () { return b.commit(); }).then(function () { return true; });
     });
   }
 
