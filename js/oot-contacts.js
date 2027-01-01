@@ -358,7 +358,7 @@
       if (tab()) pill.removeAttribute('aria-expanded'); else pill.setAttribute('aria-expanded', open ? 'true' : 'false');
       if (!open && !tab()) return;   // closed: nothing to measure (it is measured as it opens)
       var el = $('contacts-list'); if (el) el.style.setProperty('--ct-stick', stickTop() + 'px');
-      if (open && $('ct-az')) fitAz();
+      var az = open && $('ct-az'); if (az && !(tab() && az._fit === win.innerWidth + 'x' + win.innerHeight)) fitAz();   // a tablet's list is as tall as the screen lets it be: fitted already
     };
     /** A tablet has Contacts beside the roster, open for good (js/oot-tablet-panes.js): the list scrolls there by itself. */
     function tab() { return typeof win._ootTab === 'function' && win._ootTab(); }
@@ -384,6 +384,7 @@
       var nav = $('ct-az'), body = bandBody(); if (!nav || !body) return;
       var b = body.getBoundingClientRect(), room = b.height - stickTop() - 56 - 24;
       var h = Math.max(11, Math.min(20, Math.floor(room / AZ.length)));
+      nav._fit = b.height > 100 ? win.innerWidth + 'x' + win.innerHeight : '';   // 0: not showing yet
       nav.style.setProperty('--ct-az-h', h + 'px');
       var rail = nav.parentNode; rail.style.height = (h * AZ.length + 12) + 'px'; rail.style.marginBottom = -(h * AZ.length + 12) + 'px';
     }

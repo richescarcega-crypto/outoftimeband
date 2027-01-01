@@ -6763,7 +6763,7 @@ function _collapseBandContactsForReset(reason){
     var sub = document.getElementById('contacts-pill-sub');
     var sc = document.getElementById('sc-band');
     if(sc && !beside) sc.classList.remove('contacts-open');
-    if(typeof _ootContactsPillText === 'function') _ootContactsPillText(); else if(sub) sub.textContent = 'Tap to view phone numbers · emails · band contact info';
+    if(typeof _ootContactsPillText === 'function'){ if(!(going && beside)) _ootContactsPillText(); } else if(sub) sub.textContent = 'Tap to view phone numbers · emails · band contact info';
     if(typeof rContacts === 'function') rContacts();
     if(typeof _resetBandScrollAfterContactsCollapse === 'function' && !going) _resetBandScrollAfterContactsCollapse(reason || 'contacts-reset');
     if(_ootTab()) OOT_TABLET_PANES.mates();

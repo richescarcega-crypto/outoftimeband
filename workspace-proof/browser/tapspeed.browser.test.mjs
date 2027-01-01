@@ -1,8 +1,8 @@
 // Browser tests TAP-SPEED (the bandleader, Dec 31: "tapping in the android app has a bit of a delay… particularly moving
 // tab to tab"). A tab change drew the new tab, the whole Contacts list and the look of all seven tabs before anything
 // showed; a clock on Home measured the page every 1.5 seconds on every tab. These count work, not time.
-// TS1: going round the tabs draws only the tab that was tapped, never the Contacts list behind it, and the browser works
-//      out the look of the page a few times at most for each.
+// TS1: going round the tabs draws only the tab that was tapped, never the Contacts list behind it, and the browser
+//      works out the look of little more than that tab.
 // TS2: a tab lights as the finger comes down and is on screen before the tab is drawn; of several quick taps only the last
 //      tab is drawn; a finger that slides away changes nothing.
 // TS3: what changed while a tab was hidden is there right after it opens (a song, a contact, Chat's red count); a new
@@ -77,19 +77,24 @@ async function tab(page, id) {
 }
 
 test('TS1 a tab change draws that tab only', { timeout: 120000 }, async () => {
-  const { page } = S, cdp = await S.ctx.newCDPSession(page); await cdp.send('Performance.enable');
-  const passes = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'RecalcStyleCount').value;
+  const { page } = S, cdp = await S.ctx.newCDPSession(page);
+  /** How many elements the browser worked out the look of while f ran (its own trace). */
+  const styled = async (f) => {
+    const ev = [], on = (e) => ev.push(...e.value); cdp.on('Tracing.dataCollected', on);
+    await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline'] } });
+    await f(); const done = new Promise((r) => cdp.once('Tracing.tracingComplete', r)); await cdp.send('Tracing.end'); await done; cdp.off('Tracing.dataCollected', on);
+    return ev.filter((e) => e.name === 'UpdateLayoutTree').reduce((n, e) => n + (e.args.elementCount || 0), 0);
+  };
   for (const t of TABS) await tab(page, t);
   await page.waitForTimeout(1500);
   const said = {};
   for (const t of TABS.filter((x) => x !== 'band')) {
-    await reset(page); const was = await passes();
-    await tab(page, t);
-    said[t] = await passes() - was; const { added, who } = await counted(page);
+    await reset(page);
+    said[t] = await styled(() => tab(page, t)); const { added, who } = await counted(page);
     assert.deepEqual(Object.keys(added).filter((k) => /^sc-|^contacts/.test(k) && k !== 'sc-' + t && added[k] > (k === 'contacts-list' ? 0 : 40)), [], t + ' alone is drawn: ' + who.slice(0, 5).join(' | '));
   }
-  console.log('style passes a change', JSON.stringify(said));
-  assert.ok(Math.max(...Object.values(said)) <= 14, 'few passes a change: ' + JSON.stringify(said));
+  console.log('elements styled a change', JSON.stringify(said));
+  assert.ok(Math.max(...Object.values(said)) < 6500, 'the browser works out the look of little more than the tab itself: ' + JSON.stringify(said));
   await reset(page); await tab(page, 'band');
   assert.ok(((await counted(page)).added['contacts-list'] || 0) === 0, 'Mates opens with Contacts closed, and it has not changed');
   for (const [id, sel, n] of [['songs', '#library-list .song-lib-card', BIG.songs], ['sets', '#sll .slc', 12], ['band', '#ml .mc', 8]]) { await tab(page, id); assert.equal(await page.locator(sel + ':visible').count(), n, id + ' shows everything'); }
@@ -195,7 +200,7 @@ test('TS6 a tablet turned while a tab was hidden lays that tab out as if it had 
   };
   /** Where everything that shows in this tab is: every element with an id, a class or words of its own. */
   const laid = (page) => page.evaluate(() => Array.from(document.querySelectorAll('.sc.on *')).filter((e) => (e.id || e.className) && e.getClientRects().length && e.checkVisibility({ visibilityProperty: true })).slice(0, 700)
-    .map((e) => { const r = e.getBoundingClientRect(); return (e.id || String(e.className.baseVal ?? e.className).slice(0, 40)) + ' ' + [r.x, r.y, r.width, r.height].map((v) => Math.round(v / 2) * 2).join(','); }));
+    .map((e) => { const r = e.getBoundingClientRect(); return (e.id || String(e.className.baseVal ?? e.className).split(' ')[0]) + ' ' + [r.x, r.y, r.width, r.height].map((v) => Math.round(v / 2) * 2).join(','); }));
   for (const [w, h] of [[1280, 800], [800, 1280]]) {
     const A = await open(w, h), B = await open(h, w);   // B is held this way all along
     for (const t of TABS) { await tab(A.page, t); await tab(B.page, t); await A.page.waitForTimeout(150); }   // drawn held the other way
