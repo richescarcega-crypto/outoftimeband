@@ -290,9 +290,11 @@ html.oot-tablet #sc-cal.on:has(#proposals-list[style*="display: block"])::after{
 html.oot-tablet #sc-cal.on:has(#proposals-list[style*="display: block"]) :is(#cal-drawer,.oot-hero-actions,#calendar-hero-menu-btn,#calendar-hero-today){visibility:visible !important;opacity:1 !important;z-index:auto !important;}
 html.oot-tablet #sc-cal.on.cal-header-fit:has(#proposals-list[style*="display: block"]) #proposals-list{left:max(10px,calc((100vw - 480px) / 2)) !important;right:max(10px,calc((100vw - 480px) / 2)) !important;}   /* in the middle of what it dims, as every other window */
 
-html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on{--tab-cal-row:84px;grid-template-columns:minmax(0,1fr) !important;grid-template-rows:repeat(6,auto) minmax(min-content,1fr) !important;row-gap:0 !important;overflow-x:hidden !important;overflow-y:auto !important;scrollbar-width:none !important;}
+html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal{--tab-cal-row:84px;}
+html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on{grid-template-columns:minmax(0,1fr) !important;grid-template-rows:repeat(6,auto) minmax(min-content,1fr) !important;row-gap:0 !important;overflow-x:hidden !important;overflow-y:auto !important;scrollbar-width:none !important;}
 /* A day open under the month: every week keeps its whole height; the day takes what is left and scrolls, and never gets less than 240 px (then the page scrolls). */
-html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on.day-open:not(.cal-agenda-on){--tab-cal-row:clamp(62px,(100vh - 760px) / 6,96px);grid-template-rows:repeat(6,auto) min-content minmax(240px,1fr) !important;}
+html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.day-open:not(.cal-agenda-on){--tab-cal-row:clamp(62px,(100vh - 760px) / 6,96px);}
+html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on.day-open:not(.cal-agenda-on){grid-template-rows:repeat(6,auto) min-content minmax(240px,1fr) !important;}
 html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on.cal-agenda-on:not(.day-open){grid-template-rows:repeat(6,auto) minmax(0,1fr) !important;}
 html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal>#cal-drawer{grid-column:1 !important;grid-row:8 !important;margin-top:var(--tab-gap) !important;}
 html.oot-tablet body.oot-band-mode #sc-cal.cal-agenda-on.day-open>#cal-drawer{display:flex !important;}
@@ -659,10 +661,12 @@ html.oot-tablet #oot-home-needs .nd-one{font-size:16px !important;}
 html.oot-tablet #sc-home :is(.nd-sub,.hn-sub){font-size:14px !important;}
 
 /* ── Songs: the list, and Song details beside it ────────────────────────────────────────────────────────────────── */
-html.oot-tablet #cnt>#sc-songs.on{--tab-col:var(--tab-w);--tab-song-l:var(--tab-gap);--tab-song-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));display:flex !important;flex-direction:column !important;gap:var(--tab-gap) !important;padding:var(--tab-gap) var(--tab-song-r) 0 var(--tab-song-l) !important;overflow:hidden !important;}
-@media (min-width:1600px){html.oot-tablet #cnt>#sc-songs.on{--tab-song-l:calc((100% - 1480px) / 2);--tab-song-r:calc((100% - 1480px) / 2);}}
+/* TAP-SPEED: a tab's own sizes (--tab-…) are on it whether it shows or not: if they came and went with .on, every row in it would be worked out again at each tap. */
+html.oot-tablet #cnt>#sc-songs{--tab-col:var(--tab-w);--tab-song-l:var(--tab-gap);--tab-song-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));}
+html.oot-tablet #cnt>#sc-songs.on{display:flex !important;flex-direction:column !important;gap:var(--tab-gap) !important;padding:var(--tab-gap) var(--tab-song-r) 0 var(--tab-song-l) !important;overflow:hidden !important;}
+@media (min-width:1600px){html.oot-tablet #cnt>#sc-songs{--tab-song-l:calc((100% - 1480px) / 2);--tab-song-r:calc((100% - 1480px) / 2);}}
 html.oot-tablet #sc-songs>:is(#songs-hero,#song-search-wrap,#songs-find-missing,#library-list){box-sizing:border-box !important;width:var(--tab-col) !important;max-width:none !important;margin:0 !important;}
-html.oot-tablet.oot-side #cnt>#sc-songs.on{--tab-col:calc(var(--tab-w) - var(--tab-gap) - max(384px,var(--tab-w) * .4));}   /* the list is the wider side; Song details takes 40%, and never less than its boxes need */
+html.oot-tablet.oot-side #cnt>#sc-songs{--tab-col:calc(var(--tab-w) - var(--tab-gap) - max(384px,var(--tab-w) * .4));}   /* the list is the wider side; Song details takes 40%, and never less than its boxes need */
 html.oot-tablet #cnt #sc-songs>#songs-hero{margin:0 !important;}
 html.oot-tablet #sc-songs>#song-search-wrap{flex:0 0 52px !important;height:52px !important;min-height:52px !important;}
 html.oot-tablet #sc-songs #song-search{box-sizing:border-box !important;height:44px !important;}   /* a tap anywhere in the box, not only on its words */
@@ -828,8 +832,9 @@ html.oot-tablet:not(.oot-side) #oot-help .hlp-cap{grid-area:3 / 1 !important;mar
 html.oot-tablet:not(.oot-side) #oot-help .hlp-about{display:none !important;}
 
 /* A new band's Pay: how it works, step by step, where the open payout will be. */
-html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first){--tab-pay-l:var(--tab-gap);--tab-pay-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));padding:var(--tab-gap) var(--tab-pay-r) 0 var(--tab-pay-l) !important;overflow:hidden !important;display:flex !important;flex-direction:column !important;}
-@media (min-width:1600px){html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first){--tab-pay-l:calc((100% - 1480px) / 2);--tab-pay-r:calc((100% - 1480px) / 2);}}
+html.oot-tablet #cnt>#sc-pay:has(#pay-actions.pay-first){--tab-pay-l:var(--tab-gap);--tab-pay-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));}
+html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first){padding:var(--tab-gap) var(--tab-pay-r) 0 var(--tab-pay-l) !important;overflow:hidden !important;display:flex !important;flex-direction:column !important;}
+@media (min-width:1600px){html.oot-tablet #cnt>#sc-pay:has(#pay-actions.pay-first){--tab-pay-l:calc((100% - 1480px) / 2);--tab-pay-r:calc((100% - 1480px) / 2);}}
 html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first)>#pay-hero{box-sizing:border-box !important;flex:0 0 auto !important;max-width:none !important;margin-left:0 !important;margin-right:0 !important;}
 html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first)>#pay-body{position:static !important;flex:1 1 0 !important;min-height:0 !important;display:flex !important;flex-direction:column !important;box-sizing:border-box !important;margin:0 !important;padding:0 0 var(--tab-gap) !important;overflow:visible !important;}
 html.oot-tablet.oot-side #cnt>#sc-pay.on:has(#pay-actions.pay-first)>:is(#pay-hero,#pay-body){width:var(--tab-col) !important;}
@@ -1009,8 +1014,9 @@ html.oot-tablet .gof-part>i{position:absolute !important;left:0 !important;top:0
 /* ── Mates: the roster, and Contacts or the bandmate who is open beside it ─────────────────────────────────────── */
 html.oot-tablet #sc-band #mates-contacts-heading{display:none !important;}
 html.oot-tablet body[data-cant~="contacts.read"] #contacts-pane{display:none !important;}
-html.oot-tablet body #cnt>#sc-band.on{--tab-col:calc(var(--tab-w) - var(--tab-gap) - max(344px,var(--tab-w) * .4));--tab-mates-l:var(--tab-gap);--tab-mates-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));display:flex !important;flex-direction:column !important;padding:var(--tab-gap) var(--tab-mates-r) 0 var(--tab-mates-l) !important;overflow:hidden !important;}
-@media (min-width:1600px){html.oot-tablet body #cnt>#sc-band.on{--tab-mates-l:calc((100% - 1480px) / 2);--tab-mates-r:calc((100% - 1480px) / 2);}}
+html.oot-tablet body #cnt>#sc-band{--tab-col:calc(var(--tab-w) - var(--tab-gap) - max(344px,var(--tab-w) * .4));--tab-mates-l:var(--tab-gap);--tab-mates-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));}
+html.oot-tablet body #cnt>#sc-band.on{display:flex !important;flex-direction:column !important;padding:var(--tab-gap) var(--tab-mates-r) 0 var(--tab-mates-l) !important;overflow:hidden !important;}
+@media (min-width:1600px){html.oot-tablet body #cnt>#sc-band{--tab-mates-l:calc((100% - 1480px) / 2);--tab-mates-r:calc((100% - 1480px) / 2);}}
 html.oot-tablet body #sc-band>:is(#band-hero,#band-body){box-sizing:border-box !important;width:var(--tab-col) !important;max-width:none !important;margin-left:0 !important;margin-right:0 !important;}
 html.oot-tablet :is(#contacts-pane,#mate-pane){box-sizing:border-box !important;position:absolute !important;top:var(--tab-gap) !important;bottom:var(--tab-gap) !important;left:calc(var(--tab-mates-l) + var(--tab-col) + var(--tab-gap)) !important;right:var(--tab-mates-r) !important;display:flex !important;flex-direction:column !important;border-radius:20px !important;border:1px solid var(--tab-edge) !important;overflow:hidden !important;background:var(--tab-sel) !important;box-shadow:0 4px 12px rgba(0,0,0,.2) !important;}
 html.oot-tablet body.light :is(#contacts-pane,#mate-pane){background:#f8fafe !important;}
@@ -1043,7 +1049,7 @@ html.oot-tablet #ml .band-member-photo-tap{width:46px !important;height:46px !im
 html.oot-tablet #ml .oot-pop-kebab{width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;}
 html.oot-tablet #sc-band.mate-open #contacts-pane,html.oot-tablet #sc-band:not(.mate-open) #mate-pane{display:none !important;}
 /* Held upright the roster has the page; Contacts or a bandmate opens over it, as a song does. */
-html.oot-tablet:not(.oot-side) body #cnt>#sc-band.on{--tab-col:var(--tab-w);}
+html.oot-tablet:not(.oot-side) body #cnt>#sc-band{--tab-col:var(--tab-w);}
 html.oot-tablet:not(.oot-side) #sc-band:not(.mates-over) :is(#contacts-pane,#mate-pane){display:none !important;}
 html.oot-tablet #mates-scrim,html.oot-tablet.oot-side .mates-x{display:none !important;}
 html.oot-tablet:not(.oot-side) #sc-band.mates-over>#mates-scrim{display:block !important;position:fixed !important;inset:0 !important;z-index:400 !important;background:var(--tab-scrim) !important;}
@@ -1088,10 +1094,11 @@ html.oot-tablet .mp-body .mbr-nj-t{font-size:16px !important;line-height:22px !i
 html.oot-tablet .mp-body .mbr-nj .onb-primary{min-height:48px !important;font-size:17px !important;}
 /* ── Pay: the Pay log on the page, and a payout open beside it (none yet: one column) ───────────────────────────── */
 html.oot-tablet #sc-pay.pay-none :is(#pay-log-head,#pl,#pay-pane){display:none !important;}
-html.oot-tablet #cnt>#sc-pay.on:not(.pay-none){--tab-col:var(--tab-w);--tab-pay-l:var(--tab-gap);--tab-pay-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));display:flex !important;flex-direction:column !important;padding:var(--tab-gap) var(--tab-pay-r) 0 var(--tab-pay-l) !important;overflow:hidden !important;}
-@media (min-width:1600px){html.oot-tablet #cnt>#sc-pay.on:not(.pay-none){--tab-pay-l:calc((100% - 1480px) / 2);--tab-pay-r:calc((100% - 1480px) / 2);}}
+html.oot-tablet #cnt>#sc-pay:not(.pay-none){--tab-col:var(--tab-w);--tab-pay-l:var(--tab-gap);--tab-pay-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));}
+html.oot-tablet #cnt>#sc-pay.on:not(.pay-none){display:flex !important;flex-direction:column !important;padding:var(--tab-gap) var(--tab-pay-r) 0 var(--tab-pay-l) !important;overflow:hidden !important;}
+@media (min-width:1600px){html.oot-tablet #cnt>#sc-pay:not(.pay-none){--tab-pay-l:calc((100% - 1480px) / 2);--tab-pay-r:calc((100% - 1480px) / 2);}}
 html.oot-tablet #sc-pay:not(.pay-none)>:is(#pay-hero,#pay-body){box-sizing:border-box !important;width:var(--tab-col) !important;max-width:none !important;margin-left:0 !important;margin-right:0 !important;}
-html.oot-tablet.oot-side #cnt>#sc-pay.on.pay-open:not(.pay-none){--tab-col:calc(var(--tab-w) - var(--tab-gap) - max(400px,var(--tab-w) * .4));}   /* a payout that was tapped, beside the log; until then the log has the page */
+html.oot-tablet.oot-side #cnt>#sc-pay.pay-open:not(.pay-none){--tab-col:calc(var(--tab-w) - var(--tab-gap) - max(400px,var(--tab-w) * .4));}   /* a payout that was tapped, beside the log; until then the log has the page */
 html.oot-tablet #sc-pay:not(.pay-open)>#pay-pane{display:none !important;}
 html.oot-tablet #sc-pay:not(.pay-none)>#pay-body{width:calc(var(--tab-col) + 8px) !important;margin-left:-4px !important;padding-left:4px !important;padding-right:4px !important;}   /* room for the ring on the open row */
 html.oot-tablet #sc-pay:not(.pay-none) #pay-body>#pl{display:block !important;padding:4px 0 10px !important;margin:-4px 0 0 !important;}
