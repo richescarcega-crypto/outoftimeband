@@ -39,6 +39,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
+import { SET_CLOCK, now, months } from './set-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const BRAND = require('../../js/oot-brand.js');   // the product's name (PRODUCT-NAME): tests read it, never type it
@@ -100,7 +101,6 @@ async function waitText(page, sel, re, ms = 15000) {
   assert.match(t, re);
 }
 async function scrollTo(page, sel) { await page.locator(sel).first().scrollIntoViewIfNeeded(); }
-const months = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
 // Dec 11 (Rich: "three tidy pills"): the Pay log is a pill; its list opens as a sheet (#pl moves into #oot-pay-log).
 async function openLog(page) { await J.openPayLog(page); }   // PAY-REWORK: Pay ⋮ → Pay log
 async function closeLog(page) { await J.closePayLog(page); }
@@ -130,15 +130,15 @@ function receiptPng() {
 
 test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s gas; marks people paid; Sam sees his pay, paid back and balance; settle up by Venmo; reports to the cent', { timeout: 420000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const pat = await J.phone('PAYS-pat', [], null, PHONE), p = pat.page;
+  const pat = await J.phone('PAYS-pat', [], SET_CLOCK, PHONE), p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
-  const sam = await J.phone('PAYS-sam', [], null, PHONE), sp = sam.page;
+  const sam = await J.phone('PAYS-sam', [], SET_CLOCK, PHONE), sp = sam.page;
   await J.join(sam, await J.inviteLink(p), 'Sam Okafor', 'sam@example.test', BAND);
-  const ana = await J.phone('PAYS-ana', [], null, PHONE);
+  const ana = await J.phone('PAYS-ana', [], SET_CLOCK, PHONE);
   await J.join(ana, await J.inviteLink(p), 'Ana Cruz', 'ana@example.test', BAND);
   await ana.ctx.close();
-  const gd = new Date(Date.now() - 3 * 864e5);
+  const gd = new Date(+now() - 3 * 864e5);
   await J.addGig(p, { months: months(gd), day: gd.getDate(), name: 'Saturday at the Pier', venue: 'Pier Street Hall', settime: '8:00 PM' });
   await J.closeOverlays(p);
 
@@ -310,7 +310,7 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   assert.equal(flat(await sp.innerText('#mc2')), '$235.71');
   // PAY-REWORK (Dec 26): one card, Band owes you, and Your pay this year; the band's figure is never on his phone.
   assert.equal(await sp.locator('#sc-pay .pay-sum-band').isVisible(), false, 'never the band\'s figure');
-  if (gd.getFullYear() === new Date().getFullYear()) assert.equal(flat(await sp.innerText('#cs')), '1 payout');
+  if (gd.getFullYear() === now().getFullYear()) assert.equal(flat(await sp.innerText('#cs')), '1 payout');
   assert.match(flat(await sp.innerText('#pay-owe')), /^Band owes you \$75\.71 Pier Street Hall, .+ · not paid yet ›$/);
   await shot(sp, 'pay-tab-member');
   await row(sp, 'Pier Street Hall').click();
@@ -558,7 +558,7 @@ test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approve
   await sp.click('#oot-notice-sheet .ns-close');
 
   // ── Pat logs the next gig: the cable rides on Sam's line; Mark everyone paid. ──
-  const gd = new Date(Date.now() - 1 * 864e5);
+  const gd = new Date(+now() - 1 * 864e5);
   await J.addGig(p, { months: months(gd), day: gd.getDate(), name: 'Friday at the Lantern', venue: 'Lantern Room', settime: '9:00 PM' });
   await J.closeOverlays(p);
   await openPay(p);

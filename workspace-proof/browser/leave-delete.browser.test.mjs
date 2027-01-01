@@ -28,6 +28,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
 import { journeys, homeMenuItem, PW } from './journeys.mjs';
+import { SET_CLOCK, now, months } from './set-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -36,7 +37,6 @@ const J = journeys(() => server);
 const SHOTS = process.env.OOT_LDE_SHOTS || '';
 const PHONE = { viewport: { width: 412, height: 850 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const flat = (s) => String(s).replace(/\s+/g, ' ').trim();
-const months = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
 const OWNER_BOX = '#privacy-modal .oot-leave.ol-owner';
 const LEAVE_BOX = '#privacy-modal .oot-leave:not(.oot-delacct):not(.oot-login):not(.oot-legal-links)';
 const DEL = '#privacy-modal .oot-delacct';
@@ -85,12 +85,12 @@ async function payTotals(page) {
 test('LDE1 Eli leaves after a paid gig: bandmates\' lists drop Eli at once; the payout still adds up, Eli\'s part kept', { timeout: 420000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const BAND = 'Copper Lantern Trio';
-  const lee = await J.phone('LDE1-lee', [], null, PHONE), sam = await J.phone('LDE1-sam', [], null, PHONE), eli = await J.phone('LDE1-eli', [], null, PHONE);
+  const lee = await J.phone('LDE1-lee', [], SET_CLOCK, PHONE), sam = await J.phone('LDE1-sam', [], SET_CLOCK, PHONE), eli = await J.phone('LDE1-eli', [], SET_CLOCK, PHONE);
   const p = lee.page, sp = sam.page, ep = eli.page;
   await J.startBand(lee, 'Lee Park', 'lee.lde1@example.test', BAND);
   await J.join(sam, await J.inviteLink(p), 'Sam Okafor', 'sam.lde1@example.test', BAND);
   await J.join(eli, await J.inviteLink(p), 'Eli Moss', 'eli.lde1@example.test', BAND);
-  const gd = new Date(Date.now() - 3 * 864e5);
+  const gd = new Date(+now() - 3 * 864e5);
   await J.addGig(p, { months: months(gd), day: gd.getDate(), name: 'Friday at the Elks', venue: 'Elks Lodge', settime: '8:00 PM' });
   await J.closeOverlays(p);
   // Lee logs $600 for the gig, split evenly: $200 each.
