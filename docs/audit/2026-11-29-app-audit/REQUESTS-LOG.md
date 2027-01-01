@@ -2265,3 +2265,4 @@ it in other places too: sentence structure and word choice.
 - **615. Gear checklist look** (Jan 1 UTC): "gear checklist if good to go". The screens are approved; live after its review, the full test and a yes to its database permission.
 - **616. Riffley uses 3, 5 and 9 as drawn** (Jan 1 UTC): "Build all three". Each needs its own yes before live.
 - **617. Blinking click in Gig mode** (Jan 1 UTC): confirmed fixed on the real tablet.
+- **618. Home's band link icons** (Jan 1 UTC): the bandleader's own Facebook, Instagram and YouTube pictures in place of the circles. "i want each icon the exsact same size." "make sure each looks good. make any adjustments you need... make it happen." All three are the same rounded square, each mark centered. Missed the first time: same size means the same height as well as width. Goes out with the next update.
