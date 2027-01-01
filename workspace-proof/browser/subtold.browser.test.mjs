@@ -310,6 +310,16 @@ const contrast = (p, sel) => p.evaluate((s) => {
 /** Names in the tick rows whose text runs past the list's right edge. */
 const spills = (p, rows) => p.$$eval(rows, (ls) => ls.filter((l) => { const r = document.createRange(); r.selectNodeContents(l); return r.getBoundingClientRect().right > l.parentElement.getBoundingClientRect().right + 0.5; }).map((l) => l.innerText.trim()));
 
+/** Where "(sub)" sits after a name in a tick list: its gap from the name's last letter and how far its line is above or below, in letters' heights. */
+const subSits = (p, rows, name) => p.$$eval(rows, (ls, n) => {
+  const l = ls.find((x) => x.textContent.includes(n)), sub = l.querySelector('.onb-muted'), w = document.createTreeWalker(l, NodeFilter.SHOW_TEXT);
+  let node; while ((node = w.nextNode()) && !node.data.includes(n)) { /* the name's own text */ }
+  const at = node.data.indexOf(n) + n.length, a = document.createRange(), b = document.createRange();
+  a.setStart(node, at - 1); a.setEnd(node, at); b.selectNodeContents(sub);
+  const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(), em = parseFloat(getComputedStyle(l).fontSize);
+  return { gap: (y.left - x.right) / em, drop: Math.abs((y.top + y.bottom) - (x.top + x.bottom)) / 2 / em };
+}, name);
+
 test('SUBT3 a setlist adds people; a failed save counts who is ticked now; the line is announced, wraps and reads "sub"; the change is readable', { timeout: 900000 }, async (t) => {
   const pat = await start(), p = pat.page, G1 = { months: 1, day: 12 }, G2 = { months: 1, day: 19 };
   const phones = [await joins(p, 'Sam Okafor'), await joins(p, 'Kit Malone'), await joins(p, 'Rosa Vega', true)];
@@ -381,6 +391,17 @@ test('SUBT3 a setlist adds people; a failed save counts who is ticked now; the l
     await e.test('announced', async () => assert.equal(await p.locator('#oot-edit-review .er-subs').getAttribute('aria-live'), 'polite'));
     await e.test('readable', async () => { const c = await contrast(p, '#oot-edit-review .er-lines .gc-line'); assert.ok(c >= 7, 'contrast ' + c.toFixed(2)); });
     await e.test('names stay in their rows', async () => assert.deepEqual(await spills(p, '#oot-edit-review .er-who label'), []));
+    // The name rows at both phone widths, dark and light, then with letters twice the size.
+    for (const big of [false, true]) for (const width of [390, 360]) for (const light of [false, true]) await e.test(`"(sub)" right beside the name: ${width} px, ${light ? 'light' : 'dark'}${big ? ', letters twice the size' : ''}`, async () => {
+      await p.setViewportSize({ width, height: 844 });
+      await p.evaluate(([l, b]) => { document.body.classList.toggle('light', l);
+        document.querySelectorAll('#oot-edit-review .er-who label, #oot-edit-review .er-who label span').forEach((x) => { x.style.fontSize = ''; });
+        if (b) [...document.querySelectorAll('#oot-edit-review .er-who label, #oot-edit-review .er-who label span')].map((x) => [x, parseFloat(getComputedStyle(x).fontSize) * 2]).forEach(([x, s]) => x.style.setProperty('font-size', s + 'px', 'important')); }, [light, big]);
+      const s = await subSits(p, '#oot-edit-review .er-who label', 'Rosa Vega');
+      assert.ok(s.gap > 0 && s.gap < 0.5 && s.drop < 0.15, JSON.stringify(s));
+      assert.deepEqual(await spills(p, '#oot-edit-review .er-who label'), []);
+    });
+    await p.setViewportSize({ width: 360, height: 844 });
     for (const big of [false, true]) await e.test(big ? 'letters twice the size' : '360 px', async () => {
       if (big) await p.evaluate(() => document.querySelectorAll('#oot-edit-review .ow-sub-ask, #oot-edit-review .ow-sub-names button').forEach((b) => b.style.setProperty('font-size', '29px', 'important')));
       const out = await p.$$eval('#oot-edit-review .ow-sub-names button', (bs) => bs.map((b) => { const r = document.createRange(); r.selectNodeContents(b); const w = r.getBoundingClientRect(), o = b.getBoundingClientRect(), c = b.closest('.ow-sub-ask').getBoundingClientRect(); return { name: b.textContent, inside: w.left >= o.left && w.right <= o.right && w.top >= o.top && w.bottom <= o.bottom && o.right <= c.right, tall: o.height >= 44 }; }));
