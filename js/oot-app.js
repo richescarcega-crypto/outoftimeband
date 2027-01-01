@@ -12357,7 +12357,7 @@ function _ootOnbRoute(){
     }).then(_ootOnbRoute);
   }
   // DELETE-ACCOUNT-CUT-OFF: they asked for the account to be deleted, and it stopped part-way.
-  if(OOT_ONB.user && window.OOT_DELETE_ACCOUNT) window.OOT_DELETE_ACCOUNT.unfinished(OOT_ONB.user.uid, _ootDeleteAccountCtx, _ootOpened);
+  if(OOT_ONB.user && window.OOT_DELETE_ACCOUNT && window.OOT_DELETE_ACCOUNT.unfinished) window.OOT_DELETE_ACCOUNT.unfinished(OOT_ONB.user.uid, _ootDeleteAccountCtx, _ootOpened);
   // TERMS-AT-SIGNUP: a signed-in account that hasn't agreed to this version of the Terms and Privacy policy is asked first.
   if(OOT_ONB.user && window.OOT_LEGAL && OOT_ONB.termsOk !== OOT_ONB.user.uid) return _ootTermsGate(_ootOnbRoute);
   if(OOT_ONB.joinParamBad) return _ootOnbInviteProblem('not-found', null);
@@ -12629,13 +12629,17 @@ function _ootOnbGoogleErrText(err){
   if(c === 'auth/operation-not-allowed' || c === 'auth/unauthorized-domain' || c === 'auth/operation-not-supported-in-this-environment') return 'Google sign-in isn\'t available here yet. Use your email below.';
   return _ootOnbAuthErrText(err);
 }
+/** FILES-MIXED: just after an update a phone can hold this file with the one before of js/oot-legal.js, which has neither of
+    these. Only the card's words need them, so without them it has its ordinary words, and signing up goes on. */
+function _ootTermsGave(uid){ var L = window.OOT_LEGAL; if(L.gave) L.gave(uid); }
+function _ootTermsGivenBefore(uid){ var L = window.OOT_LEGAL; return !!(L.hasGiven && L.hasGiven(uid)); }
 /** TERMS-AT-SIGNUP: stores this account's agreement (version + server time on users/{uid}). Never blocks: if it can't
     be saved now, the account is asked again before its bands open (_ootTermsGate). SIGNUP-HANG (Jan 1): a save with no
     answer, neither yes nor no, held Create account for ever. After 5 seconds sign-up goes on; the save stays queued and is
     remembered as agreed only once the server has it, so a later opening asks again if it never got there. */
 function _ootTermsRecord(u){
   if(!window.OOT_LEGAL || !u) return Promise.resolve();
-  window.OOT_LEGAL.gave(u.uid);   // if it's ever asked again, the card says why
+  _ootTermsGave(u.uid);   // if it's ever asked again, the card says why
   var ok = function(){ OOT_ONB.termsOk = u.uid; };
   return Promise.race([window.OOT_LEGAL.record(db, u.uid, firebase.firestore.FieldValue.serverTimestamp()).then(ok, function(){}),
     new Promise(function(go){ setTimeout(function(){
@@ -12663,7 +12667,7 @@ function _ootTermsScreen(next){
         '<p class="onb-muted">Before you start, please read the Terms and the Privacy policy.</p>' + L.agreeHtml() +
         '<div class="onb-error" style="display:none"></div><button class="onb-primary onb-terms-agree" type="button">Continue</button>' + out)
     : _ootOnbScreen('terms', 'Terms and Privacy policy',
-        '<p class="onb-muted">' + (L.hasGiven(u.uid) ? 'You agreed on this phone, but it wasn\'t saved. Please agree once more to keep using the app.' : 'We\'ve added Terms and a Privacy policy. Please read and agree to keep using the app.') + '</p>' +
+        '<p class="onb-muted">' + (_ootTermsGivenBefore(u.uid) ? 'You agreed on this phone, but it wasn\'t saved. Please agree once more to keep using the app.' : 'We\'ve added Terms and a Privacy policy. Please read and agree to keep using the app.') + '</p>' +
         '<p class="onb-muted">Your band\'s information stays as it is.</p>' +
         '<div class="onb-error" style="display:none"></div>' +
         '<button class="onb-primary onb-terms-agree" type="button">Agree</button>' +
@@ -12673,7 +12677,7 @@ function _ootTermsScreen(next){
   var read = card.querySelector('.onb-terms-read'); if(read) read.onclick = function(){ L.open('terms'); };
   card.querySelector('.onb-signout').onclick = _ootAccountSignOut;
   ok.onclick = function(){
-    ok.disabled = true; _ootOnbErr(card, ''); L.gave(u.uid);
+    ok.disabled = true; _ootOnbErr(card, ''); _ootTermsGave(u.uid);
     L.record(db, u.uid, firebase.firestore.FieldValue.serverTimestamp()).then(function(){ OOT_ONB.termsOk = u.uid; OOT_ONB.newAccount = false; next(); },
       function(){ ok.disabled = false; _ootOnbErr(card, 'Not saved — check your connection and try again.'); });
   };

@@ -152,6 +152,7 @@ export async function startTestAppServer(opts) {
       const sw = fs.readFileSync(path.join(REPO_ROOT, 'OneSignalSDKWorker.js'), 'utf8').replace(/^importScripts\("https:\/\/cdn\.onesignal\.com[^\n]*\n?/m, '// (test build: OneSignal push left out)\n');
       return send(res, 200, sw, TYPES['.js'], cacheControl);
     }
+    if (overrides[p] === null) return send(res, 404, 'not found');   // a file that build doesn't have
     if (Object.prototype.hasOwnProperty.call(overrides, p)) return send(res, 200, overrides[p], TYPES[path.extname(p).toLowerCase()] || 'application/octet-stream', cacheControl);
     if (p.startsWith(vendorPrefix)) {
       const name = p.slice(vendorPrefix.length);
@@ -175,7 +176,7 @@ export async function startTestAppServer(opts) {
   const { port } = server.address();
   return {
     origin: `http://127.0.0.1:${port}`,
-    /** Serve another build: its index.html source and any files by path ({'/js/x.js': '...'}); none = this repo. */
+    /** Serve another build: its index.html source and any files by path ({'/js/x.js': '...'}; null = it has no such file); none = this repo. */
     useBuild: (build) => { html = buildTestApp(Object.assign({}, opts, { sourceHtml: build && build.html != null ? build.html : null })); overrides = (build && build.files) || {}; if (build && build.cacheControl != null) cacheControl = build.cacheControl; },
     close: () => new Promise((resolve) => server.close(resolve))
   };

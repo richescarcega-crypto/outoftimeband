@@ -162,6 +162,28 @@ test('DBG-U12 a save answered a moment ago is a reason to ask only while it may 
   assert.equal((await run(async (x) => { new x.Doc('bands/b').get(); await nap(400); x.answers[1].ok({}); await nap(400); })).check, '', 'answered, and nothing came of it');
   assert.equal((await page(async (x) => { x.tap('onb-primary'); new x.Doc(inv).set({}); x.answers[0].ok(); await nap(400); x.die(); })).check, 'step ' + inv, 'nothing else tapped: still the last thing they did');
   assert.equal((await run(async (x) => { new x.Doc('bands/b').get(); await nap(400); }, 'bands/b/invites/i')).check, '', 'an invitation is done in one save: its list still loading is no reason to ask');
+  // The app's own watch on the invitations looks them up again before the save is answered.
+  const early = await page(async (x) => { x.tap('onb-primary inv-create'); new x.Doc('bands/b/invites/i').set({ a: 1 }); new x.Doc('bands/b/invites').get(); await tick(); x.answers[0].ok(); await nap(400); x.tap('send'); new x.Doc(msg).set({ t: 'hi' }); x.die(); });
+  assert.equal(early.check, '', 'the list was asked for before the save was answered'); assert.equal(early.writes.length, 1);
+  // A weak signal: the gig is saved, and the look-up before telling the band takes longer than 3 seconds.
+  const weak = (then) => page(async (x) => { x.tap('onb-primary er-save'); new x.Doc('bands/b/events/1').set({ type: 'gig' }); await nap(3050); x.answers[0].ok(); await tick(); new x.Doc('bands/b/gigNotices').get(); await nap(3200); await then(x); x.die(); });
+  assert.equal((await weak(() => {})).check, 'step bands/b/events/1 then bands/b/gigNotices', 'the band may never have been told');
+  assert.equal((await weak(async (x) => { x.answers[1].ok({}); await tick(); })).check, 'step bands/b/events/1 then bands/b/gigNotices', 'answered only just now');
+  assert.equal((await weak(async (x) => { x.answers[1].ok({}); await nap(400); })).check, '', 'answered, and nothing came of it');
+});
+
+test('DBG-U17 who a phone alert reached is noted as the app\'s own save, with or without the crash recovery there; a refused note bothers nobody', async () => {
+  const src = fs.readFileSync(new URL('../../js/oot-app.js', import.meta.url), 'utf8'), at = src.indexOf('function _ootRecordPhone(');
+  const push = { state: 'sent', sent: ['a'], failed: ['b'], muted: ['c'] }, rec = ['a', 'b', 'c', 'd'];
+  for (const guard of [true, false]) {
+    const saved = {}; let own = false, mine = 0; const g = { db: { doc: (p) => ({ update: (d) => { if (own) mine++; saved[p] = d.phone; return p.endsWith('b') ? Promise.reject(new Error('refused')) : Promise.resolve(); } }) } };
+    if (guard) g.OOT_DB_GUARD = { own: (fn) => { own = true; try { return fn(); } finally { own = false; } } };
+    g.window = g; vm.runInNewContext(src.slice(at, src.indexOf('\n}\n', at) + 2), g);
+    g._ootRecordPhone('band', 'c1', rec, push); await tick();   // a rejection nobody caught would fail this test
+    const P = 'bands/band/gigNotices/c1__'; assert.deepEqual(saved, { [P + 'a']: 'sent', [P + 'b']: 'failed', [P + 'c']: 'muted', [P + 'd']: 'unavailable' });
+    assert.equal(mine, guard ? 4 : 0);
+    g._ootRecordPhone('band', 'c2', ['a'], { state: 'not-configured' }); assert.equal(saved['bands/band/gigNotices/c2__a'], 'not-set-up');
+  }
 });
 
 test('DBG-U16 a gig added, then a message: its phone alert still going out is no reason to ask; another call is', async () => {

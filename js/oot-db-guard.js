@@ -220,7 +220,7 @@
   });
   /** Just after a tap: what is being done is what the person asked for. */
   function tapped() { return Date.now() - lastTap < 3000; }
-  var steps = [];   // saves the person tapped for, that may have a next step, answered in the last 3 seconds
+  var steps = [];   // saves the person tapped for, answered, that may have a next step
   /** A look-up or a call started as one was answered may lead to its next step. Gives what to do when that is over. */
   function follow(what) {
     var now = Date.now(), on = steps.filter(function (x) { return now - x.last < 300; });
@@ -228,12 +228,14 @@
     return function () { on.forEach(function (x) { x.open--; x.last = Date.now(); }); };
   }
   /**
-   * The ones that may still have a next step. Not one with nothing more under way, once they've tapped something else: it is
-   * finished, and no reason to doubt what they do now (an invitation made, then a message sent, all in 3 seconds).
+   * The ones that may still have a next step: what was started after it is still unanswered, however long that takes (a weak
+   * signal: the gig is saved, and who to tell is still being looked up), or was answered only just now; else, for 3 seconds,
+   * while it's the last thing they tapped. Once they've tapped something else, with nothing more under way, it is finished,
+   * and no reason to doubt what they do now.
    */
   function recent() {
     var now = Date.now();
-    return steps = steps.filter(function (x) { return now - x.at < 3000 && (x.tap === lastTap || x.open > 0 || now - x.last < 300); });
+    return steps = steps.filter(function (x) { return x.open > 0 || now - x.last < 300 || (x.tap === lastTap && now - x.at < 3000); });
   }
   var sentinel = function (v) { return marks && marks.get(v) || null; };
   /** An operation as plain data, or one marked "can't be repeated". */
@@ -263,8 +265,11 @@
     if (own) w.own = 1; else if (tapped()) w.tap = lastTap;
     if (ops.some(function (o) { return o.no; })) w.no = 1;
     pending.push(w);
-    var done = function () { var i = pending.indexOf(w); if (i >= 0) pending.splice(i, 1); if (w.tap && w.tap === lastDo && ops.length === 1 && INVITE.test(ops[0].p)) lastDo = 0;   // that tap is finished: what's looked up now is only the list
-      if (w.tap && !whole(w)) steps.push({ at: Date.now(), last: Date.now(), open: 0, tap: w.tap, n: thing(w), p: ops.map(function (o) { return o.p; }).join(' ') }); };
+    var done = function () { var i = pending.indexOf(w); if (i >= 0) pending.splice(i, 1); if (w.tap && ops.length === 1 && INVITE.test(ops[0].p)) {   // that tap is finished: what's looked up, since it or from now on, is only the list
+        if (w.tap === lastDo) lastDo = 0;
+        nextUntil = 0; asks = asks.filter(function (x) { return x.tap !== w.tap; });
+      }
+      if (w.tap && !whole(w)) recent().push({ at: Date.now(), last: Date.now(), open: 0, tap: w.tap, n: thing(w), p: ops.map(function (o) { return o.p; }).join(' ') }); };
     if (dead) { notice(mine); return never(); }
     var p;
     try { p = run(); } catch (e) { if (!crashed(e)) { done(); throw e; } notice(mine); return never(); }
