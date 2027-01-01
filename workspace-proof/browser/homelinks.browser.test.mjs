@@ -75,7 +75,7 @@ test('HK1 Home links: carried in only where empty, the owner\'s own link kept, a
   assert.deepEqual(await carryLinks(B), { facebook: OOT_LINKS.facebook }, 'only Facebook is carried in');
   assert.deepEqual(await carryLinks(B), { facebook: OOT_LINKS.facebook }, 'a rerun writes the same value again (no change)');
   const stored = (await listDocs(testEnv, `bands/${B}/branding`)).current.links;
-  assert.deepEqual(stored, { facebook: OOT_LINKS.facebook, instagram: OWNER_IG }, 'the owner\'s Instagram is kept');
+  assert.deepEqual(stored, { facebook: OOT_LINKS.facebook, instagram: OWNER_IG, youtube: '' }, 'the owner\'s Instagram is kept');
 
   // Home, on Rich's phone: both buttons, labelled for the band, each opening the right profile.
   await rich.page.reload(); await J.homeShows(rich.page, 'Fictional Out of Time');

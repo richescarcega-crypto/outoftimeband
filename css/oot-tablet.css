@@ -641,6 +641,7 @@ html.oot-tablet #oot-home-photo .oot-home-photo-add{font-size:16px !important;pa
 html.oot-tablet #oot-home-photo .oot-home-photo-add b{font-size:19px !important;}
 html.oot-tablet #oot-home-photo .oot-home-photo-empty{font-size:16px !important;}
 html.oot-tablet #oot-tonight-other{left:14px !important;right:170px !important;bottom:14px !important;}
+html.oot-tablet #home-social-row:has(.oot-home-links a:nth-child(3)) #oot-tonight-other{right:238px !important;}   /* YOUTUBE-LINK: clear of three buttons */
 html.oot-tablet #oot-tonight-other .tn-other{min-height:44px !important;font-size:15px !important;}
 html.oot-tablet #oot-tonight-other .tn-other-x{flex-basis:44px !important;min-height:44px !important;}
 html.oot-tablet #home-social-row:has(#oot-tonight-other) #oot-home-photo .oot-home-links{bottom:10px !important;}
