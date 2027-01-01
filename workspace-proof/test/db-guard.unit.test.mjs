@@ -67,6 +67,13 @@ test('DBG-U6 "saved" is said only for saves known to be one step', () => {
   assert.equal(G.whole(w(set('bands/b/messages/m', {}), set('bands/b/events/e', {}))), false);
 });
 
+test('DBG-U7 where in the library it failed: Chrome and Safari stacks, other files left out, short enough for the error log', () => {
+  const at = (...n) => n.map((x) => x.toString(36)).join('<');
+  assert.equal(G.placeOf('Error: x\n    at Pr (https://h/10.7.1/firebase-firestore-compat.js:1:59590)\n    at go (https://h/js/oot-app.js:3:9)\n    at Ud.su (https://h/10.7.1/firebase-firestore-compat.js:1:291725)'), at(59590, 291725));
+  assert.equal(G.placeOf('Pr@https://h/firebase-firestore-compat.js:1:59590\nsu@https://h/firebase-firestore-compat.js:1:291725'), at(59590, 291725));
+  assert.equal(G.placeOf('FIRESTORE (10.7.1) INTERNAL ASSERTION FAILED: Unexpected state'), '');
+});
+
 test('DBG-U3 a save survives being kept as text and comes back the same; what can\'t be kept is refused', () => {
   const fs = { Timestamp: class { constructor(s, n) { this.seconds = s; this.nanoseconds = n; } }, FieldValue: { serverTimestamp: () => TS } };
   const d = { name: 'Pat', n: 0, off: false, none: null, list: [1, { a: 'b' }], at: TS };

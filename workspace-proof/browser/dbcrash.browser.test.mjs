@@ -342,11 +342,12 @@ test('DBG12 taking something away is finished too: a reaction taken back is gone
   await p.evaluate((m) => toggleReaction(m, '🔥'), mid);
   await p.waitForFunction(() => OOT_DB_GUARD._stats().pending === 0);
   assert.match(JSON.stringify(await listDocs(testEnv, 'bands/' + b + '/reactions')), /🔥/);
-  let was = s.loads; await kill(p, "toggleReaction('" + mid + "', '🔥');"); await reloaded(s, was);
+  // SHORTCUT: this one's error carries the stack a real one had (the control run, Jan 1), so what is noted about it can be checked.
+  let was = s.loads; await p.evaluate(KILL.replace("new Error('", "Object.assign(new Error('").replace("state'))", "state'), { stack: 'Error: FIRESTORE (10.7.1) INTERNAL ASSERTION FAILED: Unexpected state\\n    at Pr (http://x/firebase-firestore-compat.js:1:59590)\\n    at Ud.su (http://x/firebase-firestore-compat.js:1:291725)' }))") + "toggleReaction('" + mid + "', '🔥');"); await reloaded(s, was);
   await toastLike(p, /^Reconnected\. Your last change is saved\.$/);
   assert.doesNotMatch(JSON.stringify(await listDocs(testEnv, 'bands/' + b + '/reactions')), /🔥/, 'taken back');
   const kept = await p.evaluate(() => localStorage.getItem(OOT_ERROR_LOG.KEY) || '');
-  assert.match(kept, /Database library stopped; the app reconnected at [0-9a-z]+/, 'where in the library it failed is noted, and not: ' + kept);
+  assert.match(kept, /Database library stopped; the app reconnected at 19za<693h/, 'where in the library it failed is noted, and not: ' + kept);
   await J.addGig(p, { months: 1, day: 14, name: 'Pier Night', venue: 'The Anchor' });
   const id = Object.keys(await listDocs(testEnv, 'bands/' + b + '/events'))[0], terms = "db.doc('bands/" + b + "/gigTerms/" + id + "').set({ terms: OOT_PAY_TERMS.normalize({ fee: 'flat', cents: 50000, own: ";
   await p.evaluate(terms + '{ pat: 20000, sam: 10000 } }) })');
