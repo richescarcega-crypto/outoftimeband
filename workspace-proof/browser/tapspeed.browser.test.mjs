@@ -11,6 +11,7 @@
 // TS4: hidden tabs take no part in styling, and keep their scroll place; Mates' search text and Contacts work as before.
 // TS5: the lines on Home ("New here?", the set-up steps) are measured when something changes, never on a clock.
 // TS6: a tablet turned while a tab was hidden: each tab is laid out exactly as on a tablet that was held that way all along.
+// TS7: on a tablet, Back closes the payout or Contacts that is open, not the song left open beside Songs.
 // Local emulators, a fictional band.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
@@ -87,6 +88,7 @@ test('TS1 a tab change draws that tab only', { timeout: 120000 }, async () => {
     return ev.filter((e) => e.name === 'UpdateLayoutTree').reduce((n, e) => n + (e.args.elementCount || 0), 0);
   };
   for (const t of TABS) await tab(page, t);
+  await page.waitForFunction(() => document.getElementById('library-list')._whole, null, { timeout: 30000 });   // the rest of the songs follow the first screenful (TS2b)
   await page.waitForTimeout(1500);
   const said = {};
   for (const t of TABS.filter((x) => x !== 'band')) {
@@ -245,16 +247,31 @@ test('TS5 the lines on Home are measured on a change, never on a clock', { timeo
   assert.ok(clear, 'and they are inside the photo panel at the new size');
 });
 
+/** A tablet of this size, signed in, with the band's Home showing. */
+const open = async (w, h) => {
+  const T = await J.phone('ts-tab' + w, [], count, { viewport: { width: w, height: h }, screen: { width: w, height: h }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }), { page } = T;
+  await page.goto(server.origin + '/?accounts=1'); await J.waitOnb(page, 'welcome');
+  await page.evaluate(([e, p]) => firebase.auth().signInWithEmailAndPassword(e, p), ['pat.ts@example.test', PW]);   // (shortcut: signed in by code)
+  await page.goto(server.origin + '/?accounts=1'); await J.waitOnb(page, 'none', 30000);
+  for (let i = 0; ; i++) try { await J.homeShows(page, BAND); break; } catch (e) { if (i > 2) throw e; }   // two tablets at once on a busy machine
+  await page.waitForFunction((N) => library.length >= N.songs && contacts.length >= N.contacts && sets.length === N.sets && msgs.length >= 100, BIG, { timeout: 30000 });
+  return T;
+};
+
+test('TS7 Back closes what is open on this tab, never a song left open beside Songs', { timeout: 120000 }, async () => {
+  const T = await open(1280, 800), { page } = T, song = () => page.evaluate(() => { const m = document.querySelector('#song-pane > #song-info-modal.on'); return m ? m.querySelector('#si-title').textContent : ''; });
+  await tab(page, 'songs'); await page.waitForSelector('#song-pane > #song-info-modal.on'); const was = await song(); assert.ok(was);
+  await tab(page, 'pay'); await page.tap('#pay-log-btn'); await page.locator('#pl .pay-log-row').nth(1).tap(); await page.waitForSelector('#pay-pane > #oot-pay-split'); await page.waitForTimeout(500);
+  await page.goBack(); await page.waitForFunction(() => !document.querySelector('#pay-pane > #oot-pay-split'), null, { timeout: 5000 });
+  assert.deepEqual([await page.locator('.sc.on').getAttribute('id'), await song()], ['sc-pay', was], 'the payout closed, still on Pay, and the song is still open in Songs');
+  await page.waitForTimeout(500); await page.goBack(); await page.waitForSelector('#sc-home.on', { timeout: 5000 });
+  await page.setViewportSize({ width: 800, height: 1280 }); await page.waitForTimeout(800);
+  await tab(page, 'songs'); await tab(page, 'band'); await page.tap('#contacts-pill'); await page.waitForFunction(() => OOT_TABLET_PANES.matesIsOpen()); await page.waitForTimeout(500);
+  await page.goBack(); await page.waitForFunction(() => !OOT_TABLET_PANES.matesIsOpen(), null, { timeout: 5000 }); assert.equal(await page.locator('.sc.on').getAttribute('id'), 'sc-band', 'held upright: Contacts closed, still on Mates');
+  await T.ctx.close();
+});
+
 test('TS6 a tablet turned while a tab was hidden lays that tab out as if it had always been held that way', { timeout: 240000 }, async () => {
-  const open = async (w, h) => {
-    const T = await J.phone('ts-tab' + w, [], count, { viewport: { width: w, height: h }, screen: { width: w, height: h }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }), { page } = T;
-    await page.goto(server.origin + '/?accounts=1'); await J.waitOnb(page, 'welcome');
-    await page.evaluate(([e, p]) => firebase.auth().signInWithEmailAndPassword(e, p), ['pat.ts@example.test', PW]);   // (shortcut: signed in by code)
-    await page.goto(server.origin + '/?accounts=1'); await J.waitOnb(page, 'none', 30000);
-    for (let i = 0; ; i++) try { await J.homeShows(page, BAND); break; } catch (e) { if (i > 2) throw e; }   // two tablets at once on a busy machine
-    await page.waitForFunction((N) => library.length >= N.songs && contacts.length >= N.contacts && sets.length === N.sets && msgs.length >= 100, BIG, { timeout: 30000 });
-    return T;
-  };
   /** Where everything that shows in this tab is: every element with an id, a class or words of its own. */
   const laid = (page) => page.evaluate(() => Array.from(document.querySelectorAll('.sc.on *')).filter((e) => (e.id || e.className) && e.getClientRects().length && e.checkVisibility({ visibilityProperty: true })).slice(0, 700)
     .map((e) => { const r = e.getBoundingClientRect(); return (e.id || String(e.className.baseVal ?? e.className).split(' ')[0]) + ' ' + [r.x, r.y, r.width, r.height].map((v) => Math.round(v / 2) * 2).join(','); }));

@@ -5123,7 +5123,11 @@ function _ootInHiddenTab(el){
   return 'open';
 }
 /** Shown, and not marked on its way out (OOT_BACK.closing: a layer whose close animates is passed over by the next Back). */
-function _ootBackVis(el){ var h = el && _ootInHiddenTab(el); if(h) return h === 'open' && !(window.OOT_BACK && OOT_BACK.closingNow(el)); return !!el && !el.classList.contains('oot-docked') && !(window.OOT_BACK && OOT_BACK.closingNow(el)) && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0; }
+function _ootBackVis(el){
+  if(!el || el.classList.contains('oot-docked') || (window.OOT_BACK && OOT_BACK.closingNow(el))) return false;
+  var h = _ootInHiddenTab(el); if(h) return h === 'open';
+  return getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0;
+}
 /**
  * Any other screen laid over the app (CLOSE-BACK-ALL): a fixed layer straight under <body> that covers a third of the
  * screen or more, or says it's a modal dialog (What's new, the lyrics editor, Set lyrics to scroll, Practice this song, a portrait,
