@@ -7057,6 +7057,7 @@ function _ootTabTap(id, btn){
     if(!gone) first(e);   // a finger that was down before the tab was tapped
     if(!gone || !e.isTrusted) return; if(k === 'click') gone = false; e.preventDefault(); e.stopImmediatePropagation();
   }, true); });
+  window.addEventListener('pointercancel', function(){ gone = false; }, true);   // it became a scroll: no click is coming, so the next one is kept
   // The finger slid away, or held to move the tabs: nothing was tapped, so the tab that is open is lit again.
   ['pointerup', 'pointercancel'].forEach(function(k){ window.addEventListener(k, function(){ var n = _ootTabDowns; setTimeout(function(){
     if(n !== _ootTabDowns) return;   // another tab has been touched since: its light stays
@@ -36134,7 +36135,7 @@ function _ootOpenLate(name, ready, open){
   setTimeout(function(){ if(n === _ootLateTap) window.addEventListener('click', other, true); }, 0);   // not the tap that is opening it
   _ootLater();
   // Its own files only: one it doesn't need may still be missing.
-  look = setInterval(function(){ var mine = n === _ootLateTap; if(mine && !ready()) return; end(); if(mine && document.querySelector('.sc.on') === tab && _ootBackLevels() <= deep) open(); }, 100);
+  look = setInterval(function(){ var mine = n === _ootLateTap; if(mine && !ready()) return; end(); if(mine && document.querySelector('.sc.on') === tab && _ootBackLevels() <= deep){ if(document.getElementById('app-toast').textContent.indexOf(name + ' is still loading') === 0) _toastArm(0); open(); } }, 100);
 }
 /**
  * Home ⋮ (Dec 10, Rich: "a 3rd format" — design review: the same bottom sheet as every other tab, grouped, Help first).
