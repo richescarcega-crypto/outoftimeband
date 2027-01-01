@@ -191,7 +191,7 @@ test('DV2 from a tablet to a phone, with Google: the Home Screen first on an iPh
   // The iPhone's browser: the Home Screen comes first; the icon then opens on Sign in.
   const tabbed = await J.phone('DV2-iphone', [], null, IPHONE), s = tabbed.page;
   await s.goto(opened(app(), true)); await J.waitOnb(s, 'home-screen-first');
-  assert.match(await say(s, '#oot-onboard'), /Put GigLine on your iPhone first.*Tap Share .*Tap Add to Home Screen\..*Then open GigLine from your Home Screen\..*Sign in there, the same way as on your other device\./);
+  assert.match(await say(s, '#oot-onboard'), /Put GigLine on your iPhone first.*Tap Share .*tap Add to Home Screen\..*Then open GigLine from your Home Screen\..*Sign in there, the same way as on your other device\./);
   await pic(s, 'homescreen-iphone');
   const icon = await J.phone('DV2-icon', [], ICON, IPHONE), i = icon.page;
   await i.goto(server.origin + '/?accounts=1&google=1'); await J.waitOnb(i, 'sign-in');

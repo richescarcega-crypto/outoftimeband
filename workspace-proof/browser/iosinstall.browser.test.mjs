@@ -134,7 +134,7 @@ test('IOSI1 iPhone only: Add GigLine to your Home Screen pops up on a new iPhone
     try { localStorage.removeItem('oot_ios_install_done'); } catch (e) {}
     try { Object.defineProperty(navigator, 'standalone', { get: () => true }); } catch (e) {}
   }, IPHONE(SAFARI));
-  await J.startBand(dana, 'Dana Reyes', 'dana-iosi@example.test', 'Fictional Fridays');
+  await J.startBand(dana, 'Dana Reyes', 'dana-iosi@example.test', 'Fictional Fridays', { icon: true });
   await dana.page.waitForTimeout(6000);
   assert.equal(await dana.page.locator(SHEET).count(), 0, 'not when GigLine is already on the Home Screen');
   await dana.ctx.close();
