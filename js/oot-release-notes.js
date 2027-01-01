@@ -18,7 +18,7 @@
   'use strict';
 
   var RELEASES = [
-    { date: 'unreleased', notes: [
+    { date: '2027-01-01-2', notes: [
       'On the day of a gig, tap Gig mode on the Tonight page to start tonight\u2019s setlist. Close it and you\u2019re back on Tonight.',
       'Bandleaders: when you edit, change or cancel a gig, or publish its setlist, a line under the names shows each sub who won\u2019t get the notice. Tap it to tell them too. Canceling a gig still starts with everyone checked, subs too.',
       'Sending a setlist to only some of the band no longer unchecks the others when you change the gig.',
