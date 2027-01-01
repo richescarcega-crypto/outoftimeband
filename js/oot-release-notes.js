@@ -19,16 +19,17 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'If the app ever stops saving, it now notices and reconnects. It finishes your last change when it can, and asks you to check it when it can\u2019t be sure. If you were typing, it asks before it reconnects.',
+      'Creating an account, starting a band or joining one no longer gets stuck if the app stops saving. It reconnects and carries on.',
+      'If you change or delete a personal event with no signal and close the app, your bands now see the right busy time once your signal is back.'] },
+    { date: '2027-01-01-3', notes: [
       'The Facebook, Instagram and YouTube buttons on Home have new, bigger icons.'] },
     { date: '2027-01-01-2', notes: [
       'On the day of a gig, tap Gig mode on the Tonight page to start tonight\u2019s setlist. Close it and you\u2019re back on Tonight.',
       'Bandleaders: when you edit, change or cancel a gig, or publish its setlist, a line under the names shows each sub who won\u2019t get the notice. Tap it to tell them too. Canceling a gig still starts with everyone checked, subs too.',
       'Sending a setlist to only some of the band no longer unchecks the others when you change the gig.',
       'In light mode, the line that shows what you changed on a gig is dark enough to read before you tell the band.',
-      'Your band\u2019s YouTube channel can sit beside Facebook and Instagram on Home. Bandleaders add it in Home \u22ee \u2192 Band links.',
-      'If the app ever stops saving, it now notices and reconnects. It finishes your last change when it can, and asks you to check it when it can\u2019t be sure. If you were typing, it asks before it reconnects.',
-      'Creating an account, starting a band or joining one no longer gets stuck if the app stops saving. It reconnects and carries on.',
-      'If you change or delete a personal event with no signal and close the app, your bands now see the right busy time once your signal is back.'] },
+      'Your band\u2019s YouTube channel can sit beside Facebook and Instagram on Home. Bandleaders add it in Home \u22ee \u2192 Band links.'] },
     { date: '2027-01-01', notes: [
       'On a tablet, your lists get more of the screen. Held sideways, Songs, Mates, Pay and Chat give the list more room than before.',
       'Held upright, the songs, your bandmates and the Pay log have the whole page. Tap one to open it over the list, and tap \u2715, Back or outside it to close it.',
