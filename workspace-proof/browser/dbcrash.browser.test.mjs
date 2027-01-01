@@ -567,7 +567,7 @@ test('DBG20 a real crash, not a made one: with only the prevention taken out, th
   } finally { server.useBuild(null); }
 });
 
-// SHORTCUT: the library dies just after the page's nth look-up following the next tap (read; once: counted from when the phone keeps that note), and the place it died is kept.
+// SHORTCUT: the library dies just after the page's nth look-up following the next tap (read; once: counted from when the phone keeps that mark), and the place it died is kept.
 const killAtRead = (page, n = 1, once = '') => page.evaluate(([K, nth, from]) => {
   let left = nth; sessionStorage.removeItem('__killed');
   for (const X of [firebase.firestore.DocumentReference.prototype, firebase.firestore.Query.prototype]) { const real = X.get; X.get = function () { const r = real.apply(this, arguments); if ((!from || localStorage.getItem(from)) && --left === 0) { sessionStorage.setItem('__killed', this.path || 'list'); eval(K); } return r; }; }
@@ -693,24 +693,37 @@ test('DBG26 the app open twice on one phone: the copy left in the background com
     const real = window.setTimeout, every = window.setInterval, held = []; let asleep = false;
     const wrap = (f) => (typeof f !== 'function' ? f : function (...a) { if (asleep) held.push(() => f.apply(this, a)); else f.apply(this, a); });
     window.setTimeout = (f, ms, ...a) => real(wrap(f), ms, ...a); window.setInterval = (f, ms, ...a) => every(wrap(f), ms, ...a);
-    window.__sleep = (on) => { asleep = on; if (!on) { document.dispatchEvent(new Event('visibilitychange')); held.splice(0).forEach((f) => f()); } };
+    window.__sleep = (on) => { asleep = on; if (!on) { document.dispatchEvent(new Event('visibilitychange')); held.splice(0).forEach((f) => real(f, 0)); } };
   });
-  await startBand(s, 'Pat Lane', 'pat.dbg26@example.test', BAND); await J.openBandChat(one);
+  await startBand(s, 'Pat Lane', 'pat.dbg26@example.test', BAND);
+  const sam = await phone('DBG26-sam'); await J.join(sam, await J.inviteLink(one), 'Sam Reed', 'sam.dbg26@example.test', BAND); await J.openBandChat(sam.page);   // a bandmate, on a phone of their own
+  await J.openBandChat(one);
+  // DBG11 lets this page's "exclusive access" errors through, so what matters is shown here: after them, each copy's saves reach Sam.
+  const TAKEN = /^Failed to obtain exclusive access to the persistence layer\./, lost = { one: 0, two: 0 }; one.on('pageerror', (e) => { if (TAKEN.test(e.message)) lost.one++; });
   const freeze = (on, page = one) => page.evaluate((x) => window.__sleep(x), on);
   await one.fill('#cin', 'From the first one');
   await freeze(true); await new Promise((r) => setTimeout(r, 6500));   // its hold on the phone's saved copy runs out after 5 seconds
-  const two = { page: await s.ctx.newPage(), loads: 0 }; two.page.on('load', () => { two.loads++; });
+  const two = { page: await s.ctx.newPage(), loads: 0 }; two.page.on('load', () => { two.loads++; }); two.page.on('pageerror', (e) => { if (TAKEN.test(e.message)) lost.two++; });
   await two.page.goto(J.appUrl()); await J.homeShows(two.page, BAND);
   assert.equal(await two.page.evaluate(() => OOT_OFFLINE._state.persist), 'on', 'the second one has the phone\'s saved copy now');
   let a = s.loads; const b = two.loads;
+  // They go back to the first one: the phone puts the second to sleep. The signal is weak (SHORTCUT: the page takes 6 seconds to come), so by the
+  // time the first has reconnected, the second's hold has run out too. If the first took the saved copy back, the second would have to reconnect next.
+  let slow = 0; const weak = async (route) => { if (route.request().resourceType() === 'document' && !slow++) await new Promise((r) => setTimeout(r, 6000)); await route.fallback(); };
+  await one.route('**/*', weak); await freeze(true, two.page);
   await one.evaluate(() => { document.getElementById('send-btn').click(); window.__sleep(false); });   // the first thing they do as it wakes
-  await reloaded(s, a);
+  await reloaded(s, a); await one.unroute('**/*', weak); assert.equal(slow, 1, 'its page came slowly');
   await toastLike(one, /^Reconnected\. Your last change is saved\.$/);
+  assert.ok(lost.one > 0, 'the first one did lose the saved copy');
+  await seesInChat(sam.page, 'From the first one');
+  // Straight over to the second: it carries on, no reconnect there.
+  await one.waitForTimeout(3000); await freeze(true); await freeze(false, two.page); await two.page.waitForTimeout(6000); assert.equal(two.loads, b, 'the second did not have to reconnect because the first had'); await freeze(false);
   await J.openBandChat(two.page); await seesInChat(two.page, 'From the first one');
   const count = async (x) => Object.values(await listDocs(testEnv, 'bands/' + await bandId() + '/messages')).filter((m) => JSON.stringify(m).includes(x)).length;
   await one.waitForTimeout(9000);   // two rounds of the library's own check of who has the copy
   assert.deepEqual([s.loads, two.loads], [a + 1, b], 'one reconnect, and the other copy never noticed');
-  await J.openBandChat(one); await say(one, 'Back on the first'); await seesInChat(two.page, 'Back on the first');
+  await J.openBandChat(one); let errs = lost.one; await say(one, 'Back on the first'); await seesInChat(sam.page, 'Back on the first'); await seesInChat(two.page, 'Back on the first');
+  await say(sam.page, 'Sam to both'); await seesInChat(one, 'Sam to both'); await seesInChat(two.page, 'Sam to both'); assert.equal(lost.one, errs, 'no more of them once it reconnected');
   await say(two.page, 'And the second'); await seesInChat(one, 'And the second');
   // Nobody touching it: put away and brought back again, it has nothing to lose.
   a = s.loads; await freeze(true); await new Promise((r) => setTimeout(r, 6500)); await freeze(false); await one.waitForTimeout(5000);
@@ -721,9 +734,10 @@ test('DBG26 the app open twice on one phone: the copy left in the background com
   await freeze(false, two.page); await reloaded(two, b);
   await one.waitForTimeout(9000);
   assert.deepEqual([s.loads, two.loads], [a, b + 1], 'once, and it goes no further');
-  await J.openBandChat(two.page); await J.openBandChat(one); await say(two.page, 'Still both here'); await seesInChat(one, 'Still both here');
-  for (const x of ['From the first one', 'Back on the first', 'And the second']) assert.equal(await count(x), 1, x + ': once');
-  await s.ctx.close();
+  await J.openBandChat(two.page); await J.openBandChat(one); assert.ok(lost.two > 0, 'this time the second one lost it'); errs = lost.two;
+  await say(two.page, 'Still both here'); await seesInChat(sam.page, 'Still both here'); await seesInChat(one, 'Still both here'); assert.equal(lost.two, errs);
+  for (const x of ['From the first one', 'Back on the first', 'Sam to both', 'And the second', 'Still both here']) assert.equal(await count(x), 1, x + ': once');
+  await s.ctx.close(); await sam.ctx.close();
 });
 
 test('DBG27 Delete my account, with the library dead at each look-up: they are told the account isn\'t deleted yet, and finishing it there deletes it', { timeout: 600000 }, async () => {
@@ -739,9 +753,12 @@ test('DBG27 Delete my account, with the library dead at each look-up: they are t
   for (let n = 1; !gone && n < 30; n++) {
     await p.click('#app-confirm-ok'); await p.waitForSelector('#oot-del-reauth .ra-pw', { state: 'visible' });
     await p.fill('#oot-del-reauth .ra-pw', PW);
-    const was = s.loads; await killAtRead(p, n, 'oot_account_deleting'); await p.click('#oot-del-reauth .ra-go');
+    const was = s.loads; await killAtRead(p, n, '__pw_ok');
+    // Counted from the moment the password is accepted, which is when the deletion starts.
+    await p.evaluate(() => { localStorage.removeItem('__pw_ok'); const u = firebase.auth().currentUser, real = u.reauthenticateWithCredential; u.reauthenticateWithCredential = function () { return real.apply(u, arguments).then((r) => { localStorage.setItem('__pw_ok', '1'); return r; }); }; });
+    await p.click('#oot-del-reauth .ra-go');
     await reconnects(s, was);
-    await p.waitForFunction(() => { const o = document.getElementById('oot-onboard'), c = document.getElementById('app-confirm'); return (c && getComputedStyle(c).display !== 'none') || (!sessionStorage.getItem('oot_db_resume') && o && o.getAttribute('data-onb') === 'welcome'); }, null, { timeout: 30000 }).catch(async (e) => { throw new Error(e.message + ' round ' + n + ' ' + await p.evaluate(() => JSON.stringify([sessionStorage.getItem('__killed'), localStorage.getItem('oot_account_deleting'), document.getElementById('oot-onboard').getAttribute('data-onb'), document.getElementById('oot-onboard').style.display, OOT_DB_GUARD._stats(), window.__toasts]))); });
+    await p.waitForFunction(() => { const o = document.getElementById('oot-onboard'), c = document.getElementById('app-confirm'); return (c && getComputedStyle(c).display !== 'none') || (!sessionStorage.getItem('oot_db_resume') && o && o.getAttribute('data-onb') === 'welcome'); }, null, { timeout: 30000 }).catch(async (e) => { throw new Error('never told the account is still there: ' + e.message + ' round ' + n + ' ' + await p.evaluate(() => JSON.stringify([sessionStorage.getItem('__killed'), localStorage.getItem('oot_account_deleting'), document.getElementById('oot-onboard').getAttribute('data-onb'), document.getElementById('oot-onboard').style.display, OOT_DB_GUARD._stats(), window.__toasts]))); });
     gone = !(await p.isVisible('#app-confirm-ok'));
     if (gone) break;
     at.push(await p.evaluate(() => sessionStorage.getItem('__killed')));
