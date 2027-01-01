@@ -94,6 +94,9 @@ export async function mediaLogo(page, file, { size = null, round = null } = {}) 
 export async function mediaFill(page) { await page.fill('#oot-media .med-zoom', await page.getAttribute('#oot-media .med-zoom', 'data-fill')); }
 export async function mediaMenuItem(page, cls) { await mediaMenu(page); await page.click('#oot-media .med2-menu ' + cls); }
 
+/** Page -> the emails that ticked the agreement box at sign-up there (waitOnb won't tap Agree for them). */
+const tickedOn = new WeakMap();
+
 export function journeys(getServer) {
   const appUrl = () => getServer().origin + '/?accounts=1';
   /** ALL-BANDS-CAL: a musician in two bands is asked once, on Calendar, whether to share busy times. This one taps "Don't share". */
@@ -111,14 +114,23 @@ export function journeys(getServer) {
     const reached = await page.waitForFunction((st) => { const o = document.getElementById('oot-onboard'); const on = o && o.style.display !== 'none' ? o.getAttribute('data-onb') : null;
       if (st !== 'terms' && on === 'terms') { const b = o.querySelector('.onb-terms-agree'); return b && !b.disabled ? 'terms' : false; }   // saving: wait
       return (st === 'none' ? !on : on === st) ? 'ok' : false; }, state, { timeout });
-    if ((await reached.jsonValue()) === 'terms') { await page.click('#oot-onboard .onb-terms-agree'); return waitOnb(page, state, timeout); }
+    if ((await reached.jsonValue()) === 'terms') {
+      // Someone who ticked the box as they made this account on this phone must never be asked again: that's a fault, not a step.
+      const email = await page.evaluate(() => (firebase.auth().currentUser || {}).email || '');
+      if ((tickedOn.get(page) || new Set()).has(email.toLowerCase())) throw new Error('asked for the Terms twice: ' + email + ' ticked the box at sign-up');
+      await page.click('#oot-onboard .onb-terms-agree'); return waitOnb(page, state, timeout);
+    }
   }
   async function createAccount(page, name, email) {
     await page.fill('#oot-onboard .onb-name', name);
     await page.fill('#oot-onboard .onb-email', email);
     await page.fill('#oot-onboard .onb-password', PW);
     // TERMS-AT-SIGNUP: the one agreement box (older builds some regression tests run don't have it).
-    if (await page.locator('#oot-onboard .onb-terms').count()) await page.check('#oot-onboard .onb-terms');
+    if (await page.locator('#oot-onboard .onb-terms').count()) {
+      await page.check('#oot-onboard .onb-terms');
+      if (!tickedOn.has(page)) tickedOn.set(page, new Set());
+      tickedOn.get(page).add(String(email).toLowerCase());
+    }
     await page.click('#oot-onboard .onb-submit');
   }
   async function homeShows(page, bandName) {

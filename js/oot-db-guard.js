@@ -264,7 +264,9 @@
   }
   var diedAt = 0;
   function died() { dead = true; diedAt = Date.now(); if (diedAt - lastStep < 3000) cut = cut || 'step ' + stepAt; setTimeout(decide, 400); }   // a moment for a tap's other saves to be added
-  safely(function () { fb.onLog(function (l) { if (CRASH.test(String(l.message)) || (l.args || []).some(crashed)) notice(); }, { level: 'error' }); });
+  var where = '';   // where in the library it failed: "Unexpected state" alone names any of some 70 places
+  function placeOf(stack) { return (String(stack || '').match(/firebase-firestore[^\s)]*:\d+:\d+/g) || []).slice(0, 9).map(function (x) { return Number(x.split(':').pop()).toString(36); }).join('<'); }   // base 36: the error log blanks long numbers
+  safely(function () { fb.onLog(function (l) { if (!(CRASH.test(String(l.message)) || (l.args || []).some(crashed))) return; if (!where) where = placeOf(new Error().stack); notice(); }, { level: 'error' }); });
   root.addEventListener('error', function (e) { if (crashed(e.error || e.message)) notice(); });
   root.addEventListener('unhandledrejection', function (e) { if (crashed(e.reason)) notice(); });
 
@@ -372,7 +374,7 @@
     var me = uid(), left = open && (!me || me === open.uid) ? open : null;   // died again before the last reconnect had finished: carry its saves on
     var writes = (left ? left.writes : []).concat(pending);
     writes.forEach(function (w) { if (Date.now() - w.at > FRESH_MS) w.old = 1; });   // compared, never repeated: a bandmate may have changed it since
-    var rec = { at: Date.now(), uid: me || (left ? left.uid : ''), writes: writes, lost: running > 0 || !!(left && left.lost), check: (left && left.check) || cut, chat: inChat(), onb: !left && lastTap > 0 && shown(doc.getElementById('oot-onboard')), keep: {},
+    var rec = { at: Date.now(), uid: me || (left ? left.uid : ''), writes: writes, lost: running > 0 || !!(left && left.lost), where: (left && left.where) || where, check: (left && left.check) || cut, chat: inChat(), onb: !left && lastTap > 0 && shown(doc.getElementById('oot-onboard')), keep: {},
       tab: (left && left.tab) || (safely(function () { return doc.querySelector('.sc.on').id; }, '') || '').replace(/^sc-/, ''),
       // words that are part of a save being finished aren't shown again
       typed: (left && left.typed || []).concat(unsaved().filter(function (el) { return el.id !== 'cin'; }).map(function (el) { return { n: nameOf(el), t: words(el) }; })) };   // chat's own box keeps its draft by itself (js/oot-drafts.js)
@@ -461,7 +463,7 @@
     else say('Reconnected.', { tone: 'success', duration: 3000 });
     if (rec.typed && rec.typed.length) showTyped(rec.typed);
     // So we know how often this happens (a plain count, no names: js/oot-error-log.js).
-    safely(function () { root.OOT_ERROR_LOG.record({ message: 'Database library stopped; the app reconnected' + (r.ok ? '' : ' (a save could not be checked)') }); });
+    safely(function () { root.OOT_ERROR_LOG.record({ message: 'Database library stopped; the app reconnected' + (r.ok ? '' : ' (a save could not be checked)') + (rec.where ? ' at ' + rec.where : '') }); });
   }
   function showTyped(list) {
     css();

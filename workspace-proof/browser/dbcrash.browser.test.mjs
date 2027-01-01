@@ -11,7 +11,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, shot, assertCleanRun, expectDbCrash, pageErrors, blockedHosts } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, PW } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -345,6 +345,8 @@ test('DBG12 taking something away is finished too: a reaction taken back is gone
   let was = s.loads; await kill(p, "toggleReaction('" + mid + "', '🔥');"); await reloaded(s, was);
   await toastLike(p, /^Reconnected\. Your last change is saved\.$/);
   assert.doesNotMatch(JSON.stringify(await listDocs(testEnv, 'bands/' + b + '/reactions')), /🔥/, 'taken back');
+  const kept = await p.evaluate(() => localStorage.getItem(OOT_ERROR_LOG.KEY) || '');
+  assert.match(kept, /Database library stopped; the app reconnected at [0-9a-z]+(<[0-9a-z]+)+/, 'and where in the library it failed is noted');
   await J.addGig(p, { months: 1, day: 14, name: 'Pier Night', venue: 'The Anchor' });
   const id = Object.keys(await listDocs(testEnv, 'bands/' + b + '/events'))[0], terms = "db.doc('bands/" + b + "/gigTerms/" + id + "').set({ terms: OOT_PAY_TERMS.normalize({ fee: 'flat', cents: 50000, own: ";
   await p.evaluate(terms + '{ pat: 20000, sam: 10000 } }) })');
@@ -499,7 +501,15 @@ test('DBG18 the library dies at each step of an invitation: as it opens, while t
     await s.ctx.close();
   }
   assert.equal(Object.keys(await listDocs(testEnv, 'bands')).length, 1);
-  await pat.ctx.close();
+  // Someone who already has a band of their own lands in the one they were invited to.
+  const link = await J.inviteLink(pat.page), lee = await phone('DBG18-lee');
+  await startBand(lee, 'Lee Park', 'lee.dbg18@example.test', 'Copper Moon Band');
+  await lee.page.goto(link); await J.waitOnb(lee.page, 'join');
+  const was = lee.loads; await kill(lee.page, "document.querySelector('#oot-onboard .onb-join').click();"); await reloaded(lee, was);
+  await J.waitOnb(lee.page, 'none', 25000); await J.homeShows(lee.page, BAND);
+  await waitForToast(lee.page, (t) => t.text === 'You joined ' + BAND + '.', 15000);
+  assert.equal(Object.keys(await listDocs(testEnv, 'bands')).length, 2);
+  await lee.ctx.close(); await pat.ctx.close();
 });
 
 test('DBG19 no crash, but the server doesn\'t answer as the agreement is stored: Create account doesn\'t hang, and the agreement is stored when it does', async () => {
@@ -509,7 +519,15 @@ test('DBG19 no crash, but the server doesn\'t answer as the agreement is stored:
   await p.evaluate(() => { const real = OOT_LEGAL.record; OOT_LEGAL.record = function () { db.disableNetwork(); return real.apply(this, arguments); }; });
   await J.createAccount(p, 'Pat Lane', 'pat.dbg19@example.test');
   await p.waitForFunction(() => document.getElementById('oot-onboard').getAttribute('data-onb') === 'create-band', null, { timeout: 15000 });
+  // Going on isn't the same as agreed: with nothing on the server yet, this phone hasn't noted it, and another phone is asked.
+  assert.deepEqual(await listDocs(testEnv, 'users'), {});
+  assert.deepEqual(await p.evaluate(() => Object.keys(localStorage).filter((k) => /^oot_terms_ok/.test(k))), []);
+  const other = await J.phone('DBG19-other'), q = other.page;
+  await q.goto(J.appUrl()); await J.waitOnb(q, 'welcome'); await q.click('#oot-onboard .onb-go-signin'); await J.waitOnb(q, 'sign-in');
+  await q.fill('#oot-onboard .onb-email', 'pat.dbg19@example.test'); await q.fill('#oot-onboard .onb-password', PW); await q.click('#oot-onboard .onb-submit');
+  await J.waitOnb(q, 'terms'); await other.ctx.close();
   await p.evaluate(() => db.enableNetwork());
+  await p.waitForFunction(() => Object.keys(localStorage).some((k) => /^oot_terms_ok/.test(k)), null, { timeout: 15000 });   // noted once the server has it
   await p.fill('#oot-onboard .onb-band-name', BAND); await p.click('#oot-onboard .onb-create-band');
   await J.waitOnb(p, 'none'); await J.homeShows(p, BAND);
   assert.ok(Object.values(await listDocs(testEnv, 'users'))[0].termsV);

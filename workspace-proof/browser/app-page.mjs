@@ -32,11 +32,13 @@ export const pageErrors = [];
 const dbCrashes = [], dbCrashExpected = new Set();
 export function expectDbCrash(label) { dbCrashExpected.add(label); }
 function watchDbCrash(label, page) {
-  let seen = false;
+  let seen = false, traced = false;
   page.on('console', (m) => {
-    if (seen || dbCrashExpected.has(label) || !/INTERNAL ASSERTION FAILED|INTERNAL UNHANDLED ERROR/.test(m.text())) return;
-    seen = true;
-    const line = `[${label}] the database library crashed: ${m.text().slice(0, 900)}`;
+    const text = m.text(), trace = /INTERNAL UNHANDLED ERROR/.test(text);
+    if (dbCrashExpected.has(label) || !(trace || /INTERNAL ASSERTION FAILED/.test(text)) || (trace ? traced : seen)) return;
+    // The first line says only "Unexpected state" (some 70 places say that); the library's next one has the stack: both are kept.
+    const line = `[${label}] the database library crashed: ${text.slice(0, trace ? 2500 : 900)}`;
+    seen = true; if (trace) traced = true;
     dbCrashes.push(line); console.error('# ' + line);
   });
 }
