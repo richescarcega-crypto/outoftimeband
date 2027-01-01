@@ -2248,3 +2248,4 @@ it in other places too: sentence structure and word choice.
 - **599, received** (Dec 31 UTC): four recolored logos, all spelled right with clear corners.
 - **600. Words in the color boxes** (Dec 31 UTC): each box on "Pick your band's colors" should say what its colors are for (header, button and so on). Missed: a stranger can't tell what plain stripes stand for.
 - **599, final logos** (Dec 31 UTC): a second set replaces the first. The lettering and ring take the look's colors; the lighthouse, guitar and water keep natural ones, so the logo isn't lost in the look. The first request to the image tool put every part in the look's colors: too much.
+- **601. Song key fix goes with the tablet update** (Jan 1 UTC): "Include the song key fix". Live once it passes review and the full test.
