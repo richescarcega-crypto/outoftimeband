@@ -527,7 +527,7 @@
     function seen() { var sc = $('sc-band'); return !sc || (sc.classList.contains('on') && (tab() || sc.classList.contains('contacts-open'))); }
     function face() {
       var st = win.cardStates || {}, list = win.contacts || [];
-      return JSON.stringify([tab(), bandMode(), bandMode() && win._ootBandIdNow ? win._ootBandIdNow() : '', list, list.filter(function (c) { return st['ct_' + c.id] === false; }).map(function (c) { return c.id; })]);
+      return JSON.stringify([tab(), !!$('contacts-pane'), bandMode(), bandMode() && win._ootBandIdNow ? win._ootBandIdNow() : '', list, list.filter(function (c) { return st['ct_' + c.id] === false; }).map(function (c) { return c.id; })]);
     }
     win.rContacts = function (now) {
       var el = $('contacts-list'), sc = $('sc-band'); if (!el) return;

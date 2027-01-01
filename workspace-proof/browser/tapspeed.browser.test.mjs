@@ -224,6 +224,7 @@ test('TS6 a tablet turned while a tab was hidden lays that tab out as if it had 
       const a = await laid(A.page), b = await laid(B.page), off = a.filter((x, i) => x !== b[i]);
       assert.ok(a.length > 10, t + ' shows something'); assert.deepEqual(off.slice(0, 6), [], `${t}, turned from ${w}x${h}: ${off.length} of ${a.length} differ, wanted ${JSON.stringify(b.filter((x, i) => x !== a[i]).slice(0, 6))}`);
     }
+    await tab(A.page, 'band'); assert.equal(await A.page.innerText('#contacts-add-btn button'), '+ Add contact', 'beside the word Contacts it has its full name');
     // News while Chat is hidden is there as it opens, and counts as read once it has been in front for a moment.
     const { page } = A, mid = 'ts6' + w;
     await tab(page, 'home');
