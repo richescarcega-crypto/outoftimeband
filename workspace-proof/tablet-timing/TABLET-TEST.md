@@ -5,6 +5,8 @@ is made up (Harbor Street Band). The pages come from this PC and can't contact t
 
 ## For the person: what to do by hand
 
+If some of these are done already (developer switches on, cable in), check them with the person and skip ahead.
+
 On the tablet:
 1. Open Settings, then About tablet, then Software information.
 2. Tap Build number seven times. Type your tablet's PIN if it asks.
@@ -12,7 +14,7 @@ On the tablet:
 4. Turn on USB debugging. Tap OK.
 5. Plug the tablet into the PC.
 6. If it asks what to use USB for, any choice is fine.
-7. When it asks "Allow USB debugging?", tap Allow. Leave "Always allow" unticked.
+7. When it asks "Allow USB debugging?", tap Allow. Ticking "Always allow from this computer" is fine: it is undone at the end.
 8. Open Chrome once. If it shows a welcome page, go past it. Close its other tabs if you can.
 9. Leave the tablet unlocked, lying flat, out of its case and out of the sun.
 10. Don't touch it until the PC says Finished. It taps and turns by itself. The test keeps its screen on.
