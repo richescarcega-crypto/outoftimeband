@@ -17,7 +17,7 @@ the lesson automatically; the rest are checked by hand in every review, every ti
    **Overview exception (request 322, Dec 19, the bandleader's own ask):** in the overview only, the setlist ⋮ and
    + New pay entry are opened and what they hold is named, each item ringed as it's said (lines marked
    "menuTour": true). Every other lesson keeps this rule.
-2. **Endings.** Each lesson ends "Next: <the next lesson's title in Help order>." *Checked:* unit test TS1.
+2. **Endings.** No lesson says or shows "Next: …" or names another lesson (the bandleader, Dec 31: "eliminate the "Next" in tutorials as it's causing lots of refilms... maybe we'll add it back once the tutorials are set and done"). A lesson ends on its result, on screen and in the last line. Help's own Next button stays: it follows the list by itself. *Checked:* unit test TS1.
    **The last lessons (Rich, Dec 27, request 480: "Fix the endings as proposed, let's go get this done"):** the lessons
    last in Help order (second-band, and the Assistant where it's offered) end on what the viewer can now do, such as
    "Now you can run both bands from one phone." They never end on talk about lessons ("That's the last lesson…",
@@ -95,12 +95,11 @@ the lesson automatically; the rest are checked by hand in every review, every ti
    filler; the opening card says only what it will show (a hands-on one adds, once, that the member does each step). Every
    wording change goes past language reviewers (a radio-script editor, a UX writer and a plain-language musician) before
    it is filmed. *Checked:* unit test TS-NOMETA (every Show me card as the member sees it, and every lesson line).
-   **Approved exceptions (Rich, Dec 27: "Keep"):** a line may send the viewer to another lesson when that lesson
-   answers the question the line raises. Kept as they are: the overview's "See the Getting paid lessons to record a
-   payment and clear what's owed." and sub-gig's "To add her fee, watch Split the gig pay." (reworded Dec 28 by the bandleader, rule 20)
-   and stage-mode's line saying where to find the lesson again in Stage mode's three dots (Rich, Dec 28: "at least
-   tell them where to find it").
-   These are not filler; a new pointer of this kind needs the same yes.
+   **Approved exceptions (Rich, Dec 27: "Keep"):** the overview's "See the Getting paid lessons to record a payment and
+   clear what's owed.", sub-gig's "To add her fee, watch Split the gig pay." (reworded Dec 28 by the bandleader, rule 20)
+   and stage-mode's line saying where to find the lesson again in Gig mode's three dots (Rich, Dec 28: "at least tell
+   them where to find it"). He took out "Next: …" on Dec 31, not these. They stay in today's films. A new film adds no
+   pointer to another lesson (HARD RULE 2) unless he says yes to it.
 
    **Team practice (Dec 29), before filming:** a fresh reviewer checks every new or changed script against the app's
    code, tap by tap (what does the screen really show after the last tap?), before its take. The film's copy of the app
@@ -134,6 +133,14 @@ the *judgment* behind them: read it before writing a script, and review every cu
    Unit tests LF1–LF7 (lesson-facts.unit.test.mjs) fail when a script or recorder states a different value. They can't
    see facts that are only on screen, paraphrases ("about 45 minutes"), dates and weekdays, pay amounts, addresses,
    values a recorder builds in code, or the invented-titles mode: the truth review still checks those.
+
+22. **Rethink before re-filming (request 585, the bandleader, Dec 31).** When the app has changed, no lesson is filmed again from its old
+   script. First check the whole set against the app as it is now: is the lesson still needed, is it one job, is it under the right heading,
+   and in the right order within it? Then write it new. *Not checked by a test:* the lineup review does it.
+23. **Every lesson is open to everyone (request 596, the bandleader, Dec 31; first decided Dec 25).** No list, heading or closed row by role:
+   a sub may start a band one day, and sees what the app is worth only by seeing it. The app writes who does the job under the title and above
+   the play button, for example "Owners and admins do this. You're a sub in this band." A new film also says it once, where it matters.
+   *To be checked by a test when Help changes:* the list is the same for an owner, an admin, a musician and a sub.
 
 ## The test: a first-time viewer is never lost
 
@@ -219,9 +226,9 @@ See HARD RULE 1: "To share this rehearsal, tap the three dots." → (the menu st
 - **For band-wide results, say everyone gets it, then show one bandmate.** "Everyone in the band gets it. Here it is on Pat's phone." (Request 96.)
 - **Be precise about what others see.** "Bandmates can't see the details, just that you're busy and may not be free that day." (Request 114.)
 - **Smooth, unhurried sentences.** If a line crams in three ideas, split it or reword it. Read every line aloud at the narration's pace before filming. (Request 115.)
-- **Mistake and recovery stories end cleanly.** Say what went wrong, show the fix, then say how to do it right, pointing to the lesson that shows it. (Request 104.)
+- **Mistake and recovery stories end cleanly.** Say what went wrong, show the fix, then say how to do it right, in this lesson. (Request 104; it no longer points to another lesson, HARD RULE 2, Dec 31.)
 - **Real-world conditions in real words.** "If the venue's Wi-Fi or phone signal is weak or down, this screen still shows everything your phone last loaded." Show it on camera. (Request 121.)
-- **Open with what the lesson is for and close with a handoff.** The overview opens by saying what the app is. Every lesson ends naturally, and the overview names the next video. (Requests 117–118.)
+- **Open with what the lesson is for and close on its result.** The overview opens by saying what the app is. Every lesson ends naturally, and no lesson, the overview included, names another one (HARD RULE 2, Dec 31). (Requests 117–118.)
 - **Flow.** Each line follows from the last one: no jumps of place, person or topic without a bridge sentence.
 
 ## 8. Pronunciation
