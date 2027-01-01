@@ -188,6 +188,7 @@ test('TS6 a tablet turned while a tab was hidden lays that tab out as if it had 
     const T = await J.phone('ts-tab' + w, [], count, { viewport: { width: w, height: h }, screen: { width: w, height: h }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }), { page } = T;
     await page.goto(server.origin + '/?accounts=1'); await J.waitOnb(page, 'welcome');
     await page.evaluate(([e, p]) => firebase.auth().signInWithEmailAndPassword(e, p), ['pat.ts@example.test', PW]);   // (shortcut: signed in by code)
+    await J.waitOnb(page, 'none', 30000); await page.goto(server.origin + '/?accounts=1');
     for (let i = 0; ; i++) try { await J.homeShows(page, BAND); break; } catch (e) { if (i > 2) throw e; }   // two tablets at once on a busy machine
     await page.waitForFunction((N) => library.length >= N.songs && contacts.length >= N.contacts && sets.length === N.sets && msgs.length >= 100, BIG, { timeout: 30000 });
     return T;

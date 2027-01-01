@@ -6741,7 +6741,7 @@ function _collapseBandContactsForReset(reason){
   try {
     if(/^init-.*-after-go$/.test(reason || '')) return;   // FAST-OPEN: the same reset just ran, before going Home
     // TAP-SPEED: Mates is being left, or is about to be drawn: its places are put back once, after it has been drawn ('enter-band-after-render').
-    var going = /^(tab-leave-band|enter-band)$/.test(reason || '');
+    var going = /^(tab-leave-band|enter-band)$/.test(reason || ''), beside = _ootTab() && !!document.getElementById('contacts-pane');   // beside: a tablet's Contacts stays up; only its open rows close
     if(typeof cardStates !== 'undefined'){
       cardStates['contacts-list'] = true;
       Object.keys(cardStates).forEach(function(k){
@@ -6751,18 +6751,18 @@ function _collapseBandContactsForReset(reason){
     var list = document.getElementById('contacts-list');
     if(list){
       if(list.style.display !== 'none' && !going) list.scrollTop = 0;   // closed already: it is at its top (asking would lay out the page)
-      list.style.display = 'none';
+      if(!beside) list.style.display = 'none';
       list.style.removeProperty('max-height');
       list.style.removeProperty('padding-bottom');
       list.style.removeProperty('scroll-padding-bottom');
     }
     var addBtn = document.getElementById('contacts-add-btn');
-    if(addBtn) addBtn.style.display = 'none';
+    if(addBtn && !beside) addBtn.style.display = 'none';
     var pill = document.getElementById('contacts-pill');
     if(pill) pill.setAttribute('aria-expanded', 'false');
     var sub = document.getElementById('contacts-pill-sub');
     var sc = document.getElementById('sc-band');
-    if(sc) sc.classList.remove('contacts-open');
+    if(sc && !beside) sc.classList.remove('contacts-open');
     if(typeof _ootContactsPillText === 'function') _ootContactsPillText(); else if(sub) sub.textContent = 'Tap to view phone numbers · emails · band contact info';
     if(typeof rContacts === 'function') rContacts();
     if(typeof _resetBandScrollAfterContactsCollapse === 'function' && !going) _resetBandScrollAfterContactsCollapse(reason || 'contacts-reset');
@@ -31193,11 +31193,15 @@ function updateChatComposer(el){
   el = el || document.getElementById('cin');
   if(!el) return;
   try{
+    // TAP-SPEED: an empty box at the height an empty box was given at this width: nothing to measure.
+    var bare = window.innerWidth + '|' + el.placeholder;
+    if(!el.value && el._bare === bare && el.style.height === el._bareH) return;
     el.style.height = 'auto';
     var maxH = 108;
     var need = el.scrollHeight;   // read once: a second reading after the height is set lays the whole screen out again
     el.style.height = Math.max(42, Math.min(need, maxH)) + 'px';
     el.style.overflowY = (need > maxH) ? 'auto' : 'hidden';
+    if(!el.value && need){ el._bare = bare; el._bareH = el.style.height; }
   }catch(e){}
 }
 

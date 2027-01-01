@@ -41,6 +41,7 @@
   function mayEdit() { return !W._ootIsBandMode() || W._ootCan('setlist.update'); }
 
   // ── Setlists ─────────────────────────────────────────────────────────────────────────────────────────────────
+  var spot = { list: 0, pane: 0 };
   function pane() {
     var p = id('sl-pane'); if (p) return p;
     p = el('section'); p.id = 'sl-pane'; p.setAttribute('aria-label', 'Open setlist');
@@ -48,6 +49,8 @@
     p.addEventListener('pointerdown', function () { var s = p.getAttribute('data-id'); if (s && !W._expandedSetlistId) W._expandedSetlistId = s; }, true);
     id('sc-sets').insertBefore(p, id('se'));
     if (W.ResizeObserver) new ResizeObserver(fit).observe(p);
+    // Where each side is, noted as it scrolls: reading it as the tab opens would lay out what is about to be drawn again.
+    id('sc-sets').addEventListener('scroll', function (e) { var t = e.target; if (t.id === 'sll') spot.list = t.scrollTop; else if (t.classList && t.classList.contains('setlist-expanded-panel')) spot.pane = t.scrollTop; }, { capture: true, passive: true });
     return p;
   }
   /** A name too long for its line gets two smaller lines instead of "…". */
@@ -58,8 +61,8 @@
   }
   /** One drawing of the Setlists tab (rSets). listOnly: the editor is open in the pane's place. */
   function sets(listOnly) {
-    var sc = id('sc-sets'), p = pane(), shown = false;
-    var was = p.getAttribute('data-id') || '', old = p.querySelector('.setlist-expanded-panel'), at = old ? old.scrollTop : 0, listAt = id('sll').scrollTop;
+    var sc = id('sc-sets'), p = pane(), shown = false, end = null;
+    var was = p.getAttribute('data-id') || '', at = spot.pane, listAt = spot.list;
     sc.classList.toggle('sl-editing', !!listOnly);
     function fill(key, nodes) { p.textContent = ''; p.className = ''; p.setAttribute('data-id', key); nodes.forEach(function (n) { p.appendChild(n); }); shown = true; }
     return {
@@ -75,21 +78,22 @@
         if (!panel.querySelector('.sl-key:not(:empty)')) panel.classList.add('no-key');
         if (!panel.querySelector('.sl-bpm:not(:empty)')) panel.classList.add('no-bpm');
         fill(key, [head, panel]);
-        fit();
-        if (key === was) panel.scrollTop = at;
+        if (key !== was) spot.pane = 0;
+        end = function () { fit(); if (key === was && at) panel.scrollTop = at; };
       },
       /** No setlists at all (or still loading, or an error): the app's own words, in the pane. */
       none: function (words) { if (listOnly) return; fill('', [words]); p.className = 'sl-none'; },
       done: function () {
         if (listOnly) {
-          id('sll').scrollTop = listAt;
+          if (listAt) id('sll').scrollTop = listAt;
           // The editor's title in the colour the setlist has in the list beside it.
           var c = id('sll').querySelector('.sl-sel'), t = c && c.querySelector(':scope > div > div');
           if (t) { id('se').style.setProperty('--sl-title', t.style.backgroundImage); id('se').style.setProperty('--sl-stripe', c.style.borderLeftColor); }
           return;
         }
         if (!shown) { fill('', []); p.className = 'sl-none'; }
-        id('sll').scrollTop = listAt;
+        if (end) end();   // measured once, when all of the tab is drawn
+        if (listAt) id('sll').scrollTop = listAt;
         var card = id('sll').querySelector('.sl-sel');
         if (card && p.getAttribute('data-id') !== was) { var l = id('sll').getBoundingClientRect(), c = card.getBoundingClientRect(); if (c.top < l.top || c.bottom > l.bottom) card.scrollIntoView({ block: 'nearest' }); }
       }
