@@ -567,11 +567,11 @@ test('DBG20 a real crash, not a made one: with only the prevention taken out, th
   } finally { server.useBuild(null); }
 });
 
-// SHORTCUT: the library dies just after the page's nth look-up following the next tap (read), and the place it died is kept.
-const killAtRead = (page, n = 1) => page.evaluate(([K, nth]) => {
+// SHORTCUT: the library dies just after the page's nth look-up following the next tap (read; once: counted from when the phone keeps that note), and the place it died is kept.
+const killAtRead = (page, n = 1, once = '') => page.evaluate(([K, nth, from]) => {
   let left = nth; sessionStorage.removeItem('__killed');
-  for (const X of [firebase.firestore.DocumentReference.prototype, firebase.firestore.Query.prototype]) { const real = X.get; X.get = function () { const r = real.apply(this, arguments); if (--left === 0) { sessionStorage.setItem('__killed', this.path || 'list'); eval(K); } return r; }; }
-}, [KILL, n]);
+  for (const X of [firebase.firestore.DocumentReference.prototype, firebase.firestore.Query.prototype]) { const real = X.get; X.get = function () { const r = real.apply(this, arguments); if ((!from || localStorage.getItem(from)) && --left === 0) { sessionStorage.setItem('__killed', this.path || 'list'); eval(K); } return r; }; }
+}, [KILL, n, once]);
 /** It reconnects by itself, or (a window is open) offers Reconnect, and the person taps it. */
 const reconnects = async (s, was) => { const t = Date.now(); while (s.loads <= was) { if (Date.now() - t > 20000) throw new Error('it never reconnected'); await s.page.locator('#oot-dbg button').click({ timeout: 200 }).catch(() => {}); } };
 
@@ -688,17 +688,23 @@ test('DBG25 the library dies without noting it itself: the page doesn\'t freeze,
 
 test('DBG26 the app open twice on one phone: the copy left in the background comes back, reconnects once, keeps a message sent at that moment, and the two never set each other off', async () => {
   const s = await phone('DBG26-pat'), one = s.page;
+  // SHORTCUT: a page put to sleep is one whose timers stop (a phone does that to a page left in the background). They run on waking.
+  await s.ctx.addInitScript(() => {
+    const real = window.setTimeout, every = window.setInterval, held = []; let asleep = false;
+    const wrap = (f) => (typeof f !== 'function' ? f : function (...a) { if (asleep) held.push(() => f.apply(this, a)); else f.apply(this, a); });
+    window.setTimeout = (f, ms, ...a) => real(wrap(f), ms, ...a); window.setInterval = (f, ms, ...a) => every(wrap(f), ms, ...a);
+    window.__sleep = (on) => { asleep = on; if (!on) { document.dispatchEvent(new Event('visibilitychange')); held.splice(0).forEach((f) => f()); } };
+  });
   await startBand(s, 'Pat Lane', 'pat.dbg26@example.test', BAND); await J.openBandChat(one);
-  // SHORTCUT: Chrome is told to freeze the page, as a phone does by itself to one left in the background.
-  const cdp = await s.ctx.newCDPSession(one), freeze = (on) => cdp.send('Page.setWebLifecycleState', { state: on ? 'frozen' : 'active' });
+  const freeze = (on, page = one) => page.evaluate((x) => window.__sleep(x), on);
   await one.fill('#cin', 'From the first one');
   await freeze(true); await new Promise((r) => setTimeout(r, 6500));   // its hold on the phone's saved copy runs out after 5 seconds
   const two = { page: await s.ctx.newPage(), loads: 0 }; two.page.on('load', () => { two.loads++; });
   await two.page.goto(J.appUrl()); await J.homeShows(two.page, BAND);
   assert.equal(await two.page.evaluate(() => OOT_OFFLINE._state.persist), 'on', 'the second one has the phone\'s saved copy now');
   let a = s.loads; const b = two.loads;
-  const sent = one.evaluate(() => { document.getElementById('send-btn').click(); });   // a frozen page may hold this until it's back
-  await freeze(false); await sent; await reloaded(s, a);
+  await one.evaluate(() => { document.getElementById('send-btn').click(); window.__sleep(false); });   // the first thing they do as it wakes
+  await reloaded(s, a);
   await toastLike(one, /^Reconnected\. Your last change is saved\.$/);
   await J.openBandChat(two.page); await seesInChat(two.page, 'From the first one');
   const count = async (x) => Object.values(await listDocs(testEnv, 'bands/' + await bandId() + '/messages')).filter((m) => JSON.stringify(m).includes(x)).length;
@@ -710,10 +716,9 @@ test('DBG26 the app open twice on one phone: the copy left in the background com
   a = s.loads; await freeze(true); await new Promise((r) => setTimeout(r, 6500)); await freeze(false); await one.waitForTimeout(5000);
   assert.deepEqual([s.loads, two.loads], [a, b]);
   // The other way round: the second is put away, the first is opened afresh and has the saved copy again. The second reconnects once too.
-  const cdp2 = await s.ctx.newCDPSession(two.page);
-  await cdp2.send('Page.setWebLifecycleState', { state: 'frozen' }); await new Promise((r) => setTimeout(r, 6500));
+  await freeze(true, two.page); await new Promise((r) => setTimeout(r, 6500));
   await one.reload(); await J.homeShows(one, BAND); assert.equal(await one.evaluate(() => OOT_OFFLINE._state.persist), 'on'); a = s.loads;
-  await cdp2.send('Page.setWebLifecycleState', { state: 'active' }); await reloaded(two, b);
+  await freeze(false, two.page); await reloaded(two, b);
   await one.waitForTimeout(9000);
   assert.deepEqual([s.loads, two.loads], [a, b + 1], 'once, and it goes no further');
   await J.openBandChat(two.page); await J.openBandChat(one); await say(two.page, 'Still both here'); await seesInChat(one, 'Still both here');
@@ -734,9 +739,9 @@ test('DBG27 Delete my account, with the library dead at each look-up: they are t
   for (let n = 1; !gone && n < 30; n++) {
     await p.click('#app-confirm-ok'); await p.waitForSelector('#oot-del-reauth .ra-pw', { state: 'visible' });
     await p.fill('#oot-del-reauth .ra-pw', PW);
-    const was = s.loads; await killAtRead(p, n); await p.click('#oot-del-reauth .ra-go');
+    const was = s.loads; await killAtRead(p, n, 'oot_account_deleting'); await p.click('#oot-del-reauth .ra-go');
     await reconnects(s, was);
-    await p.waitForFunction(() => { const o = document.getElementById('oot-onboard'), c = document.getElementById('app-confirm'); return (c && getComputedStyle(c).display !== 'none') || (!sessionStorage.getItem('oot_db_resume') && o && o.getAttribute('data-onb') === 'welcome'); }, null, { timeout: 30000 });
+    await p.waitForFunction(() => { const o = document.getElementById('oot-onboard'), c = document.getElementById('app-confirm'); return (c && getComputedStyle(c).display !== 'none') || (!sessionStorage.getItem('oot_db_resume') && o && o.getAttribute('data-onb') === 'welcome'); }, null, { timeout: 30000 }).catch(async (e) => { throw new Error(e.message + ' round ' + n + ' ' + await p.evaluate(() => JSON.stringify([sessionStorage.getItem('__killed'), localStorage.getItem('oot_account_deleting'), document.getElementById('oot-onboard').getAttribute('data-onb'), document.getElementById('oot-onboard').style.display, OOT_DB_GUARD._stats(), window.__toasts]))); });
     gone = !(await p.isVisible('#app-confirm-ok'));
     if (gone) break;
     at.push(await p.evaluate(() => sessionStorage.getItem('__killed')));

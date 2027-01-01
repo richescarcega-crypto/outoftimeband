@@ -220,14 +220,20 @@
   /** Just after a tap: what is being done is what the person asked for. */
   function tapped() { return Date.now() - lastTap < 3000; }
   var steps = [];   // saves the person tapped for, that may have a next step, answered in the last 3 seconds
-  /** Something more was started as one was answered: it has a next step, and isn't done with. */
-  function follows() { var now = Date.now(); steps.forEach(function (x) { if (now - x.at < 300) x.more = 1; }); }
+  /** A look-up or a call started as one was answered may lead to its next step. Gives what to do when that is over. */
+  function follow() {
+    var now = Date.now(), on = steps.filter(function (x) { return now - x.last < 300; });
+    on.forEach(function (x) { x.open++; });
+    return function () { on.forEach(function (x) { x.open--; x.last = Date.now(); }); };
+  }
   /**
-   * Another tap: a save answered a moment ago that started nothing more is finished, and no reason to doubt what they do
-   * now (an invitation made, then a message sent, all in 3 seconds).
+   * The ones that may still have a next step. Not one with nothing more under way, once they've tapped something else: it is
+   * finished, and no reason to doubt what they do now (an invitation made, then a message sent, all in 3 seconds).
    */
-  function movedOn() { var now = Date.now(); steps = steps.filter(function (x) { return x.more || now - x.at < 300; }); }
-  function recent() { return steps = steps.filter(function (x) { return Date.now() - x.at < 3000; }); }
+  function recent() {
+    var now = Date.now();
+    return steps = steps.filter(function (x) { return now - x.at < 3000 && (x.tap === lastTap || x.open > 0 || now - x.last < 300); });
+  }
   var sentinel = function (v) { return marks && marks.get(v) || null; };
   /** An operation as plain data, or one marked "can't be repeated". */
   function op(kind, ref, args) {
@@ -253,10 +259,10 @@
       try { return run().then(null, function (e) { if (over(e)) { notice(false, e); return never(); } throw e; }); } catch (e) { if (!crashed(e)) throw e; notice(); return never(); }
     }
     var w = { at: Date.now(), ops: ops }, mine = !own;
-    if (own) w.own = 1; else { follows(); if (tapped()) w.tap = lastTap; }
+    if (own) w.own = 1; else if (tapped()) w.tap = lastTap;
     if (ops.some(function (o) { return o.no; })) w.no = 1;
     pending.push(w);
-    var done = function () { var i = pending.indexOf(w); if (i >= 0) pending.splice(i, 1); if (w.tap && !whole(w)) steps.push({ at: Date.now(), tap: w.tap, n: thing(w), p: ops.map(function (o) { return o.p; }).join(' ') }); };
+    var done = function () { var i = pending.indexOf(w); if (i >= 0) pending.splice(i, 1); if (w.tap && !whole(w)) steps.push({ at: Date.now(), last: Date.now(), open: 0, tap: w.tap, n: thing(w), p: ops.map(function (o) { return o.p; }).join(' ') }); };
     if (dead) { notice(mine); return never(); }
     var p;
     try { p = run(); } catch (e) { if (!crashed(e)) { done(); throw e; } notice(mine); return never(); }
@@ -287,8 +293,8 @@
     var real = proto[name];
     proto[name] = function () {
       var counted = counts && !quiet && !own, now = Date.now(), mine = !quiet && !own && (now - lastDo < 3000 || now < nextUntil) ? { p: this.path || 'list', tap: lastTap } : null;
-      if (counted) running++; if (mine) asks.push(mine); if (!quiet && !own) follows();
-      var end = function (ok) { if (counted) running--; var i = asks.indexOf(mine); if (i >= 0) { asks.splice(i, 1); if (ok) nextUntil = Date.now() + 100; } };
+      if (counted) running++; if (mine) asks.push(mine); var ended = quiet || own ? function () {} : follow();
+      var end = function (ok) { ended(); if (counted) running--; var i = asks.indexOf(mine); if (i >= 0) { asks.splice(i, 1); if (ok) nextUntil = Date.now() + 100; } };
       var died = function (e) { notice(counted, e); return never(); };   // it stays in the list
       try { return real.apply(this, arguments).then(function (r) { end(true); return r; }, function (e) { if (over(e)) return died(e); end(); throw e; }); }
       catch (e) { if (!crashed(e)) { end(); throw e; } return died(e); }
@@ -302,7 +308,7 @@
     var how = String((o && o.method) || (u && u.method) || 'GET').toUpperCase(), to = String((u && u.url) || u);
     var p = realFetch.apply(root, arguments);
     if (how === 'GET' || how === 'HEAD' || /google\.firestore/.test(to)) return p;
-    follows(); calls++; var end = function () { calls--; lastCall = Date.now(); }; p.then(end, end);
+    var ended = follow(); calls++; var end = function () { ended(); calls--; lastCall = Date.now(); }; p.then(end, end);
     return p;
   };
   /** One is under way, or just answered (its next step follows). Waited for up to 12 s after the library died. */
@@ -357,8 +363,8 @@
     var t = e.target; if (!t || !(t.tagName === 'TEXTAREA' || t.isContentEditable || (t.tagName === 'INPUT' && TEXT.test(t.type)))) return;
     lastInput = Date.now(); if (touched.indexOf(t) < 0) touched.push(t); if (touched.length > 60) touched.shift();
   }, true);
-  doc.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('button,a,[role="button"]'); if (b && !b.closest('#oot-dbg')) { movedOn(); lastTap = Date.now(); lastDo = finishes(b) ? lastTap : 0; } }, true);
-  doc.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.tagName !== 'TEXTAREA') { movedOn(); lastTap = Date.now(); lastDo = e.target.tagName === 'INPUT' && e.target.type !== 'search' ? lastTap : 0; } }, true);   // Enter sends, as a tap does
+  doc.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('button,a,[role="button"]'); if (b && !b.closest('#oot-dbg')) { lastTap = Date.now(); lastDo = finishes(b) ? lastTap : 0; } }, true);
+  doc.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.tagName !== 'TEXTAREA') { lastTap = Date.now(); lastDo = e.target.tagName === 'INPUT' && e.target.type !== 'search' ? lastTap : 0; } }, true);   // Enter sends, as a tap does
   function words(el) { return String(el.isContentEditable ? el.innerText : el.value || '').trim(); }
   function nameOf(el) {
     var l = el.closest('label') || (el.labels && el.labels[0]), t = '';

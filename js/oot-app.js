@@ -12332,6 +12332,14 @@ function _ootPendingJoin(op, value){
   } catch(e){}
   return '';
 }
+/** Resolves once the app has opened: its logo gone, and a band or a question on screen. Anything shown sooner is closed with the opening. */
+function _ootOpened(){
+  return new Promise(function(ok){ var t = setInterval(function(){
+    var o = document.getElementById('oot-onboard'), at = o && o.style.display !== 'none' ? o.getAttribute('data-onb') : '';
+    if(document.getElementById('oot-splash') || /^(loading|opening)$/.test(at) || (!at && !document.querySelector('.sc.on'))) return;
+    clearInterval(t); ok();
+  }, 300); });
+}
 /** Decides the next screen from: invitation in the link, signed-in account, its bands. */
 function _ootOnbRoute(){
   var S = window.OOT_BAND_SETUP;
@@ -12348,7 +12356,7 @@ function _ootOnbRoute(){
     }).then(_ootOnbRoute);
   }
   // DELETE-ACCOUNT-CUT-OFF: they asked for the account to be deleted, and it stopped part-way.
-  if(OOT_ONB.user && window.OOT_DELETE_ACCOUNT) window.OOT_DELETE_ACCOUNT.unfinished(OOT_ONB.user.uid, _ootDeleteAccountCtx);
+  if(OOT_ONB.user && window.OOT_DELETE_ACCOUNT) window.OOT_DELETE_ACCOUNT.unfinished(OOT_ONB.user.uid, _ootDeleteAccountCtx, _ootOpened);
   // TERMS-AT-SIGNUP: a signed-in account that hasn't agreed to this version of the Terms and Privacy policy is asked first.
   if(OOT_ONB.user && window.OOT_LEGAL && OOT_ONB.termsOk !== OOT_ONB.user.uid) return _ootTermsGate(_ootOnbRoute);
   if(OOT_ONB.joinParamBad) return _ootOnbInviteProblem('not-found', null);

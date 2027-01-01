@@ -232,12 +232,12 @@
    * there. Keep my account: not asked again.
    */
   var told = false, kept = false;
-  function unfinished(uid, ctxNow) {
+  function unfinished(uid, ctxNow, opened) {
     if (told || !uid || half() !== uid) return Promise.resolve(false);
     told = true;
-    var ctx = ctxNow();
-    return ctx.confirm({ title: 'Your account isn\u2019t deleted yet', message: 'Something stopped it part-way. Delete it again to finish.\nIf you keep your account, what was already removed stays removed.',
-      okLabel: 'Delete account', cancelLabel: 'Keep my account', destructive: true }).then(function (ok) {
+    var ctx = null;
+    return Promise.resolve(opened && opened()).then(function () { ctx = ctxNow(); return ctx.confirm({ title: 'Your account isn\u2019t deleted yet', message: 'Something stopped it part-way. Delete it again to finish.\nIf you keep your account, what was already removed stays removed.',
+      okLabel: 'Delete account', cancelLabel: 'Keep my account', destructive: true }); }).then(function (ok) {
       if (!ok) { half(null); return false; }
       return ctx.myBands(ctx.db, ctx.uid).then(function (bands) {
         if (ownedBands(bands).length) return start(ctx);
