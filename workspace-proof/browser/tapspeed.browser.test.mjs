@@ -419,17 +419,18 @@ test('TS14 a page opened as an update goes out, with js/oot-app.js still the one
   } finally { await page.unroute('**/js/oot-app.js*'); await page.reload(); await J.homeShows(page, BAND); }
 });
 
-test('TS15 after a note, one small change still has the browser look at a few things, not the whole page; the note goes up and down with a window', { timeout: 120000 }, async () => {
+test('TS15 after a note, one small change still has the browser look at a few things, not the whole page', { timeout: 120000 }, async () => {
   const { page } = S, cdp = await S.ctx.newCDPSession(page);
-  await page.reload(); await page.waitForFunction((N) => library.length === N.songs && contacts.length === N.contacts, BIG, { timeout: 120000 }); await tab(page, 'songs');
+  await page.reload(); await page.waitForFunction((N) => library.length >= N.songs && contacts.length >= N.contacts, BIG, { timeout: 30000 }); await tab(page, 'songs');   // (or more: TS3 adds one of each)
   const one = async () => { await page.waitForTimeout(1500); const ev = [], on = (e) => ev.push(...e.value); cdp.on('Tracing.dataCollected', on); await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline'] } });
     await page.evaluate(() => new Promise((r) => { const n = document.querySelectorAll('#library-list .song-cover-box')[3]; n.style.backgroundImage = n.style.backgroundImage ? '' : "url('ts15.png')"; n.classList.toggle('has-art'); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 30))); }));   // as a song's picture arriving
     const done = new Promise((r) => cdp.once('Tracing.tracingComplete', r)); await cdp.send('Tracing.end'); await done; cdp.off('Tracing.dataCollected', on); return Math.max(...ev.filter((e) => e.name === 'UpdateLayoutTree').map((e) => e.args.elementCount || 0)); };
   const words = await page.evaluate(() => { const w = window.__forbiddenMarkers; window.__forbiddenMarkers = []; return w; });
   try {
     const before = await one(); await page.evaluate(() => toast('Saved', { tone: 'success' })); await page.waitForFunction(() => document.getElementById('app-toast').style.display === 'none', null, { timeout: 15000, polling: 200 });
-    const after = await one(); console.log('elements styled for one change', before, 'after a note', after); assert.ok(before < 200 && after < 200, `${before} before a note, ${after} after`);
+    const after = await one(); console.log('elements styled for one change', before, 'after a note', after); assert.ok(before > 0 && after > 0 && before < 200 && after < 200, `${before} before a note, ${after} after`);
   } finally { await page.evaluate((w) => { window.__forbiddenMarkers = w; }, words); }
+  // And what the styles did by themselves before, and the note's classes do now, still holds: it keeps clear of a window that opens under it. (Not a proof of the change: the version before passes this part.)
   const place = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => { const b = document.getElementById('app-toast').getBoundingClientRect(); r(b.top < innerHeight / 2 ? 'top' : 'bottom'); })));
   await page.evaluate(() => toast('Saved', { duration: 9000 })); const was = [await place()];
   await page.evaluate(() => { const o = document.createElement('div'); o.className = 'oot-sheet-ov'; o.id = 'ts15'; document.body.appendChild(o); }); was.push(await place()); await page.evaluate(() => document.getElementById('ts15').remove()); was.push(await place());
