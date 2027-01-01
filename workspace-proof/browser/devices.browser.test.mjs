@@ -121,7 +121,7 @@ async function send(page, words) {
   await page.locator('#chat-thread-screen', { hasText: words }).waitFor({ timeout: 15000 });
 }
 const reads = async (page, words) => { await J.openBandChat(page); await page.locator('#chat-thread-screen', { hasText: words }).waitFor({ timeout: 20000 }); };
-/** What a code may hold: the address, the mark and five characters that name nobody. */
+/** What a code may hold: the address, the mark and five characters that don't show whose code it is. */
 const plain = (link) => { assert.match(link, new RegExp('^' + server.origin.replace(/[.]/g, '\\.') + '/\\?signin=[0-9a-v]{5}$')); return link; };
 const app = () => server.origin + '/?signin';   // as in an older link, with no characters
 
@@ -264,6 +264,37 @@ test('DV5 a device already signed in says who, unless it is the same person; an 
   await t.goto(opened(app())); await J.waitOnb(t, 'signed-in-as');
   assert.doesNotMatch(await say(t, '#oot-onboard'), /different account/, 'an older link can’t tell, so it only says who is signed in');
   await t.goto(opened(code)); await J.waitOnb(t, 'signed-in-as'); await t.click('#oot-onboard .dv-switch'); await J.waitOnb(t, 'sign-in');
+
+  // Kim has a half-written message and a change with no signal: switching says so first, and Stay keeps both.
+  const lost = await J.phone('DV5-unsent', [], null, TABLET), m = lost.page;
+  const LONG = 'kimberly.alexandra.lowe.and.the.pier.three.rhythm.section.bookings@example.test';
+  await J.startBand(lost, 'Kimberly Alexandra Lowe-Montgomery', LONG, 'Pier Four');
+  await J.openBandChat(m); await m.fill('#cin', 'Can you bring the'); await m.goto(opened(code)); await J.waitOnb(m, 'signed-in-as');
+  await m.click('#oot-onboard .dv-switch'); await m.locator('#app-confirm-title', { hasText: 'Erase what isn’t sent?' }).waitFor();
+  assert.equal(await say(m, '#app-confirm-message'), 'Kimberly Alexandra Lowe-Montgomery has an unsent message on this device. Switching accounts erases that. To keep it, tap Stay, then Keep using this account, and send it first.');
+  await pic(m, 'unsent'); await m.click('#app-confirm-cancel'); await J.waitOnb(m, 'signed-in-as');
+  // SHORTCUT: the database's own answer is held back, as on a phone whose change hasn't reached the server.
+  await m.evaluate(() => { window.__w = db.waitForPendingWrites; db.waitForPendingWrites = () => new Promise(() => {}); });
+  await m.click('#oot-onboard .dv-switch'); await m.locator('#app-confirm-message', { hasText: 'an unsent message and changes still waiting to be sent on this device' }).waitFor({ timeout: 8000 });
+  await m.click('#app-confirm-cancel'); await m.evaluate(() => { db.waitForPendingWrites = window.__w; });
+  // A long address and name stay on the card, on a small phone and with letters 30% larger.
+  const inside = async (x, at) => { for (const big of [false, true]) { const r = await x.evaluate((k) => {
+    const o = document.getElementById('oot-onboard'), all = [...o.querySelectorAll('.onb-card *')].filter((e) => !e.closest('svg')); all.forEach((e) => e.style.removeProperty('font-size'));
+    const z = all.map((e) => parseFloat(getComputedStyle(e).fontSize)); if (k) all.forEach((e, i) => e.style.setProperty('font-size', z[i] * 1.3 + 'px', 'important'));   // SHORTCUT: as an Android phone's text size does
+    const c = o.querySelector('.onb-card').getBoundingClientRect(), off = all.filter((e) => e.getClientRects().length && (e.getBoundingClientRect().right > c.right + 1 || (e.scrollWidth > e.clientWidth + 1 && e.clientWidth && e.tagName !== 'INPUT'))).map((e) => e.className + ':' + e.textContent.slice(0, 20));
+    return { side: o.scrollWidth - o.clientWidth, off }; }, big); assert.deepEqual(r, { side: 0, off: [] }, at + (big ? ' large' : '')); await pic(x, 'long-' + at + (big ? '-large' : '')); } };
+  await m.setViewportSize({ width: 360, height: 640 }); await inside(m, 'signed-in-as');
+  await m.click('#oot-onboard .dv-stay'); await J.waitOnb(m, 'none'); await J.homeShows(m, 'Pier Four'); await J.openBandChat(m);
+  assert.equal(await m.inputValue('#cin'), 'Can you bring the', 'nothing was erased'); await m.fill('#cin', '');
+  await m.goto(opened(code)); await J.waitOnb(m, 'signed-in-as'); await m.click('#oot-onboard .dv-switch'); await J.waitOnb(m, 'sign-in');   // nothing unsent: no question
+  const SMALL = Object.assign({}, PHONE, { viewport: { width: 360, height: 640 }, screen: { width: 360, height: 640 } });
+  const one = await J.phone('DV5-long', [], null, SMALL), y = one.page, NEW = 'new.' + LONG;
+  await y.goto(server.origin + '/?accounts=1'); await J.waitOnb(y, 'welcome'); await y.click('#oot-onboard .onb-go-create'); await J.waitOnb(y, 'create-account');
+  await J.createAccount(y, 'Kim', NEW); await J.waitOnb(y, 'create-band'); await y.click('#oot-onboard .onb-signout'); await J.waitOnb(y, 'welcome'); await y.click('#oot-onboard .onb-go-signin'); await J.waitOnb(y, 'sign-in');
+  await y.fill('#oot-onboard .onb-email', NEW); await y.fill('#oot-onboard .onb-password', PW); await y.click('#oot-onboard .onb-submit'); await J.waitOnb(y, 'create-band'); await y.locator('#oot-onboard .onb-newaddr').waitFor();
+  await inside(y, 'no-band'); await y.click('#oot-onboard .onb-signout'); await J.waitOnb(y, 'welcome');
+  await y.goto(opened(code, true)); await J.waitOnb(y, 'sign-in'); await google(y, { email: 'google.' + LONG, name: 'Kim' }); await J.waitOnb(y, 'terms-new'); await inside(y, 'new-address');
+  await lost.ctx.close(); await one.ctx.close();
 
   // An address with no band: first made on a phone, then typed here by mistake. Signing out leads back to Sign in.
   const lee = await J.phone('DV5-lee', [], null, PHONE), l = lee.page;

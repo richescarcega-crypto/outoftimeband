@@ -5,8 +5,9 @@
  *
  * The code is drawn here, on this device (js/vendor/qrcode-generator.js), so it works with no signal. It holds the app's
  * public web address and the mark ?signin=, nothing about the person, the band or an invitation. The mark ends in five
- * characters: two drawn at random each time, and three worked out from those and the account (tag()). They can't be turned
- * back into an account, and two codes from one person don't match. A device that is already signed in works out its own
+ * characters: two drawn at random each time, and three worked out from those and the account (tag()). They don't
+ * show whose code it is: about one account in 32,768 gives the same three, and two codes from one person don't match.
+ * Someone who already has an account's own id could check whether a code may be that account's, and no more. A device that is already signed in works out its own
  * three, so it can tell "the same person" (say nothing) from "someone else" (ask(): say who, and offer to switch).
  *
  * What ?signin does on the other device (js/oot-app.js _ootOnbWelcome calls land()): it opens Sign in, not Create an
@@ -25,7 +26,7 @@
   /** The other device, as the page calls it. */
   function other() { return onTablet() ? 'phone' : 'tablet'; }
   function home(href) { return String(href || W.location.href).split(/[?#]/)[0].replace(/index\.html$/, ''); }
-  /** Three characters from two random ones and the account: one account in 32,768 shares them, so they name nobody. */
+  /** Three characters from two random ones and the account: one account in 32,768 shares them, so they don't show whose code it is. */
   function tag(salt, uid) {
     var h = 2166136261, s = salt + ':' + uid;
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -111,13 +112,29 @@
     if (told && tag(m.slice(0, 2), u.uid) === m.slice(2)) return false;
     var who = u.displayName || u.email || 'Someone';
     var card = W._ootOnbScreen('signed-in-as', who + ' is signed in here',
-      '<p class="onb-muted">This device uses <b>' + esc(u.email || who) + '</b>.' + (told ? ' The code or link you opened is from a different account.' : '') + '</p>' +
+      '<p class="onb-muted onb-newaddr">This device uses <b>' + esc(u.email || who) + '</b>.' + (told ? ' The code or link you opened is from a different account.' : '') + '</p>' +
       '<button class="onb-primary dv-switch" type="button">Switch accounts</button>' +
       '<button class="onb-secondary dv-stay" type="button">Keep using this account</button>' +
-      '<p class="onb-muted">Switching signs ' + esc(who) + ' out on this device. Then sign in the same way as on your other device.</p>');
-    card.querySelector('.dv-switch').onclick = function () { this.disabled = true; W._ootAccountSignOut(); };
+      '<p class="onb-muted onb-newaddr">Switching signs ' + esc(who) + ' out on this device. Then sign in the same way as on your other device.</p>');
+    card.querySelector('.dv-switch').onclick = function () {
+      var b = this; b.disabled = true;
+      unsent(u).then(function (what) {
+        if (!what) return W._ootAccountSignOut();
+        b.disabled = false;
+        return W.appConfirm({ title: 'Erase what isn’t sent?', message: who + ' has ' + what + ' on this device. Switching accounts erases that. To keep it, tap Stay, then Keep using this account, and send it first.', okLabel: 'Erase and switch', cancelLabel: 'Stay' })
+          .then(function (ok) { if (ok) { b.disabled = true; W._ootAccountSignOut(); } });
+      });
+    };
     card.querySelector('.dv-stay').onclick = function () { next(); };
     return true;
+  }
+  /** What signing this account out would erase here, in words; '' when nothing. Changes still not at the server after 3 seconds count. */
+  function unsent(u) {
+    var n = 0, d = null;
+    try { n = W.OOT_DRAFTS.count(W.localStorage, u.uid); } catch (e) {}
+    try { d = typeof db !== 'undefined' && db && db.waitForPendingWrites ? db : null; } catch (e) {}
+    var wait = !d ? Promise.resolve(false) : Promise.race([d.waitForPendingWrites().then(function () { return false; }, function () { return true; }), new Promise(function (r) { setTimeout(function () { r(true); }, 3000); })]);
+    return wait.then(function (late) { return [n ? (n === 1 ? 'an unsent message' : n + ' unsent messages') : '', late ? 'changes still waiting to be sent' : ''].filter(Boolean).join(' and '); });
   }
   /** Signed out, on the first screen: true when it opened Sign in (or the Home Screen steps) in place of Create an account. */
   function land() {
@@ -157,6 +174,8 @@
     '#oot-devices .dv-forgot{min-height:44px;padding:0;margin:0;text-align:left;font-size:15.5px;width:auto;}#oot-devices .dv-forgot[hidden]{display:none;}',
     '#oot-devices .dv-alt{border-top:1px solid var(--sh-line);padding-top:14px;}#oot-devices .dv-h{font:700 16px/1.3 "Exo 2",sans-serif;color:var(--sh-value);margin-bottom:8px;}#oot-devices .dv-link{font-size:15px;text-overflow:ellipsis;}#oot-devices .dv-btns{display:flex;gap:10px;}#oot-devices .dv-btns button{flex:1;}',
     '#oot-onboard .dv-ios{margin:12px 0 6px;padding-left:24px;font:500 17px/1.45 "Exo 2",sans-serif;text-align:left;}#oot-onboard .dv-ios li{margin:0 0 10px;}#oot-onboard .dv-ios .ii-share{vertical-align:-3px;}',
+    // A long address or name wraps on the card (the who-is-signed-in, no-band and new-address screens, and their Sign out).
+    '#oot-onboard :is(.onb-newaddr,.onb-signout),#oot-onboard[data-onb="signed-in-as"] .onb-title{max-width:100%;overflow-wrap:anywhere;}#oot-onboard .onb-signout{text-align:left;}',
     '.dv-line{margin:0;text-align:center;font:600 15px/1.4 "Exo 2",sans-serif;text-wrap:balance;}#oot-onboard .dv-line{margin:12px 0 0;font-size:14.5px;}',
     // A tablet: the code big enough to scan from arm's length, upright and sideways. Any screen on its side: code left, steps right.
     '@media (min-width:600px) and (min-height:600px){#oot-devices .oot-sheet-card{max-width:620px;}#oot-devices .dv-code{width:min(400px,46vh);}}',

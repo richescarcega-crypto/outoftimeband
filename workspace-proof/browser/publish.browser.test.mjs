@@ -235,4 +235,23 @@ test('DOOR2 a slow first opening from the icon, a browser tab, an invitation lin
   const w = await opened('typing', IPHONE, true); await first(w.page); await w.page.click('#oot-door .d-email'); await w.page.keyboard.type('pat@ex'); w.go();
   await w.page.keyboard.type('ample.test', { delay: 200 }); await left(w.page);
   assert.deepEqual(await w.page.evaluate(() => [document.querySelector('#oot-onboard .onb-email').value, document.activeElement.className]), ['pat@example.test', 'onb-input onb-email']); await done(w);
+  // Sign in tapped too soon, then more typing: the held tap is let go, so half a password is never sent.
+  const h = await opened('half', IPHONE, true); let sent = 0; await first(h.page); h.page.on('request', (r) => { if (/signInWithPassword/.test(r.url())) sent++; });
+  await h.page.fill('#oot-door .d-email', 'pat@example.test'); await h.page.click('#oot-door .d-password'); await h.page.keyboard.type('half'); await h.page.click('#oot-door .d-submit'); assert.equal(await h.page.innerText('#oot-door .d-submit'), 'One moment…');
+  await h.page.click('#oot-door .d-password'); await h.page.keyboard.type('-more'); assert.equal(await h.page.innerText('#oot-door .d-submit'), 'Sign in');
+  h.go(); await left(h.page); await h.page.waitForTimeout(1200); assert.equal(await h.page.inputValue('#oot-onboard .onb-password'), 'half-more'); assert.equal(sent, 0); await done(h);
+  // The app's main file never comes: the screen and what was typed stay, with what to do. Try again brings the app, and the email.
+  for (const icon of [true, false]) {
+    const f = await phone('door2-fail-' + icon, null, IPHONE); if (icon) await f.ctx.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));
+    let on = true; await f.ctx.route((u) => /\/js\/oot-app\.js$/.test(u.pathname), (r) => (on ? r.abort() : r.continue()));
+    await f.page.goto(origin + '/').catch(() => {}); await first(f.page); await f.page.locator('#oot-door .d-late').waitFor({ timeout: 15000 });
+    assert.equal(await f.page.innerText('#oot-door .d-late p'), 'GigLine didn’t finish loading. Check your signal.');
+    if (icon) { await f.page.fill('#oot-door .d-email', 'pat@example.test'); await f.page.fill('#oot-door .d-password', PW); await f.page.click('#oot-door .d-submit'); assert.equal(await f.page.innerText('#oot-door .d-submit'), 'Sign in', 'no promise it can’t keep'); }
+    await f.page.waitForTimeout(16000); assert.equal(await f.page.locator('#oot-door').count(), 1, 'no empty Home'); if (icon) assert.equal(await f.page.inputValue('#oot-door .d-password'), PW);
+    await shot(f.page, 'door2-fail-' + (icon ? 'icon' : 'tab'));
+    await f.page.click('#oot-door .d-again'); await f.page.waitForLoadState('load'); await first(f.page); await f.page.locator('#oot-door .d-late').waitFor({ timeout: 15000 });   // still no signal: the same again
+    if (icon) { assert.deepEqual([await f.page.inputValue('#oot-door .d-email'), await f.page.inputValue('#oot-door .d-password')], ['pat@example.test', '']); assert.equal(await f.page.evaluate((pw) => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]).includes(pw), PW), false, 'a password is never saved'); }
+    on = false; await f.page.click('#oot-door .d-again'); await onb(f.page, icon ? 'sign-in' : 'welcome'); await left(f.page);
+    if (icon) assert.equal(await f.page.inputValue('#oot-onboard .onb-email'), 'pat@example.test'); await f.ctx.close();
+  }
 });
