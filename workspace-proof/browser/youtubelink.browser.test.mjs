@@ -77,7 +77,7 @@ test('YT1 the band\'s YouTube page: added by the leader, three buttons a thumb c
   await k.setViewportSize({ width: 412, height: 915 }); await k.waitForTimeout(400);
   // HOME-LINK-TILES: the three pictures fill their buttons (an older rule had held every mark at 16 px), with no circle behind them.
   const marks = await k.$$eval('#oot-home-photo .oot-home-links a', (as) => as.map((a) => { const r = a.querySelector('svg').getBoundingClientRect(), c = getComputedStyle(a); return [Math.round(r.width), Math.round(r.height), c.backgroundColor, c.backgroundImage]; }));
-  assert.deepEqual(marks, [[46, 46, 'rgba(0, 0, 0, 0)', 'none'], [46, 46, 'rgba(0, 0, 0, 0)', 'none'], [46, 32, 'rgba(0, 0, 0, 0)', 'none']]);
+  assert.deepEqual(marks, [[46, 46, 'rgba(0, 0, 0, 0)', 'none'], [46, 46, 'rgba(0, 0, 0, 0)', 'none'], [46, 46, 'rgba(0, 0, 0, 0)', 'none']]);
   // Android: in place of the app, asked for once; one Back is Home again.
   const tabs = kit.ctx.pages().length;
   await Promise.all([k.waitForURL(YT), k.click('#oot-home-photo .oot-link-yt')]);
