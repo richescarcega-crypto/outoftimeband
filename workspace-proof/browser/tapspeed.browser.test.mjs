@@ -15,12 +15,14 @@
 // TS8: Back pressed just after a tab is tapped is obeyed. TS9: a song picture that failed with no signal comes back with it.
 // TS10: a reaction strip left open closes when the conversation is opened again. TS11: an alert or link wins over a tap just made.
 // TS12: Songs scrolled while its rows are still arriving stays put, and every song comes.
+// TS13: a tap or a key in the moment after a tab is tapped comes after that tab, never under it.
 // Local emulators, a fictional band.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - the band's past and its bandmates are written straight to the local database (big-band.mjs), and so are the changes a
 //     bandmate makes in TS3;
 //   - a song with no picture to load is made by the test refusing it (TS9); two things in one moment are done by code (TS2, TS11);
+//   - TS13 makes the moment after a tap last 0.3 s by keeping the page's next frame back, as on a tablet too busy to draw;
 //   - draws, frames and measurements are counted by code added to the page (page.evaluate, addInitScript).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -367,4 +369,33 @@ test('TS12 Songs scrolled while its rows are still arriving: the list stays wher
   assert.ok(early.length > 0, 'it was scrolled before all the rows were there'); assert.ok(end[0] > 100, 'it did scroll');
   for (let i = 1; i < top.length; i++) assert.ok(top[i][0] >= top[i - 1][0] - 1, 'it never jumps back: ' + JSON.stringify(top.slice(i - 1, i + 1)));
   assert.equal(end[2], await page.evaluate(() => library.length)); const t = await page.evaluate(() => Array.from(document.querySelectorAll('#library-list .song-card-title')).map((e) => e.textContent)); assert.deepEqual(t, [...t].sort((a, b) => a.localeCompare(b)));
+});
+
+test('TS13 a tap or a key in the moment after a tab is tapped comes after that tab: a menu stays, nothing opens over the wrong tab, nothing out of sight is pressed', { timeout: 240000 }, async () => {
+  const { page } = S, cdp = await S.ctx.newCDPSession(page), at = async (q) => { const b = await page.locator(q).first().boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+  const tap = (p) => { cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] }); return cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
+  const watch = () => page.evaluate(() => { window.__seen = []; const g = window.__go = window.__go || window.go; window.go = function (id) { __seen.push('opens ' + id); return g.apply(this, arguments); };
+    if (!window.__ob) { window.__ob = new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.classList && n.classList.contains('oot-action-backdrop')) __seen.push('menu ' + n.id); }))); __ob.observe(document.body, { childList: true }); window.addEventListener('click', (e) => { if (e.isTrusted && !e.target.closest('#tabs')) __seen.push('pressed ' + (e.target.closest('[id]') || {}).id); }); } });
+  const busy = () => page.evaluate(() => { const r = window.__raf = window.__raf || window.requestAnimationFrame; window.requestAnimationFrame = () => 0; setTimeout(() => { window.requestAnimationFrame = r; }, 900); });
+  const now = () => page.evaluate(() => ({ tab: document.querySelector('.sc.on').id, rows: document.querySelectorAll('#home-menu-popup .songs-sheet-btn').length, other: document.querySelectorAll('.oot-action-backdrop:not(#home-menu-popup)').length, seen: __seen.slice() })), out = {};
+  const reset = async () => { await page.evaluate(() => { _ootCloseAllPopMenus(); document.activeElement && document.activeElement.blur(); document.getElementById('tb-home').click(); }); await page.waitForSelector('#sc-home.on'); await page.waitForTimeout(700); };
+  for (const again of ['', ' after a reload']) {
+    if (again) { await page.reload(); await J.homeShows(page, BAND); await page.waitForTimeout(3500); } await reset(); await watch();
+    const home = await at('#tb-home'), cal = await at('#tb-cal'), dots = await at('#home-menu-btn'); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+    for (const [name, first] of [['home', home], ['cal', cal]]) { await watch(); await busy(); tap(first); await tap(dots); await page.waitForTimeout(2500); out[name + again] = await now(); await reset(); }
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  }
+  console.log('TS13 ' + JSON.stringify(out));
+  for (const again of ['', ' after a reload']) { const h = out['home' + again], c = out['cal' + again];
+    assert.equal(h.tab, 'sc-home'); assert.ok(h.rows > 8, 'Home, then ⋮: the menu is there with its rows' + again); assert.deepEqual(h.seen.filter((x) => !/^pressed/.test(x)), ['opens home', 'menu home-menu-popup'], 'Home first, then its menu' + again);
+    assert.equal(c.tab, 'sc-cal'); assert.equal(c.rows + c.other, 0, 'Calendar, then where Home’s ⋮ was: no menu over Calendar' + again); assert.deepEqual(c.seen, ['opens cal'], 'and nothing pressed' + again); }
+  // The same tab tapped twice: opened once.
+  await reset(); const twice = await at('#tb-cal'); await watch(); await busy(); tap(twice); await tap(twice); await page.waitForTimeout(1500); assert.deepEqual((await now()).seen, ['opens cal'], 'a double tap opens it once');
+  // The band's bar, over every tab: its tap is kept, with the tab open.
+  await reset(); const bar = await page.locator('#oot-band-bar').boundingBox(); console.log('TS13 band bar ' + JSON.stringify(bar)); if (bar && bar.height > 20) { await watch(); await busy(); tap(twice); await tap({ x: bar.x + bar.width / 2, y: bar.y + bar.height / 2 }); await page.waitForTimeout(1500); const b = await now(); assert.deepEqual([b.seen[0], /^pressed oot-band-bar/.test(b.seen[1])], ['opens cal', true], JSON.stringify(b.seen)); await page.evaluate(() => document.querySelectorAll('.oot-sheet-ov, .oot-action-backdrop').forEach((x) => x.remove())); }
+  // A key: the tab first, then the key. The bar over every tab: pressed, and the tab is open.
+  await reset(); await page.focus('#tb-cal'); await watch(); await busy(); const keys = page.evaluate(() => new Promise((f) => window.addEventListener('keydown', function k(e) { if (e.key !== 'Escape') return; window.removeEventListener('keydown', k); f(document.querySelector('.sc.on').id); })));
+  page.keyboard.press('Enter'); await page.keyboard.press('Escape'); assert.equal(await keys, 'sc-cal', 'the tab is open when the next key comes');
+  await reset(); await page.evaluate(() => { const b = document.createElement('button'); b.id = 'zz-shared'; b.style.cssText = 'position:fixed;left:150px;top:300px;width:90px;height:60px;z-index:9'; b.onclick = () => { b.textContent = document.querySelector('.sc.on').id; }; document.body.appendChild(b); });   // (shortcut: a button outside the tabs, added by the test)
+  const cal = await at('#tb-cal'), shared = await at('#zz-shared'); await busy(); tap(cal); await tap(shared); await page.waitForTimeout(1200); assert.equal(await page.textContent('#zz-shared'), 'sc-cal', 'a button over every tab is pressed, with the tab open'); await page.evaluate(() => document.getElementById('zz-shared').remove());
 });

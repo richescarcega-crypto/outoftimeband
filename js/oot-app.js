@@ -5192,6 +5192,7 @@ function _ootBackLevels(){
 }
 /** The phone's Back: dismiss the top layer only. Never leaves the app (as r968). */
 function _ootBackOne(){
+  _ootLateTap++;   // a screen still loading doesn't open after Back
   if(_ootTabRun) _ootTabRun();   // Back in the moment after a tab was tapped: that tab first, then back from it
   var vis = _ootBackVis;
   // STAGE-GIG-FIXES: Stage mode covers everything, so the phone's Back closes it (its settings first) before anything
@@ -7024,15 +7025,17 @@ function _ootLinkifyInto(el, text){
 /* TAP-LIGHT (the bandleader, Jan 1: "the tab didn't light up … took 4 seconds to light up and navigate"). A tab lights as the
    finger comes down, and that is on screen before the tab itself is drawn. The last tab tapped wins: one tapped and passed
    by before it was drawn is never drawn. Only a person's tap on the seven buttons waits that moment; the app's own taps and
-   everything else open at once, as before, and take the place of a tab still waiting. Back opens the waiting tab first. */
+   everything else open at once, as before, and take the place of a tab still waiting. Back opens the waiting tab first, and so
+   does the next tap or key anywhere else. The tab that is already open is lit already, so tapping it again waits for nothing. */
 var _ootTabTaps = 0, _ootTabWaiting = '', _ootTabDone = 0, _ootTabRun = null, _ootTabDowns = 0;
 function _ootTabLight(id){ ['home', 'cal', 'songs', 'sets', 'chat', 'band', 'pay'].forEach(function(t){ var b = document.getElementById('tb-' + t); if(b && b.classList.contains('on') !== (t === id)) b.classList.toggle('on', t === id); }); }
 function _ootTabTap(id, btn){
+  var sc = document.getElementById('sc-' + id), again = !_ootTabWaiting && !!sc && sc.classList.contains('on');
   var n = ++_ootTabTaps, done = false; _ootTabWaiting = id; _ootTabLight(id);
   var run = function(){ if(done) return; done = true; if(n !== _ootTabTaps) return; _ootTabWaiting = ''; _ootTabRun = null; window._ootTabDrawing = id; try { go(id, btn); } finally { window._ootTabDrawing = ''; _ootTabDone = performance.now(); } };
   // This tap came while the tab tapped before it was being drawn: that one is passed over, so this is drawn before the next picture.
   // The app's own tap (Find anything, Help, a walkthrough) goes on to what is in that tab, so it is open at once.
-  var e = window.event; if(e && e.type === 'click' && (!e.isTrusted || e.timeStamp < _ootTabDone)){ run(); return; }
+  var e = window.event; if(again || (e && e.type === 'click' && (!e.isTrusted || e.timeStamp < _ootTabDone))){ run(); return; }
   _ootTabRun = run;
   requestAnimationFrame(function(){ setTimeout(run, 0); });
   setTimeout(run, 300);   // no frames are being made (the app is behind another window)
@@ -7043,6 +7046,17 @@ function _ootTabTap(id, btn){
     var b = e.isPrimary !== false && e.target.closest && e.target.closest('.tb'); if(!b || _tabEdit.active) return;
     _ootTabDowns++; _ootTabLight(b.id.replace('tb-', ''));
   }, { passive: true });
+  // A tap or a key anywhere else in the moment after a tap on a tab: that tab opens first, so nothing opens under the one before
+  // and is put away again. What was touched on the tab before is gone with it: that tap presses nothing, in either tab.
+  var gone = false, first = function(e){
+    gone = false; if(!_ootTabRun || !e.isTrusted || (e.type !== 'keydown' && e.target.closest && e.target.closest('.tb'))) return;   // another tab: the last one tapped wins
+    var sc = e.target.closest && e.target.closest('.sc'); _ootTabRun(); gone = !!sc && !sc.classList.contains('on');
+  };
+  ['pointerdown', 'keydown'].forEach(function(k){ window.addEventListener(k, first, true); });
+  ['mousedown', 'click'].forEach(function(k){ window.addEventListener(k, function(e){
+    if(!gone) first(e);   // a finger that was down before the tab was tapped
+    if(!gone || !e.isTrusted) return; if(k === 'click') gone = false; e.preventDefault(); e.stopImmediatePropagation();
+  }, true); });
   // The finger slid away, or held to move the tabs: nothing was tapped, so the tab that is open is lit again.
   ['pointerup', 'pointercancel'].forEach(function(k){ window.addEventListener(k, function(){ var n = _ootTabDowns; setTimeout(function(){
     if(n !== _ootTabDowns) return;   // another tab has been touched since: its light stays
@@ -36104,6 +36118,25 @@ try {
 
 // ── Home tab kebab menu (r36) ─────────────────────────────────────
 /**
+ * Home ⋮ rows whose own files load after the first screen (js/oot-later.js: Riffley, the beta dashboard). The row is there from
+ * the start; tapped before its files are in, the screen opens as they arrive. Once: a second tap takes the first one's place and
+ * asks for the files again. Not at all once the person has gone on (a button, another tab or screen, Back), and after 12 seconds
+ * it says so.
+ */
+var _ootLateTap = 0;
+function _ootOpenLate(name, ready, open){
+  var n = ++_ootLateTap; if(ready()){ open(); return; }
+  var tab = document.querySelector('.sc.on'), deep = _ootBackLevels(), say, stop, look;
+  var end = function(){ clearTimeout(say); clearTimeout(stop); clearInterval(look); window.removeEventListener('click', other, true); if(n === _ootLateTap) _ootLateTap++; };
+  var other = function(e){ if(e.target.closest && e.target.closest('button, a, input, textarea, select, [onclick], [role="button"]')) end(); };
+  say = setTimeout(function(){ if(n === _ootLateTap) toast(name + ' is still loading. It opens in a moment.', {tone:'info'}); }, 500);
+  stop = setTimeout(function(){ var mine = n === _ootLateTap; end(); if(mine) toast(name + ' can’t open right now. Check your signal and try again.', {tone:'error'}); }, 12000);
+  setTimeout(function(){ if(n === _ootLateTap) window.addEventListener('click', other, true); }, 0);   // not the tap that is opening it
+  _ootLater();
+  // Its own files only: one it doesn't need may still be missing.
+  look = setInterval(function(){ var mine = n === _ootLateTap; if(mine && !ready()) return; end(); if(mine && document.querySelector('.sc.on') === tab && _ootBackLevels() <= deep) open(); }, 100);
+}
+/**
  * Home ⋮ (Dec 10, Rich: "a 3rd format" — design review: the same bottom sheet as every other tab, grouped, Help first).
  * The backdrop is #home-menu-popup (closing any pop menu closes it); the sheet is #home-action-sheet. Groups, top to
  * bottom: Help · Band · Make it yours (leaders) · Me · Bands · About · Admin (beta administrator, collapsed) · Sign out.
@@ -36166,7 +36199,7 @@ function toggleHomeMenu(ev){
     gYours.items.push(mk(_ootHasBandLinks() ? 'Band links (Facebook, Instagram, YouTube)' : 'Add social links', '🔗', function(){ _ootOpenBandLinks(); }, { sub: 'Shown on the Home photo' }));
   }
   // ASSIST-P2 (staging only): the Assistant box first in Band (js/oot-assist-ui.js).
-  if(band && window.OOT_ASSIST_UI && OOT_ASSIST_UI.offered()) gBand.items.unshift(mk('Ask ' + OOT_BRAND.assistant, OOT_ASSIST_UI.ICON, function(){ OOT_ASSIST_UI.open(); }, { cls: 'hm-assist', sub: 'Your AI assistant: say it, and the form is filled in' }));
+  if(band && window.OOT_ASSIST && OOT_ASSIST.on() && _ootBandIdNow()) gBand.items.unshift(mk('Ask ' + OOT_BRAND.assistant, OOT_ASSIST.ICON, function(){ _ootOpenLate(OOT_BRAND.assistant, function(){ return !!window.OOT_ASSIST_UI && OOT_ASSIST_UI.offered(); }, function(){ OOT_ASSIST_UI.open(); }); }, { cls: 'hm-assist', sub: 'Your AI assistant: say it, and the form is filled in' }));
   if(!band) gYours.items.push(mk('Band image', '🖼', function(){ if(typeof showBandImageModal === 'function') showBandImageModal(); }));
   // Me
   gMe.items.push(mk(band ? 'My notifications' : 'Notifications', '🔔', function(){ if(typeof showNotificationsModal === 'function') showNotificationsModal(); }, { cls: 'hm-notif', sub: 'Choose what you hear about' }));
@@ -36182,7 +36215,7 @@ function toggleHomeMenu(ev){
   try { _ootBetaTick(); } catch(e){}
   var admin = document.createElement('details'); admin.className = 'hm-admin';
   var summary = document.createElement('summary'); summary.textContent = 'Admin'; admin.appendChild(summary);
-  if(_ootBetaRun.admin && window.OOT_BETA_DASH) admin.appendChild(mk('Beta dashboard', '📊', function(){ window.OOT_BETA_DASH.open(db); }));
+  if(_ootBetaRun.admin) admin.appendChild(mk('Beta dashboard', '📊', function(){ _ootOpenLate('The dashboard', function(){ return !!window.OOT_BETA_DASH; }, function(){ window.OOT_BETA_DASH.open(db); }); }));
   if(_ootBetaRun.admin && window._ootWelcomeTut) admin.appendChild(mk('Preview tutorials welcome', '▶', function(){ window._ootWelcomeTut.preview(); }));
   if(_ootPracticeOffered()) admin.appendChild(mk('Fill practice band', '🎸', function(){ _ootFillPracticeBand(); }));
   if(!band && typeof isMeAdmin === 'function' && isMeAdmin()){

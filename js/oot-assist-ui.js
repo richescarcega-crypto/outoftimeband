@@ -202,10 +202,7 @@
   function call(name) { var f = W[name]; if (typeof f !== 'function') return undefined; try { return f.apply(null, [].slice.call(arguments, 1)); } catch (e) { try { console.warn('[assist] ' + name, e); } catch (_) {} return undefined; } }
   function esc(v) { return str(v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function toast(t, tone) { call('toast', t, { tone: tone || 'info' }); }
-  // ASSIST-P4: every staging build, and the live app only when its build names the live assistant worker
-  // (production/assist.json → OOT_ASSIST_LIVE and OOT_ASSIST_URL). No address: no Assistant in the live app.
-  function liveOn() { return W.OOT_ASSIST_LIVE === true && /^https:\/\/oot-assist-live\.[a-z0-9-]+\.workers\.dev\/?$/.test(str(W.OOT_ASSIST_URL)); }
-  function on() { return (W.OOT_STAGING === true || liveOn()) && !!PARSE() && !!SCHEMA() && !!A(); }
+  function on() { return !!A() && A().on() && !!PARSE() && !!SCHEMA(); }   // is it in this build: js/oot-assist.js
   function bandId() { return str(call('_ootBandIdNow') || ''); }
   function inBand() { return !!call('_ootIsBandMode') && !!bandId(); }
   function role() { var a = A(); return a ? a.role() : null; }
@@ -216,8 +213,7 @@
   // The same raised specificity js/oot-assist.js uses (the sheets' own button styles go to 11 :not()s).
   var X = ':root' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map(function (n) { return ':not(#_' + n + ')'; }).join('') + ' ';
   var NAME = (W.OOT_BRAND && W.OOT_BRAND.assistant) || 'Riffley';
-  /** The bandleader's small mark (Riffley-small-dark.svg and -light.svg from the approved artwork), for Home ⋮: white on dark, navy on light, cyan wave. */
-  var ICON = '<svg class="rif-ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 21 L6.5 3.3 H12.8 C17.4 3.3 20.2 5.7 20.2 9.3 C20.2 13 17.1 15 12.4 15 L20.5 21" stroke="currentColor" stroke-width="2.7"/><path d="M3.7 6.2 H5.8 M3.2 9.3 H5.4" stroke="currentColor" stroke-width="1.9"/><path d="M6.4 11.5 H9.4 L11.5 7.7 L13.8 14.9 L15.7 10.9 L17.5 11.5 H19.9" stroke="#00C7E6" stroke-width="1.8"/></g></svg>';
+  var ICON = A().ICON;
   /** RIFFLEY: the hello, on a phone's first two openings only; the words under the name always say what this is. */
   var HELLO_KEY = 'oot_riffley_hello';
   function hello() {
