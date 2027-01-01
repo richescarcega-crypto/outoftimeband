@@ -321,9 +321,9 @@
   /** Someone tapped a song (js/oot-app.js _ootOpenSong): it opens where they are. */
   function songAsked() { song.asked = true; }
   /** Saved in a window over another tab: what was typed beside the list still waits, but not in a box this save changed. */
-  function songSaved(sid) {
-    var k = songKey(sid), d = waiting[k], was = before[k], now; if (!d) return;
-    now = boxes(); Object.keys(d).forEach(function (x) { if (now[x] !== was[x]) delete d[x]; });
+  function songSaved(sid, ch) {   // ch: what this save changed. A box a bandmate changed still waits, and Save says so
+    var k = songKey(sid), d = waiting[k]; if (!d) return;
+    Object.keys(d).forEach(function (x) { if (ch[W.SI_BOX[x] || x]) delete d[x]; });
     if (!Object.keys(d).length) delete waiting[k];
   }
   function songPlace(sid) { var b = roomForSong(); if (docked() !== b) move(b); if (b) { if (song.id && song.id !== String(sid)) song.touched = true; song.id = String(sid); id('sc-songs').classList.remove('song-none'); } }

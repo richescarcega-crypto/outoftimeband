@@ -89,14 +89,16 @@ function appConfirm(opts){
         resolve(result);
       }, 180);
     }
+    // stay: something typed hangs on the answer, so only its two buttons give one (not a tap outside, Escape or Back).
     function keyHandler(e){
+      if(opts.stay) return;
       if(e.key === 'Escape') close(false);
       else if(e.key === 'Enter') close(opts.preferCancel ? false : true);
     }
 
     okBtn.onclick = function(){ close(true); };
-    cancelBtn.onclick = function(){ close(false); };
-    ov.onclick = function(e){ if(e.target === ov) close(false); };
+    cancelBtn.onclick = function(e){ if(!(opts.stay && e && e.isTrusted === false)) close(false); };   // Back taps it from code
+    ov.onclick = function(e){ if(e.target === ov && !opts.stay) close(false); };
     document.addEventListener('keydown', keyHandler);
 
     ov.style.display = 'flex';
@@ -33137,7 +33139,7 @@ function _ootSiLenLookup(id, retry){
     _ootSiMeta.ytLen = du;
     // The song lookup's studio length wins over the video's runtime (which can carry an intro or credits).
     var sw = (document.getElementById('song-info-modal') || {})._ootSave, swClean = !!(sw && editingSongId && !sw.dirty());
-    if(swClean) setTimeout(function(){ _ootSiAutoLen = _ootSiFacts().dur; sw.rebase(); }, 0);   // filled as the song opened: not an edit
+    if(swClean) setTimeout(function(){ var d = _ootSiFacts().dur; _ootSiAutoLen = _ootSiWas && d !== _ootSiWas.dur ? d : null; sw.rebase(); }, 0);   // filled as the song opened: not an edit
     if(el && (!String(el.value || '').trim() || (!L.mine && L.src !== 'lookup'))){ el.value = du; L.mine = false; L.src = 'video'; _ootSiMeta.sources.dur = 'YouTube'; if(_ootAF) _ootAF.auto.dur = true; }
     _ootSiLenRender(); _ootAddFindSave();
   }, function(why){ if(L.id !== id) return; L.state = why === 'nokey' ? 'nokey' : 'fail'; _ootSiLenRender(); });
@@ -35045,7 +35047,7 @@ function _ootSiGone(){
   var title = _ootSiWas.title, mine = _ootSongsOff[String(sid)], shut = function(){ m._ootGone = false; if(editingSongId !== sid) return; _ootSaveForget('song-info-modal'); clM('song-info-modal'); rLib(); };
   if(mine || !Object.keys(_ootSiTyped()).length){ shut(); if(!mine) toast('Someone removed ' + title + ' from Songs.', {tone:'info', duration:6000}); return; }
   m._ootGone = true;
-  appConfirm({ title: 'This song was removed', message: 'Someone removed ' + title + ' from Songs while you had it open. Add it again with what you typed, or close it without your changes.', okLabel: 'Add it again', cancelLabel: 'Close without them', destructive: false }).then(function(again){
+  appConfirm({ title: 'This song was removed', message: 'Someone removed ' + title + ' from Songs while you had it open. Add it again with what you typed, or close it without your changes.', okLabel: 'Add it again', cancelLabel: 'Close without them', destructive: false, stay: true }).then(function(again){
     if(!again) return shut();
     m._ootGone = false; if(editingSongId !== sid) return;
     _ootSaveForget('song-info-modal'); editingSongId = null; _ootSaveSongInfoNow();
@@ -35064,6 +35066,8 @@ function _ootSiNews(){
   var dup = OOT_SONG_PAGE.sameLink(cur.yt, cur.practice); if(dup) cur.practice = '';
   Object.keys(cur).forEach(function(f){ if(typeof cur[f] === 'string' && f !== 'notes' && f !== 'mine') cur[f] = cur[f].trim(); });   // as a box is read
   var free = function(f){ return now[f] === _ootSiWas[f] && cur[f] !== now[f] && !_ootSiOver[f]; };
+  // A length the app filled in, and the band has one now: the band's shows. It was never this person's edit.
+  if(_ootSiAutoLen != null && cur.dur !== _ootSiWas.dur){ if(now.dur === _ootSiAutoLen) _ootSiWas.dur = now.dur; _ootSiAutoLen = null; }
   Object.keys(SI_BOX).forEach(function(id){
     var f = SI_BOX[id]; if(now[f] === cur[f] && (now[f] !== _ootSiWas[f] || _ootSiOver[f])){ _ootSiWas[f] = now[f]; delete _ootSiOver[f]; did[id] = true; return; }   // the band has it already: nothing to save
     if(now[f] !== _ootSiWas[f] && cur[f] !== _ootSiWas[f] && f !== 'notes' && f !== 'mine'){ _ootSiOver[f] = true; if(f === 'yt' || f === 'lyrics' || f === 'practice') _ootSiLinksWas[f] = String(cur[f] || ''); }
@@ -35200,9 +35204,9 @@ function _ootSaveSongInfoNow(){
   }
   // Notes may have a bandmate's words in them now. What's in the boxes is what the next Save compares with.
   _siNotesDraft.band = newBandNotes; _siNotesDraft.mine = newMineNotes; if(liveNotesEl) liveNotesEl.value = _siNotesDraft[notesMode];
-  _ootSiWas = _ootSiFacts(); _ootSiOver = {}; _ootSiLinksWas = Object.assign({}, _ootSiLinksWas, { yt: _ootSiWas.yt, lyrics: _ootSiWas.lyrics, practice: _ootSiWas.practice });
+  _ootSiWas = _ootSiFacts(); _ootSiOver = {}; _ootSiAutoLen = null; _ootSiLinksWas = Object.assign({}, _ootSiLinksWas, { yt: _ootSiWas.yt, lyrics: _ootSiWas.lyrics, practice: _ootSiWas.practice });
   _ootSaveDone('song-info-modal');   // saved: the new values are the baseline (Save dims)
-  if(_ootTab()) OOT_TABLET_PANES.songSaved(editingSongId);
+  if(_ootTab()) OOT_TABLET_PANES.songSaved(editingSongId, ch);
   clM('song-info-modal');
   rLib();
   var clash = band ? _ootSiClashText(P) : '';

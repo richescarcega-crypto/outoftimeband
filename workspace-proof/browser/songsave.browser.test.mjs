@@ -135,6 +135,7 @@ test('SV8 the song is removed while its page is open: said, and what was typed c
   let id = await add(jo, 'Zebra Tune'); await drop(id); await says(jo, '^Someone removed Zebra Tune from Songs\\.$'); await jo.waitForSelector('#song-info-modal.on', { state: 'hidden' });   // nothing typed
   for (const again of [false, true]) {
     id = await add(jo, 'Zebra Tune'); await jo.fill('#si-bpm', '88'); await drop(id); await says(jo, '^This song was removed$');
+    if (again) { await jo.mouse.click(8, 8); await jo.keyboard.press('Escape'); await jo.goBack(); await pause(jo, 700); assert.ok(await jo.isVisible('#app-confirm-ok'), 'a tap outside, Escape or Back throws nothing away'); }
     await jo.click(again ? '#app-confirm-ok' : '#app-confirm-cancel'); await jo.waitForSelector('#song-info-modal.on', { state: 'hidden' }); await pause(jo, 1500);
     assert.deepEqual(await list(pat, 'Zebra Tune'), again ? [['E', 88]] : [], 'what the band has');
   }
@@ -145,4 +146,25 @@ test('SV8 the song is removed while its page is open: said, and what was typed c
   // Save in the moment before the phone knows: nothing half made is left behind.
   await shut(jo); id = await jo.evaluate(() => library.find((s) => s.title === 'Quiet Tune').id); await jo.evaluate((i) => { const w = _saveLibrarySong({ id: i + 7, bpm: 5, title: 'Ghost' }, ['bpm', 'title']); return w.catch(() => {}); }, id); await pause(pat, 800); assert.deepEqual(await list(pat, 'Ghost'), []);
   assert.deepEqual(pageErrors.splice(0).filter((e) => !/not-found|No document|permission|insufficient/i.test(e)), [], 'no page errors');
+});
+
+test('SV9 a length the app filled in never goes over the band\'s, and the first length can be typed again', { timeout: 300000 }, async () => {
+  await shut(jo); await open(jo); await jo.fill('#si-yt', 'https://youtu.be/AAAAAAAAAA9'); await jo.fill('#si-dur', ''); await save(jo); await both(jo, 'dur', '', 'no length'); await shut(jo);
+  // Shortcut: the recording's length comes from this line, not from YouTube (no key here).
+  for (const p of [pat, jo]) await p.evaluate(() => { window._ootRecLenFetch = (ids) => Promise.resolve(Object.fromEntries(ids.map((i) => [i, '3:45']))); });
+  const elsewhere = async (p) => { await p.locator('#library-list .song-lib-card:not(:has-text("' + SONG + '"))').first().locator('.song-card-main').click(); await pause(p, 500); };
+  await reaches(pat, 'yt', 'https://youtu.be/AAAAAAAAAA9'); await tab(pat, 'songs'); await elsewhere(pat); await open(pat); await pat.waitForFunction(() => document.getElementById('si-dur').value === '3:45');
+  assert.equal(await pat.evaluate(() => Object.keys(_ootSiTyped()).length), 0, 'filling it in is no edit');
+  await open(jo); await jo.fill('#si-dur', '4:10'); await save(jo); await pat.waitForFunction(() => document.getElementById('si-dur').value === '4:10', null, { timeout: 15000 });
+  await pat.fill('#si-key', 'F#m'); await save(pat); await both(pat, 'key', 'F#m', 'the key'); await pause(pat, 800); await both(pat, 'dur', '4:10', 'the bandmate\'s length');
+  // 4:10 on opening, a bandmate makes it 5:00, and 4:10 is typed again.
+  await elsewhere(pat); await open(pat); assert.equal(await val(pat, '#si-dur'), '4:10'); await pause(pat, 500); await shut(jo); await open(jo); await jo.fill('#si-dur', '5:00'); await save(jo); await pat.waitForFunction(() => document.getElementById('si-dur').value === '5:00', null, { timeout: 15000 });
+  await pat.fill('#si-dur', '4:10'); await pause(pat, 500); assert.ok(await pat.evaluate(() => !document.getElementById('si-save-btn').classList.contains('oot-save-idle')), 'Save lights'); await save(pat); await both(pat, 'dur', '4:10', 'typed again');
+});
+
+test('SV10 a key waiting in Songs is still there, and theirs is said, after the same song is saved from a setlist', { timeout: 240000 }, async () => {
+  await shut(jo); await open(pat); await pat.fill('#si-key', 'B'); await tab(pat, 'sets'); await pat.click('#sll .slc:has-text("Pier Street Set")'); await pause(pat);
+  await open(jo); await jo.fill('#si-key', 'G#m'); await save(jo); await reaches(pat, 'key', 'G#m');
+  await pat.locator('#sl-pane .setlist-expanded-song', { hasText: SONG }).locator('.setlist-expanded-info').click(); await pat.waitForSelector('body > #song-info-modal.on'); await pause(pat); await pat.fill('#si-bpm', '123'); await save(pat); await both(pat, 'bpm', 123, 'the tempo saved there');
+  await tab(pat, 'songs'); await pause(pat, 700); assert.equal(await val(pat, '#si-key'), 'B', 'still waiting'); await save(pat); assert.equal(await toasts(pat), 'Someone else changed the key to G#m while you were typing. Yours, B, is saved.'); await both(pat, 'key', 'B', 'yours');
 });
