@@ -303,7 +303,7 @@
   function songKeep() {
     if (!unsaved() || !song.was) return;
     var now = boxes(), diff = {}, n = 0; Object.keys(now).forEach(function (k) { if (now[k] !== song.was[k] || W._ootSiOver[W.SI_BOX[k]]) { diff[k] = now[k]; n++; } });
-    if (n) { waiting[songKey(song.id)] = diff; before[songKey(song.id)] = song.was; }
+    if (n) { waiting[songKey(song.id)] = diff; before[songKey(song.id)] = Object.assign({}, song.was); }   // its own copy: news for the open page must not change what waits
   }
   function putBack(sid) {
     var k = songKey(sid), d = waiting[k]; if (!d || !W._ootSiCanSave()) return; delete waiting[k];
