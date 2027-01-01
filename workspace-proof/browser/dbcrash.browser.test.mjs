@@ -12,7 +12,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, shot, assertCleanRun, expectDbCrash, pageErrors, blockedHosts } from './app-page.mjs';
-import { journeys, PW } from './journeys.mjs';
+import { journeys, homeMenuItem, PW } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -556,6 +556,98 @@ test('DBG20 a real crash, not a made one: with only the prevention taken out, th
     await p.waitForFunction(() => OOT_DB_GUARD._stats().pending === 0);
     await s.ctx.close();
   } finally { server.useBuild(null); }
+});
+
+// SHORTCUT: the library dies just after the page's nth look-up following the next tap (read), and the place it died is kept.
+const killAtRead = (page, n = 1) => page.evaluate(([K, nth]) => {
+  let left = nth; sessionStorage.removeItem('__killed');
+  for (const X of [firebase.firestore.DocumentReference.prototype, firebase.firestore.Query.prototype]) { const real = X.get; X.get = function () { const r = real.apply(this, arguments); if (--left === 0) { sessionStorage.setItem('__killed', this.path || 'list'); eval(K); } return r; }; }
+}, [KILL, n]);
+/** It reconnects by itself, or (a window is open) offers Reconnect, and the person taps it. */
+const reconnects = async (s, was) => { const t = Date.now(); while (s.loads <= was) { if (Date.now() - t > 20000) throw new Error('it never reconnected'); await s.page.locator('#oot-dbg button').click({ timeout: 200 }).catch(() => {}); } };
+
+test('DBG21 removing a bandmate, a new role, handing over and deleting the band look something up first: the library dies during that look-up, nothing changed, and the person is asked to check; done again, it works', async () => {
+  const pat = await phone('DBG21-pat'), p = pat.page;
+  await startBand(pat, 'Pat Lane', 'pat.dbg21@example.test', BAND);
+  const sam = await J.phone('DBG21-sam');
+  await J.join(sam, await J.inviteLink(p), 'Sam Reed', 'sam.dbg21@example.test', BAND); await sam.ctx.close();
+  const b = await bandId(), members = async () => Object.values(await listDocs(testEnv, 'bands/' + b + '/memberships')).map((m) => m.role + ' ' + m.status).sort().join(', ');
+  const mateMenu = async () => { await J.openTab(p, 'band', '#band-roster-menu-btn'); await p.locator('#ml [data-mid]', { hasText: 'Sam Reed' }).first().locator('.oot-pop-kebab').click(); };
+  const roles = async () => { await mateMenu(); await p.locator('.cal-ev-menu button', { hasText: 'Change role' }).click(); await p.waitForSelector('#oot-roles .roles-set'); };
+  const handOver = async () => { await roles(); await p.click('#oot-roles .roles-handover'); await p.click('#oot-handover .ho-pick'); await p.waitForSelector('#app-confirm-ok', { state: 'visible' }); };
+  const dies = async (what, n, tap) => {
+    const before = await members(), was = pat.loads;
+    await p.waitForTimeout(3200);   // what was tapped before is done with
+    await killAtRead(p, n); await tap(); await reconnects(pat, was);
+    await toastLike(p, /^Reconnected\. Please check your last change\.$/).catch((e) => { throw new Error(what + ' ' + n + ': ' + e.message); });
+    assert.match(await p.evaluate(() => sessionStorage.getItem('__killed')), /^bands\//, what + ': it died during a look-up');
+    assert.match(await p.evaluate(() => OOT_DB_GUARD.asked), /^read /, what);
+    assert.equal(await members(), before, what + ': nothing had changed');
+    await p.locator('#oot-kept .kp-close').click({ timeout: 1000 }).catch(() => {});
+  };
+  // Remove: as the band is opened for it, and as Sam's own record is looked up.
+  for (const n of [1, 2]) { await mateMenu(); await p.click('.cal-ev-menu .mbr-remove'); await p.waitForSelector('#app-confirm-ok', { state: 'visible' }); await dies('remove', n, () => p.click('#app-confirm-ok')); }
+  for (const n of [1, 2]) { await roles(); await dies('role', n, () => p.locator('#oot-roles .roles-row', { hasText: 'Sam Reed' }).locator('[data-role="admin"]').click()); }
+  await roles(); await p.locator('#oot-roles .roles-row', { hasText: 'Sam Reed' }).locator('[data-role="admin"]').click();
+  await waitForToast(p, (t) => t.text === 'Role updated'); assert.equal(await members(), 'admin active, owner active');
+  await handOver(); await dies('hand over', 2, () => p.click('#app-confirm-ok'));
+  // Delete band: Privacy & data, its name typed.
+  await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'Privacy')).click();
+  await p.waitForSelector('#privacy-modal .ol-owner'); await p.locator('#privacy-modal .ol-owner button', { hasText: 'Delete band' }).click();
+  await p.fill('#oot-close-band .cb-name', BAND);
+  await dies('delete band', 2, () => p.click('#oot-close-band .cb-go'));
+  assert.equal((await listDocs(testEnv, 'bands'))[b].closedAt, undefined);
+  await pat.ctx.close();
+});
+
+test('DBG22 only looking: the library dies as a gig just opened is being read, or as a tab is tapped on a dead page, and nobody is asked to check anything', async () => {
+  const s = await phone('DBG22-pat'), p = s.page;
+  await startBand(s, 'Pat Lane', 'pat.dbg22@example.test', BAND);
+  await J.addGig(p, { months: 1, day: 14, name: 'Pier Night', venue: 'The Anchor' });
+  await J.closeOverlays(p); await p.waitForTimeout(3200);
+  const day = p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: /^14$/ }) }).first();
+  let was = s.loads; await killAtRead(p); await day.click();
+  await p.locator('#cal-drawer', { hasText: 'Pier Night' }).first().waitFor({ timeout: 3000 }).catch(() => {});
+  if (!(await p.evaluate(() => sessionStorage.getItem('__killed')))) await p.locator('#cal-drawer button:visible', { hasText: /Details|Open|Pier Night/ }).first().click();
+  await reconnects(s, was);
+  await toastLike(p, /^Reconnected\.$/);
+  assert.ok(await p.evaluate(() => sessionStorage.getItem('__killed')), 'it did die during a look-up');
+  await p.waitForTimeout(3200);
+  was = s.loads; await kill(p, "document.getElementById('tb-band').click();"); await reconnects(s, was);
+  await toastLike(p, /^Reconnected\.$/);
+  await s.ctx.close();
+});
+
+test('DBG23 a new gig with its booking contact, saved as the library dies: all of it is there, the contact too, and they are asked to check the gig by name', async () => {
+  const s = await phone('DBG23-pat'), p = s.page;
+  await startBand(s, 'Pat Lane', 'pat.dbg23@example.test', BAND);
+  const b = await bandId();
+  await J.openTab(p, 'cal', '#sc-cal .dc'); await J.toMonth(p, 1);
+  await p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: /^14$/ }) }).first().click(); await p.waitForSelector('#evm.on');
+  await p.locator('#evm button', { hasText: 'Show, performance' }).click(); await p.waitForSelector('#gd-name');
+  await p.fill('#gd-name', 'Pier Night'); await p.fill('#gd-venue', 'The Anchor'); await p.fill('#gd-contact', 'Lou 555-0100');
+  const was = s.loads; await kill(p, "document.querySelector('#gig-detail-modal #gd-body button.sb').click();"); await reloaded(s, was);
+  await toastLike(p, /^Reconnected\. Please check the gig you just saved\.$/);
+  const one = async (n) => { const d = Object.values(await listDocs(testEnv, 'bands/' + b + '/' + n)); assert.equal(d.length, 1, n); return d[0]; };
+  assert.equal((await one('events')).title, 'Pier Night');
+  const det = await one('gigdetails'); assert.equal(det.venue, 'The Anchor'); assert.equal(det.contact, '', 'the contact is never on the band\'s copy');
+  assert.equal((await one('gigPrivate')).contact, 'Lou 555-0100');
+  await s.ctx.close();
+});
+
+test('DBG24 agreed on this phone but it never got saved: asked once more, and told why, not that the Terms are new', async () => {
+  const s = await phone('DBG24-pat'), p = s.page;
+  await signUpForm(p);
+  await p.evaluate(() => { OOT_LEGAL.record = () => new Promise(() => {}); });   // SHORTCUT: the save is lost for good
+  await J.createAccount(p, 'Pat Lane', 'pat.dbg24@example.test'); await J.waitOnb(p, 'create-band');
+  await p.reload(); await J.waitOnb(p, 'terms');
+  const card = await p.innerText('#oot-onboard');
+  assert.match(card, /You agreed on this phone, but it wasn't saved\. Please agree once more to keep using the app\./);
+  assert.doesNotMatch(card, /added Terms/);
+  await both(p, 'dbg24-terms-again');
+  await p.click('#oot-onboard .onb-terms-agree'); await J.waitOnb(p, 'create-band');
+  assert.ok(Object.values(await listDocs(testEnv, 'users'))[0].termsV);
+  await s.ctx.close();
 });
 
 test('DBG11 whole run: no production traffic, no unexpected hosts, no page errors', () => {

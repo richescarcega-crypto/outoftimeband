@@ -1,6 +1,8 @@
 // DB-CRASH: which saves are done again after the database library died (js/oot-db-guard.js). Pure parts only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
 import { createRequire } from 'node:module';
 const G = createRequire(import.meta.url)('../../js/oot-db-guard.js');
 
@@ -81,4 +83,69 @@ test('DBG-U3 a save survives being kept as text and comes back the same; what ca
   assert.deepEqual(G.unpack(pack({ when: new Date(1500) }), fs).when, new fs.Timestamp(1, 5e8));
   assert.throws(() => pack({ ref: new (class Ref {})() }));
   assert.throws(() => pack({ n: NaN }));
+});
+
+test('DBG-U8 a save that names its own fields is checked and done again too, and never touches the others', () => {
+  const only = (d, keys) => Object.assign(set('bands/b/gigPrivate/g', d), { mf: keys });
+  assert.equal(G.applied(only({ contact: 'Lou 555' }, ['contact']), { contact: 'Lou 555', fee: 1 }), true);
+  assert.equal(G.applied(only({ contact: 'Lou 555' }, ['contact']), { contact: '', fee: 1 }), false);
+  assert.equal(G.applied(only({ m: { a: 1 } }, ['m']), { m: { a: 1, b: 2 } }), false, 'a field named is replaced whole');
+  assert.equal(G.applied(only({ contact: 'Lou 555' }, ['contact']), null), false);
+  const a = w(only({ contact: 'Lou' }, ['contact'])), b = w(only({ contact: 'Lou 555' }, ['contact'])), c = w(only({ fee: 1 }, ['fee']));
+  assert.deepEqual(G.plan([a, b], [false, true]), { again: [], unsure: [] }, 'the newer contact stays');
+  assert.deepEqual(G.plan([a, c], [false, true]), { again: [0], unsure: [] }, 'another field is not covered');
+});
+
+test('DBG-U9 the change is named only when it is one whole gig, rehearsal, song or setlist', () => {
+  const gig = w(set('bands/b/events/e', { type: 'gig' })), det = w(set('bands/b/gigdetails/e', { venue: 'x' })), song = w(set('bands/b/library/1', {}));
+  assert.equal(G.thing(gig), 'gig'); assert.equal(G.thing(det), 'gig'); assert.equal(G.thing(song), 'song');
+  assert.equal(G.thing(w(set('bands/b/events/e', { type: 'rehearsal' }))), 'rehearsal');
+  assert.equal(G.thing(w(set('bands/b/setlists/s', {}))), 'setlist');
+  assert.equal(G.thing(w(set('bands/b/events/e', { type: 'blackout' }))), '');
+  assert.equal(G.thing(w({ p: 'bands/b/events/e', k: 'delete' })), '', 'a deleted gig was not "just saved"');
+  assert.equal(G.thing(w({ p: 'bands/b/events/e', k: 'update', d: pack({ 'votes.pat': 'yes' }) })), '');
+  assert.equal(G.oneThing([{ tap: 1, n: 'gig' }, { tap: 1, n: '' }]), 'gig', 'the gig\'s other parts');
+  assert.equal(G.oneThing([{ tap: 1, n: 'gig' }, { tap: 2, n: 'song' }]), '');
+  assert.equal(G.oneThing([{ tap: 1, n: 'gig' }, { tap: 2, n: '' }]), '', 'another change is waiting too: not only the gig');
+  assert.equal(G.oneThing([]), '');
+});
+
+/** The guard in a made-up page with a made-up library: get() answers as told. Returns what it kept for the next page. */
+async function page(run) {
+  const kept = {}, on = {}, el = { style: {}, setAttribute() {}, appendChild() {}, firstChild: {}, lastChild: {} };
+  let answers = [], dead = false;
+  const boom = () => new Error('FIRESTORE (10.7.1) INTERNAL ASSERTION FAILED: Unexpected state');
+  class Doc { constructor(p) { this.path = p; } get() { if (dead === 'throws') throw boom(); return new Promise((ok, no) => answers.push({ ok, no })); } set() {} update() {} delete() {} onSnapshot() {} }
+  class Query { get() {} onSnapshot() {} } class Batch { set() {} update() {} delete() {} commit() {} } class Col { doc() {} add() {} }
+  class Db { runTransaction() {} waitForPendingWrites() { if (dead) throw boom(); return Promise.resolve(); } }
+  const firestore = Object.assign(() => new Db(), { DocumentReference: Doc, WriteBatch: Batch, CollectionReference: Col, Query, Firestore: Db, FieldValue: {} });
+  const document = { addEventListener: (t, f) => { (on[t] = on[t] || []).push(f); }, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, createElement: () => el, head: el, body: el };
+  let loaded; const reloaded = new Promise((r) => { loaded = r; });
+  const g = { firebase: { firestore, auth: () => ({ currentUser: { uid: 'u1' } }) }, document, setTimeout, clearTimeout, setInterval, clearInterval, Promise, URL, console, navigator: { onLine: true },
+    sessionStorage: { getItem: (k) => (k in kept ? kept[k] : null), setItem: (k, v) => { kept[k] = v; }, removeItem: (k) => { delete kept[k]; } },
+    fetch: () => Promise.resolve({ ok: true }), addEventListener: (t, f) => { (on[t] = on[t] || []).push(f); }, location: { href: 'http://x/', reload: () => loaded() } };
+  g.self = g; vm.runInNewContext(fs.readFileSync(new URL('../../js/oot-db-guard.js', import.meta.url), 'utf8'), g);
+  const tap = (cls) => { const b = { id: '', getAttribute: () => cls, closest: (q) => (/oot-dbg/.test(q) ? null : b) }; on.click.forEach((f) => f({ target: b })); };
+  await run({ Doc, tap, answers, guard: g.OOT_DB_GUARD, boom, die: (how) => { dead = how || true; on.error.forEach((f) => f({ error: boom() })); } });
+  await reloaded; return JSON.parse(kept.oot_db_resume);
+}
+const tick = () => new Promise((r) => setTimeout(r, 5));
+
+test('DBG-U10 a read on its way when the library dies is asked about after Save or Remove, and never for looking around or the app\'s own reads', async () => {
+  const at = 'bands/b/memberships/sam';
+  assert.equal((await page(async (x) => { x.tap('onb-primary me-save'); new x.Doc(at).get(); await tick(); x.die(); })).check, 'read ' + at);
+  assert.equal((await page(async (x) => { x.tap('roles-set'); new x.Doc('first').get().then(() => new x.Doc(at).get()); x.answers[0].ok({}); await tick(); x.die(); })).check, 'read ' + at, 'a second look-up, started by the first one\'s answer');
+  assert.equal((await page(async (x) => { x.tap('oot-btn-danger'); new x.Doc(at).get(); x.answers[0].ok({}); await tick(); x.die(); })).check, '', 'answered: nothing is open');
+  assert.equal((await page(async (x) => { x.tap('tb'); new x.Doc(at).get(); await tick(); x.die(); })).check, '', 'a tab');
+  assert.equal((await page(async (x) => { x.tap('oot-btn-primary'); x.tap('oot-x oot-close'); new x.Doc(at).get(); await tick(); x.die(); })).check, '', 'the last tap was only Close');
+  assert.equal((await page(async (x) => { x.tap('onb-primary'); x.guard.background(() => new x.Doc(at).get()); await tick(); x.die(); })).check, '', 'the app\'s own');
+});
+
+test('DBG-U11 a read that fails with the crash waits for the new page and is noted by its place; the caller never sees an error', async () => {
+  for (const cls of ['oot-btn-danger', 'tb']) {
+    let told = null;
+    const rec = await page(async (x) => { x.tap(cls); new x.Doc('bands/b').get().then(() => { told = 'answer'; }, (e) => { told = String(e); }); x.die(); x.answers[0].no(x.boom()); await tick(); });
+    assert.equal(told, null, 'the caller was told: ' + told);
+    assert.equal(rec.check, cls === 'tb' ? '' : 'read bands/b');
+  }
 });

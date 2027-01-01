@@ -12595,6 +12595,7 @@ function _ootOnbGoogleErrText(err){
     remembered as agreed only once the server has it, so a later opening asks again if it never got there. */
 function _ootTermsRecord(u){
   if(!window.OOT_LEGAL || !u) return Promise.resolve();
+  window.OOT_LEGAL.gave(u.uid);   // if it's ever asked again, the card says why
   var ok = function(){ OOT_ONB.termsOk = u.uid; };
   return Promise.race([window.OOT_LEGAL.record(db, u.uid, firebase.firestore.FieldValue.serverTimestamp()).then(ok, function(){}),
     new Promise(function(go){ setTimeout(function(){
@@ -12622,7 +12623,7 @@ function _ootTermsScreen(next){
         '<p class="onb-muted">Before you start, please read the Terms and the Privacy policy.</p>' + L.agreeHtml() +
         '<div class="onb-error" style="display:none"></div><button class="onb-primary onb-terms-agree" type="button">Continue</button>' + out)
     : _ootOnbScreen('terms', 'Terms and Privacy policy',
-        '<p class="onb-muted">We\'ve added Terms and a Privacy policy. Please read and agree to keep using the app.</p>' +
+        '<p class="onb-muted">' + (L.hasGiven(u.uid) ? 'You agreed on this phone, but it wasn\'t saved. Please agree once more to keep using the app.' : 'We\'ve added Terms and a Privacy policy. Please read and agree to keep using the app.') + '</p>' +
         '<p class="onb-muted">Your band\'s information stays as it is.</p>' +
         '<div class="onb-error" style="display:none"></div>' +
         '<button class="onb-primary onb-terms-agree" type="button">Agree</button>' +
@@ -12632,7 +12633,7 @@ function _ootTermsScreen(next){
   var read = card.querySelector('.onb-terms-read'); if(read) read.onclick = function(){ L.open('terms'); };
   card.querySelector('.onb-signout').onclick = _ootAccountSignOut;
   ok.onclick = function(){
-    ok.disabled = true; _ootOnbErr(card, '');
+    ok.disabled = true; _ootOnbErr(card, ''); L.gave(u.uid);
     L.record(db, u.uid, firebase.firestore.FieldValue.serverTimestamp()).then(function(){ OOT_ONB.termsOk = u.uid; OOT_ONB.newAccount = false; next(); },
       function(){ ok.disabled = false; _ootOnbErr(card, 'Not saved — check your connection and try again.'); });
   };
@@ -23738,9 +23739,10 @@ function _ootOpenPersonalSheet(dateStr, existing){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(doc.date)){ toast('Choose a date', {tone:'error'}); return; }
     var id = existing ? existing.id : 'p' + Date.now().toString(36);
     q('.ps-save').disabled = true;
-    _ootSavePersonal(id, doc, existing ? existing.shareWith || [] : []).then(function(){
+    _ootSavePersonal(id, doc, existing ? existing.shareWith || [] : []).then(function(refused){
       ov.remove();
-      toast(doc.shareWith.length ? 'Saved — only you see it. ' + doc.shareWith.map(_ootBandLabel).join(' and ') + (doc.shareWith.length === 1 ? ' sees' : ' see') + ' only that you\'re busy.' : 'Saved — only you see it', {tone:'success', duration:4500});
+      var told = doc.shareWith.filter(function(b){ return refused.indexOf(b) < 0; });   // never said of a band that refused it
+      toast(told.length ? 'Saved — only you see it. ' + told.map(_ootBandLabel).join(' and ') + (told.length === 1 ? ' sees' : ' see') + ' only that you\'re busy.' : 'Saved — only you see it', {tone:'success', duration:4500});
     }, function(err){ q('.ps-save').disabled = false; toast('Not saved: ' + (err && err.message || err), {tone:'error'}); });
   };
   // DELETE-CONSISTENCY (Dec 26): Delete always asks first, in the app's one wording.
@@ -23755,28 +23757,20 @@ function _ootOpenPersonalSheet(dateStr, existing){
 }
 _ootAgendaSources.push(function(){ return window.OOT_ALL_BANDS_UI ? OOT_ALL_BANDS_UI.rows() : []; });   // ALL-BANDS-CAL
 /**
- * A personal event (doc null: deleted) and what its bands see, saved together: closing the app or losing the signal half way
- * can't leave a band seeing a busy time that's no longer shared. If one of the bands refuses (the person has left it), the
- * event is saved first and each band on its own, as before.
+ * A personal event (doc null: deleted) and what its bands see. Every save starts at once, so with no signal, or the app
+ * closed, each one is already kept on the phone and sent later. Each is on its own, the event first: a band that refuses
+ * (they were removed from it while offline) can't take the event, or another band's busy time, with it. Bands they're no
+ * longer in are left out. Resolves with the bands that couldn't be told.
  */
 function _ootSavePersonal(id, doc, before){
-  var uid = firebase.auth().currentUser.uid, now = doc ? doc.shareWith : [], ref = _ootPersonalCol().doc(id), b = db.batch();
+  var uid = firebase.auth().currentUser.uid, now = doc ? doc.shareWith : [], ref = _ootPersonalCol().doc(id), refused = [];
+  var mine = (OOT_ONB.bands || []).map(function(b){ return b && b.bandId; }), isIn = function(band){ return !mine.length || mine.indexOf(band) >= 0; };   // no list yet: each is tried
   var busy = function(band){ return db.collection('bands').doc(band).collection('busy').doc(uid + '__' + id); };
-  if(doc) b.set(ref, doc); else b.delete(ref);
-  now.forEach(function(band){ b.set(busy(band), { memberId: uid, date: doc.date, start: doc.start || '', end: doc.end || '', updatedAt: Date.now() }); });
-  (before || []).filter(function(band){ return now.indexOf(band) < 0; }).forEach(function(band){ b.delete(busy(band)); });
-  return b.commit().catch(function(err){
-    if(!err || err.code !== 'permission-denied') throw err;
-    return (doc ? ref.set(doc) : ref.delete()).then(function(){ return _ootSyncBusy(id, doc, before); });
-  });
-}
-/** Write the busy interval to the chosen bands, and remove it from bands no longer chosen. */
-function _ootSyncBusy(id, doc, before){
-  var uid = firebase.auth().currentUser.uid, now = doc ? doc.shareWith : [];
-  var ops = [];
-  now.forEach(function(b){ ops.push(db.collection('bands').doc(b).collection('busy').doc(uid + '__' + id).set({ memberId: uid, date: doc.date, start: doc.start || '', end: doc.end || '', updatedAt: Date.now() })); });
-  (before || []).filter(function(b){ return now.indexOf(b) < 0; }).forEach(function(b){ ops.push(db.collection('bands').doc(b).collection('busy').doc(uid + '__' + id).delete().catch(function(){})); });
-  return Promise.all(ops);
+  var told = function(band, p){ return p.then(null, function(){ refused.push(band); }); };
+  var all = [doc ? ref.set(doc) : ref.delete()];
+  now.filter(isIn).forEach(function(band){ all.push(told(band, busy(band).set({ memberId: uid, date: doc.date, start: doc.start || '', end: doc.end || '', updatedAt: Date.now() }))); });
+  (before || []).filter(function(band){ return now.indexOf(band) < 0 && isIn(band); }).forEach(function(band){ all.push(told(band, busy(band).delete())); });
+  return Promise.all(all).then(function(){ return refused; });
 }
 function rEvL(){
   try { _ootRenderAgenda(); } catch(e){}
