@@ -6654,7 +6654,6 @@ function initApp() {
   listenPersonalNotes();
   listenReactions();
   loadDarkMode();
-  loadLastRead();
   listenAgendas();
   listenSuggestions();
   listenImportantDates();
@@ -8889,14 +8888,28 @@ function getThreadId(msg){
   return ids.join('-');
 }
 
-/** CHAT-READ-PERSIST (Rich, Dec 12): a message's time in seconds (server time when it has one). */
-function _ootMsgSecs(m){ return m && m.ts ? (m.ts.seconds || (typeof m.ts.toMillis === 'function' ? Math.floor(m.ts.toMillis()/1000) : 0) || 0) : 0; }
+/** CHAT-READ-PERSIST (Rich, Dec 12): a message's server time in seconds, to the millisecond; 0 while it has none yet. */
+function _ootMsgSecs(m){ var t = m && m.ts; return !t ? 0 : (typeof t.toMillis === 'function' ? t.toMillis() : (t.seconds || 0) * 1000 + Math.floor((t.nanoseconds || 0) / 1e6)) / 1000 || 0; }
+/** The time of the newest message from a bandmate in this thread: what is read when it is looked at (my own never count as unread). */
+function _ootNewestFrom(threadId){
+  var me = String(ME), top = 0;
+  (msgs || []).forEach(function(m){ if(String(m.who) !== me && getThreadId(m) === threadId) top = Math.max(top, _ootMsgSecs(m)); });
+  return top;
+}
 /** The read mark for one thread: what this phone saw this session or saved before (looked up when needed, so a
  *  thread whose bandmate arrived after start-up still finds its saved mark — the old start-up-only restore missed
  *  every direct-message thread when the roster loaded after it, and their badges came back on every reopen). */
 function _ootReadMark(threadId){
   var mem = lastReadTs[threadId] || 0, saved = 0;
-  try { saved = parseInt(localStorage.getItem(_ootLastReadKey(threadId)) || '0', 10) || 0; } catch(e){}
+  try {
+    var raw = localStorage.getItem(_ootLastReadKey(threadId)) || ''; saved = parseFloat(raw) || 0;
+    // CHAT-DOT-SECOND: a mark saved before marks had milliseconds is a whole second of this phone's own clock. It covers all of
+    // that second, and nothing newer than what is here now, so a clock that runs ahead stops hiding what comes next.
+    if(saved && raw.indexOf('.') < 0){
+      saved += 0.999; var top = _ootNewestFrom(threadId);
+      if(top){ saved = Math.min(saved, top); localStorage.setItem(_ootLastReadKey(threadId), saved.toFixed(3)); }
+    }
+  } catch(e){}
   return Math.max(mem, saved);
 }
 /** Every thread id one conversation in the Chat list is made of: the bandmate's, plus their original-app stand-ins. */
@@ -8927,10 +8940,10 @@ function calcUnread(){
   msgs.forEach(function(m){
     // Only count messages NOT sent by me
     if(m.who === ME || String(m.who) === meStr) return;
+    var threadId = getThreadId(m);
+    if(!marks.hasOwnProperty(threadId)) marks[threadId] = _ootReadMark(threadId);   // for every thread, read or not: an older version's mark is put right before anything new arrives
     // Read on any of my phones (the message records who has seen it), so the badge stays clear everywhere.
     if(m.seenBy && m.seenBy.map && m.seenBy.map(String).indexOf(meStr) >= 0) return;
-    var threadId = getThreadId(m);
-    if(!marks.hasOwnProperty(threadId)) marks[threadId] = _ootReadMark(threadId);
     if(_ootMsgSecs(m) > marks[threadId]){
       unreadCounts[threadId] = (unreadCounts[threadId]||0) + 1;
     }
@@ -8943,15 +8956,14 @@ function calcUnread(){
   rUnreadBadges();
 }
 
-/** Saves the read mark: now, or the newest message in the thread if that is later (a phone whose clock runs behind
- *  the server would otherwise leave the message it just read counted as unread). Never moves backwards. */
+/** Saves the read mark: the newest message from a bandmate that is here. CHAT-DOT-SECOND (Jan 1): never this phone's clock. The
+ *  mark used to be the clock's whole second, so a reply in the same second as the last look, or any sent while a fast clock was
+ *  still ahead, counted as read and never lit the dot. Never moves backwards. */
 function _ootSaveReadMark(threadId){
-  var mark = Math.floor(Date.now()/1000);
-  (msgs || []).forEach(function(m){ if(getThreadId(m) === threadId){ var t = _ootMsgSecs(m); if(t > mark) mark = t; } });
-  mark = Math.max(mark, _ootReadMark(threadId));
+  var top = _ootNewestFrom(threadId); unreadCounts[threadId] = 0; if(!top) return;   // nothing from a bandmate here yet: nothing read
+  var mark = Math.max(top, _ootReadMark(threadId));
   lastReadTs[threadId] = mark;
-  try { localStorage.setItem(_ootLastReadKey(threadId), String(mark)); } catch(e){}
-  unreadCounts[threadId] = 0;
+  try { localStorage.setItem(_ootLastReadKey(threadId), mark.toFixed(3)); } catch(e){}
 }
 function markThreadRead(threadId){
   _ootSaveReadMark(threadId);
@@ -8960,16 +8972,6 @@ function markThreadRead(threadId){
 
 // Back in front with a conversation open: what arrived meanwhile is now read.
 try { document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible' && _ootViewingConversation() && typeof msgs !== 'undefined') calcUnread(); }); } catch(e){}
-function loadLastRead(){
-  // Read marks are looked up per thread when counts are worked out (_ootReadMark); this warms the ones known now.
-  ['band'].concat((members || []).map(function(m){
-    return [String(ME), String(m.id)].sort().join('-');
-  })).forEach(function(tid){
-    var v = _ootReadMark(tid);
-    if(v) lastReadTs[tid] = v;
-  });
-}
-
 function rUnreadBadges(){
   // Update badge on each pill in chat-to-row
   var el = document.getElementById('chat-to-row');
