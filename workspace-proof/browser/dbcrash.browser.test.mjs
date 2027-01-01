@@ -353,7 +353,7 @@ test('DBG12 taking something away is finished too: a reaction taken back is gone
   const id = Object.keys(await listDocs(testEnv, 'bands/' + b + '/events'))[0], terms = "db.doc('bands/" + b + "/gigTerms/" + id + "').set({ terms: OOT_PAY_TERMS.normalize({ fee: 'flat', cents: 50000, own: ";
   await p.evaluate(terms + '{ pat: 20000, sam: 10000 } }) })');
   was = s.loads; await kill(p, terms + '{ pat: 20000 } }) }); void 0;'); await reloaded(s, was);
-  await toastLike(p, /^Reconnected\. Please check your last change\.$/);   // the players' own lines are a second step it can't see
+  await toastLike(p, /^Reconnected\. Please check (your last change|the gig you just saved)\.$/);   // the players' own lines are a second step it can't see; the gig is named when it was saved in the last 3 seconds
   assert.deepEqual(Object.values(await listDocs(testEnv, 'bands/' + b + '/gigTerms'))[0].terms.own, { pat: 20000 });
   await s.ctx.close();
 });

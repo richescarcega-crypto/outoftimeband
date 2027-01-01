@@ -400,7 +400,7 @@ test('BM2 Pat leaves a band, then with no signal edits one event it was shared w
   // Home ⋮ → Privacy & data → Leave band.
   await J.openTab(pat.page, 'home', '#home-menu-btn'); await pat.page.click('#home-menu-btn'); await (await homeMenuItem(pat.page, 'Privacy')).click();
   await pat.page.waitForSelector('#privacy-modal .oot-leave .ol-btn'); await pat.page.locator('#privacy-modal .oot-leave', { hasText: 'Leave Fictional Fridays' }).locator('.ol-btn').click();
-  await pat.page.waitForSelector('#app-confirm-ok', { state: 'visible' }); await pat.page.click('#app-confirm-ok');
+  await pat.page.waitForSelector('#app-confirm-ok', { state: 'visible' }); await Promise.all([pat.page.waitForEvent('load'), pat.page.click('#app-confirm-ok')]);   // the app starts again without the band
   await waitForToast(pat.page, (t) => t.text === 'You left Fictional Fridays.', 20000); await J.homeShows(pat.page, 'Second Set');
   await pat.page.waitForTimeout(1500);
   await pat.ctx.setOffline(true);
