@@ -93,15 +93,13 @@
     var own = G.steps.map(function (s, k) { var o = Object.create(s); o._n = k + 1; return o; })
       .filter(function (s) { if (all || !s.skip) return true; try { return !s.skip(); } catch (e) { return true; } });
     var first = own[0] || {};
-    // DEVICES-TOLD: on a tablet the setup's first words say tablet; the recorded line says "phone", so that card is quiet.
-    var tabSetup = id === 'phone-setup' && !!(root.OOT_DEVICES && root.OOT_DEVICES.onTablet());
-    var line = ((tabSetup ? INTRO[id].replace('your phone', 'your tablet') : INTRO[id]) || ('Let’s look at ' + G.title + '.')) + (G.auto ? '' : ' ' + HANDS_ON);
+    var line = (INTRO[id] || ('Let’s look at ' + G.title + '.')) + (G.auto ? '' : ' ' + HANDS_ON);
     // REQUEST 205: started while "Choose a band" is up (the band's Home is underneath), open a band first.
     var ob = typeof document !== 'undefined' ? document.getElementById('oot-onboard') : null;
     if (ob && ob.style.display !== 'none' && ob.getAttribute('data-onb') === 'choose-band')
       pre.push({ pre: 'band', target: '#oot-onboard[data-onb="choose-band"] .onb-bands', text: 'First, open your band: tap its name.', clip: 'tutorials/guide/nav/pick-band.mp3',
         done: function () { var o = document.getElementById('oot-onboard'); return !o || o.style.display === 'none'; } });
-    pre.push({ pre: 'intro', tab: 'home', target: null, text: line, clip: clipUrl(id, 'intro'), quiet: tabSetup, start: !G.auto });
+    pre.push({ pre: 'intro', tab: 'home', target: null, text: line, clip: clipUrl(id, 'intro'), start: !G.auto });
     if (!G.auto && first.tab && first.tab !== 'home' && TAB_NAME[first.tab])
       pre.push({ pre: 'nav', navTab: first.tab, target: '#tb-' + first.tab, text: 'Tap ' + TAB_NAME[first.tab] + (side() ? ' on the left.' : ' at the bottom.'), quiet: side(),   // the recorded line says "at the bottom"
         clip: 'tutorials/guide/nav/' + first.tab + '.mp3',
@@ -369,7 +367,7 @@
   var CSS =
     '#oot-guide{position:fixed;inset:0;z-index:100000;pointer-events:none;}' +
     // GUIDE-TOAST-ON-TOP: the app's short messages wait out the walkthrough instead of covering the ringed control.
-    'body:has(#oot-guide) #app-toast{visibility:hidden !important;}' +
+    'body:has(#oot-guide) #app-toast:where([style*="display: block"]){visibility:hidden !important;}' +
     '#oot-guide .gd-shade{position:fixed;background:rgba(2,8,20,.62);pointer-events:auto;transition:all .18s ease;}' +
     '#oot-guide.gd-final .gd-shade{background:rgba(2,8,20,.25);}' +
     '#oot-guide .gd-ring{position:fixed;border:3px solid #f5c518;border-radius:12px;box-shadow:0 0 0 4px rgba(245,197,24,.25),0 0 18px rgba(245,197,24,.55);pointer-events:none;transition:all .18s ease;animation:gdPulse 1.6s ease-in-out infinite;}' +

@@ -120,6 +120,7 @@
     if (!on()) return;
     var sc = document.getElementById('sc-home'), row = document.getElementById('home-social-row');
     if (!sc || !row) return;
+    due = !!sc.classList && !sc.classList.contains('on'); if (due) return;   // TAP-SPEED: behind another tab nothing is measured; it is fitted as Home comes back, before that is drawn
     if (window._ootTab && window._ootTab()) { tablet(); return; }
     var rm = room(); if (!rm) return;
     var fr = freed(), full = rm.h + fr, extraMax = EXTRA_MAX + fr;
@@ -142,7 +143,7 @@
     }
     // HOME-CROWDED: keep the photo a fair share of the screen; the logo panel gives up the height.
     var vh = window.innerHeight || document.documentElement.clientHeight || 800;
-    var overlay = !!(document.getElementById('oot-setup') || document.getElementById('oot-tonight-other'));
+    var overlay = !!(document.getElementById('oot-newhere') || document.getElementById('oot-setup') || document.getElementById('oot-tonight-other'));
     var minPhoto = Math.max(Math.round(vh * MIN_PHOTO_SHARE), overlay ? MIN_PHOTO_OVERLAY : 0);
     if (wholeH) minPhoto = Math.min(minPhoto, wholeH);                               // never taller than the whole photo
     var over = Math.max(0, sc.scrollHeight - sc.clientHeight);                       // Home runs past the screen
@@ -158,7 +159,7 @@
     if (Math.abs(grow - grown(sc)) > 0.05) sc.style.setProperty(VAR, grow + 'px');
   }
 
-  var queued = false;
+  var queued = false, due = false;
   function soon() {
     if (queued) return; queued = true;
     (window.requestAnimationFrame || setTimeout)(function () { queued = false; try { fit(); window._ootHomeFitDone = 1; } catch (e) { window._ootHomeFitError = e; } });   // both only for the tests: an error here must not pass unseen
@@ -172,6 +173,7 @@
     if (!sc.style.getPropertyValue(VAR)) sc.style.setProperty(VAR, GROW_BASE + 'px');
     if (window.ResizeObserver) { var ro = new ResizeObserver(soon); ro.observe(sc); ro.observe(row); var tw = document.getElementById('oot-twin'); if (tw) ro.observe(tw); }
     new MutationObserver(soon).observe(sc, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-fit', 'data-state', 'data-shape', 'src'] });
+    new MutationObserver(function () { if (due) soon(); }).observe(sc, { attributes: true, attributeFilter: ['class'] });
     new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     // A photo that finishes loading changes nothing in the layout by itself: catch its load.
     document.addEventListener('load', function (e) { if (e.target && e.target.classList && e.target.classList.contains('oot-home-photo-img')) soon(); }, true);

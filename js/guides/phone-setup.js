@@ -18,7 +18,6 @@
     try { return !!(W.navigator && W.navigator.standalone) || !!(W.matchMedia && W.matchMedia('(display-mode: standalone)').matches); } catch (e) { return false; }
   }
   function apple() { try { return !!(W._ootIosInstall && W._ootIosInstall.isApple()); } catch (e) { return false; } }
-  function tablet() { return !!(W.OOT_DEVICES && W.OOT_DEVICES.onTablet()); }
   function push() { return !!(W.OOT_BAND_PUSH && W.OOT_BAND_PUSH.appId); }
   /** An iPhone or iPad in a browser tab: alerts wait for the Home Screen app (Apple's rule). */
   function iosTab() { return apple() && !standalone(); }
@@ -27,7 +26,7 @@
   G.add('phone-setup', {
     // Nothing to show only when the app is already on the Home Screen and this build has no phone alerts.
     when: function () { return !standalone() || push(); },
-    title: 'Get ' + ((W.OOT_BRAND && W.OOT_BRAND.name) || 'the app') + ' on your phone or tablet',   // Help's title
+    title: 'Get ' + ((W.OOT_BRAND && W.OOT_BRAND.name) || 'the app') + ' on your phone',   // Help's title
     steps: [
       { tab: 'home', target: '#oot-ios-install .ii-card', skip: standalone,
         text: 'Add the app to your Home Screen: follow the steps on this card, then tap I’ve added it.',
@@ -42,7 +41,7 @@
       { target: '#oot-prefs .np-test', skip: function () { return !alertsHere(); }, text: 'Tap Test my alerts.',
         done: function () { var o = document.querySelector('#oot-prefs .np-test-out'); return !!(o && o.textContent.trim()); } },
       { target: '#oot-prefs .np-test-out', skip: function () { return !alertsHere(); }, final: true,
-        text: 'Done. The test shows which alerts reach this ' + (tablet() ? 'tablet' : 'phone') + '.', quiet: tablet() },   // the recorded line says "phone"
+        text: 'Done. The test shows which alerts reach this phone.' },
       { tab: 'home', target: '#sc-home .hero-tagline', skip: function () { return !(push() && iosTab()); }, final: true,
         text: 'Done. Open the app from its new Home Screen icon, then play this Show me again there to turn on alerts.' },
       { tab: 'home', target: '#sc-home .hero-tagline', skip: push, final: true,

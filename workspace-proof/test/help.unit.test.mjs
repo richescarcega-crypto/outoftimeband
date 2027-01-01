@@ -22,7 +22,7 @@ test('HELP-U1 the menu (TUTORIALS-REORG, Dec 25): Videos to get started, Your fi
   // START-HERE (the bandleader, Dec 25: "Go with your recommendation"): the phone, the photo, the dates, how to pay you.
   assert.deepEqual(T.topics[0].lessons.map((l) => l.id), ['find-your-way', 'musicians', 'stage-mode'], 'FIRST-VIDEOS: the films to watch first');
   assert.deepEqual(T.topics[1].lessons.map((l) => l.id), ['phone-setup', 'profile-photo', 'unavailable', 'pay-me']);
-  assert.deepEqual(T.topics[1].lessons.map((l) => l.title), ['Get GigLine on your phone or tablet', 'Add your profile photo', 'Mark the dates you can\'t make', 'Tell the band how to pay you']);
+  assert.deepEqual(T.topics[1].lessons.map((l) => l.title), ['Get GigLine on your phone', 'Add your profile photo', 'Mark the dates you can\'t make', 'Tell the band how to pay you']);
   assert.equal(T.topics.find((t) => t.id === 'account').lessons[0].id, 'notifications', 'Read reminders and choose your alerts is under Your bands & account');
   for (const gone of ['install', 'alerts', 'find-anything']) assert.ok(!all.some((l) => l.id === gone), gone + ' is not a row (merged, or Help\'s search box)');
   // ASSIST-LESSON-HELP-ROW (Dec 27): the Assistant lesson is last under Your bands & account, listed only where the
@@ -164,12 +164,12 @@ test('HELP-U-PHONE Get GigLine on your phone: the steps each phone gets, and whe
     const G = win.OOT_GUIDE;
     return JSON.parse(JSON.stringify({ has: G.has('phone-setup'), steps: G.stepsFor('phone-setup').filter((s) => !s.pre).map((s) => s._n), title: G.GUIDES['phone-setup'].title, all: G.stepsFor('phone-setup', true).filter((s) => !s.pre).length }));   // out of the vm's realm
   };
-  assert.deepEqual(run({}), { has: true, steps: [1, 8], title: 'Get GigLine on your phone or tablet', all: 8 }, 'Android, no phone alerts: Home Screen, then "open it from its icon"');
+  assert.deepEqual(run({}), { has: true, steps: [1, 8], title: 'Get GigLine on your phone', all: 8 }, 'Android, no phone alerts: Home Screen, then "open it from its icon"');
   assert.deepEqual(run({ push: true }).steps, [1, 2, 3, 4, 5, 6], 'Android with alerts: Home Screen, then My notifications to Test my alerts');
   assert.deepEqual(run({ push: true, apple: true }).steps, [1, 7], 'iPhone in Safari: Home Screen, then open the new icon for alerts');
   assert.deepEqual(run({ push: true, apple: true, standalone: true }).steps, [2, 3, 4, 5, 6], 'from the Home Screen: no Home Screen step');
   assert.equal(run({ standalone: true }).has, false, 'from the Home Screen in a build without alerts: nothing to show, not listed');
-  assert.equal(H.byId(T, 'install').title, 'Get GigLine on your phone or tablet');
+  assert.equal(H.byId(T, 'install').title, 'Get GigLine on your phone');
 });
 
 // REV1 (request 480, the review gate): a film ships only when both independent reviews passed that exact film. A new

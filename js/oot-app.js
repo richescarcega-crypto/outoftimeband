@@ -4760,7 +4760,14 @@ function _tabEditOnPointerDown(e){
   window.addEventListener('pointerup',   cancelOnUp,   true);
   window.addEventListener('pointercancel', cancelOnUp, true);
 
-  _tabEdit.pressTimer = setTimeout(function(){
+  // Only time the page was free to notice the finger lifting counts as holding. While a tab was being drawn on a slow
+  // tablet, a quick tap's lift waited its turn, the half second ran out first, and the tap was taken for a hold: the tabs
+  // went into moving, and taps did nothing for 8 seconds.
+  var held = 0, last = performance.now();
+  _tabEdit.pressTimer = setTimeout(function tick(){
+    var now = performance.now(), gone = now - last; last = now;
+    if(gone < 100 && !_ootTabWaiting) held += gone;
+    if(held < TAB_EDIT_LONG_PRESS_MS){ _tabEdit.pressTimer = setTimeout(tick, 50); return; }
     _tabEdit.pressTimer = null;
     window.removeEventListener('pointermove', cancelOnMove, true);
     window.removeEventListener('pointerup',   cancelOnUp,   true);
@@ -4769,7 +4776,7 @@ function _tabEditOnPointerDown(e){
     // Auto-start a drag on the long-pressed tab so user can keep dragging
     // without lifting their finger.
     _tabEditStartDrag(tb, { clientX: startX, clientY: startY, pointerId: e.pointerId });
-  }, TAB_EDIT_LONG_PRESS_MS);
+  }, 50);
 }
 
 // While in edit mode, intercept taps on tabs so they don't navigate.
@@ -5108,8 +5115,19 @@ function _ootRenderTrailChip(){
   chip.textContent = '‹ Back to ' + _ootTrailLabel(top);
   chip.setAttribute('aria-label', 'Back to ' + _ootTrailLabel(top));
 }
+/** TAP-SPEED: for a part of a tab that isn't showing (the open conversation, the setlist editor, a day's drawer): 'open' or
+ *  'shut' as its own style says, without having the hidden tab styled and laid out to ask. '' for anything else. */
+function _ootInHiddenTab(el){
+  var sc = el.closest('.sc'); if(!sc || sc.classList.contains('on')) return '';
+  for(var p = el; p && p !== sc; p = p.parentElement) if(p.hidden || p.style.display === 'none') return 'shut';
+  return 'open';
+}
 /** Shown, and not marked on its way out (OOT_BACK.closing: a layer whose close animates is passed over by the next Back). */
-function _ootBackVis(el){ return !!el && !el.classList.contains('oot-docked') && !(window.OOT_BACK && OOT_BACK.closingNow(el)) && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0; }
+function _ootBackVis(el){
+  if(!el || el.classList.contains('oot-docked') || (window.OOT_BACK && OOT_BACK.closingNow(el))) return false;
+  var h = _ootInHiddenTab(el); if(h) return h === 'open';
+  return getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0;
+}
 /**
  * Any other screen laid over the app (CLOSE-BACK-ALL): a fixed layer straight under <body> that covers a third of the
  * screen or more, or says it's a modal dialog (What's new, the lyrics editor, Set lyrics to scroll, Practice this song, a portrait,
@@ -5174,6 +5192,7 @@ function _ootBackLevels(){
 }
 /** The phone's Back: dismiss the top layer only. Never leaves the app (as r968). */
 function _ootBackOne(){
+  if(_ootTabRun) _ootTabRun();   // Back in the moment after a tab was tapped: that tab first, then back from it
   var vis = _ootBackVis;
   // STAGE-GIG-FIXES: Stage mode covers everything, so the phone's Back closes it (its settings first) before anything
   // underneath; Back used to close the sheet or tab under it while Stage mode stayed open.
@@ -6132,7 +6151,20 @@ function _ootRenderVoteStrip(el, v, showStrip){
 /** HOME-PILL-TITLES (request 492): the shortcuts' titles, and their date lines, always show whole. When one is too wide for
  *  its box (a narrow phone, large text, a wider stand-in font), that line gets a little smaller in both, so they still match. */
 function _ootTwinFit(el){
-  if(!el || !el.clientWidth) return;
+  if(!el) return;
+  // TAP-SPEED: Home isn't showing: measured as it comes back (go), not on every change behind another tab. Home draws these
+  // cards three times as it opens: measured once, after the last (still before anything is on screen).
+  el._fitDue = true;
+  if(el._fitAsked || !(document.getElementById('sc-home') || document.body).classList.contains('on')) return;
+  el._fitAsked = true;
+  Promise.resolve().then(function(){ el._fitAsked = false; if(el.isConnected && document.getElementById('sc-home').classList.contains('on')) _ootTwinFitNow(el); });
+}
+function _ootTwinFitNow(el){
+  // Nearly always the same words: the sizes found for them are kept.
+  var key = window.innerWidth + '|' + el.innerHTML;
+  if(el._fitKey === key){ el._fitDue = false; el._fit.forEach(function(f){ el.querySelectorAll(f[0]).forEach(function(x){ x.style.fontSize = f[1]; }); }); return; }
+  if(!el.clientWidth) return;
+  el._fitDue = false; el._fitKey = key; el._fit = [];
   ['.op-k', '.op-s'].forEach(function(sel){
     var lines = Array.prototype.slice.call(el.querySelectorAll(sel)), over = 1, size = 0;
     lines.forEach(function(x){ x.style.fontSize = ''; });
@@ -6143,11 +6175,13 @@ function _ootTwinFit(el){
       size = parseFloat(getComputedStyle(x).fontSize);
       if(room > 0) over = Math.max(over, rg.getBoundingClientRect().width / (room - 1));
     });
-    if(over > 1) lines.forEach(function(x){ x.style.fontSize = (Math.floor(size / over * 10) / 10) + 'px'; });
+    var to = over > 1 ? (Math.floor(size / over * 10) / 10) + 'px' : '';
+    el._fit.push([sel, to]);
+    if(to) lines.forEach(function(x){ x.style.fontSize = to; });
   });
   if(!el._fitWatch && window.ResizeObserver){
-    var w = 0; el._fitWatch = new ResizeObserver(function(){ if(el.clientWidth !== w){ w = el.clientWidth; _ootTwinFit(el); } }); el._fitWatch.observe(el);
-    try { document.fonts.addEventListener('loadingdone', function(){ _ootTwinFit(document.getElementById('oot-twin')); }); } catch(e){}
+    var w = 0; el._fitWatch = new ResizeObserver(function(){ if(el.clientWidth !== w){ w = el.clientWidth; el._fitKey = ''; _ootTwinFit(el); } }); el._fitWatch.observe(el);
+    try { document.fonts.addEventListener('loadingdone', function(){ var t = document.getElementById('oot-twin'); if(t) t._fitKey = ''; _ootTwinFit(t); }); } catch(e){}
   }
 }
 function _ootRenderTwin(){
@@ -6700,6 +6734,7 @@ function _resetBandScrollAfterContactsCollapse(reason){
     if(!shouldReset) return;
     function doReset(){
       try{
+        var tab = document.getElementById('sc-band'); if(tab && !tab.classList.contains('on')) return;   // hidden: done as Mates opens
         sc.scrollTop = 0;
         if(typeof sc.scrollTo === 'function') sc.scrollTo({top:0, behavior:'auto'});
       }catch(e){}
@@ -6717,30 +6752,32 @@ function _collapseBandContactsForReset(reason){
   // Band page to the roster-first position so CONTACTS is back below the roster.
   try {
     if(/^init-.*-after-go$/.test(reason || '')) return;   // FAST-OPEN: the same reset just ran, before going Home
+    // TAP-SPEED: Mates is being left, or is about to be drawn: its places are put back once, after it has been drawn ('enter-band-after-render').
+    var going = /^(tab-leave-band|enter-band)$/.test(reason || ''), beside = _ootTab() && !!document.getElementById('contacts-pane');   // beside: a tablet's Contacts stays up; only its open rows close
     if(typeof cardStates !== 'undefined'){
-      cardStates['contacts-list'] = true;
+      cardStates['contacts-list'] = !beside;
       Object.keys(cardStates).forEach(function(k){
         if(/^ct_/.test(k)) cardStates[k] = true;
       });
     }
     var list = document.getElementById('contacts-list');
     if(list){
-      list.style.display = 'none';
+      if(list.style.display !== 'none' && !going) list.scrollTop = 0;   // closed already: it is at its top (asking would lay out the page)
+      if(!beside) list.style.display = 'none';
       list.style.removeProperty('max-height');
       list.style.removeProperty('padding-bottom');
       list.style.removeProperty('scroll-padding-bottom');
-      list.scrollTop = 0;
     }
     var addBtn = document.getElementById('contacts-add-btn');
-    if(addBtn) addBtn.style.display = 'none';
+    if(addBtn && !beside) addBtn.style.display = 'none';
     var pill = document.getElementById('contacts-pill');
     if(pill) pill.setAttribute('aria-expanded', 'false');
     var sub = document.getElementById('contacts-pill-sub');
     var sc = document.getElementById('sc-band');
-    if(sc) sc.classList.remove('contacts-open');
-    if(typeof _ootContactsPillText === 'function') _ootContactsPillText(); else if(sub) sub.textContent = 'Tap to view phone numbers · emails · band contact info';
+    if(sc && !beside) sc.classList.remove('contacts-open');
+    if(typeof _ootContactsPillText === 'function'){ if(!(going && beside)) _ootContactsPillText(); } else if(sub) sub.textContent = 'Tap to view phone numbers · emails · band contact info';
     if(typeof rContacts === 'function') rContacts();
-    if(typeof _resetBandScrollAfterContactsCollapse === 'function') _resetBandScrollAfterContactsCollapse(reason || 'contacts-reset');
+    if(typeof _resetBandScrollAfterContactsCollapse === 'function' && !going) _resetBandScrollAfterContactsCollapse(reason || 'contacts-reset');
     if(_ootTab()) OOT_TABLET_PANES.mates();
   } catch(e){}
 }
@@ -6984,7 +7021,36 @@ function _ootLinkifyInto(el, text){
   if(last < text.length) el.appendChild(document.createTextNode(text.slice(last)));
 }
 // TAB NAVIGATION
+/* TAP-LIGHT (the bandleader, Jan 1: "the tab didn't light up … took 4 seconds to light up and navigate"). A tab lights as the
+   finger comes down, and that is on screen before the tab itself is drawn. The last tab tapped wins: one tapped and passed
+   by before it was drawn is never drawn. Only a person's tap on the seven buttons waits that moment; the app's own taps and
+   everything else open at once, as before, and take the place of a tab still waiting. Back opens the waiting tab first. */
+var _ootTabTaps = 0, _ootTabWaiting = '', _ootTabDone = 0, _ootTabRun = null, _ootTabDowns = 0;
+function _ootTabLight(id){ ['home', 'cal', 'songs', 'sets', 'chat', 'band', 'pay'].forEach(function(t){ var b = document.getElementById('tb-' + t); if(b && b.classList.contains('on') !== (t === id)) b.classList.toggle('on', t === id); }); }
+function _ootTabTap(id, btn){
+  var n = ++_ootTabTaps, done = false; _ootTabWaiting = id; _ootTabLight(id);
+  var run = function(){ if(done) return; done = true; if(n !== _ootTabTaps) return; _ootTabWaiting = ''; _ootTabRun = null; window._ootTabDrawing = id; try { go(id, btn); } finally { window._ootTabDrawing = ''; _ootTabDone = performance.now(); } };
+  // This tap came while the tab tapped before it was being drawn: that one is passed over, so this is drawn before the next picture.
+  // The app's own tap (Find anything, Help, a walkthrough) goes on to what is in that tab, so it is open at once.
+  var e = window.event; if(e && e.type === 'click' && (!e.isTrusted || e.timeStamp < _ootTabDone)){ run(); return; }
+  _ootTabRun = run;
+  requestAnimationFrame(function(){ setTimeout(run, 0); });
+  setTimeout(run, 300);   // no frames are being made (the app is behind another window)
+}
+(function(){
+  var bar = document.getElementById('tabs'); if(!bar) return;
+  bar.addEventListener('pointerdown', function(e){
+    var b = e.isPrimary !== false && e.target.closest && e.target.closest('.tb'); if(!b || _tabEdit.active) return;
+    _ootTabDowns++; _ootTabLight(b.id.replace('tb-', ''));
+  }, { passive: true });
+  // The finger slid away, or held to move the tabs: nothing was tapped, so the tab that is open is lit again.
+  ['pointerup', 'pointercancel'].forEach(function(k){ window.addEventListener(k, function(){ var n = _ootTabDowns; setTimeout(function(){
+    if(n !== _ootTabDowns) return;   // another tab has been touched since: its light stays
+    var sc = document.querySelector('.sc.on'); if(!_ootTabWaiting && sc) _ootTabLight(sc.id.replace('sc-', ''));
+  }, 400); }, { passive: true }); });
+})();
 function go(id, btn) {
+  if(_ootTabWaiting && !window._ootTabDrawing){ _ootTabTaps++; _ootTabWaiting = ''; _ootTabRun = null; }   // an alert or a link opened this in the moment after a tap: the tab that was waiting doesn't open over it
   // GUEST-UI: Pay isn't a guest's (the rules deny the read); any route there (a restored tab, a link) lands on Home.
   if(id === 'pay' && typeof _ootCan === 'function' && !_ootCanPay()){ id = 'home'; btn = document.getElementById('tb-home'); }
   if(id === 'cal'){ setTimeout(function(){ try { _ootSizeAgendaList(); } catch(e){} }, 60); setTimeout(function(){ try { _ootSizeAgendaList(); } catch(e){} }, 450); }
@@ -6999,9 +7065,10 @@ function go(id, btn) {
   // r260: never let the Calendar legend persist into another tab.
   if(id !== 'cal'){ try { closeCalLegend(); } catch(e){} }
   // r443: Contacts should not remain expanded behind another tab.
-  if(id !== 'band'){ try { _collapseBandContactsForReset('tab-leave-band'); if(_ootTab()) OOT_TABLET_PANES.matesLeft(); } catch(e){} }
+  // TAP-SPEED: only when Mates is the tab being left (entering Mates collapses it again); from any other tab there is nothing to put away.
+  if(id !== 'band' && (document.getElementById('sc-band') || document.body).classList.contains('on')){ try { _collapseBandContactsForReset('tab-leave-band'); if(_ootTab()) OOT_TABLET_PANES.matesLeft(); } catch(e){} }
   // PAY-LOG-SHUT: nor a tablet's Pay log.
-  if(id !== 'pay' && _ootTab()){ try { OOT_TABLET_PANES.payLeft(); } catch(e){} }
+  if(id !== 'pay' && _ootTab() && (document.getElementById('sc-pay') || document.body).classList.contains('on')){ try { OOT_TABLET_PANES.payLeft(); } catch(e){} }
   document.querySelectorAll('.sc').forEach(function(s) { s.classList.remove('on'); });
   document.querySelectorAll('.tb').forEach(function(b) { b.classList.remove('on'); });
   var sc = document.getElementById('sc-' + id);
@@ -7012,6 +7079,7 @@ function go(id, btn) {
     try {
       if (typeof enterHomeTab === 'function') enterHomeTab('go');
       else if (typeof rHome === 'function') rHome();
+      var _tw = document.getElementById('oot-twin'); if(_tw && _tw._fitDue) _ootTwinFit(_tw);   // changed, or turned, behind another tab
     } catch(e){}
   }
   else if (id === 'cal') {
@@ -12245,7 +12313,7 @@ function _ootOnbScreen(state, title, html){
   OOT_ONB.from = OOT_ONB.fromNext || null; OOT_ONB.fromNext = null;   // CLOSE-BACK-ALL: the screen this one was opened from
   // The full branding image (logo + name) on the first-impression screens only (Dec 15, request 263).
   // ONB-BRANDED (content audit, Dec 24): "Choose a band" and the invitation problem pages carry it too (they were bare).
-  var logo = {'welcome':'is-big','welcome-back':'is-mid','invite':'is-mid','sign-in':'is-small','create-account':'is-small','choose-band':'is-small','home-screen-first':'is-small','signed-in-as':'is-small'}[state] || (/^invite-/.test(state) ? 'is-small' : '');
+  var logo = {'welcome':'is-big','welcome-back':'is-mid','invite':'is-mid','sign-in':'is-small','create-account':'is-small','choose-band':'is-small'}[state] || (/^invite-/.test(state) ? 'is-small' : '');
   ov.innerHTML = '<div class="onb-card">' + (logo ? '<img class="onb-logo ' + logo + '" src="brand/GigLine-stacked-gold-480.png" alt="' + _ootOnbEsc(OOT_BRAND.name) + '" width="480" height="480" decoding="async">' : '') + '<div class="onb-brand">YOUR BAND, IN ONE PLACE</div><h1 class="onb-title">' + _ootOnbEsc(title) + '</h1>' + html + '</div>';
   // TERMS-AT-SIGNUP: "Terms · Privacy policy" under the first screens open the pages over the screen.
   Array.prototype.forEach.call(ov.querySelectorAll('.onb-legal'), function(b){ b.onclick = function(){ if(window.OOT_LEGAL) window.OOT_LEGAL.open(b.getAttribute('data-k')); }; });
@@ -12329,8 +12397,6 @@ function _ootPendingJoin(op, value){
 /** Decides the next screen from: invitation in the link, signed-in account, its bands. */
 function _ootOnbRoute(){
   var S = window.OOT_BAND_SETUP;
-  // DEVICES-TOLD: another device's code, opened where someone else is signed in: say who, before their band opens.
-  if(window.OOT_DEVICES && OOT_DEVICES.ask(OOT_ONB.user, _ootOnbRoute)) return;
   // TERMS-AT-SIGNUP: a signed-in account that hasn't agreed to this version of the Terms and Privacy policy is asked first.
   if(OOT_ONB.user && window.OOT_LEGAL && OOT_ONB.termsOk !== OOT_ONB.user.uid) return _ootTermsGate(_ootOnbRoute);
   if(OOT_ONB.joinParamBad) return _ootOnbInviteProblem('not-found', null);
@@ -12484,8 +12550,6 @@ function _ootOnbR968Name(){ try { var n = localStorage.getItem('oot_me'); return
 function _ootOnbWelcome(){
   // Staging only (STAGING-SWITCH): just signed out to switch accounts → Sign in, with the chosen email filled in.
   try { if(window.OOT_SWITCH && window.OOT_SWITCH.resume()) return; } catch(e){}
-  // DEVICES-TOLD: from another device's code or link, or from the app's own icon: Sign in, so nobody makes a second account.
-  try { if(window.OOT_DEVICES && window.OOT_DEVICES.land()) return; } catch(e){}
   var was = _ootOnbR968Name();
   if(was){
     // Returning musician: the shortest path is the invitation link their bandleader sends. Their old
@@ -12516,7 +12580,6 @@ function _ootOnbAuth(mode, then){
   var inv = OOT_ONB.invite;
   var card = _ootOnbScreen(create ? 'create-account' : 'sign-in', create ? 'Create your account' : 'Sign in',
     (inv && OOT_ONB.join ? '<p class="onb-muted">To join <b>' + _ootOnbEsc(inv.bandName) + '</b>.</p>' : '') +
-    (!create && !inv && window.OOT_DEVICES && window.OOT_DEVICES.came() ? '<p class="onb-muted onb-sameway">Already use ' + _ootOnbEsc(OOT_BRAND.name) + ' on another device? Sign in the same way here.</p>' : '') +
     (window.OOT_GOOGLE_SIGNIN ? _ootOnbGoogleBtn() : '') +
     (create ? '<label class="onb-label">Your name<input class="onb-input onb-name" autocomplete="name" placeholder="How bandmates will see you"></label>' : '') +
     '<label class="onb-label">Email<input class="onb-input onb-email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false"></label>' +
@@ -12526,8 +12589,7 @@ function _ootOnbAuth(mode, then){
     '<div class="onb-error" style="display:none"></div>' +
     '<button class="onb-primary onb-submit" type="button">' + (create ? 'Create account' : 'Sign in') + '</button>' +
     '<button class="onb-link onb-switch" type="button">' + (create ? 'I already have an account' : 'New here? Create an account') + '</button>' +
-    (create && window.OOT_DEVICES ? '<p class="onb-muted dv-line">' + _ootOnbEsc(window.OOT_DEVICES.LINE) + '</p>' : '') +
-    (create ? '' : '<button class="onb-link onb-forgot" type="button">Forgot your password?</button>' + (!inv && window.OOT_DEVICES ? window.OOT_DEVICES.inviteTip() : '') + _ootOnbLegalLinks()));
+    (create ? '' : '<button class="onb-link onb-forgot" type="button">Forgot your password?</button>' + _ootOnbLegalLinks()));
   card.querySelector('.onb-switch').onclick = function(){ _ootOnbAuth(create ? 'signin' : 'create', then); };
   var agree = create && window.OOT_LEGAL ? window.OOT_LEGAL.wireAgree(card, [card.querySelector('.onb-submit')]) : null;
   var gBtn = card.querySelector('.onb-google');
@@ -12560,22 +12622,10 @@ function _ootOnbAuth(mode, then){
     if(create && agree && !agree.ticked()){ btn.disabled = true; return; }
     var p = create
       ? auth.createUserWithEmailAndPassword(email, pw).then(function(c){ OOT_ONB.newAccount = true; return c.user.updateProfile({ displayName: name }).then(function(){ _ootVerifySend(c.user, true); return c.user; }); })
-      : auth.signInWithEmailAndPassword(email, pw).then(function(c){ OOT_ONB.signedInNow = true; return c.user; });
+      : auth.signInWithEmailAndPassword(email, pw).then(function(c){ return c.user; });
     p.then(function(u){ OOT_ONB.user = u; return create ? _ootTermsRecord(u) : null; })
-     .then(function(){ (then || _ootOnbRoute)(); }, function(err){
-       btn.disabled = false;
-       if(create && err && err.code === 'auth/email-already-in-use') return _ootOnbHaveAccount(email, then);
-       _ootOnbErr(card, _ootOnbAuthErrText(err));
-     });
+     .then(function(){ (then || _ootOnbRoute)(); }, function(err){ btn.disabled = false; _ootOnbErr(card, _ootOnbAuthErrText(err)); });
   };
-}
-/** DEVICES-TOLD: Create your account with an address that has one: Sign in opens, with the address filled in and why. */
-function _ootOnbHaveAccount(email, then){
-  _ootOnbAuth('signin', then);
-  var card = document.querySelector('#oot-onboard .onb-card'), pw = card.querySelector('.onb-password');
-  card.querySelector('.onb-email').value = email;
-  _ootOnbErr(card, 'You already have an account with this email. Sign in with your password' + (window.OOT_GOOGLE_SIGNIN ? ', or tap Continue with Google if that’s how you signed up' : '') + '.');
-  setTimeout(function(){ try { pw.focus(); } catch(e){} }, 60);
 }
 /** GOOGLE-SIGNIN: one button above the email form, on both Sign in and Create your account. Google's own colours and
     "G" mark, as its sign-in branding asks; the same account is used whichever screen it's tapped on. */
@@ -12594,7 +12644,7 @@ function _ootOnbGoogle(card, gBtn, then, agreed){
   firebase.auth().signInWithPopup(prov).then(function(c){
     OOT_ONB.user = c.user;
     // TERMS-AT-SIGNUP: ticked on Create your account → stored now. From Sign in, a brand-new Google account is asked next.
-    if(c.additionalUserInfo && c.additionalUserInfo.isNewUser) OOT_ONB.newAccount = true; else OOT_ONB.signedInNow = true;
+    if(c.additionalUserInfo && c.additionalUserInfo.isNewUser) OOT_ONB.newAccount = true;
     return (agreed ? _ootTermsRecord(c.user) : Promise.resolve()).then(function(){ (then || _ootOnbRoute)(); });
   }, function(err){
     gBtn.disabled = false;
@@ -12633,8 +12683,6 @@ function _ootTermsScreen(next){
   var out = '<button class="onb-link onb-signout" type="button">Sign out (' + _ootOnbEsc(u.email || '') + ')</button>';
   var card = fresh
     ? _ootOnbScreen('terms-new', 'One more step',
-        // DEVICES-TOLD: the wrong Google address on a second device would start a second account: say so first.
-        (window.OOT_DEVICES && window.OOT_DEVICES.came() ? '<p class="onb-muted onb-newaddr"><b>' + _ootOnbEsc(u.email || 'This address') + '</b> is new here. If you already use ' + _ootOnbEsc(OOT_BRAND.name) + ' on another device, sign out below and choose the address you use there.</p>' : '') +
         '<p class="onb-muted">Before you start, please read the Terms and the Privacy policy.</p>' + L.agreeHtml() +
         '<div class="onb-error" style="display:none"></div><button class="onb-primary onb-terms-agree" type="button">Continue</button>' + out)
     : _ootOnbScreen('terms', 'Terms and Privacy policy',
@@ -12667,8 +12715,6 @@ function _ootOnbAwaitInvite(){
 function _ootOnbCreate(){
   var u = OOT_ONB.user;
   var card = _ootOnbScreen('create-band', 'Create my band',
-    // DEVICES-TOLD: just signed in with an address that has no band: the wrong one, for someone whose band is on another device.
-    (OOT_ONB.signedInNow && !OOT_ONB.appStarted && !(OOT_ONB.bands || []).length ? '<p class="onb-muted onb-newaddr"><b>' + _ootOnbEsc(u.email || 'This address') + '</b> isn’t in a band. If you already use ' + _ootOnbEsc(OOT_BRAND.name) + ' on another device, sign out below and choose the address you use there.</p>' : '') +
     // CREATE-KEEP: after an error, or Back from another screen, the name typed is still here.
     '<label class="onb-label">Band name<input class="onb-input onb-band-name" maxlength="60" placeholder="e.g. The Night Owls" value="' + _ootOnbEsc(OOT_ONB.draftBandName || '') + '"></label>' +
     '<label class="onb-label">Your name in the band<input class="onb-input onb-my-name" maxlength="60" value="' + _ootOnbEsc(u.displayName || '') + '"></label>' +
@@ -12875,7 +12921,6 @@ function _ootOnbEnterBand(bandId, membership, bandName, info){
   OOT_ONB.join = null; OOT_ONB.invite = null; OOT_ONB.wantBand = '';
   _ootPendingJoin('clear');
   _ootOnbStripParams();
-  if(window.OOT_DEVICES) OOT_DEVICES.arrived();   // DEVICES-TOLD: in a band: the code's mark has done its job
   ME = String(membership.memberId);
   myName = String(membership.displayName || (OOT_ONB.user && OOT_ONB.user.displayName) || 'Me');
   // JOIN-OPENS-READY (Dec 27): someone who just joined or started a band keeps this screen until that band's Home is drawn.
@@ -12933,7 +12978,7 @@ function _ootInviteSetupStage(){
 }
 /** The invite sheet's Text it link: a short message with the invitation link, for the phone's Messages app. */
 function _ootInviteSmsHref(link){
-  return 'sms:?&body=' + encodeURIComponent((myName ? myName + ' invited you' : 'You\'re invited') + ' to join ' + _ootBandName() + '. ' + OOT_DEVICES.LINE + ' Tap to join: ' + link);
+  return 'sms:?&body=' + encodeURIComponent((myName ? myName + ' invited you' : 'You\'re invited') + ' to join ' + _ootBandName() + '. Tap to join: ' + link);
 }
 /** BOOK-PILL-ROLE: who can book a gig (firestore.rules: events other than blackouts are owner/admin). */
 function _ootCanBookGig(){ try { if(!_ootIsBandMode()) return true; var r = _ootMyBandRole(); return !r || r === 'owner' || r === 'admin'; } catch(e){ return true; } }
@@ -13048,7 +13093,7 @@ function _ootOpenInviteSheet(tries, first){
       var tx = ov.querySelector('.inv-text');
       if(tx) tx.addEventListener('click', function(){ _ootBeta('invite.texted'); sentAgain(); });
       var sh = ov.querySelector('.inv-share');
-      if(sh) sh.onclick = function(){ _ootShareSheetOpen(); navigator.share({ title: 'Join ' + _ootBandName(), text: myName + ' invited you to join ' + _ootBandName() + '. ' + OOT_DEVICES.LINE, url: ov.querySelector('.inv-link').value }).then(function(){ _ootShareSheetClosed(); sentAgain(); }, _ootShareSheetClosed); };
+      if(sh) sh.onclick = function(){ _ootShareSheetOpen(); navigator.share({ title: 'Join ' + _ootBandName(), text: myName + ' invited you to join ' + _ootBandName() + '.', url: ov.querySelector('.inv-link').value }).then(function(){ _ootShareSheetClosed(); sentAgain(); }, _ootShareSheetClosed); };
       ov.querySelectorAll('.inv-revoke').forEach(function(b){
         b.onclick = function(){
           var token = b.closest('.inv-row').getAttribute('data-token');
@@ -13178,7 +13223,7 @@ function _ootOpenR968Links(focusN, pre){
           S.createInvite(db, { bandId: bandId, bandName: _ootBandName(), inviterName: myName, memberId: ME, href: window.location.href, forName: x.name, forR968: x.r968Id })
             .then(function(res){ created[x.r968Id] = res.link; _ootR968CopyLink(res.link, x.name); render(); }, function(err){ b.disabled = false; toast('Not created — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
         });
-        on('.r968-share', function(){ _ootShareSheetOpen(); navigator.share({ title: 'Join ' + _ootBandName(), text: myName + ' invited you to join ' + _ootBandName() + ', as ' + x.name + '. ' + OOT_DEVICES.LINE, url: created[x.r968Id] }).then(function(){ _ootShareSheetClosed(); if(FU && x.invite){ FU.markSentLater(x.invite); render(); } }, _ootShareSheetClosed); });
+        on('.r968-share', function(){ _ootShareSheetOpen(); navigator.share({ title: 'Join ' + _ootBandName(), text: myName + ' invited you to join ' + _ootBandName() + ', as ' + x.name + '.', url: created[x.r968Id] }).then(function(){ _ootShareSheetClosed(); if(FU && x.invite){ FU.markSentLater(x.invite); render(); } }, _ootShareSheetClosed); });
         on('.r968-copy', function(){ var l = S.inviteLink(window.location.href, bandId, x.invite.token); created[x.r968Id] = l; _ootR968CopyLink(l, x.name, function(){ if(FU) FU.markSentLater(x.invite); render(); }); render(); });
         on('.r968-confirm', function(){ _ootR968Confirm(x.r968Id, x.name, x.inst, x.claim.name, x.claim.uid).then(function(ok){ if(ok) render(); }); });
         on('.r968-reject', function(){ _ootR968Reject(x.r968Id, x.claim.name).then(function(ok){ if(ok) render(); }); });
@@ -22098,7 +22143,7 @@ function toggleCard(contentId, arrowId) {
     if(contactsPill) contactsPill.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     if(contactsSub) contactsSub.textContent = isOpen ? 'Tap to hide contact list' : 'Tap to view phone numbers · emails · band contact info';
     if(bandSc){
-      if(isOpen) bandSc.classList.add('contacts-open');
+      if(isOpen){ bandSc.classList.add('contacts-open'); if(typeof rContacts === 'function') rContacts(); }   // TAP-SPEED: drawn as it opens, if it changed while closed
       else bandSc.classList.remove('contacts-open');
     }
     if(typeof _ootContactsPillText === 'function') _ootContactsPillText();
@@ -30932,6 +30977,16 @@ function _ootChatBubbleCss(isMe){
   var bubShadow = isMe ? '0 6px 16px rgba(37,99,214,.30)' : '0 6px 16px rgba(0,0,0,.26)';
   return 'padding:10px 14px;border-radius:'+(isMe?'20px 20px 5px 20px':'20px 20px 20px 5px')+';background:'+bubBg+';border:'+bubBorder+';box-shadow:'+bubShadow+';cursor:pointer;backdrop-filter:blur(10px);';
 }
+/** Everything a conversation is drawn from, as one text: the same text, the same picture. '' when it can't be told (then it is drawn). */
+function _ootChatSig(list){
+  try {
+    var pic = function(x){ x = String(x || ''); return x.length + x.slice(-40); }, gigs = list.some(function(m){ return m.shareType || /\d/.test(m.txt || ''); });
+    return JSON.stringify([chatTo, ME, _ootBandIdNow(), _ootIsBandMode(), _ootIsBandAdmin(), document.body.classList.contains('light'), new Date().toDateString(), READ_RECEIPTS_ENABLED, READ_RECEIPTS_ENABLED_AT,
+      _chatSelectMode, _chatSelected, _ootGigChangedFromMsg, members.length, list.map(function(m){ return [m, reactions[String(m.id)]]; }),
+      members.concat(_ootFormerMembers || []).map(function(m){ return [m, pic(_chatPortraitSrc(m))]; }), (sets || []).map(function(x){ return x.id; }), gigs ? [events, gigDetails, msgs.filter(function(m){ return /^flyer:/.test(m.shareType || ''); })] : 0],
+      function(k, v){ return typeof v === 'string' && v.length > 5000 ? pic(v) : v; });
+  } catch(e){ return ''; }
+}
 function rChat() {
   var el=document.getElementById('cmsgs');
   if(!el) return;
@@ -30939,6 +30994,7 @@ function rChat() {
   var nearBottom = (el.scrollHeight - el.scrollTop - el.clientHeight) < 150;
   // Also default to "near bottom" on first render (when scrollHeight==0)
   if(el.scrollHeight === 0 || el.scrollHeight === el.clientHeight) nearBottom = true;
+  if(el._endAt === el.scrollTop) nearBottom = true;   // it was at the newest message, and only the screen's size has changed since (turned behind another tab)
   if(el.dataset) el.dataset.wasNearBottom = nearBottom ? '1' : '0';
   // The confirmed musician's earlier messages (under their stand-in) show in the same conversation.
   var _dmIds = chatTo==='band' ? [] : [String(chatTo)].concat(_ootLinkedStandIns(chatTo).map(function(x){ return String(x.id); }));
@@ -30949,7 +31005,15 @@ function rChat() {
     if(_dmIds.indexOf(mWho) >= 0 && mTo===meStr) return true;
     return (mWho===meStr&&_dmIds.indexOf(mTo) >= 0);
   });
+  var _sig = _ootChatSig(filtered);
+  if(_sig && el._sig === _sig && el.firstChild){   // TAP-SPEED: nothing in it has changed since it was drawn: it stays, at the newest message if it was there
+    el.querySelectorAll('[id^="emoji-picker-"]').forEach(function(x){ x.remove(); });   // a reaction strip left open closes, as a redraw closed it
+    if(nearBottom) el.scrollTop = el.scrollHeight;
+    if(el.dataset) el.dataset.wasNearBottom = '0';
+    return;
+  }
   while(el.firstChild) el.removeChild(el.firstChild);
+  el._sig = _sig;
   if(!filtered.length){
     var empty=document.createElement('div');
     empty.style.cssText='text-align:center;color:'+(document.body.classList.contains('light')?'#5a6a85':'#8aa8d6')+';font-size:13px;padding:30px 0;';
@@ -31180,11 +31244,15 @@ function updateChatComposer(el){
   el = el || document.getElementById('cin');
   if(!el) return;
   try{
+    // TAP-SPEED: an empty box at the height an empty box was given at this width: nothing to measure.
+    var bare = window.innerWidth + '|' + el.placeholder;
+    if(!el.value && el._bare === bare && el.style.height === el._bareH) return;
     el.style.height = 'auto';
     var maxH = 108;
-    var nextH = Math.min(el.scrollHeight, maxH);
-    el.style.height = Math.max(42, nextH) + 'px';
-    el.style.overflowY = (el.scrollHeight > maxH) ? 'auto' : 'hidden';
+    var need = el.scrollHeight;   // read once: a second reading after the height is set lays the whole screen out again
+    el.style.height = Math.max(42, Math.min(need, maxH)) + 'px';
+    el.style.overflowY = (need > maxH) ? 'auto' : 'hidden';
+    if(!el.value && need){ el._bare = bare; el._bareH = el.style.height; }
   }catch(e){}
 }
 
@@ -32939,14 +33007,17 @@ function _ootDrawLib() {
   songs.sort(function(a,b){return String(a.title || "").localeCompare(String(b.title || ""));});
   var el=document.getElementById('library-list');if(!el)return;
   // A redraw (a bandmate's change, or the server's answer after the phone's saved copy) keeps the list where you were.
-  var scSongs=document.getElementById('sc-songs'), keepTop=el.scrollTop, keepSc=scSongs?scSongs.scrollTop:0;
-  el.innerHTML='';
+  // TAP-SPEED: a row that would come out the same is left as it is, so a redraw costs only what changed (all 80 songs used
+  // to be made again, twice, on every Save). Behind another tab nothing is measured: the list keeps its place by itself.
+  var scSongs=document.getElementById('sc-songs'), shows=!scSongs||scSongs.classList.contains('on'), keepTop=shows?el.scrollTop:0, keepSc=shows&&scSongs?scSongs.scrollTop:0;
+  var was=el._rows || {}, rows=el._rows={}, at=null, turn=el._turn=(el._turn || 0) + 1;
   var countEl = document.getElementById('lib-count');
   if(countEl) countEl.textContent = _ootIsBandMode() ? _ootSongsHeadLine(songs) : songs.length + ' songs';
   var findMissing = document.getElementById('songs-find-missing');
   if(findMissing) findMissing.hidden = !_ootIsBandMode() || !library.length || ['owner', 'admin', 'member'].indexOf(_ootMyBandRole()) < 0;
   try { if(window.OOT_SONG_FIXES && OOT_SONG_FIXES.refresh) OOT_SONG_FIXES.refresh(); } catch(e){}   // STILL-MISSING: (N), or the quiet line
   if(!songs.length){
+    el._rows = null;
     el.innerHTML = (library.length || q)
       ? '<div class="song-no-results">No songs match your search.</div>'
       : (_ootIsBandMode() && !_ootCan('library.create') ? '<div class="song-no-results oot-first" data-library-state="empty"><b>No songs yet.</b> The band\'s songs show here once a bandmate adds them.</div>'   // GUEST-UI
@@ -32954,13 +33025,15 @@ function _ootDrawLib() {
         : '<div class="song-no-results" data-library-state="empty">No songs yet. Use ⋮ → Add new song to add your first song.</div>');
     return;
   }
-  songs.forEach(function(s){
+  // The next row goes after the last one placed (at); a row already there isn't touched.
+  var place = function(row){ var next = at ? at.nextSibling : el.firstChild; if(next !== row) el.insertBefore(row, next); at = row; };
+  var draw=function(s){
     var row=document.createElement('div');
     row.className='song-lib-card';
     row.setAttribute('data-song', String(s.id));
     row.style.cssText='padding:7px 10px 7px 8px;margin:0;cursor:pointer;min-height:56px;display:flex;align-items:center;overflow:visible;flex:0 0 auto;';
 
-    row.innerHTML =
+    var html =
       '<div class="song-card-shell">'
         + (typeof _songArtMarkup === 'function' ? _songArtMarkup(s) : _songIconMarkup(s))
         + '<div class="song-card-main">'
@@ -32971,6 +33044,13 @@ function _ootDrawLib() {
         + '</div>'
         + '<button class="song-youtube-btn" type="button" aria-label="Play on YouTube" title="Play on YouTube"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="1.5" y="5" width="21" height="14" rx="3.5" fill="#ff0000"/><polygon points="10,9 16,12 10,15" fill="#fff"/></svg></button>'
       + '</div>';
+
+    var key = String(s.id), old = was[key], sig = html + '|' + (s.yt || '');
+    // A picture that couldn't load (no signal) is asked for again: that row is made anew.
+    var failed = old && (old.row.querySelector('.song-video-thumb[hidden]') || (/ has-art/.test(html) && !old.row.querySelector('.has-art')));
+    if(old && !failed && old.sig === sig && old.row.parentNode === el){ rows[key] = old; place(old.row); return; }
+    rows[key] = { sig: sig, row: row };
+    row.innerHTML = html;
 
     // r411: Song title/text tap opens the Song resources/options sheet; album art remains YouTube.
     // Private bands (approved): the title opens Song details; the album art (and ▶) plays it on YouTube.
@@ -33001,8 +33081,22 @@ function _ootDrawLib() {
         else { _openExternalUrl('https://www.youtube.com/results?search_query='+encodeURIComponent(song.title+' '+(song.artist||'')), returnCtx); }
       }; })(s);
     }
-    el.appendChild(row);
-  });
+    place(row);
+  };
+  // TAP-SPEED: the first time a tap opens Songs, the songs on the screen come first and the rest straight after, a few at a
+  // time. Anything else that draws the list (a search, a change, coming back to a place in it) draws it whole.
+  var first = window._ootTabDrawing === 'songs' && !el._whole && !el.querySelector('.song-lib-card') && !q ? Math.ceil(window.innerHeight / 40) + 4 : songs.length;
+  songs.slice(0, first).forEach(draw); el._whole = first >= songs.length;
+  while(at.nextSibling) el.removeChild(at.nextSibling);
+  if(!el._whole) setTimeout(function more(){
+    if(el._turn !== turn) return;   // drawn whole since
+    if(_ootTabWaiting){ setTimeout(more, 120); return; }   // a tap goes first
+    songs.slice(first, first + 16).forEach(draw); first += 16;
+    if(first < songs.length){ setTimeout(more, 16); return; }
+    el._whole = true;
+    if(typeof _hydrateSongArtwork === 'function') _hydrateSongArtwork();
+    if(_ootTab()) OOT_TABLET_PANES.songFill();
+  }, 60);
   if(q === rLib._lastQ){ if(keepTop) el.scrollTop=keepTop; if(keepSc && scSongs) scSongs.scrollTop=keepSc; }   // a new search starts at the top
   rLib._lastQ = q;
   if(typeof _preloadCachedSongArtwork === 'function') _preloadCachedSongArtwork(90);
@@ -34433,8 +34527,8 @@ function _ootBetaTick(){
   var key = u && band ? u.uid + '|' + band : '';
   if(key !== R.key){ _ootBetaStop(); _ootBetaUnwatch(); R.key = key; R.uid = u ? u.uid : ''; R.band = band; R.inBeta = !!(typeof OOT_BETA_GATE !== 'undefined' && OOT_BETA_GATE.inBeta[band]); R.answer = null; if(key) _ootBetaLoad(); }
   try { _ootFbSync(); } catch(e){}
+  var tr = R.tracker; if(!tr) return;   // TAP-SPEED: a band outside the study has nothing to look at twice a second
   var scr = key ? _ootBetaScreenNow() : null;
-  var tr = R.tracker; if(!tr) return;
   tr.visible(R.docVisible && scr !== null);
   if(scr && scr === R.cand) tr.screen(scr); // seen twice in a row (half a second apart): not a flicker
   R.cand = scr;
@@ -36077,8 +36171,6 @@ function toggleHomeMenu(ev){
   // Me
   gMe.items.push(mk(band ? 'My notifications' : 'Notifications', '🔔', function(){ if(typeof showNotificationsModal === 'function') showNotificationsModal(); }, { cls: 'hm-notif', sub: 'Choose what you hear about' }));
   gMe.items.push(mk('Display mode', '☀', function(){ if(typeof showDisplayModeModal === 'function') showDisplayModeModal(); }, { sub: 'Light or dark' }));
-  // DEVICES-TOLD: the same login on the other device, with a code for its camera (js/oot-devices.js).
-  if(band && window.OOT_DEVICES && OOT_DEVICES.offered()) gMe.items.push(mk('Use ' + OOT_BRAND.name + ' on another device', '📱', function(){ OOT_DEVICES.open(); }, { cls: 'hm-devices', sub: 'Open it on your ' + OOT_DEVICES.other() + ' with a code to scan' }));
   gMe.items.push(mk('Arrange tabs', '☰', function(){ if(typeof openReorder === 'function') openReorder(); }, { sub: 'Put the tabs in your order' }));
   gMe.items.push(mk('Privacy & data', '🔒', function(){ if(typeof showPrivacyModal === 'function') showPrivacyModal(); }));
   // Bands: switch (2+ bands) and create another.

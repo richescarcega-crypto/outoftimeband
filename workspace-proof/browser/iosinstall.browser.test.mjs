@@ -83,7 +83,7 @@ test('IOSI1 iPhone only: Add GigLine to your Home Screen pops up on a new iPhone
   const text = flat(await page.innerText(SHEET));
   assert.match(text, /^Add GigLine to your Home Screen/);
   assert.match(text, /On iPhone, GigLine needs to be on your Home Screen to send you phone alerts\./);
-  assert.match(text, /Tap Share at the bottom of the screen \(on a newer iPhone, tap ⋯ first\)\./);
+  assert.match(text, /Tap Share at the bottom of the screen\./);
   assert.match(text, /Scroll down and tap Add to Home Screen\./);
   assert.match(text, /Tap Add\. Then open GigLine from your Home Screen\./);
   // It sits above the tabs, fully on screen, with both buttons at least 44 px tall.
@@ -134,7 +134,7 @@ test('IOSI1 iPhone only: Add GigLine to your Home Screen pops up on a new iPhone
     try { localStorage.removeItem('oot_ios_install_done'); } catch (e) {}
     try { Object.defineProperty(navigator, 'standalone', { get: () => true }); } catch (e) {}
   }, IPHONE(SAFARI));
-  await J.startBand(dana, 'Dana Reyes', 'dana-iosi@example.test', 'Fictional Fridays', { icon: true });
+  await J.startBand(dana, 'Dana Reyes', 'dana-iosi@example.test', 'Fictional Fridays');
   await dana.page.waitForTimeout(6000);
   assert.equal(await dana.page.locator(SHEET).count(), 0, 'not when GigLine is already on the Home Screen');
   await dana.ctx.close();

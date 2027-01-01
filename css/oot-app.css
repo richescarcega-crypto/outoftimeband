@@ -51,6 +51,9 @@ body[data-band-role="guest"] #pay-more{display:none !important;}
 #cnt{flex:1;position:relative;overflow:hidden;}
 .sc{position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px;visibility:hidden;background:#060e1c;}
 .sc.on{visibility:visible;}
+/* TAP-SPEED: a tab that isn't showing takes no part in styling, layout or drawing. Every small change used to be worked out
+   for all seven tabs (about 2,000 elements), many times in one tap. It keeps its content and its scroll place. */
+.sc:not(.on){content-visibility:hidden;}
 /* PAGES-BACK-TO-LIVE (Dec 11): the pages keep the live app's colours (COLOUR-E now colours the sheets only). */
 :root{--g:#f5c518;--b:#4a9eff;--n2:#0a1628;--n3:#0d1f3a;--n4:#101e34;--bg:#060e1c;--text:#e8f0ff;--card-bg:#101e34;--card-border:#0d1f3a;--aaa:#aaa;}
 body.light{--bg:#f0f4ff;--text:#1a2a4a;--n2:#e8eef8;--n3:#d0daf0;--n4:#dce4f5;--card-bg:#fff;--card-border:#c8d4e8;--aaa:#666;}
@@ -11027,10 +11030,12 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
     linear-gradient(135deg,#0b1f52 0%,#081630 100%) !important;
   box-shadow:inset 0 -10px 18px rgba(0,0,0,.28),0 4px 10px rgba(0,0,0,.16) !important;
 }
-#sc-home:has(#home-song-vote-cue[style*="display: block"]) #home-alerts-row > *,
-#sc-home:has(#home-song-vote-cue[style*="display:block"]) #home-alerts-row > *,
-#sc-home:has(#home-rehearsal-cue[style*="display: block"]) #home-alerts-row > *,
-#sc-home:has(#home-rehearsal-cue[style*="display:block"]) #home-alerts-row > *{
+/* OPEN-SMOOTH (Dec 29): this row's two children by name, never "> *": inside a :has() rule, "*" made the browser work out
+   the look of the whole screen again for every small change anywhere in the app. */
+#sc-home:has(#home-song-vote-cue[style*="display: block"]) #home-alerts-row > :where(#home-song-vote-cue, #home-rehearsal-cue),
+#sc-home:has(#home-song-vote-cue[style*="display:block"]) #home-alerts-row > :where(#home-song-vote-cue, #home-rehearsal-cue),
+#sc-home:has(#home-rehearsal-cue[style*="display: block"]) #home-alerts-row > :where(#home-song-vote-cue, #home-rehearsal-cue),
+#sc-home:has(#home-rehearsal-cue[style*="display:block"]) #home-alerts-row > :where(#home-song-vote-cue, #home-rehearsal-cue){
   position:relative !important;
   z-index:2 !important;
 }
@@ -11076,7 +11081,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   letter-spacing:1.6px !important;
   text-shadow:0 0 12px rgba(245,197,24,.22) !important;
 }
-#sc-cal.cal-header-fit.on #propose-btn{
+#sc-cal.cal-header-fit[id] #propose-btn{
   left:auto !important;
   right:calc(var(--oot-cal-stack-side, 12px) + 8px) !important;
   top:auto !important;
@@ -11096,7 +11101,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   box-shadow:0 10px 24px rgba(0,0,0,.42),0 0 15px rgba(245,197,24,.12),inset 0 1px 0 rgba(255,255,255,.07) !important;
   z-index:930 !important;
 }
-#sc-cal.cal-header-fit.on #propose-btn::first-letter{
+#sc-cal.cal-header-fit[id] #propose-btn::first-letter{
   color:#f5c518 !important;
 }
 #proposal-modal.ov.on,
@@ -11241,7 +11246,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   padding:10px 8px 12px;
   font-size:13px;
 }
-#sc-cal.cal-header-fit.on #propose-btn{
+#sc-cal.cal-header-fit[id] #propose-btn{
   display:none !important;
   visibility:hidden !important;
   pointer-events:none !important;
@@ -11253,7 +11258,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   justify-content:flex-end;
   gap:6px;
 }
-#sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-log] > button{
+#sc-cal.cal-header-fit[id] #proposals-list [data-proposal-reminder-log] > button{
   width:auto !important;
   min-width:132px !important;
   height:36px !important;
@@ -11263,10 +11268,10 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   gap:6px !important;
   flex:0 0 auto !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-log] > button span:last-child{
+#sc-cal.cal-header-fit[id] #proposals-list [data-proposal-reminder-log] > button span:last-child{
   display:none !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-log] > div{
+#sc-cal.cal-header-fit[id] #proposals-list [data-proposal-reminder-log] > div{
   flex:1 0 100% !important;
 }
 #proposal-modal .mo{
@@ -11342,7 +11347,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   box-shadow:0 6px 14px rgba(0,0,0,.20),0 0 12px rgba(245,197,24,.14),inset 0 1px 0 rgba(255,255,255,.35) !important;
   gap:0 !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-log] > button.r829-notification-pill span:first-child{
+#sc-cal.cal-header-fit[id] #proposals-list [data-proposal-reminder-log] > button.r829-notification-pill span:first-child{
   font-size:8.5px !important;
 }
 #sc-cal.cal-header-fit.on #proposals-list .r829-response-pill{
@@ -11351,7 +11356,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
 #sc-cal.cal-header-fit.on #proposals-list .r829-change-pill{
   background:rgba(245,197,24,.055) !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > div{
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > div{
   max-width:100%;
 }
 #sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium{
@@ -11436,10 +11441,10 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   margin-top:8px !important;
   padding:8px 9px !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-audit] > div:first-child{
+#sc-cal.cal-header-fit[id] #proposals-list [data-proposal-reminder-audit] > div:first-child{
   margin-bottom:4px !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-audit] div{
+#sc-cal.cal-header-fit[id] #proposals-list [data-proposal-reminder-audit] div{
   font-size:10.3px !important;
 }
 #sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-log]{
@@ -11469,7 +11474,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   border:1px solid rgba(245,197,24,.42) !important;
   box-shadow:0 5px 12px rgba(0,0,0,.18),0 0 10px rgba(245,197,24,.06),inset 0 1px 0 rgba(255,255,255,.05) !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-log] > button.r829-notification-pill span:first-child{
+#sc-cal.cal-header-fit[id] #proposals-list [data-proposal-reminder-log] > button.r829-notification-pill span:first-child{
   font-size:7.2px !important;
   color:#f5c518 !important;
 }
@@ -11496,8 +11501,8 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   flex-basis:31px !important;
   border-radius:10px !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium button[aria-label="Edit proposal"] svg,
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium button[aria-label="Cancel proposal"] svg{
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium button[aria-label="Edit proposal"] svg,
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium button[aria-label="Cancel proposal"] svg{
   width:15px !important;
   height:15px !important;
 }
@@ -11549,7 +11554,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
     linear-gradient(145deg,rgba(31,14,61,.78),rgba(8,15,36,.93) 58%,rgba(5,11,27,.97)) !important;
   box-shadow:0 10px 26px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.045) !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > div:last-child{
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > div:last-child{
   margin-bottom:0 !important;
 }
 #sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-audit]{
@@ -11557,7 +11562,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   margin-bottom:4px !important;
   padding:8px 9px !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-audit] div{
+#sc-cal.cal-header-fit[id] #proposals-list [data-proposal-reminder-audit] div{
   font-size:10.3px !important;
 }
 #sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-log]{
@@ -11585,7 +11590,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   border-color:rgba(245,197,24,.32) !important;
   box-shadow:0 4px 9px rgba(0,0,0,.16),0 0 8px rgba(245,197,24,.045),inset 0 1px 0 rgba(255,255,255,.045) !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-log] > button.r829-notification-pill span:first-child{
+#sc-cal.cal-header-fit[id] #proposals-list [data-proposal-reminder-log] > button.r829-notification-pill span:first-child{
   font-size:6.6px !important;
 }
 #sc-cal.cal-header-fit.on #proposals-list .r829-response-pill{
@@ -11615,8 +11620,8 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   flex-basis:28px !important;
   border-radius:10px !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium button[aria-label="Edit proposal"] svg,
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium button[aria-label="Cancel proposal"] svg{
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium button[aria-label="Edit proposal"] svg,
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium button[aria-label="Cancel proposal"] svg{
   width:14px !important;
   height:14px !important;
 }
@@ -11751,7 +11756,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   border-color:rgba(245,197,24,.42) !important;
   background:rgba(245,197,24,.070) !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-log] > div{
+#sc-cal.cal-header-fit[id] #proposals-list [data-proposal-reminder-log] > div{
   order:20 !important;
   width:100% !important;
   flex:1 0 100% !important;
@@ -11763,7 +11768,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
 #sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > [data-proposal-reminder-log]{
   order:31 !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > div:has(.r829-response-pill){
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > div:has(.r829-response-pill){
   order:30 !important;
   display:flex !important;
   flex-direction:column !important;
@@ -11817,7 +11822,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   display:flex !important;
   flex-direction:column !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > div:has(.r829-response-pill){
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > div:has(.r829-response-pill){
   order:30 !important;
   display:flex !important;
   flex-direction:column !important;
@@ -11827,7 +11832,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   width:auto !important;
   margin-top:8px !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > div:has(.r829-response-pill) > div:has(.r829-response-pill){
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > div:has(.r829-response-pill) > div:has(.r829-response-pill){
   display:flex !important;
   flex-direction:column !important;
   align-items:flex-start !important;
@@ -11851,7 +11856,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
 #sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > [data-proposal-reminder-log] > button.r829-notification-pill{
   order:1 !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > [data-proposal-reminder-log] > div{
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > [data-proposal-reminder-log] > div{
   order:20 !important;
   width:100% !important;
   flex:1 0 100% !important;
@@ -11888,7 +11893,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
    Response) sits on the same line level as the edit/delete icons, while
    preserving the vertical pill order and keeping admin controls on the right.
    No proposal/reminder data or app logic changes. */
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > div:has(.r829-response-pill){
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > div:has(.r829-response-pill){
   margin-top:-22px !important;
 }
 #sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > [data-proposal-reminder-log]{
@@ -13436,7 +13441,7 @@ body.light #sc-cal.cal-header-fit.on #proposals-list .r828-proposal-add-btn{
   width:auto !important;
   margin-top:8px !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > .r861-jim-response-audit > div{
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > .r861-jim-response-audit > div{
   display:flex !important;
   flex-direction:column !important;
   align-items:flex-start !important;
@@ -13466,7 +13471,7 @@ body.light #sc-cal.cal-header-fit.on #proposals-list .r828-proposal-add-btn{
    Your Response was being pulled upward by earlier r837 negative-margin CSS and
    could sit behind Reminder Audit. Put Your Response and Change Response in the
    same normal-flow row below the audit area. */
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > div:has(.r829-response-pill){
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > div:has(.r829-response-pill){
   order:35 !important;
   display:flex !important;
   flex-direction:column !important;
@@ -13478,7 +13483,7 @@ body.light #sc-cal.cal-header-fit.on #proposals-list .r828-proposal-add-btn{
   margin-left:0 !important;
   transform:none !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > div:has(.r829-response-pill) > div:has(.r829-response-pill){
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > div:has(.r829-response-pill) > div:has(.r829-response-pill){
   display:flex !important;
   flex-direction:row !important;
   align-items:center !important;
@@ -13503,7 +13508,7 @@ body.light #sc-cal.cal-header-fit.on #proposals-list .r828-proposal-add-btn{
   width:100% !important;
   margin-top:10px !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > .r861-jim-response-audit > div{
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > .r861-jim-response-audit > div{
   display:flex !important;
   flex-direction:row !important;
   align-items:center !important;
@@ -15731,10 +15736,10 @@ body.light #oot-verify .vf-msg{color:#7a4a00;}
    rise from the bottom, with their Save and Got it buttons there), at the top, over the dimmed band bar. Taps still go
    through it. */
 #app-toast{width:max-content;text-wrap:balance;box-sizing:border-box;bottom:calc(var(--toast-tabs, 0px) + 10px) !important;}
-body:has(.oot-sheet-ov:not([style*="display: none"]):not([style*="display:none"]), #oot-invite, #oot-r968-links, #oot-r968-pick, #oot-fb, :is(#oot-media, #oot-venue):not([style*="display: none"]):not([style*="display:none"]), .ov.on:not(.oot-docked), #reh-sheet, .oot-action-backdrop, #oot-stagemode) #app-toast{
+body:has(.oot-sheet-ov:not([style*="display: none"]):not([style*="display:none"]), #oot-invite, #oot-r968-links, #oot-r968-pick, #oot-fb, :is(#oot-media, #oot-venue):not([style*="display: none"]):not([style*="display:none"]), .ov.on:not(.oot-docked), #reh-sheet, .oot-action-backdrop, #oot-stagemode) #app-toast:where([style*="display: block"]){
   bottom:auto !important;top:calc(8px + env(safe-area-inset-top, 0px));}
 /* NOTE-BEHIND-SHEET (Dec 29): Pay's sheets (z 10010 and up) and feedback (30000) covered "Add the amount" and every other note. */
-body:has(.oot-pay-sheet, #oot-fb) #app-toast{z-index:30001 !important;}
+body:has(.oot-pay-sheet, #oot-fb) #app-toast:where([style*="display: block"]){z-index:30001 !important;}
 /* RIFFLEY: the assistant's small mark in Home ⋮, the approved dark and light versions. */
 .rif-ic{display:block;color:#fff;}
 body.light .rif-ic{color:#002042;}

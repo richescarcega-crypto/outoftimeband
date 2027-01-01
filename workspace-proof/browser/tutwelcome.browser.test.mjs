@@ -1,26 +1,30 @@
-// Browser stories TW1 to TW5: the Welcome page (WELCOME-PAGE, the bandleader, Dec 31; js/oot-welcome-tutorials.js), as each
-// person meets it with nothing seeded in the band.
-//   TW1 Pat, a brand-new owner: the page once Home settles (gold band, his band's name, the features best first, the
-//       gold button); opens a feature, plays its film over the page and comes back to it, taps Done: it never
-//       returns. The beta administrator's preview (Home ⋮ → Admin) shows it again and saves nothing.
-//   TW2 Sam joins by invitation in a beta band: never over the beta terms; three opens, each Not now says how many are left
-//       and that Pat wants him to look; after the last, Show me opens the list in Help; the fourth open has nothing.
-//       Lee, the same but taps the gold button, Your first steps: Help opens on them, done for good. Neither ever sees "New here?" on Home.
-//   TW3 Rosa, a sub: the same nine features and films as everyone (request 596), in words that say who does the job.
-//   TW4 every size and theme: 412x892 (all nine without scrolling), 360x640, a phone on its side, a tablet both ways, a long
-//       band name; the buttons are always on screen and can be tapped; nothing cut or under 14 px.
-//   TW7 a 60-letter band name with letters 30% larger on a 360-wide phone: room around the name, no seam in the gold.
-//   TW5 the phone's Back is Not now, then Got it; from a feature's film it comes back to the page; after a feature, it is Done.
+// Browser story TW1 (Dec 12, the bandleader: a one-time welcome on Home pointing every member to the tutorials).
+// Pat starts a band: the first time Home settles, a card welcomes him with what the app does for a band (the highlight
+// rows, WELCOME-HIGHLIGHTS), ▶ Watch the overview and Not now. Not now shows where to find them (⋮ at the top of Home → Help & tutorials), Got it closes it, and it never
+// comes back, not after a reload either. The band is in the private beta: Sam joins through Pat's invitation, reads the
+// beta terms (no card over them), taps Join beta, lands on Home and gets the card; ▶ Watch the overview opens Help with
+// the overview first; reopening the app shows nothing. The smaller "New here?" line doesn't show as well. The beta
+// administrator (and only they) can open the same card again from Home ⋮ → Admin → Preview tutorials welcome, as often as
+// they like; previewing saves nothing.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
-//   - the harness marks the page as already seen on every phone (so other tests' screens stay as they are); these tests
-//     clear that mark once per tab with a start-up script (FRESH);
-//   - "opening the app again" is a page reload; coming back after 30 minutes away isn't exercised here;
-//   - the band is put in the beta, and Pat made its administrator, by writing betaBands / betaAdmins in the emulator;
-//   - window.OOT_STAGING is injected (as staging/build-staging.mjs writes it) so the assistant is in the build, but in TW2;
-//   - the app's lettering comes from saved copies of the web fonts (appfonts.mjs), as the test browser is kept offline;
-//   - TW4 resizes one phone's window, sets body.light, and writes the long band name into the page with page.evaluate.
-// OOT_TW_SHOTS=<dir> saves pictures.
+//   - the test harness marks the card as already seen on every phone (so the other tests' screens and tutorial
+//     recordings stay as they are); this test clears that mark once per tab with its own start-up script;
+//   - the band is put in the beta by writing betaBands/{band} directly in the emulator (Rich adds it from the Beta
+//     dashboard), and the band's id is read with page.evaluate;
+//   - Pat is made the beta administrator by writing betaAdmins/{uid} in the emulator (the Firebase console, for Rich);
+//   - the light-mode pictures switch body.light through page.evaluate (pictures only, no assertions depend on them).
+// OOT_TW_SHOTS=<dir> saves both cards in dark and light at 390×844.
+//
+// Browser story TW2 (Dec 26, WELCOME-HIGHLIGHTS, the bandleader: "make these… items and that when you tap it there's a
+// larger narrative"): on a small 360×640 phone in a build with the Assistant, the card lists the nine highlights in his
+// order, each a one-line button of at least 44 px; ▶ Watch the overview and Not now are on screen without scrolling;
+// tapping a row opens its paragraph, tapping another closes the first, and the buttons stay on screen; on a 390×844
+// phone all nine rows show without scrolling. Not now leads to the second card. (TW1 covers ▶ Watch the overview →
+// Help and the build without the Assistant: eight rows, no Assistant.)
+// Extra shortcut in TW2: the staging switch is injected (window.OOT_STAGING, as staging/build-staging.mjs writes it) so
+// the Assistant is in the build, and the 390×844 check resizes the same phone's window.
+// OOT_TW_SHOTS also saves the v2 pictures: collapsed dark and light at 390, the Assistant row open, collapsed at 360×640.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -33,10 +37,9 @@ import { journeys, homeMenuItem } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
-const H = require('../../js/oot-help.js');
 let testEnv, server, browser;
 const J = journeys(() => server);
-const CTX = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, appFonts: true };
+const CTX = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const SHOTS = process.env.OOT_TW_SHOTS || '';
 /** SHORTCUT: undo the harness's "already seen" mark. The harness writes it on every page load, so this keeps what the
  *  app itself saved across a reload (copied aside as the page goes away) and clears the harness's mark on a fresh tab. */
@@ -59,246 +62,276 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-const page_ = (page) => page.locator('#oot-tutwelcome.wg');
-const flat = (t) => t.replace(/\s+/g, ' ').trim();
-const text = async (page, sel = '#oot-tutwelcome') => flat(await page.locator(sel).innerText());
-const titles = (page) => page.locator('#oot-tutwelcome .ft-t').allInnerTexts();
-const STAGING = () => { window.OOT_STAGING = true; };   // SHORTCUT: a build with the assistant
-const NINE = ['Gig mode, with lyrics that scroll', 'Riffley fills in the form', 'See who’s in before you book', 'Gig changes, and who’s seen them', 'Song details fill themselves in',
-  'One setlist on every phone', 'Gig pay, split and tracked', 'All your bands on one calendar', 'A gig flyer in a few taps'];
-const BAND = 'Harbor Street Band';
-const AGAIN = (title, times) => title + ' This page opens ' + times + '. Open any feature and it won’t come back. Got it Show me the features';
-const LAST = 'It’s all in Help Tap ⋮ at the top of Home, then Help & tutorials. This list is under the overview, as GigLine Special Features. Got it Show me';
-async function pic(page, name, themes = ['dark', 'light']) {
+const card = (page) => page.locator('#oot-tutwelcome .tw-card');
+/** The highlights, in the bandleader's order (js/oot-welcome-tutorials.js HIGHLIGHTS). */
+const TITLES = ['Riffley types for you', 'Propose gigs and rehearsals', 'Band and personal calendar', 'Song details fill themselves in',
+  'One setlist on every phone', 'Gig mode, on stage', 'A gig flyer in a few taps', 'Gig pay, split and tracked', 'All your bands in one app'];
+const LEAD = 'WELCOME TO GIGLINE Welcome to Harbor Street Band’s app Gigs, rehearsals, songs and pay for the whole band, on everyone’s phone. Tap any item to read more.';
+const rowTitles = (page) => page.locator('#oot-tutwelcome .tw-hl .tw-ht').allInnerTexts();
+const head = async (page) => (await page.locator('#oot-tutwelcome .tw-head').innerText()).replace(/\s+/g, ' ').trim();
+/** The card after Not now while more opens are to go (SHOW-3-TIMES). */
+const AGAIN = (title, times) => 'OKAY, NOT NOW ' + title + ' So this will open ' + times + ' when you open the app. Watch the overview and it won’t show again. Got it ▶ Watch the overview';
+const text = async (page) => (await card(page).innerText()).replace(/\s+/g, ' ').trim();
+async function shots(page, name) {
   if (!SHOTS) return;
   fs.mkdirSync(SHOTS, { recursive: true });
-  for (const t of themes) {
-    await page.evaluate((l) => document.body.classList.toggle('light', l), t === 'light');   // SHORTCUT (pictures only)
-    await page.waitForTimeout(500);
-    await page.screenshot({ path: path.join(SHOTS, name + '-' + t + '.png') });
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate((l) => document.body.classList.toggle('light', l), theme === 'light');   // SHORTCUT (pictures only)
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(SHOTS, name + '-' + theme + '.png') });
   }
   await page.evaluate(() => document.body.classList.remove('light'));
 }
-/** Nothing opens for a few seconds (the page checks every 0.8 s and waits for two settled checks). */
+/** Nothing opens for a few seconds (the card checks every 0.8 s and waits for two settled checks). */
 async function staysAway(page, why) {
   await page.waitForTimeout(3500);
   assert.equal(await page.locator('#oot-tutwelcome').count(), 0, why);
-  assert.equal(await page.locator('#oot-newhere').count(), 0, 'no New here? line either');
 }
-const gone = (page) => page.waitForSelector('#oot-tutwelcome', { state: 'detached' });
-const playing = (page, title) => page.waitForFunction((t) => { const e = document.querySelector('#oot-help .hlp-ptitle'), v = document.querySelector('#oot-help video'); return e && e.textContent === t && v && v.getBoundingClientRect().height > 100; }, title, { timeout: 15000 });
-const reopen = async (page) => { await page.reload(); await J.homeShows(page, BAND); };
-const helpGone = (page) => page.waitForSelector('#oot-help', { state: 'detached' });
-const fresh = async () => { await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); };
-async function newOwner(label, ctx = CTX, seen) {
-  const pat = await J.phone(label, [], seen ? null : FRESH, ctx);
-  await pat.page.addInitScript(STAGING);
-  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
+
+const overviewOpen = async (p) => {
+  await p.waitForFunction(() => { const v = document.querySelector('#oot-help video'); return v && v.getBoundingClientRect().height > 100 && /tutorials\/overview\.mp4/.test(v.currentSrc || v.src || (v.querySelector('source') || {}).src || ''); }, null, { timeout: 15000 });
+  assert.equal(await p.locator('#oot-tutwelcome').count(), 0);
+};
+test('TW1 a one-time tutorials welcome on Home: the leader after starting a band, a bandmate after Join beta; Not now says where Help is; never again', { timeout: 240000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+
+  // ── Pat starts Harbor Street Band; Home settles and the card opens. ──
+  const pat = await J.phone('TW1-pat', [], FRESH, CTX);
+  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', 'Harbor Street Band');
   await J.openTab(pat.page, 'home', '#home-menu-btn');
-  return pat;
-}
+  await card(pat.page).waitFor({ timeout: 15000 });
+  assert.equal(await head(pat.page), LEAD);
+  // The live build has no Assistant: its row stays out (the card claims only what this build has).
+  assert.deepEqual(await rowTitles(pat.page), TITLES.slice(1));
+  assert.equal(await pat.page.locator('#oot-tutwelcome .tw-nar:visible').count(), 0, 'every paragraph closed to start');
+  assert.equal(await pat.page.locator('#oot-tutwelcome .tw-go').innerText(), '▶ Watch the overview');
+  await shots(pat.page, 'tw-1-welcome');
 
-test('TW1 a brand-new owner: the page, a feature and its film, Done, never again; the administrator\'s preview saves nothing', { timeout: 300000 }, async () => {
-  await fresh();
-  const pat = await newOwner('TW1-pat'), p = pat.page;
-  await page_(p).waitFor({ timeout: 20000 });
-  assert.equal(await p.evaluate(() => { const t = document.getElementById('app-toast'); return !!t && t.getClientRects().length > 0 && Number(getComputedStyle(t).opacity) > 0.05; }), false, 'no note over the page');
-  assert.equal(await text(p, '#oot-tutwelcome .wg-hi'), 'Welcome to ' + BAND + ' on GigLine');
-  assert.equal(await p.locator('#oot-tutwelcome .wg-logo').evaluate((i) => i.complete && i.naturalWidth > 0 && i.alt), 'GigLine', 'the logo is there');
-  assert.equal(await text(p, '#oot-tutwelcome .wg-lab'), 'GigLine Special Features Tap to read more');
-  assert.deepEqual(await titles(p), NINE, 'best first, in the bandleader\'s order');
-  assert.equal(await p.locator('#oot-tutwelcome .ft-n:visible').count(), 0, 'all closed to start');
-  // The nine-minute overview isn't behind the gold button (request 588): it opens Your first steps. A short film takes it over.
-  assert.equal(H.TUTORIALS.overview.len, '9:10');
-  assert.equal(await text(p, '#oot-tutwelcome .tw-go'), 'Your first steps Get set up, one step at a time');
-  assert.equal(await text(p, '#oot-tutwelcome .tw-later'), 'Not now');
-  await pic(p, 'owner-1-welcome');
-
-  // One open at a time; a leader's example; only a feature with a film has See how, with that film's length.
-  await p.click('#wg-gigmode'); assert.ok(await p.locator('#wg-gigmode-n').isVisible());
-  assert.equal(await p.locator('#wg-gigmode-n .ft-see').count(), 0, 'no film yet, so none is offered');
-  assert.equal(await p.locator('#wg-gigmode-n img:visible').evaluate((i) => i.decode().then(() => i.naturalWidth)), 1134, 'its picture');
-  await pic(p, 'owner-2-gigmode');
-  await p.click('#wg-riffley');
-  assert.equal(await p.locator('#wg-gigmode').getAttribute('aria-expanded'), 'false'); assert.equal(await p.locator('#oot-tutwelcome .ft-n:visible').count(), 1);
-  assert.match(await text(p, '#wg-riffley-n'), /Pier Street Hall offered us Friday the 15th, load-in 6/);
-  await pic(p, 'owner-3-riffley');
-  assert.equal(await text(p, '#oot-tutwelcome .tw-later'), 'Done', 'Not now has become Done');
-  await p.click('#wg-whosin');
-  assert.equal(await text(p, '#wg-whosin-n .ft-see'), 'See how · ' + H.byId(H.TUTORIALS, 'gig-offer').len);
-  await p.click('#wg-whosin-n .ft-see'); await playing(p, 'Send a gig offer, then book it');
-  await p.click('#oot-help .hlp-close'); await helpGone(p);
-  assert.ok(await p.locator('#wg-whosin-n').isVisible(), 'back on the page, the feature still open');
-  await p.click('#wg-whosin'); assert.equal(await p.locator('#oot-tutwelcome .ft-n:visible').count(), 0, 'a tap on the open one closes it');
-  await p.click('#oot-tutwelcome .tw-later'); await gone(p);
-  assert.ok(await p.locator('#sc-home').isVisible(), 'Home, with no second card');
-  await staysAway(p, 'done'); await reopen(p); await staysAway(p, 'not after reopening the app');
-
-  // What Help shows him: the same nine, folded under the overview; the overview still first.
-  await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'Help & tutorials')).click(); await p.waitForSelector('#oot-help .hf-topic');
-  assert.equal(await p.getAttribute('#hlp-t-special', 'aria-expanded'), 'false'); await pic(p, 'owner-4-help');
-  await p.click('#hlp-t-special'); assert.deepEqual(await p.locator('#oot-help .ft-t').allInnerTexts(), NINE);
-  await p.waitForTimeout(600); await p.click('#hf-riffley'); await pic(p, 'owner-5-help-riffley');
-  await p.click('#hf-riffley-n .ft-see'); await playing(p, 'Ask Riffley to fill in a form');
-  await p.click('#oot-help .hlp-back'); assert.ok(await p.locator('#hf-riffley-n').isVisible(), 'back at the feature');
-  await p.click('#oot-help .hlp-close'); await helpGone(p); await p.waitForSelector('#home-menu-popup'); await J.closeOverlays(p);
-
-  // The administrator's preview: as often as he likes, nothing saved.
-  const uid = await p.evaluate(() => firebase.auth().currentUser.uid);   // SHORTCUT (read only)
-  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('betaAdmins/' + uid).set({ note: 'console' }); });   // SHORTCUT
-  await reopen(p); await p.waitForFunction(() => window._ootBetaRun && window._ootBetaRun.admin === true, null, { timeout: 15000 });
-  for (let i = 0; i < 2; i++) {
-    await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'Preview tutorials welcome')).click();
-    await page_(p).waitFor({ timeout: 5000 }); await p.click('#oot-tutwelcome .tw-later');
-    assert.equal(await text(p), AGAIN('Worth a few minutes', 'two more times')); if (!i) await pic(p, 'owner-6-not-now');
-    await p.click('#oot-tutwelcome .tw-ok'); await gone(p); await J.closeOverlays(p);
+  // Not now → it says it will open two more times (SHOW-3-TIMES); Got it lands on Home. Pat started the band, so
+  // the card names no bandleader to him. He closes it on the next two opens too; then it says where Help is, for good.
+  await pat.page.click('#oot-tutwelcome .tw-later');
+  assert.equal(await text(pat.page), AGAIN('Worth a few minutes', 'two more times'));
+  await shots(pat.page, 'tw-2-not-now');
+  await pat.page.click('#oot-tutwelcome .tw-ok');
+  await pat.page.waitForSelector('#oot-tutwelcome', { state: 'detached' });
+  await staysAway(pat.page, 'once per open');
+  for (const left of ['one more time', null]) {
+    await pat.page.reload(); await J.homeShows(pat.page, 'Harbor Street Band');
+    await card(pat.page).waitFor({ timeout: 15000 });
+    await pat.page.click('#oot-tutwelcome .tw-later');
+    assert.equal(await text(pat.page), left ? AGAIN('Worth a few minutes', left) : 'ANY TIME YOU LIKE The tutorials are in Help Tap ⋮ at the top of Home, then Help & tutorials. Got it');
+    await pat.page.click('#oot-tutwelcome .tw-ok');
+    await pat.page.waitForSelector('#oot-tutwelcome', { state: 'detached' });
   }
-  await reopen(p); await staysAway(p, 'previewing saves nothing');
-  await pat.ctx.close();
-});
+  await staysAway(pat.page, 'closed for good after three opens');
+  await pat.page.reload(); await J.homeShows(pat.page, 'Harbor Street Band');
+  await staysAway(pat.page, 'not after reopening the app');
+  assert.equal(await pat.page.locator('#oot-newhere').count(), 0, 'the smaller "New here?" line is off too');
+  // What the second card says is true: ⋮ at the top of Home → Help & tutorials.
+  await pat.page.click('#home-menu-btn');
+  await pat.page.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
+  await pat.page.waitForSelector('#oot-help .hlp-overview');
+  await pat.page.click('#oot-help .hlp-close'); await pat.page.waitForSelector('#oot-help', { state: 'detached' }).catch(() => {});
 
-test('TW2 a musician joining by invitation: after the beta terms, on three opens; Not now says who and how many; Help at the end; the gold button ends it', { timeout: 360000 }, async () => {
-  await fresh();
-  const pat = await newOwner('TW2-pat', CTX, true);
+  // ── The band goes into the beta; Sam joins through Pat's invitation. ──
+  const link = await J.inviteLink(pat.page);
   const bandId = await pat.page.evaluate(() => window._ootBandIdNow());   // SHORTCUT (read only)
-  const link = await J.inviteLink(pat.page), link2 = await J.inviteLink(pat.page);
-  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('betaBands/' + bandId).set({ name: BAND, addedAt: new Date(), addedBy: 'rich-console' }); });   // SHORTCUT
-  const sam = await J.phone('TW2-sam', [], FRESH, CTX), s = sam.page;
-  await s.goto(link); await J.waitOnb(s, 'invite'); await s.click('#oot-onboard .onb-go-create'); await J.waitOnb(s, 'create-account');
-  await J.createAccount(s, 'Sam Rivers', 'sam@example.test'); await J.waitOnb(s, 'join'); await s.click('#oot-onboard .onb-join');
-  await J.waitOnb(s, 'beta-terms', 20000); await staysAway(s, 'never over the beta terms'); await J.betaGate(s, 'join', BAND);
-  for (const [i, left] of ['two more times', 'one more time', null].entries()) {
-    if (i) await reopen(s);
-    await page_(s).waitFor({ timeout: 20000 });
-    // This build has no assistant: his row stays out (the page claims only what the app has).
-    assert.deepEqual(await titles(s), NINE.filter((t) => !/Riffley/.test(t)));
+  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('betaBands/' + bandId).set({ name: 'Harbor Street Band', addedAt: new Date(), addedBy: 'rich-console' }); });   // SHORTCUT
+  const sam = await J.phone('TW1-sam', [], FRESH, CTX);
+  await sam.page.goto(link);
+  await J.waitOnb(sam.page, 'invite');
+  await sam.page.click('#oot-onboard .onb-go-create'); await J.waitOnb(sam.page, 'create-account');
+  await J.createAccount(sam.page, 'Sam Rivers', 'sam@example.test'); await J.waitOnb(sam.page, 'join');
+  await sam.page.click('#oot-onboard .onb-join');
+  await J.waitOnb(sam.page, 'beta-terms', 20000);
+  await staysAway(sam.page, 'never over the beta terms');
+  await J.betaGate(sam.page, 'join', 'Harbor Street Band');
+  await card(sam.page).waitFor({ timeout: 15000 });
+  assert.equal(await head(sam.page), LEAD);
+  // ▶ Watch the overview → the film opens itself, not the Help list; its × goes back to Home (OVERVIEW-FACTS).
+  await sam.page.click('#oot-tutwelcome .tw-go');
+  await overviewOpen(sam.page);
+  await sam.page.click('#oot-help .hlp-close'); await sam.page.waitForSelector('#oot-help', { state: 'detached' }).catch(() => {});
+  await staysAway(sam.page, 'done after watching');
+  await sam.page.reload(); await J.homeShows(sam.page, 'Harbor Street Band');
+  await staysAway(sam.page, 'not after reopening the app');
+  assert.equal(await sam.page.locator('#oot-newhere').count(), 0, 'no second nudge on the photo');
+
+  // ── Sam has no preview; Pat, made the beta administrator, can open the card again whenever he likes. ──
+  await sam.page.click('#home-menu-btn');
+  await sam.page.waitForSelector('#home-menu-popup #home-action-sheet');
+  assert.equal(await sam.page.locator('#home-menu-popup button', { hasText: 'Preview tutorials welcome' }).count(), 0, 'administrator only');
+  const patUid = await pat.page.evaluate(() => firebase.auth().currentUser.uid);   // SHORTCUT (read only)
+  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('betaAdmins/' + patUid).set({ note: 'console' }); });   // SHORTCUT
+  await pat.page.reload(); await J.betaGate(pat.page, 'join', 'Harbor Street Band');   // his band is in the beta now: he joins too
+  await staysAway(pat.page, 'already seen on this phone: not again after Join beta');
+  await pat.page.waitForFunction(() => window._ootBetaRun && window._ootBetaRun.admin === true, null, { timeout: 15000 });
+  for (let i = 0; i < 2; i++) {
+    await J.openTab(pat.page, 'home', '#home-menu-btn');
+    await pat.page.click('#home-menu-btn');
+    await (await homeMenuItem(pat.page, 'Preview tutorials welcome')).click();
+    await card(pat.page).waitFor({ timeout: 5000 });
+    assert.equal(await head(pat.page), LEAD);
+    await pat.page.click('#oot-tutwelcome .tw-later');
+    assert.match(await text(pat.page), /will open two more times/);
+    await pat.page.click('#oot-tutwelcome .tw-ok');
+    await pat.page.waitForSelector('#oot-tutwelcome', { state: 'detached' });
+  }
+  await pat.page.reload(); await J.homeShows(pat.page, 'Harbor Street Band');
+  await staysAway(pat.page, 'previewing saves nothing and opens nothing by itself');
+});
+
+/** A plain caption under a picture (pictures only). */
+async function captioned(page, file, caption) {
+  if (!SHOTS) return;
+  fs.mkdirSync(SHOTS, { recursive: true });
+  const png = await page.screenshot();
+  const vp = page.viewportSize();
+  const cap = await browser.newPage({ viewport: { width: vp.width + 40, height: vp.height + 140 }, deviceScaleFactor: 2 });
+  await cap.setContent('<body style="margin:0;background:#fff;font:700 22px/1.3 Arial,sans-serif;color:#111;text-align:center">' +
+    '<img style="display:block;margin:20px auto 0;width:' + vp.width + 'px;height:' + vp.height + 'px;border:1px solid #999" src="data:image/png;base64,' + png.toString('base64') + '">' +
+    '<div style="padding:14px 16px">' + caption.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</div></body>');
+  await cap.screenshot({ path: path.join(SHOTS, file), fullPage: true });
+  await cap.close();
+}
+const light = (page, on) => page.evaluate((l) => document.body.classList.toggle('light', l), on);   // SHORTCUT (pictures only)
+
+test('TW2 the highlights on a 360×640 phone: nine one-line rows, the buttons always on screen, one paragraph open at a time; Not now → where Help is', { timeout: 240000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const STAGING = () => { window.OOT_STAGING = true; };   // SHORTCUT: a build with the Assistant (staging)
+  const pat = await J.phone('TW2-pat', [], FRESH, { viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await pat.page.addInitScript(STAGING);
+  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', 'Harbor Street Band');
+  await J.openTab(pat.page, 'home', '#home-menu-btn');
+  await card(pat.page).waitFor({ timeout: 15000 });
+  const p = pat.page;
+  // The "Welcome to … Start with your logo" note after starting the band has gone first: nothing sits over the card.
+  assert.equal(await p.evaluate(() => { const t = document.getElementById('app-toast'); if (!t || !t.getClientRects().length) return false; const cs = getComputedStyle(t); return cs.display !== 'none' && Number(cs.opacity) > 0.05; }), false, 'no note over the card');
+  assert.equal(await head(p), LEAD);
+  assert.deepEqual(await rowTitles(p), TITLES, 'the nine highlights, in his order');
+
+  // Every row is a button with aria-expanded, at least 44 px tall, one line, text 13 px or more.
+  const rows = await p.$$eval('#oot-tutwelcome .tw-hl', (bs) => bs.map((b) => { const t = b.querySelector('.tw-ht'); const r = b.getBoundingClientRect(); const cs = getComputedStyle(t);
+    return { tag: b.tagName, exp: b.getAttribute('aria-expanded'), h: r.height, font: parseFloat(cs.fontSize), oneLine: t.getClientRects().length === 1 && t.scrollWidth <= t.clientWidth + 1 && r.height < 50 }; }));
+  rows.forEach((r, i) => {
+    assert.equal(r.tag, 'BUTTON'); assert.equal(r.exp, 'false', TITLES[i] + ' starts closed');
+    assert.ok(r.h >= 44, TITLES[i] + ' is at least 44 px tall (' + r.h + ')');
+    assert.ok(r.font >= 13, TITLES[i] + ' text is 13 px or more'); assert.ok(r.oneLine, TITLES[i] + ' fits one line');
+  });
+  /** The card inside the screen, and both buttons fully on screen and not covered. */
+  async function buttonsOnScreen(why) {
+    const g = await p.evaluate(() => { const box = (s) => document.querySelector(s).getBoundingClientRect();
+      const go = box('#oot-tutwelcome .tw-go'), later = box('#oot-tutwelcome .tw-later'), c = box('#oot-tutwelcome .tw-card');
+      const hit = (r) => { const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return el && (el.closest('.tw-go') || el.closest('.tw-later')) ? true : false; };
+      return { vh: innerHeight, go: go.bottom, later: later.bottom, laterTop: later.top, card: [c.top, c.bottom], goHit: hit(go), laterHit: hit(later) }; });
+    assert.ok(g.card[0] >= 0 && g.card[1] <= g.vh, why + ': the card is inside the screen ' + JSON.stringify(g));
+    assert.ok(g.later <= g.vh && g.go <= g.vh, why + ': both buttons on screen ' + JSON.stringify(g));
+    assert.ok(g.goHit && g.laterHit, why + ': both buttons can be tapped');
+  }
+  await buttonsOnScreen('collapsed at 360×640');
+  await captioned(p, 'welcome-v2-collapsed-360x640.png', 'Collapsed card on a small phone (360 × 640): the buttons stay pinned at the bottom; the list scrolls');
+
+  // Tap a row: its paragraph opens in place. Tap another: that one opens and the first closes.
+  const btn = (i) => p.locator('#oot-tutwelcome .tw-hl').nth(i);
+  const nar = (i) => p.locator('#oot-tutwelcome .tw-nar').nth(i);
+  await btn(0).click();
+  assert.equal(await btn(0).getAttribute('aria-expanded'), 'true');
+  assert.ok(await nar(0).isVisible());
+  assert.match(await nar(0).innerText(), /^Your AI assistant, and a time-saving way to cut down on manual entry\. In the Home ⋮ menu, describe what you need/);
+  assert.match(await nar(0).innerText(), /blackout days/);
+  assert.match(await nar(0).innerText(), /Look it over, then one tap sends it to the band\.$/);
+  // WELCOME-COPY-V3 (Dec 26, the bandleader): "blackout days or personal days", never "busy days"; plain adult wording
+  // (no exclamation marks, no em dashes) in all nine paragraphs.
+  for (const t of await p.locator('#oot-tutwelcome .tw-nar').allTextContents()) {
+    assert.doesNotMatch(t, /busy days|[!\u2014]/, 'no "busy days", exclamation marks or em dashes: ' + t);
+  }
+  assert.ok(parseFloat(await nar(0).locator('p').evaluate((e) => getComputedStyle(e).fontSize)) >= 13, 'paragraph text 13 px or more');
+  await buttonsOnScreen('with the Assistant open');
+  await btn(1).click();
+  assert.equal(await btn(0).getAttribute('aria-expanded'), 'false', 'the first closes');
+  assert.ok(!(await nar(0).isVisible()));
+  assert.equal(await btn(1).getAttribute('aria-expanded'), 'true');
+  assert.match(await nar(1).innerText(), /^Settle the date without chasing a group text\. Send a gig offer or rehearsal proposal/);
+  assert.equal(await p.locator('#oot-tutwelcome .tw-nar:visible').count(), 1, 'one open at a time');
+  // The last row, scrolled to, opens too, and the buttons still stay put.
+  await btn(8).scrollIntoViewIfNeeded(); await btn(8).click();
+  assert.ok(await nar(8).isVisible()); assert.equal(await btn(1).getAttribute('aria-expanded'), 'false');
+  await buttonsOnScreen('with the last row open');
+  await btn(8).click();
+  assert.equal(await p.locator('#oot-tutwelcome .tw-nar:visible').count(), 0, 'tapping the open row closes it');
+
+  // On a 390×844 phone all nine rows show at once, no scrolling.
+  await p.setViewportSize({ width: 390, height: 844 });   // SHORTCUT: the same phone, a bigger window
+  await p.waitForTimeout(200);
+  await p.locator('#oot-tutwelcome .tw-rows').evaluate((l) => { l.scrollTop = 0; });
+  const fit = await p.locator('#oot-tutwelcome .tw-rows').evaluate((l) => ({ sh: l.scrollHeight, ch: l.clientHeight }));
+  assert.ok(fit.sh <= fit.ch + 1, 'all nine rows fit at 390×844 ' + JSON.stringify(fit));
+  await buttonsOnScreen('collapsed at 390×844');
+  if (SHOTS) {
+    await captioned(p, 'welcome-v2-collapsed-390-dark.png', 'Collapsed card, dark mode (390 wide)');
+    await light(p, true); await p.waitForTimeout(150);
+    await captioned(p, 'welcome-v2-collapsed-390-light.png', 'Collapsed card, light mode (390 wide): the card stays dark');
+    await light(p, false);
+    await btn(0).click(); await p.waitForTimeout(250);
+    await captioned(p, 'welcome-v2-assistant-open-390.png', 'The Assistant row tapped open, dark (390 wide): the final wording');
+    await btn(0).click();
+  }
+
+  // Not now → the second card: it will open two more times.
+  await p.click('#oot-tutwelcome .tw-later');
+  assert.equal(await text(p), AGAIN('Worth a few minutes', 'two more times'));
+  await p.click('#oot-tutwelcome .tw-ok');
+  await p.waitForSelector('#oot-tutwelcome', { state: 'detached' });
+  await staysAway(p, 'once per open');
+});
+
+// Browser story TW3 (Dec 26, SHOW-3-TIMES, the bandleader: "show it for the next three times they open it and when they
+// try to close it you can say it's going to open two more times because Rich really wants you to look at it and if they
+// click through it you don't have to show it again"). Pat starts Harbor Street Band and invites Sam and Lee.
+//   Sam: the card opens on Home; Not now → "Pat really wants you to see these · So this will open two more times…";
+//   Got it lands on Home with nothing over it; nothing more in this open. Opens the app again: the card; Not now →
+//   "one more time". Third open: the card; Not now → where Help is (the old second card); Got it. Fourth open: nothing.
+//   Lee: the card on the first open; Not now, then ▶ Watch the overview on the second card → Help with the overview;
+//   it never opens again.
+// Each bandmate gets their own invitation (links work once).
+// Shortcuts a customer can't take: the harness marks the card as already seen on every phone; Sam's and Lee's phones
+// clear that mark once (FRESH, as in TW1), Pat's keeps it. "Opening the app again" is a page reload; coming back
+// after 30 minutes away (the other way an open is counted) is not exercised here.
+test('TW3 a bandmate sees the card on three opens: Not now says Pat wants them to look and how many times are left; watching ends it', { timeout: 240000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('TW3-pat', [], null, CTX);
+  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', 'Harbor Street Band');
+  const link = await J.inviteLink(pat.page);
+
+  const sam = await J.phone('TW3-sam', [], FRESH, CTX);
+  await J.join(sam, link, 'Sam Rivers', 'sam@example.test', 'Harbor Street Band');
+  const s = sam.page;
+  const expect = [AGAIN('Pat really wants you to see these', 'two more times'), AGAIN('Pat really wants you to see these', 'one more time'),
+    'ANY TIME YOU LIKE The tutorials are in Help Tap ⋮ at the top of Home, then Help & tutorials. Got it'];
+  for (let open = 0; open < 3; open++) {
+    if (open) { await s.reload(); await J.homeShows(s, 'Harbor Street Band'); }
+    await card(s).waitFor({ timeout: 15000 });
+    assert.equal(await head(s), LEAD, 'open ' + (open + 1) + ': the welcome with the features');
     await s.click('#oot-tutwelcome .tw-later');
-    assert.equal(await text(s), left ? AGAIN('Pat really wants you to see these', left) : LAST);
-    if (i === 0) { await pic(s, 'musician-1-not-now'); await s.click('#oot-tutwelcome .tw-more'); await page_(s).waitFor(); await s.click('#oot-tutwelcome .tw-later'); assert.equal(await text(s), AGAIN('Pat really wants you to see these', left), 'Show me the features and back: still the same open'); }
-    if (left) { await s.click('#oot-tutwelcome .tw-ok'); await gone(s); assert.ok(await s.locator('#sc-home').isVisible()); if (!i) await staysAway(s, 'once per open'); }
+    assert.equal(await text(s), expect[open], 'open ' + (open + 1) + ': Not now');
+    if (open === 0) await shots(s, 'tw-3-not-now-member');
+    await s.click('#oot-tutwelcome .tw-ok');
+    await s.waitForSelector('#oot-tutwelcome', { state: 'detached' });
+    assert.ok(await s.locator('#sc-home').isVisible(), 'back on Home');
+    if (open === 0) await staysAway(s, 'only once per open');
   }
-  await pic(s, 'musician-2-last');
-  await s.click('#oot-tutwelcome .tw-more'); await s.waitForSelector('#hlp-p-special', { state: 'visible' });
-  const at = await s.evaluate(() => { const t = document.querySelector('#oot-help .hlp-top').getBoundingClientRect().bottom, b = document.querySelector('#hlp-t-special').getBoundingClientRect(); return [Math.round(b.top - t), innerHeight - b.bottom]; });
-  assert.ok(at[0] >= -1 && at[1] > 200, 'Show me lands on the list ' + at);
-  await s.click('#oot-help .hlp-close'); await helpGone(s); await reopen(s); await staysAway(s, 'the fourth open');
+  await s.reload(); await J.homeShows(s, 'Harbor Street Band');
+  await staysAway(s, 'done after three opens');
 
-  const lee = await J.phone('TW2-lee', [], FRESH, CTX), l = lee.page;
-  await J.join(lee, link2, 'Lee Park', 'lee@example.test', BAND, 'join');
-  await page_(l).waitFor({ timeout: 20000 });
-  await l.click('#oot-tutwelcome .tw-go'); await l.waitForSelector('#hlp-p-start', { state: 'visible' }); assert.equal(await l.locator('#oot-tutwelcome').count(), 0);
-  assert.ok(await l.locator('#hlp-p-start .hlp-item').first().isVisible(), 'his first steps, open and on screen'); await pic(l, 'musician-4-first-steps');
-  await l.click('#oot-help .hlp-close'); await helpGone(l);
-  await staysAway(l, 'started'); await reopen(l); await staysAway(l, 'starting his first steps ends it for good');
-  for (const x of [pat, sam, lee]) await x.ctx.close();
-});
-
-test('TW3 a sub: the same nine features and films as everyone, in words that say who does the job; the same list in Help', { timeout: 300000 }, async () => {
-  await fresh();
-  const pat = await newOwner('TW3-pat', CTX, true), p = pat.page;
-  const rosa = await J.phone('TW3-rosa', [], null, CTX), r = rosa.page;   // seen as she joins: Pat sets her role first
-  await r.addInitScript(STAGING);
-  await J.join(rosa, await J.inviteLink(p), 'Rosa Diaz', 'rosa@example.test', BAND);
-  const role = async (to, says) => {
-    await J.openTab(p, 'band', '#band-roster-menu-btn');
-    await p.locator('#ml [data-mid]', { hasText: 'Rosa Diaz' }).first().locator('.oot-pop-kebab').click(); await p.locator('.cal-ev-menu .mbr-role-item').click();
-    await p.locator('#oot-roles .roles-row', { hasText: 'Rosa Diaz' }).locator('.roles-set[data-role="' + to + '"]').click(); await J.closeOverlays(p);
-    await r.waitForFunction((w) => new RegExp(w).test((document.querySelector('#oot-band-bar .bb-role') || {}).textContent || ''), says, { timeout: 20000 });
-  };
-  await role('guest', 'Guest|Sub');
-  await r.addInitScript(FRESH); await reopen(r);
-  await page_(r).waitFor({ timeout: 20000 });
-  assert.deepEqual(await titles(r), NINE);
-  assert.equal(await text(r, '#oot-tutwelcome .tw-later'), 'Not now'); assert.equal(await text(r, '#oot-tutwelcome .tw-go'), 'Your first steps Get set up, one step at a time');
-  assert.equal(await r.locator('#oot-tutwelcome .ft-p').count(), 7, 'every film');
-  await pic(r, 'sub-1-welcome');
-  await r.click('#oot-tutwelcome .tw-later'); assert.equal(await text(r), AGAIN('Pat really wants you to see these', 'two more times')); await r.click('#oot-tutwelcome .tw-ok'); await gone(r); await reopen(r);
-  await page_(r).waitFor({ timeout: 20000 });
-  await r.click('#wg-whosin'); assert.match(await text(r, '#wg-whosin-n'), /Subs aren’t asked to vote: a leader brings you in for the gig\./); await pic(r, 'sub-2-whosin');
-  await r.click('#wg-whosin-n .ft-see'); await playing(r, 'Send a gig offer, then book it'); await r.click('#oot-help .hlp-close'); await helpGone(r);
-  await r.click('#oot-tutwelcome .tw-later'); await gone(r); await reopen(r); await staysAway(r, 'opening a feature ends it for good');
-  // Her Help: the same nine.
-  await r.click('#home-menu-btn'); await (await homeMenuItem(r, 'Help & tutorials')).click(); await r.waitForSelector('#oot-help .hf-topic');
-  assert.equal(await r.innerText('#hlp-t-special .hlp-tsub'), '9 features, best first');
-  await pat.ctx.close(); await rosa.ctx.close();
-});
-
-/** Faults on the page: a button off screen or covered, text cut, text under 14 px, words over the edge. */
-const faults = (page) => page.evaluate(() => {
-  const out = [], ov = document.getElementById('oot-tutwelcome'), W = innerWidth, Hh = innerHeight;
-  for (const s of ['.tw-go', '.tw-later']) { const b = ov.querySelector(s), r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (r.bottom > Hh || r.right > W || r.left < 0 || r.height < 44 || !hit || !b.contains(hit)) out.push(s + ' ' + JSON.stringify(r)); }
-  for (const e of ov.querySelectorAll('*')) { if (!e.getClientRects().length || ![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue; const cs = getComputedStyle(e), r = e.getBoundingClientRect(), t = e.textContent.trim().slice(0, 30);
-    if (parseFloat(cs.fontSize) < 14) out.push('small ' + t + ' ' + cs.fontSize); if (cs.display !== 'inline' && e.clientWidth && e.scrollWidth > e.clientWidth + 1) out.push('cut ' + t); if (r.right > W + 1 || r.left < -1) out.push('over the edge ' + t); }
-  const g = ov.querySelector('.wg-gold').getBoundingClientRect(), h = ov.querySelector('.wg-hi').getBoundingClientRect(); if (h.bottom > g.bottom + 1 || h.top < g.top - 1) out.push('the name leaves the gold');
-  for (const b of ov.querySelectorAll('.ft-b')) if (b.getBoundingClientRect().height < 44) out.push('row under 44 px');
-  return out;
-});
-test('TW6 the gold button becomes Watch the overview, with its real length, once the film is a short one', { timeout: 120000 }, async () => {
-  await fresh();
-  const pat = await newOwner('TW6-pat'), p = pat.page;
-  await page_(p).waitFor({ timeout: 20000 }); await p.click('#wg-pay'); await p.click('#oot-tutwelcome .tw-later'); await gone(p);
-  await p.evaluate(() => { OOT_HELP.TUTORIALS.overview.len = '1:58'; _ootWelcomeTut.preview(); });   // SHORTCUT: a short film's length, before one exists
-  assert.equal(await text(p, '#oot-tutwelcome .tw-go'), '▶ Watch the overview 1 min 58 sec');
-  await p.click('#oot-tutwelcome .tw-go'); await playing(p, 'Watch the overview');
-  await pat.ctx.close();
-});
-
-test('TW4 every size, dark and light: nine rows fit a 412x892 phone; a small phone, a phone on its side and a tablet both ways; a long band name', { timeout: 300000 }, async () => {
-  await fresh();
-  const pat = await newOwner('TW4-pat', { viewport: { width: 412, height: 892 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, appFonts: true }), p = pat.page;
-  await page_(p).waitFor({ timeout: 20000 });
-  const fit = await p.locator('.wg-main').evaluate((m) => [m.scrollHeight, m.clientHeight]); assert.ok(fit[0] <= fit[1] + 1, 'nine rows, no scrolling ' + fit);
-  // First the page as it opens, at every size, then its features opened.
-  for (const rows of [[null], ['gigmode', 'riffley', 'flyer']]) for (const [n, w, h] of [['phone', 412, 892], ['small', 360, 640], ['iphone', 390, 844], ['sideways', 844, 390], ['tablet-side', 1180, 820], ['tablet-up', 820, 1180]]) for (const long of [false, true]) {
-    await p.setViewportSize({ width: w, height: h });   // SHORTCUT: one phone, other windows
-    await p.evaluate((l) => { const e = document.querySelector('.wg-hi h1'), t = l ? 'The Saltwater Avenue Rhythm and Blues Revue' : 'Harbor Street Band'; e.textContent = t; e.className = t.length > 34 ? 'long' : ''; }, long);   // SHORTCUT: the name
-    for (const row of rows) {
-      if (row) await p.click('#wg-' + row); await p.waitForTimeout(200);
-      const at = `${n}${long ? ' long' : ''} ${row || 'closed'}`; assert.deepEqual(await faults(p), n === 'sideways' && long ? (await faults(p)).filter((x) => /cut The Saltwater/.test(x)) : [], at);
-      if (row) { const r = await p.evaluate((id) => { const m = document.querySelector('.wg-main').getBoundingClientRect(), b = document.getElementById('wg-' + id).getBoundingClientRect(); return [b.top - m.top, m.bottom - b.bottom]; }, row); assert.ok(r[0] >= -1 && r[1] >= 0, at + ': the opened row is in view ' + r); }
-      if (!long && !row) await pic(p, 'size-' + n); if (!long && (row === 'riffley' || row === 'gigmode')) await pic(p, 'size-' + n + '-' + row); if (long && !row) await pic(p, 'long-' + n, ['dark']);
-    }
-    if (rows[0]) await p.click('#wg-flyer'); await p.locator('.wg-main').evaluate((m) => { m.scrollTop = 0; });
-  }
-  await pat.ctx.close();
-});
-
-test('TW7 a 60-letter band name, and letters 30% larger, on a 360-wide phone: the gold grows around the name with no seam', { timeout: 240000 }, async () => {
-  await fresh();
-  const pat = await newOwner('TW7-pat'), p = pat.page; await page_(p).waitFor({ timeout: 20000 });
-  for (const [n, w, h] of [['phone', 360, 780], ['tablet', 820, 1180]]) for (const big of [false, true]) {
-    await p.setViewportSize({ width: w, height: h });
-    // SHORTCUT: the long name is written in, and larger letters are set the way an Android phone's text size does, on every line.
-    await p.evaluate((k) => {
-      const h1 = document.querySelector('.wg-hi h1'); h1.textContent = 'The Saturday Night Harbor Street Rhythm and Blues Revue Band'; h1.className = 'long';
-      const all = [...document.querySelectorAll('#oot-tutwelcome *')]; all.forEach((e) => e.style.removeProperty('font-size'));
-      const z = all.map((e) => parseFloat(getComputedStyle(e).fontSize)); if (k) all.forEach((e, i) => e.style.setProperty('font-size', z[i] * 1.3 + 'px', 'important'));
-    }, big);
-    await p.waitForTimeout(400); const at = n + (big ? ' large' : '');
-    const m = await p.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), g = r('.wg-gold'), a = r('.wg-hi small'), z = [...document.querySelectorAll('.wg-hi small')].pop().getBoundingClientRect(), l = r('.wg-logo'), h = r('.wg-hi h1');
-      return { top: a.top - g.top, foot: g.bottom - z.bottom, side: innerWidth - h.right, logo: h.left - l.right, edge: Math.round(l.right), bottom: Math.round(g.bottom) }; });
-    assert.ok(m.top >= 10 && m.foot >= 10 && m.side >= 0 && m.logo >= 0, at + ' ' + JSON.stringify(m));
-    const seam = await p.evaluate(async ([b, x1, x2, end]) => {   // down the gold, beside the logo and at the right edge: no sudden change of color
-      const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const k = i.width / innerWidth; let worst = 0;
-      for (const x of [x1, x2]) { const d = g.getImageData(Math.round(x * k), 0, 1, Math.floor((end - 2) * k)).data; for (let y = 4; y < d.length; y += 4) worst = Math.max(worst, Math.abs(d[y] - d[y - 4]), Math.abs(d[y + 1] - d[y - 3])); }
-      return worst;
-    }, [(await p.screenshot()).toString('base64'), n === 'phone' ? 4 : m.edge - 4, w - 4, m.bottom]);
-    assert.ok(seam <= 4, at + ': a seam of ' + seam); await pic(p, 'name60-' + n + (big ? '-large' : ''));
-  }
-  await pat.ctx.close();
-});
-
-test('TW5 the phone\'s Back: Not now, then Got it; from a film back to the page; after a feature, Done; never out of the app', { timeout: 240000 }, async () => {
-  await fresh();
-  const pat = await newOwner('TW5-pat'), p = pat.page;
-  await page_(p).waitFor({ timeout: 20000 });
-  const back = async () => { await p.goBack({ waitUntil: 'commit', timeout: 10000 }); await p.waitForTimeout(500); };
-  await p.locator('.wg-lab').click(); await back(); assert.equal(await text(p), AGAIN('Worth a few minutes', 'two more times'), 'Back is Not now');
-  await p.locator('.wg2 h1').click(); await back(); await gone(p); assert.ok(await p.locator('#sc-home').isVisible());
-  await reopen(p); await page_(p).waitFor({ timeout: 20000 });
-  await p.click('#wg-setlist'); await p.click('#wg-setlist-n .ft-see'); await playing(p, 'Send the setlist to the band');
-  await back(); await helpGone(p); assert.ok(await p.locator('#wg-setlist-n').isVisible(), 'back on the page, as it was');
-  await p.locator('.wg-lab').click(); await back(); await gone(p);
-  assert.ok(await p.locator('#sc-home').isVisible(), 'Done: Home'); await reopen(p); await staysAway(p, 'a feature was opened: done for good');
-  await pat.ctx.close();
+  const lee = await J.phone('TW3-lee', [], FRESH, CTX);
+  await J.join(lee, await J.inviteLink(pat.page), 'Lee Park', 'lee@example.test', 'Harbor Street Band');
+  const l = lee.page;
+  await card(l).waitFor({ timeout: 15000 });
+  await l.click('#oot-tutwelcome .tw-later');
+  assert.equal(await text(l), AGAIN('Pat really wants you to see these', 'two more times'));
+  await l.click('#oot-tutwelcome .tw-go');
+  await overviewOpen(l);
+  await l.click('#oot-help .hlp-close'); await l.waitForSelector('#oot-help', { state: 'detached' }).catch(() => {});
+  await l.reload(); await J.homeShows(l, 'Harbor Street Band');
+  await staysAway(l, 'watching ends it for good');
 });
