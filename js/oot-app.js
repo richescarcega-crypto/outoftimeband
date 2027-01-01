@@ -7016,7 +7016,7 @@ var _ootTabTaps = 0, _ootTabWaiting = '';
 function _ootTabLight(id){ ['home', 'cal', 'songs', 'sets', 'chat', 'band', 'pay'].forEach(function(t){ var b = document.getElementById('tb-' + t); if(b && b.classList.contains('on') !== (t === id)) b.classList.toggle('on', t === id); }); }
 function _ootTabTap(id, btn){
   var n = ++_ootTabTaps, done = false; _ootTabWaiting = id; _ootTabLight(id);
-  var run = function(){ if(done) return; done = true; if(n !== _ootTabTaps) return; _ootTabWaiting = ''; go(id, btn); };
+  var run = function(){ if(done) return; done = true; if(n !== _ootTabTaps) return; _ootTabWaiting = ''; window._ootTabDrawing = id; try { go(id, btn); } finally { window._ootTabDrawing = ''; } };
   requestAnimationFrame(function(){ setTimeout(run, 0); });
   setTimeout(run, 300);   // no frames are being made (the app is behind another window)
 }
@@ -30957,6 +30957,16 @@ function _ootChatBubbleCss(isMe){
   var bubShadow = isMe ? '0 6px 16px rgba(37,99,214,.30)' : '0 6px 16px rgba(0,0,0,.26)';
   return 'padding:10px 14px;border-radius:'+(isMe?'20px 20px 5px 20px':'20px 20px 20px 5px')+';background:'+bubBg+';border:'+bubBorder+';box-shadow:'+bubShadow+';cursor:pointer;backdrop-filter:blur(10px);';
 }
+/** Everything a conversation is drawn from, as one text: the same text, the same picture. '' when it can't be told (then it is drawn). */
+function _ootChatSig(list){
+  try {
+    var pic = function(x){ x = String(x || ''); return x.length + x.slice(-40); }, gigs = list.some(function(m){ return m.shareType || /\d/.test(m.txt || ''); });
+    return JSON.stringify([chatTo, ME, _ootBandIdNow(), _ootIsBandMode(), _ootIsBandAdmin(), document.body.classList.contains('light'), new Date().toDateString(), READ_RECEIPTS_ENABLED, READ_RECEIPTS_ENABLED_AT,
+      _chatSelectMode, _chatSelected, _ootGigChangedFromMsg, list.map(function(m){ return [m, reactions[String(m.id)]]; }),
+      members.concat(_ootFormerMembers || []).map(function(m){ return [m, pic(_chatPortraitSrc(m))]; }), (sets || []).map(function(x){ return x.id; }), gigs ? [events, gigDetails, msgs.filter(function(m){ return /^flyer:/.test(m.shareType || ''); })] : 0],
+      function(k, v){ return typeof v === 'string' && v.length > 5000 ? pic(v) : v; });
+  } catch(e){ return ''; }
+}
 function rChat() {
   var el=document.getElementById('cmsgs');
   if(!el) return;
@@ -30974,7 +30984,14 @@ function rChat() {
     if(_dmIds.indexOf(mWho) >= 0 && mTo===meStr) return true;
     return (mWho===meStr&&_dmIds.indexOf(mTo) >= 0);
   });
+  var _sig = _ootChatSig(filtered);
+  if(_sig && el._sig === _sig && el.firstChild){   // TAP-SPEED: nothing in it has changed since it was drawn: it stays, at the newest message if it was there
+    if(nearBottom) el.scrollTop = el.scrollHeight;
+    if(el.dataset) el.dataset.wasNearBottom = '0';
+    return;
+  }
   while(el.firstChild) el.removeChild(el.firstChild);
+  el._sig = _sig;
   if(!filtered.length){
     var empty=document.createElement('div');
     empty.style.cssText='text-align:center;color:'+(document.body.classList.contains('light')?'#5a6a85':'#8aa8d6')+';font-size:13px;padding:30px 0;';
@@ -32971,7 +32988,7 @@ function _ootDrawLib() {
   // TAP-SPEED: a row that would come out the same is left as it is, so a redraw costs only what changed (all 80 songs used
   // to be made again, twice, on every Save). Behind another tab nothing is measured: the list keeps its place by itself.
   var scSongs=document.getElementById('sc-songs'), shows=!scSongs||scSongs.classList.contains('on'), keepTop=shows?el.scrollTop:0, keepSc=shows&&scSongs?scSongs.scrollTop:0;
-  var was=el._rows || {}, rows=el._rows={}, at=null;
+  var was=el._rows || {}, rows=el._rows={}, at=null, turn=el._turn=(el._turn || 0) + 1;
   var countEl = document.getElementById('lib-count');
   if(countEl) countEl.textContent = _ootIsBandMode() ? _ootSongsHeadLine(songs) : songs.length + ' songs';
   var findMissing = document.getElementById('songs-find-missing');
@@ -32988,7 +33005,7 @@ function _ootDrawLib() {
   }
   // The next row goes after the last one placed (at); a row already there isn't touched.
   var place = function(row){ var next = at ? at.nextSibling : el.firstChild; if(next !== row) el.insertBefore(row, next); at = row; };
-  songs.forEach(function(s){
+  var draw=function(s){
     var row=document.createElement('div');
     row.className='song-lib-card';
     row.setAttribute('data-song', String(s.id));
@@ -33041,8 +33058,21 @@ function _ootDrawLib() {
       }; })(s);
     }
     place(row);
-  });
+  };
+  // TAP-SPEED: the first time a tap opens Songs, the songs on the screen come first and the rest straight after, a few at a
+  // time. Anything else that draws the list (a search, a change, coming back to a place in it) draws it whole.
+  var first = window._ootTabDrawing === 'songs' && !el._whole && !el.querySelector('.song-lib-card') && !q ? Math.ceil(window.innerHeight / 40) + 4 : songs.length;
+  songs.slice(0, first).forEach(draw); el._whole = first >= songs.length;
   while(at.nextSibling) el.removeChild(at.nextSibling);
+  if(!el._whole) setTimeout(function more(){
+    if(el._turn !== turn) return;   // drawn whole since
+    if(_ootTabWaiting){ setTimeout(more, 120); return; }   // a tap goes first
+    songs.slice(first, first + 16).forEach(draw); first += 16;
+    if(first < songs.length){ setTimeout(more, 16); return; }
+    el._whole = true;
+    if(typeof _hydrateSongArtwork === 'function') _hydrateSongArtwork();
+    if(_ootTab()) OOT_TABLET_PANES.songFill();
+  }, 60);
   if(q === rLib._lastQ){ if(keepTop) el.scrollTop=keepTop; if(keepSc && scSongs) scSongs.scrollTop=keepSc; }   // a new search starts at the top
   rLib._lastQ = q;
   if(typeof _preloadCachedSongArtwork === 'function') _preloadCachedSongArtwork(90);

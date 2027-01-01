@@ -100,6 +100,10 @@ test('TS1 a tab change draws that tab only', { timeout: 120000 }, async () => {
   await reset(page); await tab(page, 'band');
   assert.ok(((await counted(page)).added['contacts-list'] || 0) === 0, 'Mates opens with Contacts closed, and it has not changed');
   for (const [id, sel, n] of [['songs', '#library-list .song-lib-card', BIG.songs], ['sets', '#sll .slc', 12], ['band', '#ml .mc', 8]]) { await tab(page, id); assert.equal(await page.locator(sel + ':visible').count(), n, id + ' shows everything'); }
+  // A conversation in which nothing changed is not drawn again; the reader's place in it stays.
+  await tab(page, 'chat'); if (await page.locator('.chat-band-row .chat-thread-open:visible').count()) await page.locator('.chat-band-row .chat-thread-open').click();
+  await page.waitForSelector('#cmsgs .chat-line:visible');
+  assert.equal(await page.evaluate(() => { const m = document.getElementById('cmsgs'), was = m.firstChild, top = m.scrollTop = 300; rChat(); const same = m.firstChild === was && m.scrollTop === top; msgs[msgs.length - 1].txt += ' (edited)'; rChat(); return [same, m.firstChild !== was, /\(edited\)/.test(m.textContent), m.scrollTop].join(); }), 'true,true,true,300');
 });
 
 test('TS2 the light comes first, and quick taps draw only the last', { timeout: 60000 }, async () => {
@@ -124,6 +128,18 @@ test('TS2 the light comes first, and quick taps draw only the last', { timeout: 
   ({ order } = await counted(page));
   assert.deepEqual(order.filter((x) => /^r[A-Z]/.test(x)), ['rBand'], 'Setlists and Pay were passed by');
   assert.equal(await page.locator('.sc.on').getAttribute('id'), 'sc-band'); assert.equal(await lit(), 'tb-band');
+});
+
+test('TS2b the first time Songs opens, the songs on the screen come first, and all of them follow in order', { timeout: 120000 }, async () => {
+  const { page } = S;
+  await page.goto(server.origin + '/?accounts=1'); await J.homeShows(page, BAND);
+  await page.waitForFunction((N) => library.length === N.songs, BIG, { timeout: 60000 }); await page.waitForTimeout(1500);
+  const first = await page.evaluate(() => new Promise((done) => { const f = rVotes; window.rVotes = function () { window.rVotes = f; done(document.querySelectorAll('#library-list .song-lib-card').length); return f.apply(this, arguments); }; document.getElementById('tb-songs').click(); }));
+  assert.ok(first * 44 > 915 && first < 60, 'more than a screenful, far from all: ' + first);
+  await page.waitForFunction((n) => document.querySelectorAll('#library-list .song-lib-card').length === n, BIG.songs, { timeout: 15000 });
+  const t = await page.evaluate(() => Array.from(document.querySelectorAll('#library-list .song-card-title')).map((e) => e.textContent));
+  assert.deepEqual(t, [...t].sort((a, b) => a.localeCompare(b)));
+  assert.equal(await page.evaluate(() => { const l = document.getElementById('library-list'); return l.scrollTop; }), 0);
 });
 
 test('TS3 what changed while a tab was hidden is there as it opens', { timeout: 90000 }, async () => {
