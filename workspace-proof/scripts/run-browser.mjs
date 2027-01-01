@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { countCrashes } from './db-crash-count.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 // Files that read the Home layout: a change to anything shown on Home (notices, cards, the photo panel) can move them.
@@ -42,5 +43,6 @@ for (const f of files) {
 if (name && !/^[\w |.()-]+$/.test(name)) { console.error('Keep --name to letters, digits, spaces and | ( ) . -'); process.exit(2); }
 
 const inner = 'node --test --test-concurrency=1' + (name ? ` --test-name-pattern='${name}'` : '') + ' ' + files.join(' ');
-const r = spawnSync('npx', ['firebase', 'emulators:exec', '--only', 'firestore,auth', '--project', 'demo-oot-workspace', inner], { cwd: ROOT, stdio: 'inherit' });
-process.exit(r.status ?? 1);
+const crashes = countCrashes();
+const r = spawnSync('npx', ['firebase', 'emulators:exec', '--only', 'firestore,auth', '--project', 'demo-oot-workspace', inner], { cwd: ROOT, stdio: 'inherit', env: crashes.env });
+process.exit(crashes.done(r.status ?? 1));

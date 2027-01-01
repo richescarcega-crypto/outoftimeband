@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { countCrashes } from './db-crash-count.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -40,6 +41,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (!run) { console.log(mine.join('\n')); process.exit(0); }
   console.log(`Browser group ${i} of ${n}: ${mine.length} files, about ${Math.round(mine.reduce((s, f) => s + (seconds[f] ?? 30), 0) / 60)} min`);
   const inner = 'node --test --test-concurrency=1 ' + mine.join(' ');
-  const r = spawnSync('npx', ['firebase', 'emulators:exec', '--only', 'firestore,auth', '--project', 'demo-oot-workspace', inner], { cwd: ROOT, stdio: 'inherit' });
-  process.exit(r.status ?? 1);
+  const crashes = countCrashes();
+  const r = spawnSync('npx', ['firebase', 'emulators:exec', '--only', 'firestore,auth', '--project', 'demo-oot-workspace', inner], { cwd: ROOT, stdio: 'inherit', env: crashes.env });
+  process.exit(crashes.done(r.status ?? 1));
 }
