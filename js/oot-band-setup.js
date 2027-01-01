@@ -128,7 +128,7 @@
     if (!opts.uid) return Promise.reject(setupError('not-signed-in', 'Sign in to create a band'));
     var name, display;
     try { name = cleanName(opts.bandName, 'a band name'); display = cleanName(opts.displayName, 'your name'); } catch (e) { return Promise.reject(e); }
-    var bandId = opts.bandId || newBandId(name, opts.rand);   // DB-CRASH: a creation started again after a reconnect is the same band, never a second
+    var bandId = newBandId(name, opts.rand);
     var now = Number(opts.now || Date.now());
     var uid = str(opts.uid);
     // How many bands this account has started (bandStarts/<uid>), and whether Rich lifted its cap (bandStarters/<uid>,

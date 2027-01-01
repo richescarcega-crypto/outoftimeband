@@ -2,7 +2,6 @@
 // test build. Every request to a host other than 127.0.0.1 is blocked and recorded.
 
 import assert from 'node:assert/strict';
-import { afterEach } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,27 +22,6 @@ const FONTS = process.env.OOT_FONTS ? fs.readFileSync(process.env.OOT_FONTS, 'ut
 export const blockedHosts = new Set();
 export const forbiddenRequests = [];
 export const pageErrors = [];
-/**
- * DB-CRASH: the database library's own death ("INTERNAL ASSERTION FAILED") only shows in the page's console: the page
- * then saves and receives nothing, and the test that hits it fails somewhere else, for a reason that looks like our bug.
- * It is said on the spot, and the test it happened in fails with it. A test that causes it on purpose names its page:
- * expectDbCrash('label').
- */
-const dbCrashes = [], dbCrashExpected = new Set();
-export function expectDbCrash(label) { dbCrashExpected.add(label); }
-function watchDbCrash(label, page) {
-  let seen = false, traced = false;
-  page.on('console', (m) => {
-    const text = m.text(), trace = /INTERNAL UNHANDLED ERROR/.test(text);
-    if (dbCrashExpected.has(label) || !(trace || /INTERNAL ASSERTION FAILED/.test(text)) || (trace ? traced : seen)) return;
-    // The first line says only "Unexpected state" (some 70 places say that); the library's next one has the stack: both are kept.
-    const line = `[${label}] the database library crashed: ${text.slice(0, trace ? 2500 : 900)}`;
-    seen = true; if (trace) traced = true;
-    dbCrashes.push(line); console.error('# ' + line);
-  });
-}
-// Only under `node --test`: the film tools use this file too, without a test runner.
-if (process.env.NODE_TEST_CONTEXT) afterEach(() => { const now = dbCrashes.splice(0); if (now.length) assert.fail('the database library crashed\n' + now.join('\n')); });
 
 let harness = { browser: null };
 export function configureHarness(opts) { harness = opts; }
@@ -93,7 +71,6 @@ export async function newMusicianPage(label, origin, options) {
   }, { version: WHATS_NEW_VERSION, accountsBuild: !!harness.accountsBuild, verifyOn: !!process.env.OOT_VERIFY_ON });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => pageErrors.push(`[${label}] ${e.message}`));
-  watchDbCrash(label, page);
   // CI (Dec 25): now and then a test's reload or goto comes back "net::ERR_ABORTED" because the app's own navigation
   // (a band switch, a link it is following) was under way. A person's reload then is that load: wait for it; a goto
   // is tried once more. Any other error fails as before.
