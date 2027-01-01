@@ -16063,7 +16063,8 @@ function _ootRenderShow(){
     (mine ? '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">' + (mine === myAll[0] ? 'Latest change' : 'Earlier change') + ' · from ' + _ootE((function(n){ return n === String(mine.by) ? 'a bandmate' : n; })(_ootRehName(mine.by))) + '</div>' + (mine.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') + (mine.note ? '<div class="ns-note">“' + _ootE(mine.note) + '”</div>' : '') +
       (mine.ackAt ? '<div class="gc-acked">✓ You acknowledged this</div>' : '<button type="button" class="onb-primary sv-ack" style="margin-top:8px">Got it</button>') + '</div>' : '') +
     (det.notes ? '<div class="sv-sec"><span>For this show</span><div class="sv-note">' + _ootE(det.notes) + '</div></div>' : '') +
-    '<div class="sv-sec"><span>Setlist</span>' + (sl ? '<b>' + _ootE(sl.name || 'Setlist') + '</b><div class="sv-rev">' + _ootE(slLabel) + '</div><ol class="sv-songs">' + (function(){ var n = 0; return slSongs.map(function(s){ s = Object.assign({}, s); if(!s.divider) s._n = ++n; return s; }); })().map(function(s){
+    // TONIGHT-GIG-MODE: tonight's setlist in Gig mode, one tap. Only when there is something to play.
+    '<div class="sv-sec"><span>Setlist</span>' + (sl && window.OOT_STAGE_MODE && !(ev.canceled || det.canceled) && slSongs.some(function(s){ return s && !s.divider; }) ? '<button type="button" class="sv-gigmode"><svg width="11" height="14" viewBox="0 0 8 10" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1 1.1v7.8c0 .5.5.7.9.5l5.7-3.9c.3-.2.3-.7 0-.9L1.9.6C1.5.4 1 .6 1 1.1z"/></svg><span>Gig mode</span></button>' : '') + (sl ? '<b>' + _ootE(sl.name || 'Setlist') + '</b><div class="sv-rev">' + _ootE(slLabel) + '</div><ol class="sv-songs">' + (function(){ var n = 0; return slSongs.map(function(s){ s = Object.assign({}, s); if(!s.divider) s._n = ++n; return s; }); })().map(function(s){
       if(s.divider) return '<li class="sv-div">' + _ootE(String(s.t || '').toUpperCase()) + '</li>';
       var lid = s.libId != null ? String(s.libId) : '';
       var sd = lid && songDetails[lid] ? songDetails[lid] : {};
@@ -16076,6 +16077,7 @@ function _ootRenderShow(){
   ov.innerHTML = html;
   try { var _nt = ov.querySelector('.sv-notempo'); if(_nt) OOT_STAGE_TEMPO.showLine(_nt, pub ? pub.songs : _ootPlaySongs(slSongs), sl && sl.id); } catch(e){}
   try { var _ss = ov.querySelector('.sv-stageset'); if(_ss) _ss.onclick = function(e){ e.stopPropagation(); OOT_STAGE_SETTINGS.open(); }; } catch(e){}
+  var _gm = ov.querySelector('.sv-gigmode'); if(_gm) _gm.onclick = function(){ _ootOpenStageMode(sl); };   // TONIGHT-GIG-MODE
   ov.style.display = 'flex';
   ov.querySelector('.sv-close').onclick = _ootCloseShow;
   try { OOT_EVENT_CANCEL.decorateShow(ov, ev); } catch(e){}   // leaders: ⋮ Edit / Send a gig change / Cancel gig / Share
