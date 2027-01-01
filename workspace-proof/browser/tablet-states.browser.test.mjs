@@ -144,12 +144,7 @@ test('TB5 before a band is open: what each screen says when it can\'t go on', { 
   const s = await J.phone('states', [], INIT, opts), p = s.page; await p.goto(J.appUrl()); await J.waitOnb(p, 'welcome'); await p.click('.onb-go-signin'); await J.waitOnb(p, 'sign-in');
   await p.fill('.onb-email', 'nobody-here@example.com'); await p.fill('.onb-password', 'wrong-one'); await p.click('.onb-submit'); await pause(p, 1200); await look(p, 'sign in, refused', true);
   await p.click('.onb-forgot'); await pause(p, 900); await look(p, 'forgot password', true); if (!await p.locator('.onb-switch').count()) await back(p);
-  await p.click('.onb-switch'); await J.waitOnb(p, 'create-account'); await p.fill('.onb-name', 'Jamie Cole'); await p.fill('.onb-email', 'pat@example.com'); await p.fill('.onb-password', '123'); await p.locator('.onb-card input[type="checkbox"]').first().check().catch(() => {}); await p.click('.onb-submit');
-  // That address has an account already, so Sign in opens with the address in it and says so; New here? goes back to Create your account.
-  await J.waitOnb(p, 'sign-in'); assert.equal(await p.inputValue('.onb-email'), 'pat@example.com'); assert.match(await p.innerText('.onb-error'), /^You already have an account with this email/);
-  await pause(p, 600); await look(p, 'that address has an account', true); await p.click('.onb-switch'); await J.waitOnb(p, 'create-account');
-  assert.equal(await p.inputValue('.onb-name'), 'Jamie Cole', 'the name is still there'); await p.fill('.onb-email', 'jamie-states@example.com'); await p.fill('.onb-password', '123'); await p.locator('.onb-card input[type="checkbox"]').first().check(); await p.click('.onb-submit'); await pause(p, 1200);
-  assert.match(await p.innerText('.onb-error'), /at least 6 characters/); await look(p, 'create account, refused', true);
+  await p.click('.onb-switch'); await J.waitOnb(p, 'create-account'); await p.fill('.onb-name', 'Jamie Cole'); await p.fill('.onb-email', 'pat@example.com'); await p.fill('.onb-password', '123'); await p.locator('.onb-card input[type="checkbox"]').first().check().catch(() => {}); await p.click('.onb-submit'); await pause(p, 1200); await look(p, 'create account, refused', true);
   await J.createAccount(p, 'Jamie Cole', 'jamie-states@example.com'); await pause(p, 600); await look(p, 'no band yet'); await s.ctx.close(); clean('before a band is open');
 });
 

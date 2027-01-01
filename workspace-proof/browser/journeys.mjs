@@ -11,6 +11,10 @@ export async function homeMenuItem(page, label) {
   const item = page.locator('#home-menu-popup button', { hasText: label });
   const closed = page.locator('#home-menu-popup details:not([open])').filter({ has: page.locator('button', { hasText: label }) });
   if (await closed.count()) await closed.locator('summary').click();
+  await item.first().waitFor({ state: 'attached', timeout: 15000 }).catch(async () => {
+    const has = await page.evaluate(() => { const m = document.getElementById('home-menu-popup'); const more = ' | tab ' + (document.querySelector('.sc.on') || {}).id + ', role ' + document.body.getAttribute('data-band-role') + ', in a band ' + (window._ootIsBandMode ? _ootIsBandMode() : '?') + ', assistant offered ' + (window.OOT_ASSIST_UI ? OOT_ASSIST_UI.offered() : 'not loaded'); return (m ? 'it has: ' + Array.from(m.querySelectorAll('.songs-sheet-btn-label')).map((x) => x.textContent).join(', ') : 'it is closed (last Back: ' + (window.__ootLastBack || 'none') + ')') + more; });
+    throw new Error('Home ⋮ has no "' + label + '": ' + has);
+  });
   return item;
 }
 
@@ -131,11 +135,10 @@ export function journeys(getServer) {
     // (Older builds some regression tests run, e.g. 3d5bf16, don't mark it: no wait there.)
     await page.waitForFunction(() => !!document.body.getAttribute('data-band-role') || typeof window._ootApplyMemberContacts !== 'function', null, { timeout: 15000 });
   }
-  /** icon: the app was opened from its Home Screen icon, so a signed-out person starts on Sign in (DEVICES-TOLD) and taps New here? */
-  async function startBand(s, name, email, bandName, { icon = false } = {}) {
+  async function startBand(s, name, email, bandName) {
     await s.page.goto(appUrl());
-    await waitOnb(s.page, icon ? 'sign-in' : 'welcome');
-    await s.page.click('#oot-onboard ' + (icon ? '.onb-switch' : '.onb-go-create'));
+    await waitOnb(s.page, 'welcome');
+    await s.page.click('#oot-onboard .onb-go-create');
     await waitOnb(s.page, 'create-account');
     await createAccount(s.page, name, email);
     await waitOnb(s.page, 'create-band');

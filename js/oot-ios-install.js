@@ -69,13 +69,12 @@
     return true;
   }
   var SHARE = '<svg class="ii-share" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
-  function isPad() { return /ipad/i.test(navigator.userAgent || '') || /Macintosh/.test(navigator.userAgent || ''); }
   function steps(b, ipad) {
     if (b === 'inapp') {
       return '<li>This page is open inside another app, which can\'t add it to your Home Screen. Tap <b>⋯</b> and choose <b>Open in Safari</b> (or Open in browser).</li>' +
         '<li>In Safari, tap <b>Share</b> ' + SHARE + ', then <b>Add to Home Screen</b>, then <b>Add</b>.</li>';
     }
-    var where = b === 'safari' ? (ipad ? 'at the top right' : 'at the bottom of the screen (on a newer iPhone, tap <b>⋯</b> first)') : 'next to the address bar';
+    var where = b === 'safari' ? (ipad ? 'at the top right' : 'at the bottom of the screen') : 'next to the address bar';
     return '<li>Tap <b>Share</b> ' + SHARE + ' ' + where + '.</li>' +
       '<li>Scroll down and tap <b>Add to Home Screen</b>.</li>' +
       '<li>Tap <b>Add</b>. Then open ' + APP + ' from your Home Screen.</li>';
@@ -91,7 +90,7 @@
    *  "I've added it" on an earlier day. */
   function show(asked) {
     if (document.getElementById('oot-ios-install')) return;
-    var ipad = isPad();
+    var ipad = /ipad/i.test(navigator.userAgent || '') || /Macintosh/.test(navigator.userAgent || '');
     // Only an iPhone or iPad sees this by itself; asked for (Show me) on Android or a computer, the steps are its browser's.
     var mine = !asked || isApple();
     var el = document.createElement('div');
@@ -170,5 +169,5 @@
   window.addEventListener('appinstalled', function () {
     var n = 0, t = setInterval(function () { n++; if (busy() && n < 20) return; clearInterval(t); try { androidInstalledNote(); } catch (e) {} }, 500);
   });
-  window._ootIosInstall = { due: due, isApple: isApple, browser: browser, isPad: isPad, steps: function () { return steps(browser(), isPad()); }, show: show, androidInstalledNote: androidInstalledNote };
+  window._ootIosInstall = { due: due, isApple: isApple, browser: browser, show: show, androidInstalledNote: androidInstalledNote };
 })();

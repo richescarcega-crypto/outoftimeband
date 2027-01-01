@@ -196,7 +196,7 @@ if (ONLY !== 'calm') {
 
   const ITEMS = { announce: '#announce-card', logo: '#oot-home-logo', proposalCue: '#home-proposal-micro-cue', suggestion: '#home-suggestion-notice',
     leaver: '#home-leaver-notice', twin: '#oot-twin', calStale: '#oot-cal-stale', notices: '#oot-home-notices', photo: '#oot-home-photo', needs: '#oot-home-needs',
-    offer: '#home-gigoffer', tabs: '#tb' };
+    newHere: '#oot-newhere', offer: '#home-gigoffer', tabs: '#tb' };
   for (const [who, page] of [['sam', s], ['pat', p]]) {
     await page.reload();
     await J.homeShows(page, BAND);

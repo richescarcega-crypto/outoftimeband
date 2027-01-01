@@ -57,6 +57,9 @@ test('SOC1 Home\'s Facebook and Instagram buttons open once: on Android the band
   const pp = pat.page;
   // Pat pastes the links as the apps' Share → Copy link gives them.
   await J.openTab(pp, 'home', '#home-menu-btn');
+  // On this Galaxy's Home the "New here?" line has no free spot, so the band's buttons step aside until it is dismissed
+  // (HOME-CROWDED, js/oot-newhere.js; checked in its own tests). Pat taps its ✕ first, as a person who has seen it would.
+  await pp.waitForSelector('#oot-newhere .nh-x', { timeout: 5000 }).then(() => pp.click('#oot-newhere .nh-x'), () => {});
   await pp.click('#home-menu-btn');
   await pp.locator('button:visible', { hasText: 'Add social links' }).click();
   await pp.fill('#oot-links .links-fb', 'https://www.facebook.com/harborstreetband?mibextid=ZbWKwL');

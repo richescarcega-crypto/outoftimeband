@@ -9,18 +9,20 @@
 // TS3: what changed while a tab was hidden is there right after it opens (a song, a contact, Chat's red count); a new
 //      contact is drawn once.
 // TS4: hidden tabs take no part in styling, and keep their scroll place; Mates' search text and Contacts work as before.
-// TS5: the line on Home for a new band (the set-up steps) is measured when something changes, never on a clock.
+// TS5: the lines on Home ("New here?", the set-up steps) are measured when something changes, never on a clock.
 // TS6: a tablet turned while a tab was hidden: each tab is laid out exactly as on a tablet that was held that way all along.
 // TS7: on a tablet, Back closes the payout or Contacts that is open, not the song left open beside Songs.
 // TS8: Back pressed just after a tab is tapped is obeyed. TS9: a song picture that failed with no signal comes back with it.
 // TS10: a reaction strip left open closes when the conversation is opened again. TS11: an alert or link wins over a tap just made.
 // TS12: Songs scrolled while its rows are still arriving stays put, and every song comes.
+// TS13: a tap or a key in the moment after a tab is tapped comes after that tab, never under it.
 // Local emulators, a fictional band.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - the band's past and its bandmates are written straight to the local database (big-band.mjs), and so are the changes a
 //     bandmate makes in TS3;
 //   - a song with no picture to load is made by the test refusing it (TS9); two things in one moment are done by code (TS2, TS11);
+//   - TS13 makes the moment after a tap last 0.3 s by keeping the page's next frame back, as on a tablet too busy to draw;
 //   - draws, frames and measurements are counted by code added to the page (page.evaluate, addInitScript).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -61,9 +63,7 @@ after(async () => {
 function count() {
   const C = window.__count = { added: {}, order: [], measured: 0, who: [] };
   const rect = Element.prototype.getBoundingClientRect;
-  Element.prototype.getBoundingClientRect = function () { if (this.id === 'oot-setup') C.measured++; return rect.call(this); };
-  const high = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
-  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { if (this.id === 'oot-setup') C.measured++; return high.get.call(this); } });
+  Element.prototype.getBoundingClientRect = function () { if (/^oot-(newhere|setup)$/.test(this.id)) C.measured++; return rect.call(this); };
   document.addEventListener('DOMContentLoaded', () => {
     new MutationObserver((ms) => ms.forEach((m) => {
       if (!m.addedNodes.length || !m.target.closest) return;
@@ -245,10 +245,10 @@ test('TS4 hidden tabs are left out of styling and keep their place', { timeout: 
   assert.equal(await page.locator('#contacts-list [data-contact-id]:visible').count(), 4);
 });
 
-test('TS5 the line on Home is measured on a change, never on a clock', { timeout: 90000 }, async () => {
-  // A new band: the big one has done all four set-up steps, so its Home has no line.
-  const T = await J.phone('ts-new', [], count, CTX), { page } = T; await J.startBand(T, 'Kit Wren', 'kit.ts@example.test', 'The Pilots');
-  await page.waitForSelector('#oot-setup', { state: 'visible' });
+test('TS5 the lines on Home are measured on a change, never on a clock', { timeout: 60000 }, async () => {
+  const { page } = S;
+  await tab(page, 'home');
+  await page.waitForSelector('#oot-newhere, #oot-setup', { state: 'visible' });
   await page.waitForTimeout(1000); await reset(page);
   await page.waitForTimeout(4000);
   assert.equal((await counted(page)).measured, 0, 'Home at rest');
@@ -257,8 +257,8 @@ test('TS5 the line on Home is measured on a change, never on a clock', { timeout
   await tab(page, 'home');
   await page.setViewportSize({ width: 360, height: 780 });
   await page.waitForFunction(() => __count.measured > 0, null, { timeout: 3000 });
-  const clear = await page.evaluate(() => { const l = document.querySelector('#oot-setup').getBoundingClientRect(), r = document.getElementById('home-social-row').getBoundingClientRect(); return l.top >= r.top - 1 && l.bottom <= r.bottom + 1; });
-  assert.ok(clear, 'and it is inside the photo panel at the new size'); await T.ctx.close();
+  const clear = await page.evaluate(() => { const l = document.querySelector('#oot-newhere, #oot-setup').getBoundingClientRect(), r = document.getElementById('home-social-row').getBoundingClientRect(); return l.top >= r.top - 1 && l.bottom <= r.bottom + 1; });
+  assert.ok(clear, 'and they are inside the photo panel at the new size');
 });
 
 /** A tablet of this size, signed in, with the band's Home showing. */
@@ -369,4 +369,39 @@ test('TS12 Songs scrolled while its rows are still arriving: the list stays wher
   assert.ok(early.length > 0, 'it was scrolled before all the rows were there'); assert.ok(end[0] > 100, 'it did scroll');
   for (let i = 1; i < top.length; i++) assert.ok(top[i][0] >= top[i - 1][0] - 1, 'it never jumps back: ' + JSON.stringify(top.slice(i - 1, i + 1)));
   assert.equal(end[2], await page.evaluate(() => library.length)); const t = await page.evaluate(() => Array.from(document.querySelectorAll('#library-list .song-card-title')).map((e) => e.textContent)); assert.deepEqual(t, [...t].sort((a, b) => a.localeCompare(b)));
+});
+
+test('TS13 a tap or a key in the moment after a tab is tapped comes after that tab: a menu stays, nothing opens over the wrong tab, nothing out of sight is pressed', { timeout: 240000 }, async () => {
+  const { page } = S, cdp = await S.ctx.newCDPSession(page), at = async (q) => { const b = await page.locator(q).first().boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+  const tap = (p) => { cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] }); return cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
+  const watch = () => page.evaluate(() => { window.__seen = []; const g = window.__go = window.__go || window.go; window.go = function (id) { __seen.push('opens ' + id); return g.apply(this, arguments); };
+    if (!window.__ob) { window.__ob = new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.classList && n.classList.contains('oot-action-backdrop')) __seen.push('menu ' + n.id); }))); __ob.observe(document.body, { childList: true }); window.addEventListener('click', (e) => { if (e.isTrusted && !e.target.closest('#tabs')) __seen.push('pressed ' + (e.target.closest('[id]') || {}).id); }); } });
+  const busy = () => page.evaluate(() => { const r = window.__raf = window.__raf || window.requestAnimationFrame; window.requestAnimationFrame = () => 0; setTimeout(() => { window.requestAnimationFrame = r; }, 900); });
+  const now = () => page.evaluate(() => ({ tab: document.querySelector('.sc.on').id, rows: document.querySelectorAll('#home-menu-popup .songs-sheet-btn').length, other: document.querySelectorAll('.oot-action-backdrop:not(#home-menu-popup)').length, seen: __seen.slice() })), out = {};
+  const reset = async () => { await page.evaluate(() => { _ootCloseAllPopMenus(); document.activeElement && document.activeElement.blur(); document.getElementById('tb-home').click(); }); await page.waitForSelector('#sc-home.on'); await page.waitForTimeout(700); };
+  for (const again of ['', ' after a reload']) {
+    if (again) { await page.reload(); await J.homeShows(page, BAND); await page.waitForTimeout(3500); } await reset(); await watch();
+    const home = await at('#tb-home'), cal = await at('#tb-cal'), dots = await at('#home-menu-btn'); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+    for (const [name, first] of [['home', home], ['cal', cal]]) { await watch(); await busy(); tap(first); await tap(dots); await page.waitForTimeout(2500); out[name + again] = await now(); await reset(); }
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  }
+  console.log('TS13 ' + JSON.stringify(out));
+  for (const again of ['', ' after a reload']) { const h = out['home' + again], c = out['cal' + again];
+    assert.equal(h.tab, 'sc-home'); assert.ok(h.rows > 8, 'Home, then ⋮: the menu is there with its rows' + again); assert.deepEqual(h.seen.filter((x) => !/^pressed/.test(x)), ['opens home', 'menu home-menu-popup'], 'Home first, then its menu' + again);
+    assert.equal(c.tab, 'sc-cal'); assert.equal(c.rows + c.other, 0, 'Calendar, then where Home’s ⋮ was: no menu over Calendar' + again); assert.deepEqual(c.seen, ['opens cal'], 'and nothing pressed' + again); }
+  // The same tab tapped twice: opened once.
+  await reset(); const twice = await at('#tb-cal'); await watch(); await busy(); tap(twice); await tap(twice); await page.waitForTimeout(1500); assert.deepEqual((await now()).seen, ['opens cal'], 'a double tap opens it once');
+  // The band's bar, over every tab: its tap is kept, with the tab open.
+  await reset(); const bar = await page.locator('#oot-band-bar').boundingBox(); console.log('TS13 band bar ' + JSON.stringify(bar)); if (bar && bar.height > 20) { await watch(); await busy(); tap(twice); await tap({ x: bar.x + bar.width / 2, y: bar.y + bar.height / 2 }); await page.waitForTimeout(1500); const b = await now(); assert.deepEqual([b.seen[0], /^pressed oot-band-bar/.test(b.seen[1])], ['opens cal', true], JSON.stringify(b.seen)); await page.evaluate(() => document.querySelectorAll('.oot-sheet-ov, .oot-action-backdrop').forEach((x) => x.remove())); }
+  // A key: the tab first, then the key. The bar over every tab: pressed, and the tab is open.
+  await reset(); await page.focus('#tb-cal'); await watch(); await busy(); const keys = page.evaluate(() => new Promise((f) => window.addEventListener('keydown', function k(e) { if (e.key !== 'Escape') return; window.removeEventListener('keydown', k); f(document.querySelector('.sc.on').id); })));
+  page.keyboard.press('Enter'); await page.keyboard.press('Escape'); assert.equal(await keys, 'sc-cal', 'the tab is open when the next key comes');
+  await reset(); await page.evaluate(() => { const b = document.createElement('button'); b.id = 'zz-shared'; b.style.cssText = 'position:fixed;left:150px;top:300px;width:90px;height:60px;z-index:9'; b.onclick = () => { b.textContent = document.querySelector('.sc.on').id; }; document.body.appendChild(b); });   // (shortcut: a button outside the tabs, added by the test)
+  const cal = await at('#tb-cal'), shared = await at('#zz-shared'); await busy(); tap(cal); await tap(shared); await page.waitForTimeout(1200); assert.equal(await page.textContent('#zz-shared'), 'sc-cal', 'a button over every tab is pressed, with the tab open');
+  // A scroll begun on the tab before in that moment is given up by the browser, with no click. The next press with no finger before it
+  // (a screen reader's or a switch's; here Enter's own press without the key going down) is kept. (Shortcut: the browser is told to cancel the touch.)
+  await reset(); await page.evaluate(() => { document.getElementById('zz-shared').textContent = ''; window.__cancels = 0; window.addEventListener('pointercancel', () => __cancels++, true); }); await busy(); await tap(cal); await page.waitForFunction(() => _ootTabWaiting === 'cal', null, { polling: 5, timeout: 2000 });
+  const at2 = { x: 200, y: 520 }; cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at2] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 200, y: 470 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+  assert.equal(await page.evaluate(() => document.querySelector('.sc.on').id), 'sc-cal', 'the scroll opened the tab'); await page.waitForTimeout(1200); assert.ok(await page.evaluate(() => __cancels) > 0, 'the browser gave the touch up'); await page.focus('#zz-shared'); await cdp.send('Input.dispatchKeyEvent', { type: 'char', text: '\r', key: 'Enter' });
+  assert.equal(await page.textContent('#zz-shared'), 'sc-cal', 'a press with no finger before it is kept after a scroll'); await page.evaluate(() => document.getElementById('zz-shared').remove());
 });

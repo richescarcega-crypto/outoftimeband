@@ -179,7 +179,7 @@ test('OB1 Rich and Mary each start a band from a blank phone; Rich invites his d
   assert.ok(await textIt.isVisible(), 'Text it shows beside Copy link');
   assert.equal((await textIt.innerText()).trim(), 'Text it');
   const smsHref = await textIt.getAttribute('href');
-  assert.equal(smsHref, 'sms:?&body=' + encodeURIComponent('Rich Rocker invited you to join Out of Time. Use GigLine on your phone and tablet with one login. Tap to join: ' + link));
+  assert.equal(smsHref, 'sms:?&body=' + encodeURIComponent('Rich Rocker invited you to join Out of Time. Tap to join: ' + link));
   assert.equal(decodeURIComponent(smsHref.slice('sms:?&body='.length)).endsWith(link), true, 'the message ends with the whole link');
   assert.ok(!/[\s&?#]/.test(smsHref.slice('sms:?&body='.length)), 'the body is fully encoded (no raw space, &, ? or #)');
   assert.equal(await rich.page.inputValue('#oot-invite .inv-link'), link, 'the link stays visible as text');

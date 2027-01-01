@@ -195,7 +195,7 @@ test('SB4 the mic never silently does nothing: with no speech API, and in an iPh
   for (const [what, init, opts] of cases) {
     n++;
     const ph = await J.phone('SB4-' + n, [], init, opts);
-    await J.startBand(ph, 'Mo Mic', `mo${n}@searchbar.example.test`, 'Mic Test Band ' + n, { icon: /home-screen/.test(what) });
+    await J.startBand(ph, 'Mo Mic', `mo${n}@searchbar.example.test`, 'Mic Test Band ' + n);
     const p = ph.page;
     await openAssistant(p);
     await p.evaluate(() => document.activeElement && document.activeElement.blur());

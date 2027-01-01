@@ -402,7 +402,7 @@
     var who = function () { return [UI().bandId(), str(W.ME), A().role()].join('|'); }, was = who(), off = false;
     var asking = function () { var c = id('app-confirm'); return !!c && c.style.display === 'flex'; };
     var tap = function (e) { var c = id('app-confirm'), t = e.target, no = id('app-confirm-cancel'); if (!e.isTrusted) return; if (!asking() || !c.contains(t) || t === c || (no && no.contains(t))) off = true; };
-    var key = function (e) { if (asking() && (e.key === 'Escape' || e.key === 'Enter' && !e.repeat && doc.activeElement !== id('app-confirm-ok'))) off = true; };   // both mean no there, unless the yes button has the focus
+    var key = function (e) { if (asking() && (e.key === 'Escape' || e.key === 'Enter')) off = true; };   // both mean no there
     doc.addEventListener('click', tap, true); doc.addEventListener('keydown', key, true);
     var ok = function () { return !off && who() === was && (!more.band || UI().bandId() === more.band); };
     waitFor(function () { return find(action); }, function () { return !ok(); }, asking, ms, function (found) {

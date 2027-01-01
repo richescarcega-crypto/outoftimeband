@@ -45,11 +45,6 @@
       return out;
     }, []);
   }
-  /** How many unfinished messages this account has on this device, in all its bands. */
-  function count(storage, uid) {
-    var p = PREFIX + enc(uid) + ':';
-    return uid ? keysWhere(storage, function (k) { return k.indexOf(p) === 0; }).length : 0;
-  }
   /** Sign-out: remove every draft of this account on this phone. */
   function clearAccount(storage, uid) {
     var p = PREFIX + enc(uid) + ':';
@@ -69,5 +64,5 @@
   function sameDestination(bound, current) {
     return !!bound && !!current && String(bound.bandId) === String(current.bandId) && thread(bound.to) === thread(current.to);
   }
-  return { PREFIX: PREFIX, thread: thread, key: key, save: save, load: load, clear: clear, count: count, clearAccount: clearAccount, keepOnlyBands: keepOnlyBands, sameDestination: sameDestination };
+  return { PREFIX: PREFIX, thread: thread, key: key, save: save, load: load, clear: clear, clearAccount: clearAccount, keepOnlyBands: keepOnlyBands, sameDestination: sameDestination };
 });

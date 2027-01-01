@@ -19,8 +19,6 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
-      'The Welcome page is new: it shows the best things ' + BRAND.name + ' does for you, best first, with a short film for most of them. The same list is always in Help, right under the overview.',
-      'Use ' + BRAND.name + ' on your phone and tablet with one login. Tap \u22EE on Home, then Use ' + BRAND.name + ' on another device: point the other device\u2019s camera at the code, tap the link, and sign in the same way.',
       'Moving from tab to tab is much quicker, most of all on a tablet and with a long song list. The button lights as soon as you touch it.'] },
     { date: '2027-01-01-3', notes: [
       'The Facebook, Instagram and YouTube buttons on Home have new, bigger icons.'] },
