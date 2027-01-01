@@ -1,7 +1,7 @@
 // Browser story TUT-MUSICIANS (Dec 29, first films): "What musicians do in GigLine", in template 2, all on Sam's phone (a
 // bass player in Pat's band): one gig, Pier Street Social, from its offer to Sam's pay. Tue Dec 8: the offer on Home →
 // Maybe (an answer doesn't book the gig) → changed to In from the Calendar → the booked gig on Home → a day marked Blackout. Thu
-// Dec 10: Pat's setlist, its banner, Got it → a song and Practice. Sat Dec 19: Tonight, then the setlist's Stage. Mon
+// Dec 10: Pat's setlist, its banner, Got it → a song and Practice. Sat Dec 19: Tonight, then the setlist's Gig mode. Mon
 // Dec 21: Pay, who sees it, How to pay me, and the note that Pat marked Sam paid.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
@@ -15,7 +15,7 @@
 //     when they're done; the art and profile photos go to the app's pickers with setInputFiles;
 //   - off camera, through the app's own screens: Pat gives Harbor Lights its recording, lyrics and scroll times, sends and
 //     books the offer, sends the setlist, splits the pay and marks Sam paid; Jo, Dana and Eli answer the offer;
-//     Pier Street Set is closed, Stage mode's first-time lesson notice is closed; the
+//     Pier Street Set is closed, Gig mode's first-time lesson notice is closed; the
 //     offer's and the gig's fields are typed with fill();
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples (page.evaluate), badges in the cut.
@@ -197,7 +197,7 @@ test('TUT-MUSICIANS What musicians do: Sam answers an offer, gets the setlist, p
   await gig.click(); await up('#oot-show .sv-saved[data-saved="true"]')();   // opened once with a signal: the copy is kept
   assert.equal(await s.locator('#oot-show .sv-saved').innerText(), 'Saved for tonight · no signal needed');
   await s.click('#oot-show .sv-close');
-  // Off camera, Sam leaves Pier Street Set closed, so the line can open it, and closes Stage mode's lesson notice.
+  // Off camera, Sam leaves Pier Street Set closed, so the line can open it, and closes Gig mode's lesson notice.
   await J.openTab(s, 'sets', '#sll'); await sc.waitFor();
   if (!(await isOpen())) await sc.click();
   await s.locator('.sl-stage-go').first().click(); await up('#oot-stagemode')(); await s.waitForTimeout(800);
@@ -227,7 +227,7 @@ test('TUT-MUSICIANS What musicians do: Sam answers an offer, gets the setlist, p
   const go = s.locator('.sl-stage-go').first();
   await W.also(sam, 'stage', sc, 'open the setlist', () => go.waitFor({ state: 'visible' }), 500); await look('set');
   if (RECORD) R.afterNextTap(async () => { await up('#oot-stagemode')(); await s.waitForTimeout(1500); });
-  await P.tap(sam, go, 'Stage');
+  await P.tap(sam, go, 'Gig mode');
   await up('#oot-stagemode')(); await look('stage');
   assert.equal(await s.locator('#oot-stagemode .sm-tip').count(), 0);
   await end();

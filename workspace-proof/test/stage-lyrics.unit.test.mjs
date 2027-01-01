@@ -105,13 +105,13 @@ test('one clock: taps become beats from the song\'s start; tonight\'s BPM turns 
   assert.deepEqual(L.countIn({}, 500, 4), { bars: 3, clicks: 4, beatMs: 500, cueMs: 2000, ms: 6000 }, 'a cue bar (2 s) and 3 bars of count-in (6 s) at 120 BPM');
   assert.deepEqual(L.countIn({ countBars: 1 }, 500, 4).bars, 3, 'a song saved with the timing screen\'s old default (1) takes the new default');
   assert.deepEqual(L.countIn({ countBars: 2 }, 625, 3, 1), { bars: 2, clicks: 3, beatMs: 625, cueMs: 1875, ms: 3750 }, '2 bars of 3/4 at 96: the song\'s 2 is a floor under a device set to 1');
-  assert.deepEqual(L.countIn({}, 500, 4, 1).bars, 1, 'Stage settings → Count-in 1 bar');
-  assert.deepEqual(L.countIn({}, 500, 4, 4).ms, 8000, 'at most 4 bars');
-  assert.deepEqual(L.countIn({}, 500, 4, 9).bars, 4);
+  assert.deepEqual(L.countIn({}, 500, 4, 1).bars, 1, 'Gig setup → Count-in 1 bar');
+  assert.deepEqual(L.countIn({}, 500, 4, 8).ms, 16000, 'up to 8 bars');
+  assert.deepEqual(L.countIn({}, 500, 4, 9).bars, 8);
   assert.deepEqual(L.countIn({ countSec: 5 }, 0, 0), { bars: 0, clicks: 0, beatMs: 1000, cueMs: 0, ms: 5000, secs: 5 }, 'no BPM: a countdown in seconds');
 });
 
-test('Stage mode cards carry a song\'s lyrics only when there are parts', () => {
+test('Gig mode cards carry a song\'s lyrics only when there are parts', () => {
   const doc = { parts: L.parse('a\nb') };
   const it = S.items([{ t: 'A', libId: 1 }, { t: 'B', libId: 2 }], (s) => ({ lyrics: s.libId === 1 ? doc : { parts: [] } }), () => false);
   assert.equal(it[0].lyrics, doc);
@@ -124,7 +124,7 @@ test('the click: beats on one clock from its start; the bar\'s first beat; the c
   assert.equal(c.beatMs, 500);
   assert.equal(c.beatAt(0), null, 'not running');
   c.start(1000);
-  assert.deepEqual(c.beatAt(1000), { n: 0, inBar: 0, phase: 0 });
+  assert.deepEqual(c.beatAt(1000), { n: 0, inBar: 0, side: 0, phase: 0 });
   assert.equal(c.beatAt(1499).n, 0); assert.equal(c.beatAt(1500).n, 1);
   assert.equal(c.beatAt(3000).inBar, 0, 'beat 5 starts bar 2');
   assert.equal(c.nextBeat(1200), 1500); assert.equal(c.nextBeat(1500), 1500);
@@ -143,7 +143,13 @@ test('the cue bar and the count-in follow the meter: READY SET 3 4 then 1 2 3 4;
   assert.deepEqual(w('12/8').count, ['1', '2', '3', '4']);
   assert.deepEqual(w('6/8', 'each').count, ['1', '2', '3', '4', '5', '6'], 'every eighth');
   assert.deepEqual(w('7/8').count, ['1', '2', '3', '4', '5', '6', '7'], 'odd meters: every beat');
-  assert.deepEqual(w('4/4', null, 2).count, ['1', '2', '3', '4', '1', '2', '3', '4'], 'two bars');
+  assert.deepEqual(w('4/4', null, 2).count, ['1', '2', '3', '4', '2', '2', '3', '4'], 'two bars: each starts with its number');
+  for (const ts of ['3/4', '4/4', '6/8']) for (const bars of [1, 2, 3, 4, 8]) {
+    const n = C.meter(ts).clicks, got = w(ts, null, bars).count;
+    assert.equal(got.length, n * bars); got.forEach((x, i) => assert.equal(x, String(i % n ? i % n + 1 : i / n + 1), ts + ', ' + bars + ' bars, click ' + (i + 1)));
+  }
+  const V = require('../../js/oot-stage-voice.js').OOT_STAGE_VOICE || global.OOT_STAGE_VOICE;
+  if (V) for (const x of ['1', '2', '3', '4', '5', '6', '7', '8']) assert.ok(V.words.includes(x), 'the voice says ' + x);
   assert.equal(C.meter('6/8').note, '♩.', 'BPM is the dotted quarter in 6/8');
   assert.equal(C.create({ bpm: 120, meter: C.meter('6/8', 'each') }).beatMs, 500 / 3, 'every eighth: three clicks to the pulse');
   assert.equal(C.create({ bpm: 120, meter: C.meter('3/4') }).beatsPerBar, 3, 'beat 1 of each 3/4 bar is the accent');
@@ -228,7 +234,7 @@ test('ChordPro: detection, bad meta ignored, tags and entities never kept as mar
   assert.equal(C.looksLike('[G]One [C]two [D]three'), true);
   assert.equal(C.looksLike('[Chorus]\nHold on'), false, 'a label in brackets is not a chord');
   const r = C.parse('{tempo: 900}\n{time: 3/5}\n{key: Bb major please}\n<b onclick="x()">Hello &amp; <script>bye</script></b>');
-  assert.deepEqual(r.meta, { key: 'Bbmajorp' });
+  assert.deepEqual(r.meta, { key: 'Bb' });
   assert.deepEqual(r.parts[0].lines, ['Hello & bye']);
   assert.deepEqual(r.parts[0].fmt, ['b']);
   assert.equal(C.isChord('F#m7/C#'), true); assert.equal(C.isChord('Chorus'), false); assert.equal(C.isChord('N.C.'), true);
@@ -259,7 +265,7 @@ test('ChordPro extras survive the record, the stage lines, x2 written out, and a
 
 // The simpler stage screen (Dec 24): the click's Visual / Audio / Both / Off, the spoken cue booked on the beat, sizes kept
 // per song or for all songs, and a stomp box's learned buttons. All on this device (a stand-in localStorage here).
-function fakeStore() { const store = {}; global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }; return store; }
+function fakeStore() { const store = {}; global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } }; return store; }
 
 test('the click: Visual by default; older on/off switches read as the same choice; Audio and Both make sound', () => {
   const store = fakeStore();
@@ -277,13 +283,14 @@ test('the click: Visual by default; older on/off switches read as the same choic
 
 test('the spoken cue and count are booked at their beats on the audio clock, with the clicks; a missing word is a tone; Visual books nothing', () => {
   fakeStore();
-  const booked = [];
+  const booked = []; let audio;
   class Node { connect() {} }
-  global.AudioContext = class { constructor() { this.currentTime = 50; this.state = 'running'; this.destination = {}; }
+  global.AudioContext = class { constructor() { audio = this; this.currentTime = 50; this.state = 'running'; this.destination = {}; }
     createOscillator() { const o = new Node(); o.frequency = {}; o.start = (w) => booked.push(['osc', w]); o.stop = () => {}; return o; }
     createGain() { const g = new Node(); g.gain = { setValueAtTime() {}, exponentialRampToValueAtTime() {}, value: 1 }; return g; }
     createBufferSource() { const s = new Node(); s.start = (w, off) => booked.push(['word', w, off]); return s; } };
   global.self = global; const realNow = Date.now; let t = 1000000; Date.now = () => t;
+  const perf = Object.getOwnPropertyDescriptor(global, 'performance'); Object.defineProperty(global, 'performance', { value: { now: () => t }, configurable: true, writable: true });
   try {
     delete require.cache[require.resolve('../../js/oot-stage-click.js')];
     require('../../js/oot-stage-click.js');
@@ -291,34 +298,188 @@ test('the spoken cue and count are booked at their beats on the audio clock, wit
     global.OOT_STAGE_VOICE = { get: (w) => (w === 'READY' ? { buf: {}, off: 0.004 } : null), load() {} };
     C.setPrefs({ mode: 'both' });
     const k = C.create({ bpm: 60, meter: C.meter('4/4') });
-    k.start(t);
-    assert.deepEqual(C.log.map((e) => [e.type, e.at, e.when]), [['click', t, 50]], 'the first click at Start, at once');
-    k.say([{ at: t + 4000, word: 'READY', kind: 'cue', down: true }, { at: t + 5000, word: 'SET', kind: 'cue' }]);
-    t += 3900; k.start();   // the look-ahead pass, 100 ms before READY
+    k.start();
+    assert.deepEqual(C.log.map((e) => [e.type, e.at, e.when]), [['click', t + 15, 50.015]], 'the first click at Start: 15 ms on, so it can sound on time');
+    const o = k.origin();
+    k.say([{ at: o + 4000, word: 'READY', kind: 'cue', down: true }, { at: o + 5000, word: 'SET', kind: 'cue' }]);
+    t += 3915; audio.currentTime += 3.915; k.start();   // the look-ahead pass, 100 ms before READY
     const ready = C.log.find((e) => e.word === 'READY');
-    assert.deepEqual([ready.type, ready.at, Math.round((ready.when - ready.ctxAt) * 1000)], ['voice', 1004000, 100], 'READY 1 bar after Start, 100 ms ahead on the audio clock');
+    assert.deepEqual([ready.type, ready.at, Math.round((ready.when - ready.ctxAt) * 1000)], ['voice', 1004015, 100], 'READY 1 bar after Start, 100 ms ahead on the audio clock');
     assert.ok(booked.some((b) => b[0] === 'word' && b[2] === 0.004), 'from where the word starts in its clip');
-    t += 1000; k.start();
+    t += 1000; audio.currentTime += 1; k.start();
     assert.equal(C.log.find((e) => e.word === 'SET').type, 'tone', 'no clip: a tone on the beat');
-    C.log.length = 0; C.setPrefs({ mode: 'visual' }); t += 1000; k.start();
+    C.log.length = 0; C.setPrefs({ mode: 'visual' }); t += 1000; audio.currentTime += 1; k.start();
     assert.equal(C.log.length, 0, 'Visual: no sound booked');
     k.stop();
-  } finally { Date.now = realNow; delete global.AudioContext; delete global.OOT_STAGE_VOICE; delete global.OOT_STAGE_CLICK; delete global.self; delete global.localStorage; delete require.cache[require.resolve('../../js/oot-stage-click.js')]; }
+  } finally { Date.now = realNow; Object.defineProperty(global, 'performance', perf); delete global.AudioContext; delete global.OOT_STAGE_VOICE; delete global.OOT_STAGE_CLICK; delete global.self; delete global.localStorage; delete require.cache[require.resolve('../../js/oot-stage-click.js')]; }
 });
 
-test('text size: tonight\'s pinch, then a size kept for the song, then this device\'s; reset clears song sizes; never under the floor', () => {
+// CLICK-ACCURACY (Dec 31, the drummer's request): every gap is the beat, whatever the phone does. The phone here is a stand-in:
+// its own clock can be changed, its sound clock moves in 10.7 ms blocks, runs 60 parts a million fast, stops for a call,
+// and comes out late.
+test('the click keeps its beat: gaps under 1 ms through a changed clock and late timers; heard on the beat through slow headphones; back on the grid after a call', () => {
   fakeStore();
+  let wall = 5e8, mono = 1000, sound = 3, audio, state = 'running', made = [];
+  class Node { connect() {} disconnect() {} stop(w) { if (w === 0) this.cut = true; } }
+  global.AudioContext = class { constructor() { audio = this; this.destination = {}; this.outputLatency = 0.18; }
+    get state() { return state; } resume() {}
+    get currentTime() { return Math.floor(sound / 0.0107) * 0.0107; }
+    createOscillator() { const o = new Node(); o.frequency = {}; o.start = (w) => { o.w = w; made.push(o); }; return o; }
+    createGain() { const g = new Node(); g.gain = { setValueAtTime() {}, exponentialRampToValueAtTime() {} }; return g; } };
+  global.self = global; const realNow = Date.now; Date.now = () => wall;
+  const perf = Object.getOwnPropertyDescriptor(global, 'performance'); Object.defineProperty(global, 'performance', { value: { now: () => mono }, configurable: true, writable: true });
+  const timers = [], si = global.setInterval, ci = global.clearInterval;
+  global.setInterval = (f, ms) => timers.push({ f, ms, due: mono + ms }); global.clearInterval = (i) => { if (timers[i - 1]) timers[i - 1].f = null; };
+  let late = 0;
+  const run = (ms) => { for (let e = 0; e < ms; e++) { mono++; wall++; if (state === 'running') sound += 0.001 * 1.00006;
+    timers.forEach((x) => { if (x.f && mono >= x.due) { late = (late * 7 + 5) % 23; x.due = mono + x.ms + late; x.f(); } }); } };
+  try {
+    delete require.cache[require.resolve('../../js/oot-stage-click.js')]; require('../../js/oot-stage-click.js');
+    const C = global.OOT_STAGE_CLICK; C.setPrefs({ mode: 'both' }); C.unlock(); run(400);
+    const k = C.create({ bpm: 97, meter: C.meter('4/4') }), beat = 60 / 97; k.start();
+    const o = k.origin(), m0 = mono, s0 = sound;
+    assert.ok(o - C.now() > 180 && o - C.now() < 200, 'Start waits for the headphones: the first click is heard with its flash');
+    run(20000); wall += 3600000; run(20000); wall -= 7200000; run(20000);   // the phone's clock: an hour on, then two back
+    const heard = () => made.filter((x) => !x.cut).map((x) => x.w), w = heard();
+    const gaps = w.slice(1).map((x, i) => Math.abs(x - w[i] - beat) * 1000);
+    assert.ok(w.length >= 96, 'every click there: ' + w.length); assert.ok(Math.max(...gaps) < 0.25, 'worst gap ' + Math.max(...gaps) + ' ms');
+    const off = (x, n) => m0 + (x - s0) * 1000 / 1.00006 + 180 - (m0 + (o - (C.now() - (mono - m0))) + n * beat * 1000);   // when it's heard against its beat, ms
+    w.forEach((x, n) => assert.ok(Math.abs(off(x, n)) < 12, 'click ' + n + ' heard with its beat: ' + off(x, n)));
+    const n0 = w.length; state = 'interrupted'; run(4000); assert.ok(heard().length - n0 <= 1, 'nothing piles up during a call'); state = 'running'; run(4000);
+    const back = C.log.filter((e) => e.type === 'click').slice(-4);
+    back.forEach((e) => { const x = (e.at - o) / 1000 / beat; assert.ok(Math.abs(x - Math.round(x)) < 1e-6, 'on the same beat as before the call'); });
+    back.slice(1).forEach((e, i) => assert.ok(Math.abs(e.when - back[i].when - beat) < 0.001, 'and evenly spaced again'));
+    const before = made.length; k.stop(); assert.ok(made.slice(0, before).every((x) => x.cut || x.w <= audio.currentTime + 0.03), 'Stop is stop: nothing sounds after it');
+  } finally { Date.now = realNow; global.setInterval = si; global.clearInterval = ci; Object.defineProperty(global, 'performance', perf); for (const g of ['AudioContext', 'OOT_STAGE_CLICK', 'self', 'localStorage']) delete global[g]; delete require.cache[require.resolve('../../js/oot-stage-click.js')]; }
+});
+
+// CLICK-LATE-NOT-SILENT (Dec 31): sounds are sent early by the delay the headphones report, so slow ones need them booked further ahead.
+test('slow headphones: every click and count word sounds, once, at any reported delay; a delay that changes mid-song; Stop and new words leave nothing late behind; after a call, only what is still to come', () => {
+  fakeStore();
+  let mono, made, timers, lat, audio, cut, held, block = 0.0107;   // cut: the sound is stopped, as by a call; held: for how long in all, ms
+  const realNow = Date.now, si = global.setInterval, ci = global.clearInterval, perf = Object.getOwnPropertyDescriptor(global, 'performance'), path = require.resolve('../../js/oot-stage-click.js');
+  class Node { connect() {} disconnect() {} stop(w) { if (w === 0) this.cut = true; } }
+  const run = (ms) => { for (let e = 0; e < ms; e++) { mono++; if (cut) held++; if (cut !== 'locked') timers.forEach((x) => { if (x.f && mono >= x.due) { x.due = mono + x.ms + mono % 9; x.f(); } }); } };
+  const fresh = (delay) => {
+    mono = 1000; made = []; timers = []; lat = delay; cut = false; held = 0;
+    global.AudioContext = class { constructor() { audio = this; this.destination = {}; }
+      get state() { return cut === 'said' || cut === 'locked' ? 'interrupted' : 'running'; } get outputLatency() { return lat; } resume() {} get currentTime() { return Math.floor((mono - 400 - held) / 1000 / block) * block; }
+      createOscillator() { const o = new Node(); o.frequency = {}; o.start = (w) => { o.w = w; made.push(o); }; return o; }
+      createGain() { const g = new Node(); g.gain = { setValueAtTime() {}, exponentialRampToValueAtTime() {} }; return g; } };
+    delete require.cache[path]; delete global.OOT_STAGE_CLICK; require(path);
+    const C = global.OOT_STAGE_CLICK; C.setPrefs({ mode: 'both' }); C.unlock(); run(300); return C;
+  };
+  const sentAt = (e) => e.when * 1000 + 400;   // when it's sent to the headphones, on the page's clock
+  const clear = (name) => assert.ok(made.every((x) => x.cut || x.w * 1000 + 400 <= mono + 31), name + 'nothing sounds after Stop');
+  const clearAfter = (name) => assert.ok(made.every((x) => x.cut || x.w <= audio.currentTime + 0.042), name + 'nothing sounds after Stop');
+  const count = (o, B) => ['READY', 'SET', '1', '2', '3', '4'].map((word, i) => ({ at: o + (i < 2 ? i * 2 : i + 2) * B, word, kind: i < 2 ? 'cue' : 'count', down: !i }));
+  global.self = global; Date.now = () => 5e8 + mono; Object.defineProperty(global, 'performance', { value: { now: () => mono }, configurable: true, writable: true });
+  global.setInterval = (f, ms) => timers.push({ f, ms, due: mono + ms }); global.clearInterval = (i) => { if (timers[i - 1]) timers[i - 1].f = null; };
+  try {
+    for (const bpm of [60, 114, 240]) for (const d of [0, 0.18, 0.25, 0.3, 0.4, 0.5, 0.8, 30, Infinity]) {
+      const C = fresh(d), k = C.create({ bpm, meter: C.meter('4/4') }), B = 60000 / bpm, name = bpm + ' BPM, ' + d + ' s: '; k.start(); const o = k.origin(); k.say(count(o, B));
+      assert.ok(o - C.now() <= 520, name + 'Start never waits longer than half a second');
+      run(o - C.now() + 20 * B - 5);
+      const L = C.log.filter((e) => e.type === 'click'), W = C.log.filter((e) => e.word), page = mono - C.now();
+      assert.deepEqual(L.map((e) => e.n + 0).filter((n) => n < 20), [...Array(20).keys()], name + 'every click, once');
+      assert.equal(W.map((e) => e.word).join(' '), 'READY SET 1 2 3 4', name + 'every word, once');
+      if (d <= 0.5) L.concat(W).forEach((e) => assert.ok(Math.abs(sentAt(e) + d * 1000 - page - e.at) < 14, name + (e.word || e.n) + ' heard on its beat'));
+      k.stop(); clear(name);
+    }
+    // Headphones connected mid-song, or dropped.
+    for (const bpm of [60, 114, 240]) for (const [d0, d1] of [[0, 0.4], [0.4, 0], [0.1, 0.3], [0, 30]]) {
+      const C = fresh(d0), k = C.create({ bpm, meter: C.meter('4/4') }), B = 60000 / bpm, name = bpm + ' BPM, ' + d0 + ' to ' + d1 + ': '; k.start(); const o = k.origin();
+      run(3210); lat = d1; const t1 = C.now(); run(o - C.now() + 40 * B - 5);
+      const L = C.log.filter((e) => e.type === 'click'), ns = L.map((e) => e.n), page = mono - C.now();
+      for (let n = 0; n < 40; n++) assert.ok(ns.includes(n), name + 'click ' + n + ' sounds');
+      const twice = ns.filter((n, i) => ns.indexOf(n) !== i);
+      assert.ok(twice.every((n) => d1 < d0 && o + n * B > t1 && o + n * B < t1 + 500), name + 'sent again only if the dropped headphones had it: ' + twice);
+      L.filter((e) => e.at > t1 + 1200).forEach((e) => assert.ok(Math.abs(sentAt(e) + Math.min(500, d1 * 1000) - page - e.at) < 14, name + 'then back on the beat'));
+      L.forEach((e) => assert.ok(sentAt(e) - page - e.at < 20, name + 'never later than the headphones are slow'));
+      k.stop(); clear(name);
+    }
+    // At 400 ms: the count skipped, a new volume, the bar moved, a new volume: no old word, no click lost or doubled.
+    const C = fresh(0.4), k = C.create({ bpm: 114, meter: C.meter('4/4') }), B = 60000 / 114; k.start(); const o = k.origin(); k.say(count(o, B)); run(Math.round(o - C.now() + 2 * B - 420));
+    k.say([]); const words = C.log.filter((e) => e.word).length; run(100); C.setPrefs({ volume: 0.5 }); run(70); k.align(o + 4 * B); run(3000); C.setPrefs({ volume: 0.9 }); run(2000);
+    assert.equal(C.log.filter((e) => e.word).length, words, 'no word after the count is skipped');
+    const beats = C.log.filter((e) => e.type === 'click').map((e) => Math.round((e.at - o) / B) + 0); assert.deepEqual(beats, [...Array(beats.length).keys()], 'each beat once, in order');
+    k.stop(); clear('');
+    // CLICK-AFTER-CUT: the sound stops for a while (a call), whether the phone says so or not, or is locked and stops the page's timers too. What was missed stays silent; what is still to come is there once.
+    for (const bpm of [60, 114, 240]) for (const d of [0, 0.2, 0.4]) for (const gap of [900, 1500, 3000, 12000]) for (const how of ['said', 'unsaid', 'locked']) for (const at of [1, 11]) {   // in the count, or mid-song
+      const C = fresh(d), k = C.create({ bpm, meter: C.meter('4/4') }), B = 60000 / bpm, name = [bpm, d, gap, how, at].join(' ') + ': '; k.start(); const o = k.origin(); k.say(count(o, B));
+      run(Math.round(o - C.now() + at * B + 90)); const c0 = audio.currentTime; cut = how; run(gap); cut = false; const back = C.now(); run(Math.round(2000 + 6 * B));
+      const page = mono - C.now(), heard = made.filter((x) => !x.cut && x.w > c0 + 0.012).map((x) => x.w * 1000 + 400 + held + d * 1000 - page), late = [];
+      heard.forEach((h) => { const n = Math.round((h - o) / B), off = h - o - n * B; if (Math.abs(off) > 15) late.push([Math.round(h - back), Math.round(off)]); });
+      assert.ok(late.every(([x, off]) => x <= 2 * d * 1000 + 80 && Math.abs(off) <= 60 + d * 1000), name + 'off its beat only at first, slow headphones by their own delay [ms after the sound is back, ms off]: ' + JSON.stringify(late));
+      const L = C.log.filter((e) => e.type === 'click' && e.at >= back - 1 && e.at < back + 6 * B).map((e) => Math.round((e.at - o) / B)).sort((x, y) => x - y); assert.deepEqual(L, L.map((_, i) => L[0] + i), name + 'each beat to come, once');
+      assert.ok(o + L[0] * B - back < B + 100, name + 'from the next beat on (telling a cut takes two looks: a beat in the first 0.1 s can be missed)'); k.stop(); clearAfter(name);
+    }
+    // A sound clock that moves in 43 ms steps: a second after a cut the click is on its beat again, not a step off for minutes.
+    block = 0.043; for (const gap of [1500, 2210, 3330, 4040]) {
+      const C = fresh(0), k = C.create({ bpm: 114, meter: C.meter('4/4') }); k.start(); run(3000); const was = C.log.at(-1); cut = 'said'; run(gap); cut = false; run(6000);
+      const e = C.log.at(-1), shift = (e.when * 1000 + held - e.at) - (was.when * 1000 - was.at); assert.ok(Math.abs(shift) < 12, gap + ' ms cut: ' + shift + ' ms off'); k.stop();
+    }
+    // Sound clocks that move in big steps. Each beat sounds once in ordinary play, also after Stop and Start or a new tempo; after a cut it's even within 3 s and stays so.
+    const heardBy = (o, B, from, to) => { const by = {}, page = mono - Date.now() + 5e8; made.filter((x) => !x.cut).forEach((x) => { const t = x.w * 1000 + 400 + held - page, n = Math.round((t - o) / B); if (t > from - B / 2 && t < to) (by[n] = by[n] || []).push(t - o - n * B); }); return by; };
+    const once = (by, o, B, from, to, name) => { for (let n = Math.ceil((from - o) / B - 1e-6); n < Math.floor((to - o) / B); n++) assert.equal((by[n] || []).length, 1, name + 'beat ' + n + ' sounds once'); };
+    for (const step of [0.064, 0.1, 0.128, 0.17, 0.2]) for (const bpm of [60, 114, 240]) for (const phase of [0, 13, 26, 39, 71]) {
+      block = step; const C = fresh(0), name = [step, bpm, phase].join(' ') + ': '; run(phase); let k = C.create({ bpm, meter: C.meter('4/4') }); k.start(); let o = k.origin() - 5e8; run(8000); once(heardBy(o, k.beatMs, o, mono - 400), o, k.beatMs, o, mono - 400, name);
+      for (const next of [bpm, bpm + 6]) { k.stop(); run(120); made = []; if (next !== bpm) k = C.create({ bpm: next, meter: C.meter('4/4') }); k.start(); o = k.origin() - 5e8; run(5000); once(heardBy(o, k.beatMs, o, mono - 400), o, k.beatMs, o, mono - 400, name + 'started again at ' + next + ', '); }
+      k.stop();
+    }
+    for (const step of [0.043, 0.064]) for (const how of ['said', 'unsaid']) for (const gap of [1500, 2210, 3330]) for (const phase of [0, 17, 34, 51]) {
+      block = step; const C = fresh(0), k = C.create({ bpm: 114, meter: C.meter('4/4') }), name = [step, how, gap, phase].join(' ') + ': '; run(phase); k.start(); const o = k.origin() - 5e8; run(4000); cut = how; run(gap); cut = false; const back = mono; run(20000);
+      const by = heardBy(o, k.beatMs, back + 3000, mono - 400), off = Object.values(by).flat(); once(by, o, k.beatMs, back + 3000, mono - 400, name);
+      assert.ok(Math.max(...off) - Math.min(...off) < 6, name + 'even: ' + off.map(Math.round)); assert.ok(Math.max(...off.map(Math.abs)) <= 40, name + 'on the beat: ' + off.map(Math.round)); k.stop();
+    }
+    // The next song, started just after a cut: its first click sounds, on its beat.
+    for (const next of [25, 40, 90]) { block = 0.0107; const C = fresh(0), a = C.create({ bpm: 114, meter: C.meter('4/4') }); a.start(); run(4321); cut = 'unsaid'; run(1500); a.stop(); cut = false; run(next); made = [];
+      const k = C.create({ bpm: 171, meter: C.meter('3/4') }); k.start(); const o = k.origin() - 5e8; run(3000); const by = heardBy(o, k.beatMs, o, mono - 400); once(by, o, k.beatMs, o, mono - 400, next + ' ms after a cut: '); assert.ok(Math.abs(by[0][0]) < 20, next + ' ms after a cut, the first click is ' + by[0][0] + ' ms off'); k.stop(); }
+    block = 0.0107;
+    // Clocks that never agree (a delay that keeps changing): it can wander, but it never goes silent for good.
+    for (const wobble of [[0, 0.3], [0, 0.1, 0.2, 0.3, 0.4], [0.05, 0.35, 0.35, 0]]) {
+      const C = fresh(0), k = C.create({ bpm: 114, meter: C.meter('4/4') }); k.start(); for (let i = 0; i < 800; i++) { lat = wobble[i % wobble.length]; run(25); }
+      const ns = new Set(C.log.filter((e) => e.type === 'click').map((e) => e.n)); for (let n = 0; n < 36; n++) assert.ok(ns.has(n), wobble + ': click ' + n + ' sounds'); k.stop();
+    }
+  } finally { Date.now = realNow; global.setInterval = si; global.clearInterval = ci; Object.defineProperty(global, 'performance', perf); for (const g of ['AudioContext', 'OOT_STAGE_CLICK', 'self', 'localStorage']) delete global[g]; delete require.cache[path]; }
+});
+
+test('text size: one size for every song; setting it clears sizes an older version kept for a song or a night; never under the floor', () => {
+  const store = fakeStore();
   try {
     const S = require('../../js/oot-stage-settings.js');
-    assert.equal(S.size.get('s1'), 1);
-    S.size.setTonight('s1', 1.3); assert.deepEqual([S.size.get('s1'), S.size.source('s1'), S.size.get('s2')], [1.3, 'tonight', 1]);
-    S.size.setSong('s1', 1.5); assert.deepEqual([S.size.get('s1'), S.size.source('s1')], [1.5, 'song'], 'This song only replaces tonight\'s');
-    S.size.setDefault(0.8, 's2'); assert.deepEqual([S.size.get('s2'), S.size.get('s3'), S.size.get('s1')], [0.8, 0.8, 1.5], 'All songs: every song without its own size');
-    assert.equal(S.size.songCount(), 1);
-    S.size.resetSongs(); assert.deepEqual([S.size.get('s1'), S.size.songCount()], [0.8, 0]);
+    store.oot_stage_scale = '1.1'; store.oot_stage_song_sizes = '{"s1":1.7}'; store.oot_stage_tonight_sizes = '{"day":"x","sizes":{"s1":1.7}}';
+    assert.equal(S.size.device(), 1.1, 'an older one-song size is not used');
+    S.size.set(1.3); assert.equal(S.size.device(), 1.3);
+    assert.deepEqual([store.oot_stage_song_sizes, store.oot_stage_tonight_sizes], [undefined, undefined], 'gone at the first change');
+    S.size.set(9); assert.equal(S.size.device(), 2);
     assert.deepEqual([S.size.clamp(0.1), S.size.clamp(9)], [0.55, 2], 'limits: the next lines stay at 13 px or more');
-    assert.deepEqual(S.prefs(), { songInfo: false, lineButtons: false, awake: true }, 'song info and line buttons off by default');
+    assert.deepEqual(S.prefs(), { songInfo: false, lineButtons: false, full: false, awake: true }, 'song info and line buttons off by default');
   } finally { delete global.localStorage; }
+});
+
+// STAGE-FLASH: the flashes are animations set going once from the click's plan. Here each one is read back at any moment.
+test('the flashes: left, right, left, right from Start to the end of the song in every meter, wherever the bar starts again; gold on beat 1, green in the last bar; no drift over 6 minutes', () => {
+  const store = fakeStore(); global.self = global;
+  try {
+    delete require.cache[require.resolve('../../js/oot-stage-click.js')]; require('../../js/oot-stage-click.js');
+    const C = global.OOT_STAGE_CLICK;
+    for (const ts of ['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '12/8']) for (const bpm of [60, 97, 120, 183]) for (const skip of [0, 1, 2, 3]) {
+      const k = C.create({ bpm, meter: C.meter(ts) }), per = k.beatsPerBar, B = k.beatMs, t0 = 5000000, cue = t0 + (skip || per) * B, song = cue + 4 * per * B;
+      k.start(t0); k.align(cue); k.last(song - per * B, song);
+      const runs = C.flashes(k, true), shown = (t) => runs.filter((r) => { const at = (t - r.from) / r.ms; if (at < 0 || at >= r.rounds) return false; let on = 0; for (const f of r.frames) if (f.offset <= at % 1) on = f.opacity; return on; });
+      const beats = Math.floor(360000 / B);
+      for (const i of [...Array(60).keys(), beats - 2, beats - 1, beats]) {
+        const n = i - (skip || per), at = t0 + i * B, tag = ts + ' ' + bpm + ' skip ' + skip + ' beat ' + i, down = (n < 0 ? i : n) % per === 0, green = at > song - per * B - 1 && at < song - 1;
+        const a = shown(at + 0.5);
+        assert.deepEqual(a.map((r) => [r.side, r.look]), [[i % 2, green ? (down ? 'last1' : 'last') : down ? 'gold' : 'blue']], tag);
+        assert.equal(shown(at + B * 0.45 - 0.5).length, 1, tag + ': lit to 45% of the beat'); assert.equal(shown(at + B * 0.45 + 0.5).length, 0, tag + ': then dark'); assert.equal(shown(at - 0.5).length, 0, tag + ': not early');
+      }
+      k.stop(); assert.deepEqual(C.flashes(k, true), [], 'stopped');
+    }
+    const k = C.create({ bpm: 120 }); k.start(1000); const plain = C.flashes(k, false); k.stop();
+    assert.ok(plain.length === 2 && plain.every((r) => r.look === 'blue'), 'the accent off');
+  } finally { delete global.OOT_STAGE_CLICK; delete global.self; delete global.localStorage; delete require.cache[require.resolve('../../js/oot-stage-click.js')]; }
 });
 
 test('pedal buttons: the usual keys with no setup; a learned button wins, one job each; other keys do nothing', () => {

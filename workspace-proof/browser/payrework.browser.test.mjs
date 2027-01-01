@@ -22,6 +22,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
+import { SET_CLOCK, now, months } from './set-clock.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 let testEnv, server, browser; const J = journeys(() => server);
@@ -48,12 +49,11 @@ async function shot(page, name) {
   }
   await page.setViewportSize({ width: 390, height: 844 });
 }
-const months = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
 async function openPay(page) { await J.openTab(page, 'pay', '#sc-pay #pay-actions button.ab'); }
 
 test('Pay rework: one button, a calm summary, the owed notice, the log in ⋮, the musician view', { timeout: 600000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const pat = await J.phone('pr-pat', [], null, PHONE), p = pat.page; p.on('dialog', (x) => x.dismiss().catch(() => {}));
+  const pat = await J.phone('pr-pat', [], SET_CLOCK, PHONE), p = pat.page; p.on('dialog', (x) => x.dismiss().catch(() => {}));
   await J.startBand(pat, 'Pat Lowell', 'pat@example.test', BAND);
   await J.closeOverlays(p);
 
@@ -66,10 +66,10 @@ test('Pay rework: one button, a calm summary, the owed notice, the log in ⋮, t
   await shot(p, 'empty');
 
   // Bandmates join by invite link; Pat books a gig three days ago.
-  const sam = await J.phone('pr-sam', [], null, PHONE), sp = sam.page;
+  const sam = await J.phone('pr-sam', [], SET_CLOCK, PHONE), sp = sam.page;
   await J.join(sam, await J.inviteLink(p), 'Sam Ortiz', 'sam@example.test', BAND);
-  for (const [n, e] of [['Jo Kim', 'jo@example.test'], ['Alex Reyes', 'alex@example.test']]) { const x = await J.phone('pr-' + n, [], null, PHONE); await J.join(x, await J.inviteLink(p), n, e, BAND); await x.ctx.close(); }
-  const gd = new Date(Date.now() - 3 * 864e5);
+  for (const [n, e] of [['Jo Kim', 'jo@example.test'], ['Alex Reyes', 'alex@example.test']]) { const x = await J.phone('pr-' + n, [], SET_CLOCK, PHONE); await J.join(x, await J.inviteLink(p), n, e, BAND); await x.ctx.close(); }
+  const gd = new Date(+now() - 3 * 864e5);
   await J.addGig(p, { months: months(gd), day: gd.getDate(), name: 'Friday at the Elm Room', venue: 'Elm Room', settime: '8:00 PM' });
   await J.closeOverlays(p);
 

@@ -9,8 +9,10 @@
  *    no way out. Now:
  *      - the list reads the roster as soon as it arrives and redraws while the sheet is open (someone who joins from the
  *        invite link shows up, ticked);
- *      - each bandmate has a tick box, all ticked by default (guests too: a dep playing the gig needs to hear it's off),
- *        with Select all / Select none; the button count follows the ticks;
+ *      - each bandmate has a tick box, ticked by default, with Select all / Select none; the button count follows the ticks;
+ *      - SUB-NOT-TOLD (Dec 31): for a gig, a line under the names says which subs (guests) won't get the notice, and a tap
+ *        ticks them. Cancel gig starts with everyone ticked, subs too (a sub playing it needs to hear it's off), and so
+ *        does a gig's first change. Publish starts a sub ticked only when the gig's latest notice went to them;
  *      - with nobody to tell: "No bandmates to tell yet" and an Invite bandmates button (the existing Invite a musician
  *        sheet opens over this one; close it and you're back here). The button then reads plainly "Cancel gig" /
  *        "Save change" / "Cancel rehearsal".
@@ -68,7 +70,14 @@
     return a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
   }
 
-  var api = { whoList: whoList, whoButton: whoButton, addButton: addButton, joinPlaces: joinPlaces };
+  /** SUB-NOT-TOLD: the line under the names for the subs who aren't ticked. One sub: the whole line is the button. More:
+   *  one sentence, and a button for each. */
+  function subWords(names) {
+    if (names.length === 1) return { say: names[0] + ' is a sub and won’t get this notice.', ask: 'Playing this gig?', act: 'Tap to tell them too.' };
+    return { say: 'These subs won’t get this notice.', ask: 'Tap anyone who’s playing this gig:', act: '' };
+  }
+
+  var api = { subWords: subWords, whoList: whoList, whoButton: whoButton, addButton: addButton, joinPlaces: joinPlaces };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   if (!root || !root.document) return;
   root.OOT_PICKERS = api;
@@ -94,6 +103,15 @@
     R + '.ow-empty b{display:block;font-size:15px;color:var(--sh-value) !important;-webkit-text-fill-color:var(--sh-value) !important;}',
     R + '.ow-empty span{display:block;margin-top:4px;font-size:13px;color:var(--sh-muted) !important;-webkit-text-fill-color:var(--sh-muted) !important;}',
     R + '.ow-empty button.ow-invite{margin-top:10px !important;width:100%;min-height:44px;}',
+    // A very long name wraps in its row (Edit gig's list too) and never pushes "(sub)" off the sheet.
+    R + ':is(label.ow-row > span, .er-who label, .er-who label > span){min-width:0;max-width:100%;overflow-wrap:anywhere;}',
+    R + ':is(.ow-row, .er-who label) .onb-muted{white-space:nowrap;}',
+    // SUB-NOT-TOLD: the subs who aren't ticked, under the names
+    R + '.ow-sub-ask{display:block !important;white-space:normal !important;overflow-wrap:anywhere;width:100%;box-sizing:border-box;min-height:44px;margin:8px 0 4px !important;padding:10px 12px !important;text-align:left !important;border-radius:12px !important;border:1px solid var(--sh-line-strong) !important;background:var(--sh-field-bg) !important;box-shadow:none !important;font-family:inherit !important;font-size:14.5px !important;font-weight:400 !important;line-height:1.4 !important;letter-spacing:0 !important;text-transform:none !important;color:var(--sh-value) !important;-webkit-text-fill-color:var(--sh-value) !important;}',
+    R + 'button.ow-sub-ask{cursor:pointer;touch-action:manipulation;}',
+    R + '.ow-sub-ask b{font-weight:700;color:var(--sh-quiet-ink) !important;-webkit-text-fill-color:var(--sh-quiet-ink) !important;text-decoration:underline;text-underline-offset:3px;}',
+    R + '.ow-sub-names{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}',
+    R + '.ow-sub-names button{min-height:44px;max-width:100%;padding:8px 14px !important;border-radius:22px !important;border:1px solid var(--sh-secondary-line) !important;background:transparent !important;box-shadow:none !important;font-family:inherit !important;font-size:14.5px !important;font-weight:600 !important;line-height:1.2 !important;letter-spacing:0 !important;text-transform:none !important;color:var(--sh-secondary-ink) !important;-webkit-text-fill-color:var(--sh-secondary-ink) !important;cursor:pointer;touch-action:manipulation;}',
     // The gig's name line in these sheets was hard-coded white (index.html .gc-gig): unreadable on the light sheet.
     R + '.oot-sheet-card .gc-gig{color:var(--sh-value) !important;-webkit-text-fill-color:var(--sh-value) !important;}',
     // Invite bandmates opens the invite sheet over Cancel gig / Change the gig / Cancel rehearsal (9996 over the gig page).
@@ -132,21 +150,88 @@
   api.rosterNow = rosterNow;
 
   /**
+   * SUB-NOT-TOLD: who an earlier notice on this gig went to, read once as a sheet opens (OOT_GIG_CHANGE.startsTicked uses it).
+   * o: { last: gigDetails.lastChange, got({ recipients, joined }), ready() } reads the latest notice of any kind.
+   * With copy and gigId (Change the gig) it reads who the gig's last change and any later setlist went to (a setlist sent
+   * to one player adds that player and drops nobody: OOT_GIG_CHANGE.toldSoFar), and who joined the band since. An answer from the phone's saved
+   * copy, or one that comes after ready(), isn't used there: it could untick someone who needs to know.
+   * ready() is always called, 3 seconds at the latest, so a weak signal never holds a sheet up.
+   */
+  api.recall = function (o) {
+    var done = false, ready = function () { if (!done) { done = true; o.ready(); } };
+    if (!o.last || !o.last.id) { ready(); return; }
+    setTimeout(ready, 3000);
+    var notices = g('_ootBandScopedCollection')('gigChanges');
+    if (!o.copy) {
+      notices.doc(String(o.last.id)).get().then(function (s) {
+        if (s.exists) o.got({ recipients: s.data().recipients || [], joined: [] });
+        ready();
+      }).catch(ready);
+      return;
+    }
+    var live = function (qs) { if (qs.metadata.fromCache) throw new Error('no signal'); return qs; };
+    notices.where('gigId', '==', String(o.gigId)).get().then(live).then(function (all) {
+      var told = W.OOT_GIG_CHANGE.toldSoFar(all.docs.map(function (x) { return x.data(); }));
+      if (!told) return null;
+      told.joined = [];
+      return g('db').collection('bands/' + g('_ootBandIdNow')() + '/memberships').where('joinedAt', '>', told.at).get().then(live).then(function (qs) {
+        qs.forEach(function (m) { told.joined.push(String(m.data().memberId)); });
+        return told;
+      });
+    }).then(function (told) { if (told && !done) o.got(told); ready(); }).catch(ready);
+  };
+  /**
+   * SUB-NOT-TOLD: the line for the subs who aren't ticked, in `host`. o: { subs(): [{ id, name }] unticked now, tell(id) }.
+   * Returns draw(). After a tap the space stays for a moment and a second tap is ignored: the button below (Publish)
+   * must not slide up under a double tap. A screen reader hears the line when it appears or changes, not on every tick.
+   */
+  api.subAsk = function (host, o) {
+    var tapped = 0, hold = null, shown = '';
+    host.setAttribute('aria-live', 'polite');
+    return function draw() {
+      var subs = o.subs(), w = subs.length ? subWords(subs.map(function (s) { return s.name; })) : null;
+      var html = !w ? '' : subs.length === 1
+        ? '<button type="button" class="ow-sub-ask ow-sub-tell" data-id="' + esc(subs[0].id) + '">' + esc(w.say) + ' ' + esc(w.ask) + ' <b>' + esc(w.act) + '</b></button>'
+        : '<div class="ow-sub-ask" role="group" aria-label="Subs">' + esc(w.say) + ' ' + esc(w.ask) + '<div class="ow-sub-names">' + subs.map(function (s) {
+          return '<button type="button" class="ow-sub-tell" data-id="' + esc(s.id) + '" aria-label="' + esc('Tell ' + s.name + ' too') + '">＋ ' + esc(s.name) + '</button>'; }).join('') + '</div></div>';
+      if (html === shown) return;
+      shown = html;
+      if (Date.now() - tapped < 400) {
+        host.style.minHeight = host.offsetHeight + 'px';
+        clearTimeout(hold); hold = setTimeout(function () { host.style.minHeight = ''; }, 700);
+      }
+      host.innerHTML = html;
+      host.querySelectorAll('.ow-sub-tell').forEach(function (b) { b.onclick = function () {
+        if (Date.now() - tapped < 400) return;
+        tapped = Date.now(); o.tell(b.getAttribute('data-id'));
+      }; });
+    };
+  };
+
+  /**
    * Draw "Who needs to know" into `host` (an empty element in the sheet). o: { cls: the tick boxes' class (gc-r, rc-r),
-   * onChange() }. Returns { recipients(), havePeople(), tick(ids) }. Keeps itself current while the sheet is open.
+   * onChange(), gig: the gig's id (SUB-NOT-TOLD), last: its lastChange, copy: start with the gig's last change's people,
+   * or everyone when there is none (a cancellation passes copy and no last: everyone) }.
+   * Returns { recipients(), havePeople(), waiting() (still reading who the last change went to) }. Keeps itself current
+   * while the sheet is open.
    */
   api.who = function (host, o) {
     o = o || {};
     var cls = o.cls || 'ow-r';
-    var ticked = {};    // id -> bool; someone new is ticked
+    var ticked = {}, touched = {};    // id -> bool; touched: the leader chose, so nothing read later changes it
+    var told = null, waiting = false, subsEl = document.createElement('div'); subsEl.className = 'ow-subs';
+    function start(p, joinedNow) { if (joinedNow && o.copy) return true; return !o.gig || W.OOT_GIG_CHANGE.startsTicked(p, told, o.copy); }   // a canceled rehearsal: everyone
+    function pick(id, on) { ticked[id] = on; touched[id] = true; }
+    function sync() { host.querySelectorAll('input.' + cls).forEach(function (c) { c.checked = !!ticked[c.value]; }); count(); changed(); }
     var list = { people: [], samples: [] }, sig = null;
-    function changed() { if (typeof o.onChange === 'function') { try { o.onChange(); } catch (e) {} } }
+    function changed() { if (host.isConnected && typeof o.onChange === 'function') { try { o.onChange(); } catch (e) {} } }
     function draw() {
+      var drawn = list.people.length > 0;
       list = whoList(rosterNow(), g('ME'));
       var s = list.people.map(function (p) { return p.id + ':' + p.name; }).join('|') + '#' + list.samples.join('|');
       if (s === sig) return false;
       sig = s;
-      list.people.forEach(function (p) { if (!(p.id in ticked)) ticked[p.id] = true; });
+      list.people.forEach(function (p) { if (!(p.id in ticked)) ticked[p.id] = start(p, drawn); });   // not there a moment ago: just joined
       var samples = list.samples.length ? '<div class="ow-samples">' + esc(joinPlaces(list.samples)) + (list.samples.length === 1 ? ' is a sample mate' : ' are sample mates') + ' with no account, so ' + (list.samples.length === 1 ? 'it isn\'t' : 'they aren\'t') + ' told.</div>' : '';
       if (!list.people.length) {
         host.innerHTML = '<div class="onb-label">Who needs to know</div>' +
@@ -158,13 +243,14 @@
       host.innerHTML = '<div class="onb-label">Who needs to know</div>' +
         '<div class="ow-bar"><span class="ow-count"></span><button type="button" class="ow-all" data-all="1">Select all</button><button type="button" class="ow-all" data-all="0">Select none</button></div>' +
         '<div class="ow-list" role="group" aria-label="Who needs to know">' + list.people.map(function (p) {
-          return '<label class="med-check gc-who ow-row"><input type="checkbox" class="' + esc(cls) + '" value="' + esc(p.id) + '"' + (ticked[p.id] ? ' checked' : '') + '> <span>' + esc(p.name) + (p.guest ? ' <span class="onb-muted">(guest)</span>' : '') + '</span></label>';
+          return '<label class="med-check gc-who ow-row"><input type="checkbox" class="' + esc(cls) + '" value="' + esc(p.id) + '"' + (ticked[p.id] ? ' checked' : '') + '> <span>' + esc(p.name) + (p.guest ? ' <span class="onb-muted">' + (o.gig ? '(sub)' : '(guest)') + '</span>' : '') + '</span></label>';
         }).join('') + '</div>' + samples;
-      host.querySelectorAll('input.' + cls).forEach(function (c) { c.onchange = function () { ticked[c.value] = c.checked; count(); changed(); }; });
+      host.querySelector('.ow-list').insertAdjacentElement('afterend', subsEl);
+      host.querySelectorAll('input.' + cls).forEach(function (c) { c.onchange = function () { pick(c.value, c.checked); count(); changed(); }; });
       host.querySelectorAll('.ow-all').forEach(function (b) { b.onclick = function () {
         var on = b.getAttribute('data-all') === '1';
-        host.querySelectorAll('input.' + cls).forEach(function (c) { c.checked = on; ticked[c.value] = on; });
-        count(); changed();
+        list.people.forEach(function (p) { pick(p.id, on); });
+        sync();
       }; });
       count();
       return true;
@@ -173,19 +259,26 @@
       var c = host.querySelector('.ow-count'); if (!c) return;
       var n = res.recipients().length, all = list.people.length;
       c.textContent = n === all ? (all === 1 ? '1 bandmate' : 'All ' + all + ' bandmates') : n + ' of ' + all;
+      askSubs();
     }
-    var res = {
-      recipients: function () { return Array.prototype.map.call(host.querySelectorAll('input.' + cls + ':checked'), function (c) { return c.value; }); },
-      havePeople: function () { return list.people.length > 0; },
-      /** Tick exactly these (the people the last change on this gig went to). */
-      tick: function (ids) {
-        ids = (ids || []).map(String);
-        list.people.forEach(function (p) { ticked[p.id] = ids.indexOf(p.id) >= 0; });
-        host.querySelectorAll('input.' + cls).forEach(function (c) { c.checked = !!ticked[c.value]; });
-        count(); changed();
+    var askSubs = api.subAsk(subsEl, {
+      subs: function () { return o.gig && !waiting ? list.people.filter(function (p) { return p.guest && !ticked[p.id]; }) : []; },
+      tell: function (id) {
+        pick(id, true); sync();
+        var box = Array.prototype.find.call(host.querySelectorAll('input.' + cls), function (c) { return c.value === id; });
+        if (box) box.focus({ preventScroll: true });   // the tapped button is gone: a screen reader lands on the ticked name
       }
+    });
+    var res = {
+      waiting: function () { return waiting && list.people.some(function (p) { return p.guest; }); },
+      recipients: function () { return Array.prototype.map.call(host.querySelectorAll('input.' + cls + ':checked'), function (c) { return c.value; }); },
+      havePeople: function () { return list.people.length > 0; }
     };
+    waiting = !!(o.gig && o.last && o.last.id);
     draw();
+    if (waiting) api.recall({ last: o.last, copy: o.copy, gigId: o.gig,
+      got: function (t) { told = t; list.people.forEach(function (p) { if (!touched[p.id]) ticked[p.id] = start(p); }); sync(); },
+      ready: function () { waiting = false; count(); changed(); } });
     // Redraw when the roster changes while the sheet is open (it arrives late, or someone joins from the invite).
     try {
       var st = g('_ootChatStore') && g('_ootChatStore')();

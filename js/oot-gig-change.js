@@ -78,6 +78,31 @@
     return (roster || []).filter(function (m) { return String(m.id) !== String(me) && m.role !== 'guest' && (m.status || 'active') === 'active' && m.sample !== true; }).map(function (m) { return String(m.id); });
   }
 
+  /** Who a new change on a gig starts from: { at, recipients }: the people its last change went to (at: when), and everyone
+   *  a later setlist went to. A setlist adds people, never drops them. null when the gig has had no change. */
+  function toldSoFar(notices) {
+    var last = null, out = [];
+    (notices || []).forEach(function (n) { if (n.kind === 'change' && (!last || Number(n.at) > Number(last.at))) last = n; });
+    if (!last) return null;
+    [last].concat(notices.filter(function (n) { return n.kind === 'setlist' && Number(n.at) > Number(last.at); })).forEach(function (n) {
+      (n.recipients || []).forEach(function (id) { if (out.indexOf(String(id)) < 0) out.push(String(id)); });
+    });
+    return { at: Number(last.at || 0), recipients: out };
+  }
+  /**
+   * SUB-NOT-TOLD (Dec 31): does this person start ticked under Who needs to know? p: { id, guest }.
+   * told: an earlier notice on this gig (OOT_PICKERS.recall): { recipients, joined: [ids who joined the band after it] }, or
+   * null when there is none or it couldn't be read.
+   *  - copy (Change the gig): the gig's toldSoFar, and anyone who joined since. With none, or none
+   *    read, everyone, subs too: a notice too many costs less than a sub who never hears.
+   *  - otherwise (Edit gig, Publish): every bandmate; a sub (guest) only when the gig's latest notice went to them.
+   */
+  function startsTicked(p, told, copy) {
+    var has = function (list) { return (list || []).map(String).indexOf(String(p.id)) >= 0; };
+    if (copy) return !told || has(told.recipients) || has(told.joined);
+    return !p.guest || (!!told && has(told.recipients));
+  }
+
   /** The records for a change. opts: {changeId, gigId, gig:{title,date}, changes, recipients, note, by, now, supersedes, sourceMessageId, kind} */
   function build(opts) {
     var now = opts.now || Date.now();
@@ -209,6 +234,6 @@
     });
   }
 
-  return { FIELDS: FIELDS, ORDER: ORDER, diff: diff, line: line, headline: headline, bodyLines: bodyLines, touchesPublic: touchesPublic, defaultRecipients: defaultRecipients,
+  return { FIELDS: FIELDS, ORDER: ORDER, diff: diff, line: line, headline: headline, bodyLines: bodyLines, touchesPublic: touchesPublic, defaultRecipients: defaultRecipients, startsTicked: startsTicked, toldSoFar: toldSoFar,
     build: build, state: state, tally: tally, outstanding: outstanding, parseChat: parseChat, normTime: normTime, flyerReasons: flyerReasons, apply: apply, noticeId: noticeId, newId: newId };
 });

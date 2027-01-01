@@ -111,7 +111,7 @@ async function setlistMenu(page, name, label) {
   await J.openTab(page, 'sets', '#sll .slc');
   const card = page.locator('#sll .slc', { hasText: name }).first();
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
-  if (label === 'Stage mode') return page.locator('#sll .sl-stage-go').first().click();   // its own button, under the setlist's title
+  if (label === 'Gig mode') return page.locator('#sll .sl-stage-go').first().click();   // its own button, under the setlist's title
   await page.locator('.setlist-expanded-kebab').first().click();
   await page.locator('button.songs-sheet-btn', { hasText: label }).first().click();
 }
@@ -125,8 +125,8 @@ const SM = '#oot-stagemode';
 const where = (p) => p.innerText(SM + ' .sm-where');
 const cur = (p) => p.evaluate(() => { const c = document.querySelector('#oot-stagemode .sl-line.cur'); return c ? Number(c.dataset.i) : null; });
 const lyr = (p) => p.evaluate(() => { const s = window.OOT_STAGE_MODE._state(); return s && s.lyr ? s.lyr.state() : null; });
-const countText = (p) => p.evaluate(() => { const c = document.querySelector('#oot-stagemode .sl-count'); return c ? c.getAttribute('data-n') : null; });
-const boxes = (p) => p.evaluate(() => Array.from(document.querySelectorAll('#oot-stagemode .sc-box')).map((b) => (b.classList.contains('on') ? (b.classList.contains('accent') ? 'G' : 'B') : '.')).join(''));
+const countText = (p) => p.evaluate(() => { const c = document.querySelector('#oot-stagemode .sl-count, #oot-stagemode .sl-slim'); return c ? c.getAttribute('data-n') : null; });
+const boxes = (p) => p.evaluate(() => window.OOT_STAGE_CLICK.showing());   // what the flashes are set to show at this moment; the screen itself: stageflash.browser.test.mjs
 const box = (p, q) => p.$eval(q, (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, cx: r.x + r.width / 2, cy: r.y + r.height / 2 }; });
 /** Back to Ready on this song, as a person would: stop it (End), then over to the next song and back. */
 async function fresh(p) {
@@ -135,7 +135,7 @@ async function fresh(p) {
   await p.waitForSelector(SM + ' .sl-start');
 }
 async function stageAt(p, title) {
-  if (!(await p.locator(SM).count())) { await setlistMenu(p, 'Harbor Set', 'Stage mode'); await p.waitForSelector(SM + ' .sm-body'); }
+  if (!(await p.locator(SM).count())) { await setlistMenu(p, 'Harbor Set', 'Gig mode'); await p.waitForSelector(SM + ' .sm-body'); }
   for (let i = 0; i < 4 && (await where(p)).split('\n')[0] !== title; i++) await p.click(SM + ' .sm-fwd');
   assert.equal((await where(p)).split('\n')[0], title);
 }
@@ -221,17 +221,13 @@ if (BEFORE) {
     // The close: the app's one close button (js/oot-close.js), the same X as every page's, last on the top bar.
     const x = await p.$eval(SM + ' .sm-x', (b) => ({ cls: b.className, svg: (() => { const t = document.createElement('div'); t.innerHTML = window._ootCloseSvg; return b.innerHTML === t.innerHTML; })(), label: b.getAttribute('aria-label'), w: b.getBoundingClientRect().width, radius: getComputedStyle(b).borderRadius, last: b === b.parentElement.lastElementChild }));
     assert.ok(/\boot-close\b/.test(x.cls) && x.svg, 'the shared close component and its X: ' + JSON.stringify(x));
-    assert.equal(x.label, 'Close Stage mode');
+    assert.equal(x.label, 'Close Gig mode');
     assert.ok(x.last && x.w === 40 && x.radius === '50%', 'top right, the standard 40 px circle: ' + JSON.stringify(x));
     // …the same size and shape as the close on Song details, and on the right edge of the phone.
     const xb = await box(p, SM + ' .sm-x');
     assert.ok(412 - xb.right <= 16, 'at the right edge: ' + JSON.stringify(xb));
-    // The click's two boxes apart: the first in the top-left corner, the second just inside the close button.
-    const l = await box(p, SM + ' .sm-cue-l .sc-box'), r = await box(p, SM + ' .sm-cue-r .sc-box');
-    assert.ok(l.x <= 16, 'a box in the top-left corner: ' + JSON.stringify(l));
-    assert.ok(r.right <= xb.x && xb.x - r.right <= 12, 'a box beside the close, top right: ' + JSON.stringify(r));
-    assert.ok(r.x - l.right > 250, 'far apart, the width of the phone between them');
-    assert.ok(l.w >= 40 && l.w === r.w && l.h === r.h && Math.abs(l.cy - r.cy) < 1 && Math.abs(xb.cy - r.cy) < 1, 'the same size, on one line with the close');
+    // At Ready on a phone the title has the boxes' room; they come on at Start.
+    assert.equal(await p.locator(SM + ' .sc-box:visible').count(), 0, 'no idle boxes');
     // A song card with no lyrics has no boxes; the close is in the same place.
     await p.click(SM + ' .sm-fwd');
     assert.equal(await p.innerText(SM + ' .sm-back'), '‹ Previous', 'the song before: ‹ Previous (‹ Back read as a way out)');
@@ -241,18 +237,24 @@ if (BEFORE) {
     await p.clock.install(); await p.clock.pauseAt(Date.now() + 1000);
     await p.click(SM + ' .sl-start');
     assert.equal(await boxes(p), 'G.', 'beat 1: the left box, gold');
+    // The click's two boxes apart: the first in the top-left corner, the second just inside the close button.
+    const xr = await box(p, SM + ' .sm-x'), l = await box(p, SM + ' .sm-cue-l .sc-box'), r = await box(p, SM + ' .sm-cue-r .sc-box');
+    assert.ok(l.x <= 16, 'a box in the top-left corner: ' + JSON.stringify(l));
+    assert.ok(r.right <= xr.x && xr.x - r.right <= 12, 'a box beside the close, top right: ' + JSON.stringify(r));
+    assert.ok(r.x - l.right > 250, 'far apart, the width of the phone between them');
+    assert.ok(l.w >= 40 && l.w === r.w && l.h === r.h && Math.abs(l.cy - r.cy) < 1 && Math.abs(xr.cy - r.cy) < 1, 'the same size, on one line with the close');
     await p.clock.runFor(500);
     assert.equal(await boxes(p), '.B', 'beat 2: the right box');
     await p.clock.runFor(10000 + LINE_AT[1] + 100 - 500);
     assert.equal(await cur(p), 1);
     await shot(p, '5-top-bar-mid-song');
     await p.clock.resume();
-    assert.deepEqual(await p.evaluate(() => Array.from(document.querySelectorAll('#oot-stagemode button')).filter((b) => b.getBoundingClientRect().width > 0).map((b) => b.className.split(' ')[0])), ['sm-x'], 'mid-song only the close');
+    assert.deepEqual(await p.evaluate(() => Array.from(document.querySelectorAll('#oot-stagemode button')).filter((b) => b.getBoundingClientRect().width > 0).map((b) => b.className.split(' ')[0])), ['sm-fs', 'sm-x'], 'mid-song only Full screen (request 551) and the close');
     await p.click(SM + ' .sm-x');
     assert.equal(await p.locator(SM).count(), 0, 'one tap closed it, mid-song, with no hold');
     assert.ok(await p.isVisible('#sc-sets'), 'back on the setlist it came from');
     // Reopen: the same song, at Ready (closing stopped the song and its click).
-    await setlistMenu(p, 'Harbor Set', 'Stage mode');
+    await setlistMenu(p, 'Harbor Set', 'Gig mode');
     await p.waitForSelector(SM + ' .sl-start');
     assert.equal((await where(p)).split('\n')[0], 'Harbor Lights');
     assert.equal((await lyr(p)).phase, 'ready');
@@ -262,21 +264,21 @@ if (BEFORE) {
     await p.click(SM + ' .sm-menu');
     await p.waitForSelector('#oot-stageset');
     await p.goBack({ waitUntil: 'commit' }).catch(() => {}); await p.waitForTimeout(500);
-    assert.equal(await p.locator('#oot-stageset').count(), 0, 'Back closed Stage settings');
+    assert.equal(await p.locator('#oot-stageset').count(), 0, 'Back closed Gig setup');
     assert.equal(await p.locator(SM).count(), 1, '…and only that');
     await p.goBack({ waitUntil: 'commit' }).catch(() => {}); await p.waitForTimeout(500);
-    assert.equal(await p.locator(SM).count(), 0, 'Back closed Stage mode');
+    assert.equal(await p.locator(SM).count(), 0, 'Back closed Gig mode');
     assert.equal(await p.evaluate(() => window.__ootLastBack), 'stage-mode');
     assert.ok(await p.isVisible('#sc-sets'), 'the setlist is still there: one Back, one step');
     // Mid-song too.
-    await setlistMenu(p, 'Harbor Set', 'Stage mode');
+    await setlistMenu(p, 'Harbor Set', 'Gig mode');
     await p.waitForSelector(SM + ' .sl-start, ' + SM + ' .sl-again');
     await p.click(SM + ' .sl-start, ' + SM + ' .sl-again');
     await p.goBack({ waitUntil: 'commit' }).catch(() => {}); await p.waitForTimeout(500);
     assert.equal(await p.locator(SM).count(), 0, 'Back closes it mid-song');
     assert.ok(await p.isVisible('#sc-sets'));
     // Escape (a keyboard's Back) closes it the same way.
-    await setlistMenu(p, 'Harbor Set', 'Stage mode');
+    await setlistMenu(p, 'Harbor Set', 'Gig mode');
     await p.waitForSelector(SM);
     await p.keyboard.press('Escape');
     assert.equal(await p.locator(SM).count(), 0);
@@ -287,7 +289,7 @@ if (BEFORE) {
     const p = jo.page;
     await stageAt(p, 'Harbor Lights');
     await fresh(p);
-    assert.equal(await p.innerText(SM + ' .sl-plan'), 'or stomp · click 1 bar · READY SET 3 4 · 1 2 3 4 ×3', 'two more bars of count-in than before');
+    assert.equal(await p.innerText(SM + ' .sl-plan'), 'or stomp · click 1 bar · READY SET 3 4 · count 3 bars', 'two more bars of count-in than before');
     await p.clock.install(); await p.clock.pauseAt(Date.now() + 1000);
     const t0 = await p.evaluate(() => Date.now());
     await p.click(SM + ' .sl-start');
@@ -298,9 +300,10 @@ if (BEFORE) {
     await p.clock.runFor(2000); assert.equal(await countText(p), 'READY');
     for (let bar = 1; bar <= 3; bar++) {
       await p.clock.runFor(bar === 1 ? 2000 : 1500);
-      assert.equal(await countText(p), '1', 'bar ' + bar + ': 1');
-      assert.equal(await boxes(p), 'G.', 'bar ' + bar + ': the accent kept');
-      assert.equal(await p.innerText(SM + ' .sl-bars'), 'bar ' + bar + ' of 3');
+      assert.equal(await countText(p), String(bar), 'bar ' + bar + ' starts with its number');
+      assert.equal(await boxes(p), bar === 3 ? 'g.' : 'G.', 'bar ' + bar + ': the accent kept, green in the last bar');
+      assert.equal(await p.innerText(SM + ' .sl-bars'), bar === 3 ? 'Last bar' : 'bar ' + bar + ' of 3');
+      assert.equal((await p.innerText(SM + ' .sl-beats')).replace(/\s+/g, ' ').trim().startsWith('READY SET 3 4 ' + bar + ' 2 3 4'), true, 'the row under it: this bar\'s words');
       if (bar === 2) await shot(p, '2-count-in');
       await p.clock.runFor(500); assert.equal(await countText(p), '2');
     }
@@ -330,7 +333,7 @@ if (BEFORE) {
     await p.click('#oot-stageset .ss-count-minus');
     assert.equal(await p.innerText('#oot-stageset .ss-count'), '2 bars');
     await p.click('#oot-stageset .ss-done');
-    assert.equal(await p.innerText(SM + ' .sl-plan'), 'or stomp · click 1 bar · READY SET 3 4 · 1 2 3 4 ×2');
+    assert.equal(await p.innerText(SM + ' .sl-plan'), 'or stomp · click 1 bar · READY SET 3 4 · count 2 bars');
     await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 1000);
     const t1 = await p.evaluate(() => Date.now());
     await p.click(SM + ' .sl-start');

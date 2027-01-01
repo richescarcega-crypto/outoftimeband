@@ -9,8 +9,8 @@
 // It also proves what it shows: the four songs are stored with the YouTube recording the lookup found.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the lookups are answered by the test (tutorial-songfakes.mjs, context.route): MusicBrainz, GetSongBPM and YouTube
-//     with fictional songs by fictional artists, and the YouTube and BPM keys injected (addInitScript) as a deploy sets
+//   - the lookups are answered by the test (tutorial-songfakes.mjs, context.route): the band's song helper (/song: Deezer and Genius, as live) and YouTube
+//     with fictional songs by fictional artists, and the YouTube key and the helper's address injected (addInitScript) as a deploy sets
 //     them; nothing leaves the machine;
 //   - the phone's file picker is answered by the test with a fictional CSV (Playwright's setFiles: setInputFiles);
 //   - SEEDED DATA: the bands' history (40 songs, gigs, setlists but the Pier Street Set, pay, chat, contacts) is written
@@ -173,7 +173,7 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   // REQUEST 215 (Rich, Dec 14): the saved checks, and each detail's source, beats per minute included. Rung on
   // Lighthouse Road, which has all three (Harbor Lights has no tempo found).
   const lr = p.locator('#oot-bulk .bk-song', { hasText: 'Lighthouse Road' }).first();
-  assert.match(flat(await lr.innerText()), /^Lighthouse Road · June Calloway ▶ video runs 3:44 Length 3:44 ✓ Saved · from MusicBrainz BPM 118 ✓ Saved .*Lyrics page genius\.com ↗ ✓ Saved/);
+  assert.match(flat(await lr.innerText()), /^Lighthouse Road · June Calloway ▶ video runs 3:44 Length 3:44 ✓ Saved · from Deezer BPM 118 ✓ Saved .*Lyrics page genius\.com ↗ ✓ Saved · from Genius/);   // the shared stand-ins answer the band's helper (/song) as live does: Deezer and Genius. The film up now (cut when lookups went to MusicBrainz) names MusicBrainz until its retake
   R.say(pat, 'results');
   await R.showEach(pat, [0, 1, 2].map((i) => lr.locator('.bk-saved-row').nth(i)));
   await R.until(1, 0);
@@ -181,6 +181,10 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   // Each detail's source, rung as it's named (review r1: the sources, not the details, are what's said).
   await RR.along(pat, 'source', [['dur', 'Each detail'], ['bpm', 'website'], ['lyrics', 'came from']].map(([f, w]) => [lr.locator(`.lk-row[data-f="${f}"] .lk-why`), w]), 200);
   R.say(pat, 'review');
+  // Full test of 0b965ad1 (browser-8): with the helper answering all four songs at once, the saves finish together,
+  // and a plain run tapped See what's left before the phone's copy of the library had them (three songs "Not looked up
+  // yet"). The Songs page's own count behind the sheet says when it has: the tap waits for it, as a person's would.
+  await p.waitForFunction(() => ((document.getElementById('songs-find-missing') || {}).textContent || '').trim() === 'Find missing details (1)', null, { timeout: 20000 });
   await P.tap(pat, '#oot-bulk .bk-still', "See what's left");
   // REQUEST 214 (Rich, Dec 14): one detail isn't found, so the Find missing details lesson has a real place to start.
   await p.waitForSelector('#oot-still .sm-head');

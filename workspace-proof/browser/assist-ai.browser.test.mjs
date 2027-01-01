@@ -25,6 +25,7 @@ import { startAssistSender } from './assist-sender.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, listDocs, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, isSuccess, pageErrors } from './app-page.mjs';
 import { journeys, homeMenuItem, homeMenuLabels, closeEditorDiscarding } from './journeys.mjs';
+import { SET_CLOCK, now } from './set-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -38,8 +39,8 @@ const iso = (x) => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, 
 const flat = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 
 /** Second Friday of next month (always ahead), with its Saturday and the next Tuesday/Wednesday, as words and days. */
-function dates() {
-  const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + 1);
+function dates(from = new Date()) {
+  const d = new Date(from); d.setDate(1); d.setMonth(d.getMonth() + 1);
   while (d.getDay() !== 5) d.setDate(d.getDate() + 1);
   d.setDate(d.getDate() + 7);
   const add = (n) => { const x = new Date(d); x.setDate(d.getDate() + n); return x; };
@@ -57,7 +58,7 @@ async function bandData(b) { const out = {}; for (const c of WATCHED) out[c] = a
 const evs = async (b) => Object.entries(await listDocs(testEnv, 'bands/' + b + '/events')).map(([id, d]) => Object.assign({ id }, d));
 /** The staging build's flag and the worker's address (named shortcut). */
 const staging = (url) => `window.OOT_STAGING = true; window.OOT_ASSIST_URL = ${JSON.stringify(url)};`;
-async function phone(label, url) { return J.phone(label, [], staging(url === undefined ? worker.url : url), PHONE); }
+async function phone(label, url, init = '') { return J.phone(label, [], init + staging(url === undefined ? worker.url : url), PHONE); }
 
 /** The filled marks now on the page: key → value. */
 const marks = (page) => page.evaluate(() => {
@@ -201,9 +202,9 @@ test('AI1 the bandleader tells the Assistant about a gig offer (two possible nig
   await shoot(p, 'assistant-pick');
   await pick(p, 'Gig offer');
   assert.match(flat(await p.innerText('#oot-assist .as-task-chip')), /^Gig offer\s*Change$/);
-  assert.equal(flat(await p.innerText('#oot-assist .as-howto')), 'Tap the box below and say the details normally, like you’d tell a bandmate.');
+  assert.equal(flat(await p.innerText('#oot-assist .as-howto')), 'Say it, type it or paste it, like you’d tell a bandmate.');
   assert.equal(flat(await p.innerText('#oot-assist .as-example')), 'For example: “Canyon Club, Fri Jan 8, $400, load-in 6:30, set at 8”');
-  assert.equal(await p.getAttribute('#oot-assist .as-text', 'placeholder'), 'Tap here, then tap the mic on your keyboard to talk');
+  assert.equal(await p.getAttribute('#oot-assist .as-text', 'placeholder'), 'Tap to talk, or type here');
   // ASSIST-PREPARE-BUTTON: the button says what it will make, by the form's own name.
   assert.equal(flat(await p.textContent('#oot-assist .as-go')), 'Prepare gig offer');
   await goClear(p);   // at 412 × 915, the finishing button shows without scrolling
@@ -261,12 +262,12 @@ test('AI1 the bandleader tells the Assistant about a gig offer (two possible nig
 });
 
 /** A band of three made through the screens: Rich (owner), Sam and Eli (musicians). */
-async function band3(tag, name = 'Fictional Fridays') {
+async function band3(tag, name = 'Fictional Fridays', init = '') {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0; delete worker.env.STUB_FAIL;
-  const rich = await phone(tag + '-rich');
+  const rich = await phone(tag + '-rich', undefined, init);
   await J.startBand(rich, 'Rich Rivers', 'rich@ff.example.test', name);
-  const sam = await phone(tag + '-sam'); await J.join(sam, await J.inviteLink(rich.page), 'Sam Okafor', 'sam@ff.example.test', name);
-  const eli = await phone(tag + '-eli'); await J.join(eli, await J.inviteLink(rich.page), 'Eli Park', 'eli@ff.example.test', name);
+  const sam = await phone(tag + '-sam', undefined, init); await J.join(sam, await J.inviteLink(rich.page), 'Sam Okafor', 'sam@ff.example.test', name);
+  const eli = await phone(tag + '-eli', undefined, init); await J.join(eli, await J.inviteLink(rich.page), 'Eli Park', 'eli@ff.example.test', name);
   await rich.page.reload(); await J.homeShows(rich.page, name);
   return { rich, sam, eli, B: await bandId(name) };
 }
@@ -456,8 +457,8 @@ test('AI4 Eli marks himself busy by talking, and the busy days show on Rich\'s c
 });
 
 test('AI5 songs added by message, then "a 20-minute set" built by OUR code from the band\'s songs as a draft (never published, honest about tempo); a pay split by message (Sam sees only his own pay); a guest gets only questions, answered from the band\'s data; used-up allowance and no network still fill the form from the rules, and say so', { timeout: 420000 }, async () => {
-  const D = dates();
-  const { rich, sam, eli, B } = await band3('AI5');
+  const D = dates(now());   // the gig played last month and today are in the same year, whatever day this runs
+  const { rich, sam, eli, B } = await band3('AI5', undefined, SET_CLOCK);
   const p = rich.page;
   // ── Songs by message (Quick Paste, filled) ──
   await openAssistant(p);
@@ -489,7 +490,7 @@ test('AI5 songs added by message, then "a 20-minute set" built by OUR code from 
   assert.deepEqual(Object.keys(await listDocs(testEnv, 'bands/' + B + '/setlistPubs')), [], 'never published');
   await J.closeOverlays(p);
   // ── Pay split for a gig that's been played ──
-  const past = new Date(); past.setDate(1); past.setMonth(past.getMonth() - 1); past.setDate(12);
+  const past = now(); past.setDate(1); past.setMonth(past.getMonth() - 1); past.setDate(12);
   await J.addGig(p, { months: -1, day: 12, name: 'Elks Lodge Saturday', venue: 'Elks Lodge' });
   await J.closeOverlays(p);
   await openAssistant(p);
@@ -672,11 +673,11 @@ test('AI7 the Canyon Club: the venue is read however it is dictated and survives
   }
   const m = await marks(p);
   assert.equal(m.venue, 'Canyon Club'); assert.equal(m.date0, D.sat); assert.equal(m.loadin, '18:00'); assert.equal(m.settime, '20:00'); assert.equal(m.fee, '500');
-  const nt = flat(await p.innerText('.oot-af-note'));
+  const nt = flat(await p.innerText('.oot-af-note .oot-af-from'));
   // ASSIST-ONE-LINE / ASSIST-FIELDS-C2: one short line in place of the form's intro and the old count, and nothing else
   // (no Leave them blank, no Clear all).
   assert.equal(nt, 'Tap any field to edit.');
-  assert.equal(await p.locator('.oot-af-note button').count(), 0, 'no links under the line');
+  assert.deepEqual((await p.locator('.oot-af-note button').allInnerTexts()).map(flat), ['Add more'], 'beside it, only a way to say more (request 561)');
   assert.equal(await p.isVisible('#reh-sheet .gof-form > .gof-help'), false, 'the form\'s own intro steps aside for the one line');
   const gaps = () => p.$$eval('#reh-sheet .oot-af-gap', (x) => x.map((e) => e.className.match(/gof-f-[a-z0-9]+/) ? e.className.match(/gof-f-[a-z0-9]+/)[0] : e.tagName));
   const g0 = await gaps();
@@ -732,7 +733,7 @@ test('AI7 the Canyon Club: the venue is read however it is dictated and survives
   await p.waitForFunction(() => { const c = document.querySelector('#reh-sheet .gof-f-city'); return !c.classList.contains('oot-af-gap') && !c.closest('label').querySelector('.oot-af-opt'); });
   assert.equal(await p.getAttribute('#reh-sheet .gof-f-city', 'placeholder'), 'Optional', 'the form\'s own placeholder is back');
   await p.fill('#reh-sheet .gof-f-city', '');
-  assert.equal(flat(await p.innerText('.oot-af-note')), 'Tap any field to edit.', 'the line stays the same as fields change');
+  assert.equal(flat(await p.innerText('.oot-af-note .oot-af-from')), 'Tap any field to edit.', 'the line stays the same as fields change');
   // An empty required field says "Required" in plain words.
   await p.fill('#reh-sheet .gof-f-venue', '');
   await p.waitForFunction(() => /Venue ?Required/.test((document.querySelector('#reh-sheet .reh-sheet-box') || {}).innerText || ''));
@@ -798,7 +799,7 @@ test('AI8 a blackout date by talking, on a 360-wide Android: the question and th
   assert.ok(await p.evaluate(() => document.querySelectorAll('#gd-body .oot-af-flash').length >= 1), 'the filled date glows for a moment');
   const m = await marks(p);
   assert.ok(m.date === D.fri || m.date === D.sat, JSON.stringify(m));
-  assert.equal(flat(await p.innerText('.oot-af-note')), 'Tap any field to edit.');
+  assert.equal(flat(await p.innerText('.oot-af-note .oot-af-from')), 'Tap any field to edit.');
   assert.equal(flat(await p.textContent('#gd-body .av-save')), 'Mark unavailable', 'the button says what it does');
   assert.equal(await bandData(B), data0, 'nothing written before Mark unavailable');
   await shoot(p, 'assistant-blackout-form', '#gd-body');

@@ -44,3 +44,11 @@ test('PK-U3 Add to rehearsals / setlists: "Choose a …" until one is ticked, th
   assert.equal(P.joinPlaces(['A', 'B', 'C']), 'A, B and C');
   assert.equal(P.joinPlaces([]), '');
 });
+
+test('PK-U4 SUB-NOT-TOLD the line for the subs who are not ticked: one sentence and a tap for one sub, a button each for more', () => {
+  const one = P.subWords(['Rosa Vega']);
+  assert.equal([one.say, one.ask, one.act].join(' '), 'Rosa Vega is a sub and won\u2019t get this notice. Playing this gig? Tap to tell them too.');
+  const more = P.subWords(['Rosa Vega', 'Theo Marsh']);
+  assert.equal([more.say, more.ask].join(' '), 'These subs won\u2019t get this notice. Tap anyone who\u2019s playing this gig:');
+  assert.equal(more.act, '');
+});

@@ -543,6 +543,7 @@ body.light #cal-drawer .cal-drawer-back{background:#fff;color:#8a6200;border-col
 #sc-home #home-social-row #oot-home-photo .oot-home-links a{transform:none !important;display:flex !important;align-items:center;justify-content:center;width:50px !important;height:50px !important;min-width:50px !important;min-height:50px !important;margin:0 !important;padding:0 !important;border-radius:50% !important;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.45);}
 #sc-home #home-social-row #oot-home-photo .oot-home-links a svg{width:26px !important;height:26px !important;}
 #oot-home-photo .oot-home-links .oot-link-fb{background:#1877f2;}
+#oot-home-photo .oot-home-links .oot-link-yt{background:#e00000;}
 #oot-home-photo .oot-home-links .oot-link-ig{background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);}
 body.light #oot-trail-back{background:#fff;color:#8a6200;border-color:#c99a00;}
 /* Light theme: the notice reads dark on light; the reminder pill keeps its dark face, so its words stay light. */
@@ -1067,6 +1068,7 @@ body:has(#oot-show) #gig-detail-modal.ov.on{z-index:9995;}
 body:has(#oot-show) #oot-edit-review{z-index:9996;}
 #oot-edit-review{z-index:9994;}
 #oot-edit-review .er-lines{margin:8px 0;}
+body.light #oot-edit-review .er-lines .gc-line{color:var(--sh-value);}   /* EDIT-REVIEW-PALE: was near white on white */
 #oot-edit-review .er-who{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0 6px 22px;}
 #oot-edit-review .er-attn-list>div{margin-top:4px;color:#cfe0ff;}
 #oot-edit-review .er-attn-fly{color:#ffe9a8 !important;}

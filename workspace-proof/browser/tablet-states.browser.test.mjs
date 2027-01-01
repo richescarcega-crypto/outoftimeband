@@ -105,11 +105,12 @@ test('TB4 Mates and Pay opened up', { timeout: 420000 }, async () => {
   const p = pat; await fresh(p); await tab(p, 'band'); await p.click('#contacts-pill'); await pause(p); await p.click('#contacts-add-btn button'); await p.waitForSelector('#contact-modal.on #ct-name'); await p.click('#contact-save-btn'); await pause(p); await look(p, 'a contact with no name', true);
   await p.fill('#ct-name', 'Alexandria Montgomery-Whitfield of the Lighthouse Trust'); await p.fill('#ct-org', PLACE); await p.fill('#ct-em', 'alexandria.montgomery-whitfield@lighthouse-assembly-rooms.example.com'); await p.fill('#ct-ph', '555-0147'); await look(p, 'a contact with long names'); await p.click('#contact-save-btn'); await pause(p, 900); await look(p, 'that contact, beside the roster');
   await p.fill('#ct-search-input', 'zzqq'); await pause(p); await look(p, 'no contact found', true);
-  await tab(p, 'pay'); await p.locator('#pay-pane .pe-see').first().click({ timeout: 1500 }).catch(() => {}); await look(p, 'a payout');
+  const payout = async (q) => { const b = q.locator('#pay-log-btn[aria-expanded="false"]'); if (await b.count()) await b.click(); await q.locator('#pl .pay-log-row').first().click(); await q.waitForSelector('#pay-pane .ps-row'); await pause(q); };   // a payout is open once it is tapped
+  await tab(p, 'pay'); await payout(p); await look(p, 'a payout');
   await p.click('#pay-actions .ab'); await pause(p); await look(p, 'what kind of pay'); await p.click('#oot-pay-kind .pay-new-split'); await p.waitForSelector('#oot-pay-new #pgig', { state: 'visible' }); await p.selectOption('#pgig', ''); await p.fill('#pv', LONG); await p.fill('#pg', '1250'); await p.fill('#pe', '150'); await pause(p); await look(p, 'a new split', true);
   for (const b of await p.locator('#oot-pay-new .psx-change:visible').all()) { await b.click(); await pause(p); } await look(p, 'a new split, shares opened', true);
   await p.click('#pf .ps-actions .onb-primary'); await p.waitForFunction((n) => document.getElementById('pl').textContent.includes(n.slice(0, 20)), LONG, { timeout: 15000 }); await pause(p, 600); await look(p, 'that payout'); await p.locator('#pay-pane .ps-mark').first().click(); await pause(p); await look(p, 'mark paid', true); await back(p);
-  await tab(jo, 'pay'); await pause(jo, 600); await look(jo, 'that payout, a musician'); await jo.locator('#pay-pane .pe-report-open').first().click(); await pause(jo); await look(jo, 'something is wrong', true); await back(jo); clean('Mates and Pay');
+  await tab(jo, 'pay'); await pause(jo, 600); await payout(jo); await look(jo, 'that payout, a musician'); await jo.locator('#pay-pane .pe-report-open').first().click(); await pause(jo); await look(jo, 'something is wrong', true); await back(jo); clean('Mates and Pay');
 });
 
 test('TB6 the rarer windows: money back and tips, an invite, the band logo, the gig-day page, and a canceled gig', { timeout: 420000 }, async () => {
@@ -147,7 +148,7 @@ test('TB5 before a band is open: what each screen says when it can\'t go on', { 
   await J.createAccount(p, 'Jamie Cole', 'jamie-states@example.com'); await pause(p, 600); await look(p, 'no band yet'); await s.ctx.close(); clean('before a band is open');
 });
 
-test('TB7 opened a second time, every window starts at its top; Stage mode, the setlist editor and Help', { timeout: 420000 }, async () => {
+test('TB7 opened a second time, every window starts at its top; Gig mode, the setlist editor and Help', { timeout: 420000 }, async () => {
   const p = pat; await fresh(p); const wrong = [], tried = [], short = [];
   // Every part of the window in front that scrolls: sent to its foot, or the ones not at their top.
   const rolls = (down) => p.evaluate((down) => {
@@ -167,10 +168,10 @@ test('TB7 opened a second time, every window starts at its top; Stage mode, the 
   assert.deepEqual(wrong, [], 'every window opens at its top'); assert.ok(tried.includes('gig') && tried.includes('Edit gig'), 'the gig forms scroll here');
   await tab(p, 'sets'); await p.click('#sll .slc:has-text("Pier Street Set")'); await pause(p);
   await p.locator('#sl-pane .sl-stage-go:visible').first().click(); await pause(p, 700); if (await p.locator('#app-confirm').isVisible()) await p.click('#app-confirm-cancel'); await p.waitForSelector('#oot-stagemode'); await pause(p, 900);
-  for (const [w, h] of [[834, 1194], [1024, 768], [1194, 834]]) { await size(p, w, h); for (const f of await p.evaluate(lies, '#oot-stagemode')) if (/^grab/.test(f)) bad.push('Stage mode ' + w + ' ' + f); await shot(p, 'Stage-mode-' + w); }
+  for (const [w, h] of [[834, 1194], [1024, 768], [1194, 834]]) { await size(p, w, h); for (const f of await p.evaluate(lies, '#oot-stagemode')) if (/^grab/.test(f)) bad.push('Gig mode ' + w + ' ' + f); await shot(p, 'Stage-mode-' + w); }
   await p.click('#oot-stagemode .sm-x'); await pause(p, 500); await J.closeOverlays(p);
   await p.click('#sl-pane .setlist-expanded-kebab >> nth=0'); await p.click('.songs-sheet-btn:has-text("Reorder songs")'); await p.waitForSelector('#ssl .sr'); await look(p, 'the setlist editor'); await back(p);
-  await tab(p, 'home'); await p.click('#home-menu-btn'); await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click(); await p.waitForSelector('#oot-help.hlp-in'); await look(p, 'Help'); await J.closeOverlays(p); clean('Stage mode, the setlist editor and Help');
+  await tab(p, 'home'); await p.click('#home-menu-btn'); await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click(); await p.waitForSelector('#oot-help.hlp-in'); await look(p, 'Help'); await J.closeOverlays(p); clean('Gig mode, the setlist editor and Help');
 });
 
 test('TB8 a rehearsal vote waiting for an answer: the month, the list and the day beside them keep their places', { timeout: 300000 }, async () => {

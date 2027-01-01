@@ -68,3 +68,30 @@ test('GC6 default recipients: active non-guests except me', () => {
   const r = [{ id: 'a1', role: 'owner' }, { id: 'a2', role: 'member' }, { id: 'a3', role: 'guest' }, { id: 'a4', role: 'admin', status: 'removed' }, { id: 'a5', role: 'admin' }];
   assert.deepEqual(G.defaultRecipients(r, 'a1'), ['a2', 'a5']);
 });
+test('GC6c SUB-NOT-TOLD who a new change starts from: the last change’s people and everyone a later setlist went to', () => {
+  const n = (kind, at, ...recipients) => ({ kind, at, recipients });
+  assert.equal(G.toldSoFar([]), null);
+  assert.equal(G.toldSoFar([n('setlist', 1, 'sam')]), null, 'only a setlist: everyone');
+  assert.deepEqual(G.toldSoFar([n('change', 1, 'sam')]), { at: 1, recipients: ['sam'] });
+  assert.deepEqual(G.toldSoFar([n('setlist', 5, 'sam', 'kit', 'rosa'), n('change', 2, 'sam')]), { at: 2, recipients: ['sam', 'kit', 'rosa'] }, 'a setlist adds');
+  assert.deepEqual(G.toldSoFar([n('change', 2, 'sam', 'rosa'), n('setlist', 5, 'kit')]), { at: 2, recipients: ['sam', 'rosa', 'kit'] }, 'and never drops');
+  assert.deepEqual(G.toldSoFar([n('setlist', 1, 'kit'), n('change', 0, 'kit'), n('change', 2, 'sam')]), { at: 2, recipients: ['sam'] }, 'nothing before the last change counts');
+});
+test('GC6b SUB-NOT-TOLD who starts ticked, in each place', () => {
+  const sub = { id: 'rosa', guest: true }, sam = { id: 'sam' };
+  // Edit gig and Publish: every bandmate; a sub only when the gig's latest notice went to them.
+  assert.equal(G.startsTicked(sub, null), false, 'no notice on this gig yet, or none read');
+  assert.equal(G.startsTicked(sub, { recipients: ['sam'], joined: [] }), false);
+  assert.equal(G.startsTicked(sub, { recipients: ['sam', 'rosa'], joined: [] }), true, 'the gig remembers its sub');
+  assert.equal(G.startsTicked(sam, null), true);
+  assert.equal(G.startsTicked(sam, { recipients: ['rosa'], joined: [] }), true);
+  // Cancel gig, a gig's first change, and a change whose last one couldn't be read: everyone, subs too.
+  for (const p of [sub, sam]) assert.equal(G.startsTicked(p, null, true), true);
+  // A later change: the last change's people and anyone who joined since.
+  for (const p of [sub, sam]) {
+    assert.equal(G.startsTicked(p, { recipients: ['kit'], joined: [] }, true), false, 'left off stays off');
+    assert.equal(G.startsTicked(p, { recipients: ['kit', p.id], joined: [] }, true), true);
+    assert.equal(G.startsTicked(p, { recipients: ['kit'], joined: [p.id] }, true), true);
+  }
+  assert.equal(G.startsTicked({ id: 7 }, { recipients: ['7'] }, true), true, 'ids are compared as text');
+});

@@ -8,6 +8,7 @@
 //       with a slow server; reads are counted, 40 songs included.
 //   TS4 (STAGE-TABLET-3): "Saved for tonight" goes while a song or its words are still on the way and comes back when they
 //       are here; then with no signal and the app opened again, the tablet has the new words and the new song's.
+//   TS6 (STAGE-BEHIND): changes arriving mid-song don't draw the app behind; on close it is where it was, with the changes.
 // Shortcuts a musician can't take: emulator accounts and the test build; tablets are screen sizes in desktop Chromium; the
 // pedal is a key press; "no signal" is the browser's switch, a slow or silent server is a held promise (page.evaluate);
 // reads are counted by wrapping Firestore's calls (page.evaluate); the 40-song setlist is written straight to the
@@ -152,12 +153,13 @@ const look = (p) => p.evaluate(() => {
   kids.forEach((e) => { const r = e.getBoundingClientRect(); if (r.top < o.top - 1.5 || r.bottom > o.bottom + 1.5 || r.left < -1 || r.right > innerWidth + 1) bad.push(e.className + ' ' + [r.top, r.bottom].map(Math.round) + ' in ' + [o.top, o.bottom].map(Math.round)); });
   if (o.bottom > v.bottom + 1) bad.push('panel past the words');
   const line = q('.sl-ph') || q('.sl-line'), lr = line.getBoundingClientRect(); if (lr.top < o.bottom - 1) bad.push('words under the panel ' + Math.round(lr.top) + ' < ' + Math.round(o.bottom));
-  const b = q('.sl-start') || q('.sl-count') || q('.sl-get'), r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  const b = q('.sl-start') || q('.sl-count') || q('.sl-get') || q('.sl-slim'), r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
   if (!h || !(b === h || b.contains(h))) bad.push(b.className + ' covered');
   if (b.className === 'sl-start' && r.height < 56) bad.push('Start ' + r.height);
   return bad;
 });
 
+// In whatever plain font the machine has, on purpose: a phone that hasn't got the app's letters yet shows one too, often wider.
 test('TS2 Start and the whole count-in are on screen at every text size, both ways up, short and long lines', { timeout: 600000 }, async () => {
   const s = await signIn('TS-sizes', { viewport: { width: 834, height: 1194 } }), p = s.page, bad = [];
   await openStage(p);
@@ -203,7 +205,9 @@ const slow = (p) => p.evaluate(() => {   // a server that doesn't answer about l
 test('TS3 words corrected on the phone reach the tablet: never while the song plays, by itself at Ready, and on opening again', { timeout: 420000 }, async () => {
   tb = await signIn('TS-tablet', { viewport: { width: 834, height: 1194 }, serviceWorkers: 'allow' });
   const p = tb.page, k = ph.page, first = async () => (await lines(p))[0];
-  await openStage(p); await toSong(p, 2); assert.match(await first(), /^I have been walking/);
+  await openStage(p); await toSong(p, 2);
+  await p.waitForSelector(SM + ' .sl-line', { timeout: 10000 });   // a tablet signed in a moment ago: Gig mode opens with the words it has, and the rest arrive
+  assert.match(await first(), /^I have been walking/);
   await p.keyboard.press('PageDown'); await p.waitForFunction(() => document.querySelector('#oot-stagemode .sl-line.cur'), null, { timeout: 20000 });
   const fix = (w) => putLyrics(k, 'Boardwalk Letter', LONG.replace('I have been', w), true);
   await fix('CHANGED ONCE been'); await putLyrics(k, 'Harbor Lights', HARBOR.replace('The harbor', 'CHANGED harbor'), true);
@@ -284,4 +288,31 @@ test('TS5 what it reads: 40 songs, once per device; after that one read when the
   console.log('LYRICS READS, 40 songs: app opened ' + JSON.stringify(start1) + ', setlist and Stage first time ' + JSON.stringify(a) + ', Stage again ' + JSON.stringify(b) + ', app opened again ' + JSON.stringify(start2) + ', Stage ' + JSON.stringify(c));
   assert.equal(a.before.one + a.r.one, 40, 'each song once on this device: opening the setlist and Stage together'); assert.deepEqual(b.r, { one: 0, list: 0, asks: 0 }); assert.deepEqual(c.r, { one: 0, list: 0, asks: 0 });
   assert.equal(start2.one, 0); assert.equal(start2.asks, 1, 'one question at the start of the app');
+});
+
+// STAGE-BEHIND (Dec 31): the app behind Gig mode isn't drawn while Gig mode is open, so a bandmate's change can't hold up the
+// song, and it is back exactly as it was on close. Shortcuts: the changes are written straight to the database; the Gig mode
+// button is pressed by script, because a tap would first scroll it into sight; the slowdown is simulated.
+test('TS6 a band busy behind a song: its changes are not drawn until Gig mode closes, then they show, with the setlist open where it was', { timeout: 300000 }, async () => {
+  const p = tb.page, bandId = await ph.page.evaluate(() => _ootBandIdNow()), cdp = await tb.ctx.newCDPSession(p); await cdp.send('Performance.enable');
+  await J.openTab(p, 'sets', '#sll .slc:visible'); const card = p.locator('#sll .slc', { hasText: 'Forty at the Pier' }).first();
+  if (!(await card.evaluate((e) => e.classList.contains('expanded-setlist-header')))) await card.click();
+  await p.locator('#sll >> text=Pier Song 25').first().scrollIntoViewIfNeeded(); await p.waitForTimeout(500);
+  // Where song 25 is on the screen, not the scroll number: a line can come or go above it (34 px) and the song stays put.
+  const song25 = p.locator('#sll >> text=Pier Song 25').first(), place = async () => ({ y: Math.round((await song25.boundingBox()).y), scrolled: await p.evaluate(() => [...document.querySelectorAll('#app *')].some((x) => x.scrollTop > 0)), open: await p.evaluate(() => !!document.querySelector('#sll .expanded-setlist-header')) });
+  const was = await place(); assert.ok(was.scrolled, 'scrolled down: ' + JSON.stringify(was));
+  await p.evaluate(() => document.querySelector('#sll .sl-stage-go').click()); await p.waitForSelector(SM); await p.click(SM + ' .sl-start');
+  await p.waitForFunction(() => document.querySelector('#oot-stagemode .sl-line.cur'), null, { timeout: 30000 });
+  const rename = (tag) => testEnv.withSecurityRulesDisabled(async (c) => { const lib = c.firestore().doc('bands/' + bandId).collection('library'); for (let i = 1; i <= 12; i++) { await lib.doc(String(990000 + i)).update({ artist: tag + ' ' + i }); await new Promise((r) => setTimeout(r, 120)); } });
+  const cost = async (tag) => { const m = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((x) => [x.name, x.value])); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); const a = await m(); await rename(tag); await p.waitForTimeout(700); const b = await m(); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); return Math.round((b.LayoutDuration - a.LayoutDuration + b.RecalcStyleDuration - a.RecalcStyleDuration) * 1000); };
+  const now = await cost('The New Name'), skipped = await p.evaluate(() => !document.querySelector('#sll .slc').checkVisibility({ contentVisibilityAuto: true }));
+  await p.evaluate(() => document.body.classList.remove('oot-onstage')); const drawn = await cost('The Newer Name'); await p.evaluate(() => document.body.classList.add('oot-onstage'));
+  console.log('STYLE AND LAYOUT while 12 changes arrive mid-song, slowed 4 times: ' + now + ' ms; with the app behind drawn as before: ' + drawn + ' ms');
+  assert.ok(skipped, 'the app behind is not drawn'); assert.ok(now < drawn, now + ' ms, less than ' + drawn);
+  await p.waitForTimeout(3000);   // the last changes are in: one that lands after closing draws the list again from its top, as ever (SETLIST-REDRAW-TOP)
+  await p.click(SM + ' .sm-x'); await p.waitForSelector(SM, { state: 'detached' }); await p.waitForTimeout(300);
+  const back = await place(); assert.equal(back.open, true); assert.ok(Math.abs(back.y - was.y) <= 2, 'song 25 in the same place: ' + was.y + ' then ' + back.y); assert.ok(await p.locator('#sll >> text=Pier Song 25').first().isVisible());
+  assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('#app')).contentVisibility), 'visible');
+  await J.openTab(p, 'songs', '#library-list'); await p.waitForFunction(() => /The Newer Name 1\b/.test(document.querySelector('#library-list').innerText), null, { timeout: 10000 });
+  assert.deepEqual(pageErrors, []);
 });

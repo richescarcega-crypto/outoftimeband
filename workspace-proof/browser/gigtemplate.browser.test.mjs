@@ -140,7 +140,7 @@ test('GT2 Pat adds a three-week residency in one form; Jo sees all three gigs', 
   await p.click('#gd-body .oot-moredates-add');
   await p.fill('#gd-body .gd-moredate >> nth=1', ym + '22'); await p.locator('#gd-body .gd-moredate >> nth=1').dispatchEvent('change');
   await p.click('#gd-body .oot-moredates-add');
-  await p.fill('#gd-body .gd-moredate >> nth=2', ym + '29'); await p.locator('#gd-body .gd-moredate >> nth=2').dispatchEvent('change');
+  await p.fill('#gd-body .gd-moredate >> nth=2', ym + '28'); await p.locator('#gd-body .gd-moredate >> nth=2').dispatchEvent('change');
   assert.equal((await btn.innerText()).trim(), 'Add 4 gigs');
   assert.equal((await p.locator('.oot-moredates-note').innerText()).trim(), '4 dates: one gig each, same details.');
   // Changed their mind about the last week: ✕ takes it off.
@@ -192,7 +192,7 @@ test('GT2 Pat adds a three-week residency in one form; Jo sees all three gigs', 
     assert.match(body, /8:00 PM/);
     await J.closeOverlays(jp);
   }
-  await J.openGig(jp, { months: 1, day: 29 }).catch(() => {});
+  await J.openGig(jp, { months: 1, day: 28 }).catch(() => {});
   assert.equal(await jp.locator('#gig-detail-modal.on', { hasText: 'Thursday residency' }).count(), 0, 'no gig on the removed date');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 });

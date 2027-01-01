@@ -173,6 +173,8 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   // Frame review (Dec 23): the form scrolled ~40 px just as the next line began. Let it settle first, then check
   // the BPM box holds still through the line. Take-40 review: 3.6 s without words from "tap BPM" to this line; the
   // settle is 250 ms (the 300 ms wait above already lets the opened form come to rest).
+  // A bandmate's notice can slide over the sheet's title just now; anyone would let it pass before reading on.
+  await p.waitForFunction(() => { const b = document.getElementById('app-banner'); return !b || getComputedStyle(b).display === 'none'; }, null, { timeout: 15000 });
   await P.hold(pat, 250);
   const bpmAt = await bpm.boundingBox();
   // Take-8 review: the BPM box is ringed from its words and the ring stays up into the next line, which names it first
@@ -182,7 +184,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   const siTitle = p.locator('#song-info-modal #si-title');
   assert.equal(flat(await siTitle.innerText()), 'Harbor Lights', "the sheet's title is the song the line names");
   R.say(pat, 'empty');
-  assert.ok(await ringHere(pat, siTitle), "the song's title is in view");
+  assert.ok(await ringHere(pat, siTitle), "the song's title is in view: " + await siTitle.evaluate((e) => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return `title ${Math.round(r.top)}-${Math.round(r.bottom)} of ${innerHeight}, on top there: ${t ? t.tagName + '#' + t.id + '.' + t.className + ' "' + t.textContent.slice(0, 60) + '"' : 'nothing'}`; }));
   await RR.untilWord(pat, 'empty', ' beats per minute box');
   assert.ok(await ringHere(pat, bpm), 'the BPM box is in view');
   await R.until(1, 0); await P.hold(pat, 400);

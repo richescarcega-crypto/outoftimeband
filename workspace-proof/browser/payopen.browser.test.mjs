@@ -33,6 +33,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, pageErrors, forbiddenSeen } from './app-page.mjs';
 import { journeys, homeMenuItem } from './journeys.mjs';
+import { SET_CLOCK, now, months } from './set-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -42,7 +43,6 @@ const BAND = 'Lantern Row';
 const PHONE = { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };   // a Galaxy's size
 const SHOTS = process.env.OOT_PAYOPEN_SHOTS || '';
 const flat = (s) => String(s).replace(/\s+/g, ' ').trim();
-const months = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -117,7 +117,7 @@ async function choose(p, v, shotName) {
 
 test('PAYOPEN1 Who sees the band\'s money: Pat opens it, Sam\'s phone shows the whole payout and the gig fee at once; Pat closes it, Sam sees only his line; Rosa (sub) only hers throughout', { timeout: 600000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const pat = await J.phone('PO-pat', [], null, PHONE), p = pat.page;
+  const pat = await J.phone('PO-pat', [], SET_CLOCK, PHONE), p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
 
   // ── Create my band: the choice is there, off; Pat leaves it off. ──
@@ -143,9 +143,9 @@ test('PAYOPEN1 Who sees the band\'s money: Pat opens it, Sam\'s phone shows the 
 
   // Sam joins (a musician); Rosa joins and Pat makes her a sub. Rosa's phone must never show the fee, the band total or
   // anyone else's pay; Sam's is watched only while the band is private (below).
-  const sam = await J.phone('PO-sam', [], null, PHONE), sp = sam.page;
+  const sam = await J.phone('PO-sam', [], SET_CLOCK, PHONE), sp = sam.page;
   await J.join(sam, await J.inviteLink(p), 'Sam Okafor', 'sam@lanternrow.example.test', BAND);
-  const rosa = await J.phone('PO-rosa', ['$600', '$225', '$450', 'Cash from Joe', 'Band total'], null, PHONE), rp = rosa.page;
+  const rosa = await J.phone('PO-rosa', ['$600', '$225', '$450', 'Cash from Joe', 'Band total'], SET_CLOCK, PHONE), rp = rosa.page;
   await J.join(rosa, await J.inviteLink(p), 'Rosa Diaz', 'rosa@lanternrow.example.test', BAND);
   await J.openTab(p, 'band', '#band-roster-menu-btn');
   const rosaRow = p.locator('#ml [data-mid]', { hasText: 'Rosa Diaz' }).first();
@@ -158,7 +158,7 @@ test('PAYOPEN1 Who sees the band\'s money: Pat opens it, Sam\'s phone shows the 
   await rp.waitForFunction(() => document.body.getAttribute('data-band-role') === 'guest', null, { timeout: 15000 });
 
   // ── New gig with payment terms: "Bandmates can't see this · Change". ──
-  const gd = new Date(Date.now() - 3 * 864e5);
+  const gd = new Date(+now() - 3 * 864e5);
   await J.openTab(p, 'cal', '#sc-cal .dc');
   await J.toMonth(p, months(gd));
   await p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + gd.getDate() + '$') }) }).first().click();

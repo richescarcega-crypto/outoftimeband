@@ -42,6 +42,65 @@
     }
     return val;
   }
+  /**
+   * RIFFLEY-LISTEN: more was said about a form already filled. What the form gets: only what the new words change, so a
+   * box the person corrected, or emptied, stays as they left it.
+   * was, now: what was read before and is read with the new words in (the AI's part included); ruleWas, ruleNow: the
+   * same by the phone's rules alone, which read the same words the same way every time (the AI may word a venue afresh);
+   * added: the new words by themselves, or null when the old ones were changed too.
+   */
+  function newOnly(was, now, ruleWas, ruleNow, added) {
+    var out = {}, J = JSON.stringify, plain = function (x) { return x && typeof x === 'object' && !Array.isArray(x); };
+    was = was || {}; now = now || {}; ruleWas = ruleWas || {}; ruleNow = ruleNow || {};
+    Object.keys(now).forEach(function (k) {
+      var a = was[k], b = now[k];
+      if (b == null || b === '' || J(a) === J(b)) return;
+      if (k === 'songs' && Array.isArray(b)) {   // only the songs just said: the rest may have been corrected or taken off
+        var name = function (x) { return words(x && x.title).join(' '); }, had = (Array.isArray(a) ? a : []).map(name);
+        b = b.filter(function (x) { return had.indexOf(name(x)) < 0; }); if (b.length) out[k] = b; return;
+      }
+      if (k === 'terms' && plain(b)) {
+        var t = newOnly(a, b, ruleWas[k], ruleNow[k], added); if (!Object.keys(t).length) return;
+        ['fee', 'bal'].forEach(function (x) { if (b[x] != null) t[x] = b[x]; }); out[k] = t; return;
+      }
+      if (typeof b === 'string' && ADDS[k] && a) {
+        if (b.toLowerCase().indexOf(str(a).toLowerCase()) === 0) { b = b.slice(str(a).length).replace(/^[\s.,;]+/, ''); if (b) out[k] = b; return; }
+        if (k === 'text') { if (added) out[k] = added.charAt(0).toUpperCase() + added.slice(1); return; }
+      }
+      var heard = added == null ? null : words(added), v = typeof b === 'string' ? words(b) : [];
+      if (a == null || a === '' || J(ruleWas[k]) !== J(ruleNow[k]) || heard === null || v.length && v.every(function (w) { return heard.indexOf(w) >= 0; })) out[k] = b;
+    });
+    return out;
+  }
+  /** The songs in the new words, read by themselves: "… and Proud Mary" then "Wagon Wheel" would else read as one song.
+      had: the songs read before. ai: the AI's songs, or null without it. It knows a song's name from the talk around it, so
+      its new ones count when their names are in the new words, and none new means none; otherwise the phone's rules. */
+  function songsAdded(added, read, had, ai) {
+    if (!added) return [];
+    if (ai) {
+      var name = function (x) { return words(x && x.title).join(' '); }, old = (had || []).map(name), heard = words(added);
+      var fresh = ai.filter(function (x) { return old.indexOf(name(x)) < 0; });
+      if (!fresh.length) return [];
+      fresh = fresh.filter(function (x) { return words(x && x.title).every(function (w) { return heard.indexOf(w) >= 0; }); });
+      if (fresh.length) return fresh;
+    }
+    return read(added).songs || [];
+  }
+  /** The new words by themselves: what follows the old ones (null when those were changed too). */
+  function addedWords(was, now) { was = str(was).trim(); now = str(now).trim(); return now.indexOf(was) === 0 ? now.slice(was.length).trim() : null; }
+  /** More days for Propose rehearsal: a day already there is updated, one that took another's place goes in its row, a new one gets its own. */
+  function rowsAgain(days, was, has) {
+    var said = days.map(function (d) { return d.date; }), left = (was || []).filter(function (d) { return said.indexOf(d.date) < 0; }).map(function (d) { return d.date; });
+    var taken = has.map(function (h) { return h.date; }), out = [];
+    days.forEach(function (d) {
+      if ((was || []).some(function (x) { return JSON.stringify(x) === JSON.stringify(d); })) return;
+      var i = taken.indexOf(d.date);
+      if (i < 0 && left.length) i = taken.indexOf(left.shift());
+      if (i < 0) { i = 0; while (taken[i]) i++; }
+      taken[i] = d.date; out.push(Object.assign({}, d, { row: i }));
+    });
+    return out;
+  }
   /** "5552013344" → "(555) 201-3344". */
   function phoneText(d) {
     if (/^\+(?!1\d{10}$)/.test(str(d))) return str(d);   // from another country: as said, with its +
@@ -113,7 +172,7 @@
   ].join('\n');
   var LINK_HTML = '<img class="rl-logo" src="' + LOGO.src + '" width="' + LOGO.w + '" height="' + LOGO.h + '" alt="">' +
       '<span class="rl-words">' + LINK + '</span><svg class="rl-arrow" viewBox="0 0 9 16" aria-hidden="true"><path d="M1.5 1.5l6 6.5-6 6.5"/></svg>';
-  var pure = { waitFor: waitFor, rowsFor: rowsFor, keepValue: keepValue, phoneText: phoneText, unstrip: unstrip, kind: kind, TYPES: TYPES, link: { words: LINK, html: LINK_HTML, css: css } };
+  var pure = { newOnly: newOnly, songsAdded: songsAdded, addedWords: addedWords, rowsAgain: rowsAgain, waitFor: waitFor, rowsFor: rowsFor, keepValue: keepValue, phoneText: phoneText, unstrip: unstrip, kind: kind, TYPES: TYPES, link: { words: LINK, html: LINK_HTML, css: css } };
   if (typeof module !== 'undefined' && module.exports) { module.exports = pure; return; }
   if (!root || !root.document) return;
 
@@ -251,14 +310,14 @@
   }
   var FILL = {
     gig: function (v) { return A().fillGig(UI()._.gigFields(v)); },
-    gigOffer: function (v) { var p = UI()._.gigFields(v); delete p.booking; if (Array.isArray(v.dates)) p.dates = v.dates.map(function (d) { return d && d.date || d; }).filter(Boolean); if (v.answerBy) p.answerBy = v.answerBy; if (A().role() === 'member') delete p.terms; return W.OOT_GIG_OFFER_UI.fillForm(p); },
+    gigOffer: function (v, more) { if (v.terms && more.again && more.again.terms) v = Object.assign({}, v, { terms: more.again.terms }); var p = UI()._.gigFields(v); delete p.booking; if (Array.isArray(v.dates)) p.dates = v.dates.map(function (d) { return d && d.date || d; }).filter(Boolean); if (v.answerBy) p.answerBy = v.answerBy; if (A().role() === 'member') delete p.terms; return W.OOT_GIG_OFFER_UI.fillForm(p); },
     rehearsal: function (v, more) {
       var ds = (v.dates || []).slice(0, 8), rows = doc.querySelectorAll('#reh-sheet .reh-date-row');
       // Only a time was said: it goes on the day already picked.
       if (!ds.length && more.local.start && rows[0]) ds = [{ date: (rows[0].querySelector('.reh-date') || {}).value, start: more.local.start, end: more.local.end || '' }];
       // "Or Wednesday at 7" adds a day; so does a day said once the first row has its day and time. One already there is updated.
       var has = Array.prototype.map.call(rows, function (r) { var x = function (c) { return str((r.querySelector(c) || {}).value); }; return { date: x('.reh-date'), start: x('.reh-startTime') }; });
-      ds = rowsFor(ds, has, more.raw);
+      ds = more.again ? rowsAgain(ds, more.again.dates, has) : rowsFor(ds, has, more.raw);
       return A().fillRehearsal({ title: v.title, location: v.location, notes: v.notes, dates: ds });
     },
     busy: function (v) { return A().fillBusy({ date: v.date, until: v.until, from: v.from ? t24(v.from) : '', to: v.to ? t24(v.to) : '', note: v.note }); },
@@ -322,7 +381,7 @@
     v = paid(action, v, more && more.raw);
     v = unstrip(v || {}); more = Object.assign({ local: {}, raw: '' }, more || {});
     var O = A();
-    if (O.fromAssistant) O.fromAssistant();
+    if (O.fromAssistant) O.fromAssistant(more.said);
     if (inPlace) O.keepNext(function (fd, cur) {
       var derived = (action === 'gig' || action === 'gigOffer') && fd.key === 'title' && str(fd.value).toLowerCase() === str(v.venue).toLowerCase();
       if (fd.key === 'title' && cur === 'Rehearsal') cur = '';   // the form's own starting name
@@ -390,7 +449,7 @@
   }
 
   W.OOT_ASSIST_FORMS = {
-    offer: offer, place: place, land: land, otherGig: otherGig, given: given, openNew: openNew, kind: kind, nameOf: function (a) { var x = FORMS.filter(function (o) { return a && o.action === a; })[0]; return x ? x.name : ''; }, names: function () { return FORMS.map(function (x) { return x.name; }); },
+    offer: offer, find: find, newOnly: newOnly, songsAdded: songsAdded, addedWords: addedWords, place: place, land: land, otherGig: otherGig, given: given, openNew: openNew, kind: kind, nameOf: function (a) { var x = FORMS.filter(function (o) { return a && o.action === a; })[0]; return x ? x.name : ''; }, names: function () { return FORMS.map(function (x) { return x.name; }); },
     /** The chooser's "Try saying" lines. */
     TRY: [['gig', '\u201cElks Lodge, Sat Jan 16, 8 to 11, $900\u201d'], ['rehearsalNew', '\u201cRehearsal Monday at 7, Sam\u2019s garage\u201d'], ['rehearsal', '\u201cLet the band vote on Tuesday or Wednesday at 7\u201d'], ['busy', '\u201cI can\u2019t play the 22nd\u201d'], ['customDate', '\u201cBand anniversary, June 5\u201d'], ['personal', '\u201cDentist Monday, 2 to 3\u201d']],
     _: pure

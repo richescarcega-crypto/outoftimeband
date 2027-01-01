@@ -38,11 +38,11 @@
   // "Bandleader only", with no Take me there. `hideIfNot: true` hides an entry outright (a sub and the band's pay).
   var FEATURES = [
     // ── Setlists ──
-    { id: 'stage-mode', name: 'Stage mode', where: 'Setlists → a setlist → Stage', tab: 'sets',
+    { id: 'stage-mode', name: 'Gig mode', aka: 'Stage mode', where: 'Setlists → a setlist → Gig mode', tab: 'sets',
       what: 'Big lyrics on your phone at the gig, while the band plays.',
-      words: 'stage live perform performance play show gig night big text one song at a time teleprompter prompter lyrics scrolling scroll words pedal page turner swipe next song', go: { setlist: 'stage', item: 'Stage mode' } },
-    { id: 'stage-settings', name: 'Stage settings: click, count-in, text size, pedal', where: 'Setlists → a setlist → ⋮ → Stage settings', tab: 'sets',
-      words: 'stage scroll scrolling lyrics lyric click metronome count in countin cue ready set beat tempo bpm text size font bigger smaller pedal page turner bluetooth airturn stomp box screen awake sleep headphones audio visual volume', go: { call: 'OOT_STAGE_SETTINGS.open', item: 'Stage settings' } },
+      words: 'gig mode stage mode live mode perform performance play show gig night big text one song at a time teleprompter prompter lyrics scrolling scroll words pedal page turner swipe next song full screen fullscreen only the words', go: { setlist: 'stage', item: 'Gig mode' } },
+    { id: 'stage-settings', name: 'Gig setup: click, count-in, text size, pedal', aka: 'Stage settings', where: 'Setlists → a setlist → ⋮ → Gig setup', tab: 'sets',
+      words: 'gig setup gig settings stage settings stage mode scroll scrolling lyrics lyric click metronome count in countin cue ready set beat tempo bpm text size font bigger smaller pedal page turner bluetooth airturn stomp box screen awake sleep headphones audio visual volume', go: { call: 'OOT_STAGE_SETTINGS.open', item: 'Gig setup' } },
     { id: 'stage-setlist', name: 'Printable setlist: print or phone copy', where: 'Setlists → a setlist → ⋮ → Printable setlist', tab: 'sets', lesson: 'stage-setlist',
       words: 'stage setlist printable print printed pdf paper copy picture image big text share phone copy gaffer floor monitor', go: { setlist: 'print', item: 'Printable setlist' } },
     { id: 'publish', name: 'Publish the setlist for the gig', where: 'Setlists → a setlist → ⋮ → Publish for the gig', tab: 'sets', who: 'leader', lesson: 'publish-setlist',
@@ -74,18 +74,18 @@
 
     // ── Songs ──
     // SONG-PAGE (request 487): the bandleader, Dec 27: "if somebody does a search ... is it going to come up and say what
-    // that means". `what` is that one plain sentence, shown under the name.
+    // that means". `what` is that one plain sentence, shown under the name. `aka`: another name for it (its old one, or what the screen says), which a search finds just as well.
     { id: 'song-lyrics', name: 'Song lyrics', where: 'Songs → a song → ⋮ → Add lyrics or Edit lyrics', tab: 'songs', lesson: 'add-song',
-      what: 'The words your band sings. Add them once; they scroll when you practice, and show big on stage in Stage mode.',
-      words: 'lyrics lyric words teleprompter prompter scroll scrolling karaoke sing chords chordpro stage mode', go: { song: 'lyrics' } },
+      what: 'The words your band sings. Add them once; they scroll when you practice, and show big on stage in Gig mode.',
+      words: 'lyrics lyric words teleprompter prompter scroll scrolling karaoke sing chords chordpro gig mode stage mode', go: { song: 'lyrics' } },
     { id: 'practice-recording', name: 'Another recording', where: 'Songs → a song → Add another recording', tab: 'songs',
       what: 'A second recording to listen to, like your band’s own. If your version is in the YouTube link, you don’t need it.',
       words: 'another second practice practise recording link our version own rehearsal take google drive dropbox listen audio', go: { song: 'practice' } },
     { id: 'how-lyrics', name: 'How lyrics work', where: 'Songs → a song → ⋮ → How lyrics work', tab: 'songs',
-      what: 'Add lyrics, set them to scroll, practice, Stage mode: what each one is for, in order.',
+      what: 'Add lyrics, set them to scroll, practice, Gig mode: what each one is for, in order.',
       words: 'how lyrics work explain help difference between start steps', go: { song: 'how' } },
     { id: 'play-along', name: 'Practice this song', where: 'Songs → a song → ⋮ → Practice this song', tab: 'songs', lesson: 'play-along',
-      what: 'Practice at home: the lyrics scroll with the recording. At a gig, use Stage mode.',
+      what: 'Practice at home: the lyrics scroll with the recording. At a gig, use Gig mode.',
       words: 'play along practice practise home learn rehearse scroll scrolling lyrics karaoke recording words', go: { song: 'play' } },
     { id: 'lyrics-timing', name: 'Set lyrics to scroll', where: 'Songs → a song → ⋮ → Set lyrics to scroll', tab: 'songs', who: 'can:library.create', lesson: 'lyrics-timing',
       what: 'Tap along with the song once. After that its lyrics scroll in time, at practice and at the gig.',
@@ -198,7 +198,7 @@
     { id: 'pay', name: 'Split the gig pay', where: 'Pay → + New transaction → Split gig pay', tab: 'pay', who: 'leader', hideIfNot: true, lesson: 'pay',
       words: 'pay money split payout cut share fee cash earnings paid gig pay', go: { tab: 'pay' } },
     { id: 'pay-log', name: 'Pay log: every payout', where: 'Pay → ⋮ → Pay log', tab: 'pay', who: 'can:pay.read', hideIfNot: true,
-      words: 'pay log payouts payout history money paid earnings my pay gig pay', go: { menu: 'pay', item: /^pay log/i }, tablet: { where: 'Pay → Pay log', go: { tab: 'pay', focus: '#pl .pay-log-row' } } },
+      words: 'pay log payouts payout history money paid earnings my pay gig pay', go: { menu: 'pay', item: /^pay log/i }, tablet: { where: 'Pay → Pay log', go: { call: 'OOT_PAY_UI.openLogSheet', focus: '#pl .pay-log-row' } } },
     { id: 'pay-report', name: 'Pay report', where: 'Pay → ⋮ → Pay report', tab: 'pay', who: 'can:pay.read', hideIfNot: true,
       words: 'pay report money statement earnings total year tax', go: { menu: 'pay', item: /pay report$/i } },
     { id: 'reimburse', name: 'Reimbursement requests', where: 'Pay → ⋮ → My paid-back requests', tab: 'pay', who: 'can:pay.read', hideIfNot: true,
@@ -211,7 +211,7 @@
       words: 'money private open see visibility who sees pay fee', go: { menu: 'pay', item: 'Who sees the band' } },
     { id: 'settle-up', name: 'Mark people paid, or report a pay mistake', where: 'Pay → bandmates to pay, or ⋮ → Pay log → a payout', tab: 'pay', who: 'can:pay.read', hideIfNot: true, lesson: 'settle-up',
       words: 'paid owed settle settle up mistake wrong amount money', go: { tab: 'pay', hint: 'Tap the \u201cbandmates to pay\u201d line, or \u22ee \u2192 Pay log and the gig\u2019s payout.' },
-      tablet: { where: 'Pay → a payout in the Pay log', go: { tab: 'pay', focus: '#pl .pay-log-row', hint: 'Tap the gig\u2019s payout. It opens beside the log.' } } },
+      tablet: { where: 'Pay → a payout in the Pay log', go: { call: 'OOT_PAY_UI.openLogSheet', focus: '#pl .pay-log-row', hint: 'Tap the gig\u2019s payout. It opens beside the log.' } } },
     { id: 'share-pay', name: 'Share the pay log', where: 'Pay → ⋮ → Share Pay log', tab: 'pay', who: 'can:pay.read', hideIfNot: true,
       words: 'share pay log export csv spreadsheet money', go: { menu: 'pay', item: 'Share Pay log' } },
 
@@ -236,8 +236,8 @@
       words: 'tagline catchphrase slogan motto words under logo line text', go: { menu: 'home', item: 'Words under the logo' } },
     { id: 'band-id', name: 'Band ID for support', where: 'Home → ⋮ → App version & updates → Support details', tab: 'home',
       words: 'band id support details identifier code number', go: { menu: 'home', item: 'App version & updates' } },
-    { id: 'band-links', name: 'Band links (Facebook, Instagram)', where: 'Home → ⋮ → Band links', tab: 'home', who: 'leader',
-      words: 'facebook instagram social links website band links', go: { menu: 'home', item: /^(Band links|Add social links)/ } },
+    { id: 'band-links', name: 'Band links (Facebook, Instagram, YouTube)', where: 'Home → ⋮ → Band links', tab: 'home', who: 'leader',
+      words: 'facebook instagram youtube channel social media links website band links', go: { menu: 'home', item: /^(Band links|Add social links)/ } },
     { id: 'band-activity', name: 'Band activity', where: 'Home → ⋮ → Band activity', tab: 'home',
       words: 'activity log history who changed what', go: { menu: 'home', item: 'Band activity', missing: 'Band activity is for the band\u2019s owners and admins.' } },
     { id: 'assistant', name: 'Ask Riffley', where: 'Home → ⋮ → Ask Riffley', tab: 'home',
@@ -258,7 +258,7 @@
       words: 'feedback bug report problem idea suggestion contact support help broken', go: { call: '_ootFbOpen', item: 'Send feedback' } },
     { id: 'beta', name: 'About the beta', where: 'Home → ⋮ → About the beta', tab: 'home',
       words: 'beta test study about', go: { menu: 'home', item: 'About the beta', missing: 'This band isn\u2019t in the beta.' } },
-    { id: 'tonight', name: 'Tonight\u2019s gig on Home', where: 'Home → Tonight', tab: 'home', lesson: 'gig-day',
+    { id: 'tonight', name: 'Tonight\u2019s gig on Home', aka: 'Next gig', where: 'Home → Tonight', tab: 'home', lesson: 'gig-day',
       words: 'tonight gig day today directions map load in soundcheck got it next gig', go: { tab: 'home' } },
     { id: 'sign-out', name: 'Sign out', where: 'Home → ⋮ → Sign out', tab: 'home',
       words: 'sign out log out logout signout', go: { menu: 'home', item: 'Sign out' } }
@@ -338,7 +338,7 @@
     if (f.hideIfNot || role === 'guest') return 'no';
     return 'leader';
   }
-  function featureScore(f, toks) { return score(toks, [[f.name, 3], [f.words, 2], [f.where, 1]]); }
+  function featureScore(f, toks) { return score(toks, [[f.name + (f.aka ? ' ' + f.aka : ''), 3], [f.words, 2], [f.where, 1]]); }
 
   /** Lessons (Help) that match: { id, title, len, file, guide, aud }. */
   function lessonHits(toks, H, guided) {
@@ -415,7 +415,7 @@
       .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); })[0] || null;
   }
   /** The empty box's suggestions. */
-  var SUGGEST = ['Stage mode', 'Lyrics', 'Click and count-in', 'Alerts', 'Invite', 'Pay', 'Flyer', 'Print setlist'];
+  var SUGGEST = ['Gig mode', 'Lyrics', 'Click and count-in', 'Alerts', 'Invite', 'Pay', 'Flyer', 'Print setlist'];
 
   // ── In the app ─────────────────────────────────────────────────────────────────────────────────────────────────────
   var W = typeof window !== 'undefined' ? window : null;
@@ -572,7 +572,7 @@
         // FIND-RETURN: with no setlist at all, "Which setlist? Open a setlist" pointed at nothing.
         var none = !(glob('sets') || []).some(function (x) { return x && x.name; });
         toast(none ? 'No setlists yet. ' + (can('setlist.create') ? 'Add one first: Setlists \u22ee \u2192 Add setlist.' : 'They show here once the band adds one.')
-          : 'Which setlist? ' + (g.setlist === 'stage' ? 'Open a setlist, then tap Stage.' : chooseHint('setlist') + ' ' + f.name + ' is in that menu.'));
+          : 'Which setlist? ' + (g.setlist === 'stage' ? 'Open a setlist, then tap Gig mode.' : chooseHint('setlist') + ' ' + f.name + ' is in that menu.'));
         return Promise.resolve();
       }
       return expandSetlist(p.setlist).then(function () {
@@ -834,7 +834,7 @@
     var box = document.createElement('div');
     box.id = 'oot-find'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Find anything');
     box.innerHTML = '<div class="fnd-card"><div class="fnd-top"><div class="fnd-head"><b>Find anything</b><button type="button" class="fnd-close" aria-label="Close Find anything">✕</button></div>' +
-      '<div class="fnd-box" role="search"><span class="fnd-ico" aria-hidden="true">🔎</span><input type="search" id="fnd-input" placeholder="Try stage, lyrics, alerts or a song" aria-label="Find a feature, lesson, song, setlist, gig or bandmate" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"><button type="button" class="fnd-clear" aria-label="Clear" hidden>×</button></div></div>' +
+      '<div class="fnd-box" role="search"><span class="fnd-ico" aria-hidden="true">🔎</span><input type="search" id="fnd-input" placeholder="Try gig mode, lyrics, alerts or a song" aria-label="Find a feature, lesson, song, setlist, gig or bandmate" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"><button type="button" class="fnd-clear" aria-label="Clear" hidden>×</button></div></div>' +
       '<div class="fnd-body" aria-live="polite"></div></div>';
     document.body.appendChild(box);
     var q = function (s) { return box.querySelector(s); };
@@ -890,7 +890,7 @@
     css();
     var b = document.createElement('button'); b.type = 'button'; b.className = 'oot-find-entry';
     b.setAttribute('aria-label', 'Find anything: search features, lessons, songs and setlists');
-    b.innerHTML = '<span class="ofe-ico" aria-hidden="true">🔎</span><span><b>Find anything</b> · try stage, lyrics, pay</span>';
+    b.innerHTML = '<span class="ofe-ico" aria-hidden="true">🔎</span><span><b>Find anything</b> · try gig mode, lyrics, pay</span>';
     b.onclick = function (e) { e.stopPropagation(); try { if (onBefore) onBefore(); } catch (x) {} setTimeout(function () { open(); }, 0); };
     return b;
   }

@@ -136,7 +136,7 @@
       function askFirst() {
         ask.textContent = '';
         ask.appendChild(el('b', '', 'These lyrics aren\'t set to scroll with this recording yet'));
-        ask.appendChild(el('p', '', canEdit() ? 'Tap along once and the gold line follows the singer from then on, here and in Stage mode. Or play now with the words moving at an even pace: they won\'t match exactly.'
+        ask.appendChild(el('p', '', canEdit() ? 'Tap along once and the gold line follows the singer from then on, here and in Gig mode. Or play now with the words moving at an even pace: they won\'t match exactly.'
           : 'Whoever edits songs can set them to scroll once. Until then the words move at an even pace through the recording: they won\'t match the singer exactly.'));
         var row = el('div', 'pa-ask-row');
         if (canEdit() && L.openTiming) {

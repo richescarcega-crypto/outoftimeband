@@ -253,6 +253,7 @@
       '#oot-chopro .lyr-part.inst{border-left-style:dashed;}',
       '#oot-chopro .lyr-pline{font-size:15px;line-height:1.4;color:var(--sh-value,#fff);white-space:pre-wrap;overflow-wrap:anywhere;}',
       '#oot-chopro .lyr-pinst{font-size:14px;font-style:italic;color:var(--sh-muted,#d8e4f8);}',
+      '#oot-chopro .cp-left{font-size:14px;line-height:1.4;color:var(--sh-value,#fff);margin-top:8px;overflow-wrap:anywhere}#oot-chopro .cp-left b{display:block;font-weight:600}',
       '#oot-chopro .cp-sum{font-size:13px;color:var(--sh-muted,#d8e4f8);margin-top:8px;}',
       '#oot-chopro .cp-foot{display:flex;gap:8px;margin-top:14px;position:sticky;bottom:-1px;padding-top:8px;background:inherit;}',
       '#oot-chopro .cp-foot button{flex:1;}'
@@ -344,7 +345,7 @@
     var prev = el('div', 'lyr-prev'); cardEl.appendChild(prev);
     var count = el('div', 'lyr-count'); cardEl.appendChild(count);
     var foot = el('div', 'lyr-foot');
-    var stageBtn = btn('onb-secondary lyr-stage', 'Preview in Stage mode');
+    var stageBtn = btn('onb-secondary lyr-stage', 'Preview in Gig mode');
     foot.appendChild(stageBtn);
     var saveBtn = null;
     if (edit) { saveBtn = btn('onb-primary lyr-save', 'Save'); foot.appendChild(saveBtn); }
@@ -382,7 +383,7 @@
       if (!x2.hidden) {
         x2.textContent = '';
         var r0 = reps[0];
-        x2.appendChild(el('div', '', '“' + r0.label + '” is marked x' + r0.times + (reps.length > 1 ? ' (and ' + (reps.length - 1) + ' more)' : '') + '. Stage mode shows every line in the order it\'s sung.'));
+        x2.appendChild(el('div', '', '“' + r0.label + '” is marked x' + r0.times + (reps.length > 1 ? ' (and ' + (reps.length - 1) + ' more)' : '') + '. Gig mode shows every line in the order it\'s sung.'));
         var row = el('div', 'lyr-x2-row');
         var out = btn('onb-primary lyr-x2-out', 'Write it out ' + (reps.length > 1 ? 'in full' : r0.times + ' times'));
         var once = btn('onb-secondary lyr-x2-once', 'Keep it once');
@@ -530,11 +531,12 @@
     var res = null, facts = [], from = {}, turn = 0;
     function draw() {
       out.textContent = '';
-      res = !ta.value.trim() ? null : from.chordPro || C.looksLike(ta.value) ? C.parse(ta.value) : { meta: {}, parts: L.parse(ta.value), stats: {} };
+      var imp = { left: [] };
+      res = !ta.value.trim() ? null : from.chordPro || C.looksLike(ta.value) ? C.parse(ta.value) : { meta: {}, parts: L.parse(ta.value, imp), stats: {}, left: imp.left };
       if (res && !res.meta.title && from.title) { res.meta.title = from.title; res.meta.artist = res.meta.artist || from.artist; }
       use.disabled = !(res && res.parts.length);
       if (!res) return;
-      if (!res.parts.length) { warn('No lyrics found in it.'); return; }
+      if (!res.parts.length) { warn(['No lyrics found in it.'].concat(F.leftText(res.left)).join(' ')); return; }
       var big = F.limits(res.parts);
       if (big) { use.disabled = true; warn(big.why === 'line' ? 'One line is too long to show on stage. Put each line of the song on its own line, then try again.' : 'This is too long to be one song\u2019s lyrics. Remove what isn\u2019t part of the song, then try again.'); }
       var m = res.meta;
@@ -575,6 +577,8 @@
       if (res.stats.chords) bits.push('chords kept for later, not shown yet');
       if (res.stats.skipped) bits.push(res.stats.skipped + ' tab or grid section' + (res.stats.skipped === 1 ? '' : 's') + ' left out');
       out.appendChild(el('div', 'cp-sum', bits.join(' · ')));
+      var lt = F.leftText(res.left);
+      if (lt.length) { var lb = el('div', 'cp-left'); lb.appendChild(el('b', '', 'Not brought in')); lt.forEach(function (t) { lb.appendChild(el('div', '', t)); }); out.appendChild(lb); }
     }
     function warn(t) { out.appendChild(el('div', 'cp-warn', t)); }
     function norm(x) { return String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
@@ -963,7 +967,7 @@
       }
       function draw() {
         srcLive.hidden = st.src !== 'yt'; srcYt.hidden = st.src === 'yt' || !yt;
-        srcSay.textContent = st.src === 'yt' ? '' : 'Tap while the band plays. Live timing works in Stage mode, not in Practice.' + (yt ? '' : ' To use a recording, add its YouTube link in Song details.');
+        srcSay.textContent = st.src === 'yt' ? '' : 'Tap while the band plays. Live timing works in Gig mode, not in Practice.' + (yt ? '' : ' To use a recording, add its YouTube link in Song details.');
         srcSay.hidden = st.src === 'yt';
         var m = mtr();
         bpmWord.textContent = 'BPM ' + m.note + ' ';
@@ -1148,7 +1152,7 @@
           // A corrected BPM is the song's BPM (Stage mode's click and the setlist use it too).
           if (bpmChanged) { try { var d2 = Object.assign({}, (root.songDetails || {})[String(song.id)] || {}, { bpm: st.bpm }); root._ootSongDetailsWrite(song.id, d2); root.songDetails[String(song.id)] = d2; var lib = (root.library || []).find(function (q) { return String(q.id) === String(song.id); }); if (lib) { lib.bpm = st.bpm; if (root._saveLibrarySong) root._saveLibrarySong(lib); } var bf = document.getElementById('si-bpm'); if (bf && root.editingSongId === song.id) bf.value = String(st.bpm); } catch (e) {} }
           close();
-          toast('Lyrics set to scroll for ' + song.title + (bpmChanged ? ' (BPM ' + st.bpm + ')' : '') + (st.src === 'yt' ? ', for practice and for Stage mode at the gig' : ', for Stage mode at the gig'), 'success');
+          toast('Lyrics set to scroll for ' + song.title + (bpmChanged ? ' (BPM ' + st.bpm + ')' : '') + (st.src === 'yt' ? ', for practice and for Gig mode' : ', for Gig mode'), 'success');
           refreshCards(song.id);
         }, function () { saveB.textContent = 'Save'; setMsg('Not saved. Check the connection and try again.'); draw(); });
       };

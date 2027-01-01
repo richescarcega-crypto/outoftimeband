@@ -65,7 +65,7 @@ async function setlistMenu(page, name, label) {
   await J.openTab(page, 'sets', '#sll .slc');
   const card = page.locator('#sll .slc', { hasText: name }).first();
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
-  if (label === 'Stage mode') return page.locator('#sll .sl-stage-go').first().click();   // its own button, under the setlist's title
+  if (label === 'Gig mode') return page.locator('#sll .sl-stage-go').first().click();   // its own button, under the setlist's title
   await page.locator('.setlist-expanded-kebab').first().click();
   await page.locator('button.songs-sheet-btn', { hasText: label }).first().click();
 }
@@ -142,26 +142,26 @@ test('FIND1 a musician types "stage", "lyrics", "alerts" and a song name, and Ta
   // The empty box suggests common searches; a suggestion fills the box.
   await openFind(p);
   const chips = await p.$$eval('#oot-find .fnd-chip', (b) => b.map((x) => x.textContent));
-  assert.ok(chips.includes('Stage mode') && chips.includes('Lyrics') && chips.includes('Alerts'), 'suggestions: ' + chips);
+  assert.ok(chips.includes('Gig mode') && chips.includes('Lyrics') && chips.includes('Alerts'), 'suggestions: ' + chips);
   await shot(p, 'find-empty');
 
   // "stage": the three stage things, each with where it lives, and the lesson about it.
   await search(p, 'stage');
   const names = await featureNames(p);
-  for (const n of ['Stage mode', 'Printable setlist: print or phone copy', 'On stage (quiet alerts)', 'Stage settings: click, count-in, text size, pedal']) assert.ok(names.includes(n), n + ' in ' + names);
-  assert.equal(names[0], 'Stage mode');
-  assert.equal(await featureCard(p, 'Stage mode').locator('.fnd-where').innerText(), 'Setlists → a setlist → Stage');
+  for (const n of ['Gig mode', 'Printable setlist: print or phone copy', 'On stage (quiet alerts)', 'Gig setup: click, count-in, text size, pedal']) assert.ok(names.includes(n), n + ' in ' + names);
+  assert.equal(names[0], 'Gig mode');
+  assert.equal(await featureCard(p, 'Gig mode').locator('.fnd-where').innerText(), 'Setlists → a setlist → Gig mode');
   assert.equal(await featureCard(p, 'On stage (quiet alerts)').locator('.fnd-where').innerText(), 'Home → ⋮ → My notifications → On stage');
   assert.equal(await featureCard(p, 'Printable setlist: print or phone copy').locator('.fnd-how').count(), 1, 'Show me how where a lesson exists');
   // The lesson about it is its card's Show me how, and is not listed a second time under Lessons (FIND-RETURN).
   assert.ok(!(await p.$$eval('#oot-find .fnd-lesson b', (b) => b.map((x) => x.textContent))).includes('Print or share a setlist'), 'the lesson about it, once (on its card)');
   assert.ok((await p.innerText('#oot-find .fnd-body')).includes('In your band') === false, 'no band item is called stage');
   await shot(p, 'find-stage');
-  await featureCard(p, 'Stage mode').locator('.fnd-go').click();
+  await featureCard(p, 'Gig mode').locator('.fnd-go').click();
   await p.waitForSelector('#oot-stagemode');
   assert.equal(await p.locator('#oot-find').count(), 0, 'Find closed');
-  assert.equal(await p.innerText('#oot-stagemode .sm-title'), 'Harbor Lights', 'Stage mode on the next gig\'s setlist');
-  assert.ok(await p.locator('#sc-sets.on').count(), 'behind it: Setlists, where Stage mode lives');
+  assert.equal(await p.innerText('#oot-stagemode .sm-title'), 'Harbor Lights', 'Gig mode on the next gig\'s setlist');
+  assert.ok(await p.locator('#sc-sets.on').count(), 'behind it: Setlists, where Gig mode lives');
   await p.click('#oot-stagemode .sm-x');
   await p.waitForSelector('#oot-stagemode', { state: 'detached' });
   assert.equal(await p.locator('#sll .expanded-setlist-header', { hasText: 'Dockside Set' }).count(), 1, 'the setlist is open underneath');
@@ -243,7 +243,7 @@ test('FIND2 leader-only actions show to a musician as Bandleader only; the bandl
   // Stage settings opens straight from Find (no setlist needed).
   await openFind(k);
   await search(k, 'count-in');
-  assert.equal((await featureNames(k))[0], 'Stage settings: click, count-in, text size, pedal');
+  assert.equal((await featureNames(k))[0], 'Gig setup: click, count-in, text size, pedal');
   await k.click('#oot-find .fnd-go[data-f="stage-settings"]');
   await k.waitForSelector('#oot-stageset', { state: 'visible' });
   await k.click('#oot-stageset .ss-done');
@@ -261,7 +261,7 @@ test('FIND2 leader-only actions show to a musician as Bandleader only; the bandl
   assert.match(await k.innerText('#gig-detail-modal'), /(^|\n)\s*Date/i, 'the gig form has its date');
 });
 
-test('FIND3 Help keeps one search box, and it finds features too: "stage" lists Stage mode with Take me there, plus the lessons', { timeout: 120000 }, async () => {
+test('FIND3 Help keeps one search box, and it finds features too: "stage" lists Gig mode with Take me there, plus the lessons', { timeout: 120000 }, async () => {
   const p = rue.page;
   await J.openTab(p, 'home', '#home-menu-btn');
   await openHomeMenu(p);
@@ -275,9 +275,9 @@ test('FIND3 Help keeps one search box, and it finds features too: "stage" lists 
   await p.fill('#oot-help #hlp-find-input', 'stage');
   await p.waitForTimeout(80);
   const feats = await p.$$eval('#oot-help .hlp-feats .hlp-ff:not(.hlp-ff-lo) .hlp-ff-n', (els) => els.map((e) => e.textContent));
-  assert.equal(feats[0], 'Stage mode', 'the feature first: ' + feats);
+  assert.equal(feats[0], 'Gig mode', 'the feature first: ' + feats);
   const card = p.locator('#oot-help .hlp-ff[data-f="stage-mode"]');
-  assert.equal(await card.locator('.hlp-ff-w').innerText(), 'Setlists → a setlist → Stage');
+  assert.equal(await card.locator('.hlp-ff-w').innerText(), 'Setlists → a setlist → Gig mode');
   const lessons = await p.$$eval('#oot-help .hlp-topic:not([hidden]) .hlp-item:not([hidden]) b', (els) => els.filter((e) => e.offsetParent).map((e) => e.textContent));
   assert.ok(lessons.includes('Print or share a setlist'), 'and the lessons, in the same list: ' + lessons);
   assert.ok(await p.locator('#oot-help .hlp-nofind').isHidden());
@@ -285,7 +285,7 @@ test('FIND3 Help keeps one search box, and it finds features too: "stage" lists 
   await card.locator('.hlp-ff-go').click();
   await p.waitForSelector('#oot-stagemode');
   assert.equal(await p.locator('#oot-help').count(), 0, 'Help closed');
-  assert.equal(await p.innerText('#oot-stagemode .sm-title'), 'Harbor Lights', 'Stage mode on the next gig\'s setlist');
+  assert.equal(await p.innerText('#oot-stagemode .sm-title'), 'Harbor Lights', 'Gig mode on the next gig\'s setlist');
   await p.click('#oot-stagemode .sm-x');
   await p.waitForSelector('#oot-stagemode', { state: 'detached' });
   // The phone's Back closes Find and stays in the app (Playwright's goBack is the history step Android's Back takes).
@@ -296,19 +296,19 @@ test('FIND3 Help keeps one search box, and it finds features too: "stage" lists 
   assert.ok(await p.locator('#tb-home').isVisible(), 'still in the app');
 });
 
-test('FIND4 with no signal, Find still lists everything and Take me there still opens Stage mode', { timeout: 120000 }, async () => {
+test('FIND4 with no signal, Find still lists everything and Take me there still opens Gig mode', { timeout: 120000 }, async () => {
   const p = rue.page;
   await rue.ctx.setOffline(true);
   try {
     assert.equal(await p.evaluate(() => navigator.onLine), false, 'the phone is offline');
     await openFind(p);
     await search(p, 'stage');
-    assert.ok((await featureNames(p)).includes('Stage mode'));
+    assert.ok((await featureNames(p)).includes('Gig mode'));
     await search(p, 'dockside');
     assert.equal(await p.locator('#oot-find .fnd-setlist', { hasText: 'Dockside Set' }).count(), 1, 'the setlist, from what the phone has');
     assert.equal(await p.locator('#oot-find .fnd-event', { hasText: 'Dockside Friday' }).count(), 1, 'the gig');
     await search(p, 'stage');
-    await featureCard(p, 'Stage mode').locator('.fnd-go').click();
+    await featureCard(p, 'Gig mode').locator('.fnd-go').click();
     await p.waitForSelector('#oot-stagemode');
     assert.equal(await p.innerText('#oot-stagemode .sm-title'), 'Harbor Lights');
     await p.click('#oot-stagemode .sm-x');

@@ -56,12 +56,12 @@ async function setlistMenu(page, name, label) {
   await J.openTab(page, 'sets', '#sll .slc');
   const card = page.locator('#sll .slc', { hasText: name }).first();
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
-  if (label === 'Stage mode') return page.locator('#sll .sl-stage-go').first().click();   // its own button, under the setlist's title
+  if (label === 'Gig mode') return page.locator('#sll .sl-stage-go').first().click();   // its own button, under the setlist's title
   await page.locator('.setlist-expanded-kebab').first().click();
   // MENU-DIM-FLASH (Dec 24): items that load before their sheet opens keep the menu up until the sheet (or a note) is
   // there: every frame from the tap shows the menu, the sheet or the note, never the bare page. Logged per frame
   // (page code reading the screen; inspection only).
-  const watch = /Publish for the gig|Printable setlist|Stage mode/.test(label);
+  const watch = /Publish for the gig|Printable setlist|Gig mode/.test(label);
   if (watch) await page.evaluate(() => {
     const L = window.__menuFrames = { frames: 0, bare: 0, done: false }, t0 = performance.now();
     const shown = (el) => !!el && el.isConnected && el.getClientRects().length > 0;

@@ -106,6 +106,7 @@ export function journeys(getServer) {
   async function phone(label, forbid = [], init, ctxOpts) {
     const s = await startWatchedPage(label, [...OOT_ROSTER, ...forbid], getServer().origin, Object.assign({ permissions: ['clipboard-read', 'clipboard-write'] }, ctxOpts || {}));
     if (init) await s.page.addInitScript(init);
+    s.page.ootSaid = []; s.page.on('console', (m) => { if (m.type() === 'error') s.page.ootSaid.push(m.text().slice(0, 160)); });   // for waitOnb's message below
     return s;
   }
   async function waitOnb(page, state, timeout = 15000) {
@@ -113,7 +114,10 @@ export function journeys(getServer) {
     // to agree before its bands open; a person taps Agree, so this does too, unless the test waits for that card.
     const reached = await page.waitForFunction((st) => { const o = document.getElementById('oot-onboard'); const on = o && o.style.display !== 'none' ? o.getAttribute('data-onb') : null;
       if (st !== 'terms' && on === 'terms') { const b = o.querySelector('.onb-terms-agree'); return b && !b.disabled ? 'terms' : false; }   // saving: wait
-      return (st === 'none' ? !on : on === st) ? 'ok' : false; }, state, { timeout });
+      return (st === 'none' ? !on : on === st) ? 'ok' : false; }, state, { timeout }).catch(async (e) => {
+      // A sign-up step that never comes: say which step was showing and what the phone logged (so far, the database library's own crash).
+      const at = await page.evaluate(() => { const o = document.getElementById('oot-onboard'); return o && o.getAttribute('data-onb'); }).catch(() => '?');
+      e.message += '\nSTUCK-SIGN-UP wanted "' + state + '", showing "' + at + '", logged ' + JSON.stringify((page.ootSaid || []).slice(-6)); throw e; });
     if ((await reached.jsonValue()) === 'terms') {
       // Someone who ticked the box as they made this account on this phone must never be asked again: that's a fault, not a step.
       const email = await page.evaluate(() => (firebase.auth().currentUser || {}).email || '');
