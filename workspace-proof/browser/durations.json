@@ -1,4 +1,5 @@
 {
+ "browser/crashrule.browser.test.mjs": 190,
  "browser/tonightgigmode.browser.test.mjs": 110,
  "browser/songsave.browser.test.mjs": 60,
  "browser/importwords.browser.test.mjs": 7,
