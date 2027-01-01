@@ -24,7 +24,9 @@
       'On a tablet, Pay and the Calendar open nothing until you tap a payout or a date.',
       'On a tablet, the Pay log is closed until you tap its heading. What is still owed shows above it.',
       'On a tablet, the calendar key is in the Calendar\u2019s heading again.',
-      'Turning a tablet keeps the song, contact or payout you have open, and the words you were typing.'] },
+      'Turning a tablet keeps the song, contact or payout you have open, and the words you were typing.',
+      'A song you have open shows a bandmate\u2019s change, such as a new key, right away. Saving your change no longer puts the old one back.',
+      'In Gig mode, the flashing click stays in time after a call or anything else cuts off the sound.'] },
     { date: '2026-12-31-3', notes: [
       'Stage mode is now called Gig mode, and Stage settings is Gig setup. On an open setlist, tap Gig mode.',
       'Gig mode has a Full screen button: only your lyrics, larger when your phone or tablet is sideways. While a song plays, tap the words, then hold Next song to change songs.',

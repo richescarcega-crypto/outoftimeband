@@ -302,7 +302,7 @@
   }
   function songKeep() {
     if (!unsaved() || !song.was) return;
-    var now = boxes(), diff = {}, n = 0; Object.keys(now).forEach(function (k) { if (now[k] !== song.was[k]) { diff[k] = now[k]; n++; } });
+    var now = boxes(), diff = {}, n = 0; Object.keys(now).forEach(function (k) { if (now[k] !== song.was[k] || W._ootSiOver[W.SI_BOX[k]]) { diff[k] = now[k]; n++; } });
     if (n) { waiting[songKey(song.id)] = diff; before[songKey(song.id)] = song.was; }
   }
   function putBack(sid) {
@@ -311,6 +311,9 @@
     if ('keys' in d && d.keys !== !!W.editingSongKeys) W.toggleSongKeys();
     ['band', 'mine'].forEach(function (m) { if (m in d) { W._siNotesDraft[m] = d[m]; if (W.notesMode === m) id('si-notes').value = d[m]; } });
     if ('si-title-edit' in d || 'si-artist-edit' in d) W.OOT_SONG_PAGE.names(true, true);
+    var old = before[k]; if (old && song.was) Object.keys(d).forEach(function (x) { if (W.SI_BOX[x] && x !== 'band' && x !== 'mine' && old[x] !== song.was[x] && d[x] !== song.was[x]) W._ootSiOver[W.SI_BOX[x]] = true; });   // a bandmate changed it since
+    if (old && song.was) Object.keys(d).forEach(function (x) { song.was[x] = old[x]; });   // kept again later against the same words
+    if (old && W._ootSiWas) Object.keys(d).forEach(function (x) { if (W.SI_BOX[x]) W._ootSiWas[W.SI_BOX[x]] = x === 'si-bpm' ? parseInt(old[x]) || 0 : typeof old[x] === 'string' && x !== 'band' && x !== 'mine' ? old[x].trim() : old[x]; });   // typed over what was there then: Save says so if a bandmate changed it since
     if (page()._ootSave) page()._ootSave.update();
   }
   /** showSongInfo is about to fill the page. True: not now (the same song is open as it is, or it asks first). */
@@ -328,9 +331,9 @@
   /** Someone tapped a song (js/oot-app.js _ootOpenSong): it opens where they are. */
   function songAsked() { song.asked = true; }
   /** Saved in a window over another tab: what was typed beside the list still waits, but not in a box this save changed. */
-  function songSaved(sid) {
-    var k = songKey(sid), d = waiting[k], was = before[k], now; if (!d) return;
-    now = boxes(); Object.keys(d).forEach(function (x) { if (now[x] !== was[x]) delete d[x]; });
+  function songSaved(sid, ch) {   // ch: what this save changed. A box a bandmate changed still waits, and Save says so
+    var k = songKey(sid), d = waiting[k]; if (!d) return;
+    Object.keys(d).forEach(function (x) { if (ch[W.SI_BOX[x] || x]) delete d[x]; });
     if (!Object.keys(d).length) delete waiting[k];
   }
   /** Held upright, a song opened in Songs has the page to itself. Not one opened over another tab, nor Add new song. */
@@ -347,6 +350,13 @@
     song.sig = songSig(sid); song.was = boxes(); song.of = String(sid);   // on a phone's page and held upright too: it may turn, or its window grow, with words typed since
     if (!W._ootTab()) return;
     putBack(sid); if (docked()) markSong(true);
+  }
+  function songAway() { return docked() && !on('songs'); }
+  /** The open page took the band's news in these boxes (js/oot-app.js _ootSiNews), beside the list or on its own page (it may turn). left: one has the cursor in it, and waits. */
+  function songNews(did, left) {
+    if (!song.was || song.of !== String(W.editingSongId)) return;
+    var now = boxes(); Object.keys(did).forEach(function (x) { song.was[x] = now[x]; });
+    if (!left) song.sig = songSig(song.of);
   }
   function songFloat() { songPage(false); song.last = ''; if (!docked()) return; songKeep(); W._ootSaveForget('song-info-modal'); move(false); page().classList.remove('on'); }
   function songClosed() {
@@ -368,13 +378,22 @@
       if (me && show) measured(function () { var l = id('library-list'), a = l.getBoundingClientRect(), b = r.getBoundingClientRect(); if (b.top < a.top || b.bottom > a.bottom) l.scrollTop += b.top - a.top - (a.height - b.height) / 2; });
     });
   }
+  /** Typed for a song, then a window took the page, and a bandmate removed that song: said, not dropped in silence. */
+  function songOrphans() {
+    if (!Object.keys(waiting).length || W._ootSongStore().status() !== 'ready') return;
+    Object.keys(waiting).forEach(function (k) {
+      var at = k.indexOf('|'), sid = k.slice(at + 1); if (k.slice(0, at) !== String(W._ootBandIdNow()) || libSong(sid)) return;
+      delete waiting[k]; if (!W._ootSongsOff[sid]) W.toast('Someone removed ' + (before[k] || {})['si-title-edit'] + ' from Songs. What you typed for it isn\'t saved.', { tone: 'info', duration: 9000 });
+    });
+  }
   /** After the list is drawn: the song that is open stays open; else, held sideways, the first in the list. */
   function songFill() {
     if (!on('songs') || !W._ootIsBandMode()) return;
     if (docked() && !side()) undock(true);   // turned upright while another tab was open
-    var m = page(); songPane();
+    var m = page(); songPane(); songOrphans();
     if (m.classList.contains('on') && !docked()) { markSong(); return; }   // Add new song, or a window over the tab
     var s = libSong(song.id), first = !s && (W.library || []).slice().sort(function (a, b) { return String(a.title || '').localeCompare(String(b.title || '')); })[0];
+    if (!s && docked() && unsaved()) { W._ootSiGone(); if (page()._ootGone) return; }   // a bandmate removed it, with something typed here
     if (!s && docked()) { W._ootSaveForget('song-info-modal'); m.classList.remove('on'); song.touched = false; }   // deleted
     id('sc-songs').classList.toggle('song-none', !s && !first);
     if (!s && !first) { song.id = ''; if (docked()) move(false); return; }
@@ -685,7 +704,7 @@
   W.OOT_TABLET_PANES = { sets: sets, openSet: openSet, setTime: setTime, songHeads: songHeads, keyBpm: keyBpm, chat: chat, thread: thread, passing: function () { return !!pass; },
     gigs: gigs, calFill: calFill, openDay: openDay, openEvent: openEvent, openRow: openRow, markAgenda: markAgenda, gigHost: gigHost, dayShut: dayShut, dayOpen: dayOpen, gigLaid: gigLaid, looked: looked, refreshGigs: refreshGigs, dayNames: dayNames,
     unpick: function () { W.closeDayDrawer(); },   // a walkthrough: wait for a day to be tapped
-    songHeld: songHeld, songAsked: songAsked, songSaved: songSaved, songPlace: songPlace, songShown: songShown, songFill: songFill, songFloat: songFloat, songClosed: songClosed, songStays: songStays, songKeep: songKeep,
+    songHeld: songHeld, songAsked: songAsked, songSaved: songSaved, songPlace: songPlace, songShown: songShown, songNews: songNews, songAway: songAway, songFill: songFill, songFloat: songFloat, songClosed: songClosed, songStays: songStays, songKeep: songKeep,
     matesIsOpen: matesOpen, matesShut: matesShut, matesLeft: matesLeft, mates: mates, openMate: openMate, openContacts: openContacts, mateInto: mateInto,
     payHere: payHere, payIsOpen: function () { return payHere() && !!payDock(); }, payShut: payShut, payAway: payAway, payPlace: payPlace, paySums: paySums, payPick: paySent, payLeft: payLeft, payFill: payFill, payLog: payLog, payPassing: function (ov) { return ov.classList.contains('oot-docked') && !paid.tapped; },
     songPick: function (sid) { song.id = String(sid); song.touched = true; },
