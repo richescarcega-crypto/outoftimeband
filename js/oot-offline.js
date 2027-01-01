@@ -55,7 +55,10 @@
     var projectId = '';
     try { projectId = db.app.options.projectId; } catch (e) {}
     if (needsWipe()) wipe(projectId);
-    try {
+    // DB-CRASH: this copy just lost the phone's saved data to another open copy of the app. Taking it back would stop that
+    // one in turn, and so on. This one runs from the network until it's next opened.
+    if (root.OOT_DB_GUARD && root.OOT_DB_GUARD.noCopy) state.persist = 'memory';
+    else try {
       // One tab keeps the copy (no tab sharing). Shared tabs made a reopened app wait 3 to 5 seconds for the closed
       // one's turn before anything came from the server. A second open tab of the app can't have the copy: it carries
       // on from the network only, as private browsing or an old browser does.

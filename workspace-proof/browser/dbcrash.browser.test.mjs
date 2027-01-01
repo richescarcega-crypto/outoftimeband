@@ -47,7 +47,9 @@ const reloaded = async (s, was) => { const t = Date.now(); while (s.loads <= was
 const say = async (page, text) => { await page.fill('#cin', text); await page.click('#send-btn'); };
 const seesInChat = (page, text) => page.waitForFunction((x) => document.getElementById('cmsgs').innerText.includes(x), text, { timeout: 15000 });
 // Pictures only, in both themes (the light one is switched with body.classList; nothing is asserted from it).
-const both = async (page, name) => { for (const t of ['dark', 'light']) { await page.evaluate((l) => document.body.classList.toggle('light', l), t === 'light'); await page.waitForTimeout(300); await shot(page, name + '-' + t); } await page.evaluate(() => document.body.classList.remove('light')); };
+/** The opening logo is over the page for up to 6 seconds after a load. */
+const splashGone = (page) => page.waitForSelector('#oot-splash', { state: 'detached', timeout: 15000 });
+const both = async (page, name) => { await splashGone(page); for (const t of ['dark', 'light']) { await page.evaluate((l) => document.body.classList.toggle('light', l), t === 'light'); await page.waitForTimeout(300); await shot(page, name + '-' + t); } await page.evaluate(() => document.body.classList.remove('light')); };
 const bandId = async () => Object.keys(await listDocs(testEnv, 'bands'))[0];
 
 // 30 refused reads, each stopped and started again before the refusal arrives (what a quick screen or band change does).
@@ -129,16 +131,23 @@ test('DBG3 a message sent just as the library dies arrives once on the bandmate\
   await J.join(sam, await J.inviteLink(pat.page), 'Sam Reed', 'sam.dbg3@example.test', BAND);
   await J.openBandChat(sam.page); await J.openBandChat(pat.page);
   await say(pat.page, 'Soundcheck at five'); await seesInChat(sam.page, 'Soundcheck at five');
-  // Pat's library dies as Send is tapped.
-  let was = pat.loads;
-  await pat.page.fill('#cin', 'Bring the spare amp');
-  await kill(pat.page, "document.getElementById('send-btn').click();");
-  await reloaded(pat, was);
-  await waitForToast(pat.page, (t) => /Reconnected\. Your last change is saved\./.test(t.text), 20000);
-  await seesInChat(sam.page, 'Bring the spare amp');
-  await pat.page.waitForSelector('#sc-chat.on');   // back on the tab they were on
-  const msgs = Object.values(await listDocs(testEnv, 'bands/' + await bandId() + '/messages')).filter((m) => /spare amp/.test(JSON.stringify(m)));
-  assert.equal(msgs.length, 1, 'sent once, not twice');
+  // Pat's library dies as Send is tapped, on a quick page and on a slow one (Chrome runs it six times slower).
+  const cdp = await pat.ctx.newCDPSession(pat.page); let was;
+  for (const [text, slow] of [['Bring the spare amp', 1], ['Bring the long cable', 6]]) {
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow });
+    was = pat.loads;
+    await pat.page.fill('#cin', text);
+    await kill(pat.page, "document.getElementById('send-btn').click();");
+    await reloaded(pat, was);
+    await toastLike(pat.page, /^Reconnected\. Your last change is saved\.$/);
+    // "Saved" is only said when it is: the server has it at that moment, once.
+    const msgs = Object.values(await listDocs(testEnv, 'bands/' + await bandId() + '/messages')).filter((m) => JSON.stringify(m).includes(text));
+    assert.equal(msgs.length, 1, text + ': sent once, not twice');
+    await seesInChat(sam.page, text);
+    await pat.page.waitForSelector('#sc-chat.on');   // back on the tab they were on
+    assert.equal(pat.loads, was + 1); await pat.page.waitForSelector('#cin', { state: 'visible' });
+  }
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   // Sam's phone is only looking at the calendar when its library dies: it comes back alone, and hears from Pat again.
   await J.openTab(sam.page, 'cal', '#sc-cal');
   await sam.page.waitForTimeout(3200);   // just looking: nothing they tapped is still being done
@@ -647,6 +656,139 @@ test('DBG24 agreed on this phone but it never got saved: asked once more, and to
   await both(p, 'dbg24-terms-again');
   await p.click('#oot-onboard .onb-terms-agree'); await J.waitOnb(p, 'create-band');
   assert.ok(Object.values(await listDocs(testEnv, 'users'))[0].termsV);
+  await s.ctx.close();
+});
+
+// SHORTCUT: the other way the library dies, seen online Jan 1: the error is thrown before its work queue can note it. From then
+// on the queue does nothing, yet no later call says so.
+const QUIET_KILL = "db._delegate._queue.enqueueAndForget(() => { throw new Error('FIRESTORE (10.7.1) INTERNAL ASSERTION FAILED: Unexpected state'); });";
+
+test('DBG25 the library dies without noting it itself: the page doesn\'t freeze, and the app reconnects, at sign-up from an invitation and on a page nobody is touching', async () => {
+  const s = await phone('DBG25-pat'), sam = await phone('DBG25-sam'), p = sam.page; let noted = 0;
+  p.on('console', (m) => { if (/INTERNAL UNHANDLED/.test(m.text())) noted++; });
+  await startBand(s, 'Pat Lane', 'pat.dbg25@example.test', BAND);
+  const link = await J.inviteLink(s.page);
+  await p.addInitScript(() => { window.addEventListener('unhandledrejection', () => { sessionStorage.setItem('__errors', Number(sessionStorage.getItem('__errors') || 0) + 1); }); });
+  await signUpForm(p, link);
+  await p.evaluate(`(() => { const off = firebase.auth().onAuthStateChanged((u) => { if (u) { setTimeout(off, 0); setTimeout(() => { ${QUIET_KILL} }, 35); } }); })()`);
+  let was = sam.loads;
+  await J.createAccount(p, 'Sam Reed', 'sam.dbg25@example.test');
+  await reloaded(sam, was); await J.waitOnb(p, 'join');
+  const errors = await p.evaluate(() => Number(sessionStorage.getItem('__errors')));
+  assert.ok(errors > 0 && errors < 50, 'the page was not kept busy by its own errors: ' + errors);
+  assert.doesNotMatch((await sam.screens()).join(), /terms/, 'not asked to agree twice');
+  await p.click('#oot-onboard .onb-join'); await J.waitOnb(p, 'none'); await J.homeShows(p, BAND);
+  await p.waitForTimeout(3200);
+  was = sam.loads; await p.evaluate(QUIET_KILL); await reloaded(sam, was);
+  await toastLike(p, /^Reconnected\.$/);
+  await J.openBandChat(p); await say(p, 'In the band now'); await J.openBandChat(s.page); await seesInChat(s.page, 'In the band now');
+  assert.equal(sam.loads, was + 1); assert.equal(noted, 0, 'it was the kind the library does not note');
+  await s.ctx.close(); await sam.ctx.close();
+});
+
+test('DBG26 the app open twice on one phone: the copy left in the background comes back, reconnects once, keeps a message sent at that moment, and the two never set each other off', async () => {
+  const s = await phone('DBG26-pat'), one = s.page;
+  await startBand(s, 'Pat Lane', 'pat.dbg26@example.test', BAND); await J.openBandChat(one);
+  // SHORTCUT: Chrome is told to freeze the page, as a phone does by itself to one left in the background.
+  const cdp = await s.ctx.newCDPSession(one), freeze = (on) => cdp.send('Page.setWebLifecycleState', { state: on ? 'frozen' : 'active' });
+  await one.fill('#cin', 'From the first one');
+  await freeze(true); await new Promise((r) => setTimeout(r, 6500));   // its hold on the phone's saved copy runs out after 5 seconds
+  const two = { page: await s.ctx.newPage(), loads: 0 }; two.page.on('load', () => { two.loads++; });
+  await two.page.goto(J.appUrl()); await J.homeShows(two.page, BAND);
+  assert.equal(await two.page.evaluate(() => OOT_OFFLINE._state.persist), 'on', 'the second one has the phone\'s saved copy now');
+  let a = s.loads; const b = two.loads;
+  const sent = one.evaluate(() => { document.getElementById('send-btn').click(); });   // a frozen page may hold this until it's back
+  await freeze(false); await sent; await reloaded(s, a);
+  await toastLike(one, /^Reconnected\. Your last change is saved\.$/);
+  await J.openBandChat(two.page); await seesInChat(two.page, 'From the first one');
+  const count = async (x) => Object.values(await listDocs(testEnv, 'bands/' + await bandId() + '/messages')).filter((m) => JSON.stringify(m).includes(x)).length;
+  await one.waitForTimeout(9000);   // two rounds of the library's own check of who has the copy
+  assert.deepEqual([s.loads, two.loads], [a + 1, b], 'one reconnect, and the other copy never noticed');
+  await J.openBandChat(one); await say(one, 'Back on the first'); await seesInChat(two.page, 'Back on the first');
+  await say(two.page, 'And the second'); await seesInChat(one, 'And the second');
+  // Nobody touching it: put away and brought back again, it has nothing to lose.
+  a = s.loads; await freeze(true); await new Promise((r) => setTimeout(r, 6500)); await freeze(false); await one.waitForTimeout(5000);
+  assert.deepEqual([s.loads, two.loads], [a, b]);
+  // The other way round: the second is put away, the first is opened afresh and has the saved copy again. The second reconnects once too.
+  const cdp2 = await s.ctx.newCDPSession(two.page);
+  await cdp2.send('Page.setWebLifecycleState', { state: 'frozen' }); await new Promise((r) => setTimeout(r, 6500));
+  await one.reload(); await J.homeShows(one, BAND); assert.equal(await one.evaluate(() => OOT_OFFLINE._state.persist), 'on'); a = s.loads;
+  await cdp2.send('Page.setWebLifecycleState', { state: 'active' }); await reloaded(two, b);
+  await one.waitForTimeout(9000);
+  assert.deepEqual([s.loads, two.loads], [a, b + 1], 'once, and it goes no further');
+  await J.openBandChat(two.page); await J.openBandChat(one); await say(two.page, 'Still both here'); await seesInChat(one, 'Still both here');
+  for (const x of ['From the first one', 'Back on the first', 'And the second']) assert.equal(await count(x), 1, x + ': once');
+  await s.ctx.close();
+});
+
+test('DBG27 Delete my account, with the library dead at each look-up: they are told the account isn\'t deleted yet, and finishing it there deletes it', { timeout: 600000 }, async () => {
+  const pat = await phone('DBG27-pat'), s = await phone('DBG27-sam'), p = s.page;
+  await startBand(pat, 'Pat Lane', 'pat.dbg27@example.test', BAND);
+  await J.join(s, await J.inviteLink(pat.page), 'Sam Reed', 'sam.dbg27@example.test', BAND);
+  const b = await bandId(), uid = await p.evaluate(() => firebase.auth().currentUser.uid);
+  await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'Privacy')).click();
+  await p.click('#privacy-modal .oot-delacct .ol-btn');
+  const title = () => p.innerText('#app-confirm-title');
+  await p.waitForSelector('#app-confirm-ok', { state: 'visible' }); assert.equal(await title(), 'Delete your account?');
+  const at = []; let gone = false;
+  for (let n = 1; !gone && n < 30; n++) {
+    await p.click('#app-confirm-ok'); await p.waitForSelector('#oot-del-reauth .ra-pw', { state: 'visible' });
+    await p.fill('#oot-del-reauth .ra-pw', PW);
+    const was = s.loads; await killAtRead(p, n); await p.click('#oot-del-reauth .ra-go');
+    await reconnects(s, was);
+    await p.waitForFunction(() => { const o = document.getElementById('oot-onboard'), c = document.getElementById('app-confirm'); return (c && getComputedStyle(c).display !== 'none') || (!sessionStorage.getItem('oot_db_resume') && o && o.getAttribute('data-onb') === 'welcome'); }, null, { timeout: 30000 });
+    gone = !(await p.isVisible('#app-confirm-ok'));
+    if (gone) break;
+    at.push(await p.evaluate(() => sessionStorage.getItem('__killed')));
+    assert.equal(await title(), 'Your account isn\u2019t deleted yet', 'after ' + at.at(-1));
+    assert.match(await p.innerText('#app-confirm-message'), /Delete it again to finish\./);
+    if (n === 1) { await both(p, 'dbg27-not-deleted-yet'); }
+    // This tab's count of reconnects starts again (SHORTCUT): a person wouldn't meet this many in five minutes.
+    await p.evaluate(() => sessionStorage.removeItem('oot_db_reloads'));
+  }
+  console.error('# DBG27 died at: ' + at.join(', '));
+  assert.ok(at.some((x) => /^bands\//.test(x)) && at.some((x) => /^users\/|^beta/.test(x)), 'before and after they had left the band: ' + at.join(', '));
+  assert.ok(gone, 'it was finished in the end');
+  await toastLike(p, /^Your account is deleted\./);
+  assert.notEqual((await listDocs(testEnv, 'bands/' + b + '/memberships'))[uid].status, 'active');
+  assert.equal((await listDocs(testEnv, 'users'))[uid], undefined);
+  await p.click('#oot-onboard .onb-go-signin'); await p.fill('#oot-onboard .onb-email', 'sam.dbg27@example.test'); await p.fill('#oot-onboard .onb-password', PW); await p.click('#oot-onboard .onb-submit');
+  await p.waitForFunction(() => { const e = document.querySelector('#oot-onboard .onb-error'); return e && e.style.display !== 'none' && e.textContent; }, null, { timeout: 15000 });
+  await p.waitForTimeout(2000); assert.equal(await p.isVisible('#app-confirm-ok'), false, 'and never asked about again');
+  await pat.ctx.close(); await s.ctx.close();
+});
+
+test('DBG28 a musician in two bands who tapped nothing: the library dies as the app saves their busy time by itself; it is saved, and they are not asked to check anything', async () => {
+  const pat = await phone('DBG28-pat'), sam = await phone('DBG28-sam'), p = pat.page;
+  await startBand(pat, 'Pat Lane', 'pat.dbg28@example.test', BAND); const home = await bandId();
+  await startBand(sam, 'Sam Reed', 'sam.dbg28@example.test', 'Copper Moon Band');
+  await J.addGig(sam.page, { months: 1, day: 9, name: 'Moon Night', venue: 'The Anchor', settime: '8:00 PM' }); await J.closeOverlays(sam.page);
+  await J.join(pat, await J.inviteLink(sam.page), null, null, 'Copper Moon Band');
+  await J.openTab(p, 'cal', '#sc-cal .dc');
+  await p.waitForSelector('#oab-ask .oab-yes', { timeout: 20000 }); await p.click('#oab-ask .oab-yes');
+  const busy = async () => Object.keys(await listDocs(testEnv, 'bands/' + home + '/busy')).length;
+  for (const t = Date.now(); !(await busy()); await p.waitForTimeout(200)) assert.ok(Date.now() - t < 15000, 'the first busy time is shared');
+  await p.waitForTimeout(3200);
+  // Pat only has the app open. Sam books another gig; Pat's app shares the busy time, and the library dies right then.
+  await p.evaluate(`(() => { const real = firebase.firestore.DocumentReference.prototype.set; firebase.firestore.DocumentReference.prototype.set = function () { if (/\\/busy\\//.test(this.path) && !window.__k) { window.__k = 1; ${KILL} } return real.apply(this, arguments); }; })()`);
+  const was = pat.loads;
+  await J.addGig(sam.page, { months: 1, day: 16, name: 'Moon Night Two', venue: 'The Anchor', settime: '8:00 PM' });
+  await reloaded(pat, was);
+  await toastLike(p, /^Reconnected/);
+  const said = (await p.evaluate(() => window.__toasts.map((t) => t.text))).filter((t) => /^Reconnected/.test(t));
+  assert.deepEqual([...new Set(said)], ['Reconnected.'], 'why: ' + await p.evaluate(() => OOT_DB_GUARD.asked));
+  for (const t = Date.now(); (await busy()) < 2; await p.waitForTimeout(200)) assert.ok(Date.now() - t < 15000, 'the busy time is saved');
+  assert.equal(pat.loads, was + 1);
+  await pat.ctx.close(); await sam.ctx.close();
+});
+
+test('DBG29 an invitation made, then a message sent within 3 seconds as the library dies: the finished invitation is no reason to doubt the message', async () => {
+  const s = await phone('DBG29-pat'), p = s.page;
+  await startBand(s, 'Pat Lane', 'pat.dbg29@example.test', BAND);
+  const link = await J.inviteLink(p); await J.openBandChat(p); await p.fill('#cin', 'Link is on its way');
+  let was = s.loads; await kill(p, "document.getElementById('send-btn').click();"); await reloaded(s, was);
+  await toastLike(p, /^Reconnected\. Your last change is saved\.$/);
+  assert.equal(Object.keys(await listDocs(testEnv, 'bands/' + await bandId() + '/invites')).length, 1); assert.match(link, /join=/);
   await s.ctx.close();
 });
 

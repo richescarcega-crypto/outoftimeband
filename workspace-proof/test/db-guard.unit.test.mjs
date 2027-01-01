@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 const G = createRequire(import.meta.url)('../../js/oot-db-guard.js');
 
 const TS = { serverTime: 1 };   // stands in for FieldValue.serverTimestamp()
@@ -115,9 +117,9 @@ async function page(run) {
   const kept = {}, on = {}, el = { style: {}, setAttribute() {}, appendChild() {}, firstChild: {}, lastChild: {} };
   let answers = [], dead = false;
   const boom = () => new Error('FIRESTORE (10.7.1) INTERNAL ASSERTION FAILED: Unexpected state');
-  class Doc { constructor(p) { this.path = p; } get() { if (dead === 'throws') throw boom(); return new Promise((ok, no) => answers.push({ ok, no })); } set() {} update() {} delete() {} onSnapshot() {} }
+  class Doc { constructor(p) { this.path = p; } get() { if (dead === 'throws') throw boom(); return new Promise((ok, no) => answers.push({ ok, no })); } set() { return new Promise((ok, no) => answers.push({ ok, no })); } update() {} delete() {} onSnapshot() {} }
   class Query { get() {} onSnapshot() {} } class Batch { set() {} update() {} delete() {} commit() {} } class Col { doc() {} add() {} }
-  class Db { runTransaction() {} waitForPendingWrites() { if (dead) throw boom(); return Promise.resolve(); } }
+  class Db { runTransaction() {} onSnapshotsInSync(f) { if (dead) throw boom(); setTimeout(f, 0); return () => {}; } }
   const firestore = Object.assign(() => new Db(), { DocumentReference: Doc, WriteBatch: Batch, CollectionReference: Col, Query, Firestore: Db, FieldValue: {} });
   const document = { addEventListener: (t, f) => { (on[t] = on[t] || []).push(f); }, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, createElement: () => el, head: el, body: el };
   let loaded; const reloaded = new Promise((r) => { loaded = r; });
@@ -148,4 +150,56 @@ test('DBG-U11 a read that fails with the crash waits for the new page and is not
     assert.equal(told, null, 'the caller was told: ' + told);
     assert.equal(rec.check, cls === 'tb' ? '' : 'read bands/b');
   }
+});
+
+test('DBG-U12 a save answered a moment ago is a reason to ask only while it may have a next step', async () => {
+  const inv = 'bands/b/invites/i', msg = 'bands/b/messages/m', nap = (ms) => new Promise((r) => setTimeout(r, ms));
+  const run = (between) => page(async (x) => { x.tap('onb-primary'); new x.Doc(inv).set({}); x.answers[0].ok(); await tick(); await between(x); x.tap('send'); new x.Doc(msg).set({ t: 'hi' }); x.die(); });
+  const done = await run(() => nap(400));
+  assert.equal(done.check, '', 'finished, and they went on to something else'); assert.equal(done.writes.length, 1);
+  assert.equal((await run(() => {})).check, 'step ' + inv, 'answered only just now: its next step may be starting');
+  assert.equal((await run(async (x) => { new x.Doc('bands/b').get(); x.answers[1].ok({}); await nap(400); })).check, 'step ' + inv, 'it started something more');
+  assert.equal((await page(async (x) => { x.tap('onb-primary'); new x.Doc(inv).set({}); x.answers[0].ok(); await nap(400); x.die(); })).check, 'step ' + inv, 'nothing else tapped: still the last thing they did');
+});
+
+test('DBG-U13 a save the app makes by itself is kept to be done again, but is never the person\'s', async () => {
+  const at = 'bands/b/busy/u1__x1';
+  const rec = await page(async (x) => { x.tap('onb-primary'); await x.guard.own(() => { new x.Doc('bands/b/busy').get(); new x.Doc(at).set({ date: '2027-02-01' }); }); x.die(); });
+  assert.equal(rec.writes.length, 1); assert.equal(rec.writes[0].own, 1); assert.equal(rec.writes[0].tap, undefined);
+  assert.equal(rec.check, ''); assert.equal(rec.named, ''); assert.equal(rec.lost, false);
+});
+
+test('DBG-U14 the app open twice: a save refused because the other copy has the phone\'s data is kept and never fails in the person\'s face; the next load leaves the data to the other copy', async () => {
+  let told = null; const no = new Error('Failed to obtain exclusive access to the persistence layer. To allow shared access, ...');
+  const rec = await page(async (x) => { x.tap('send'); new x.Doc('bands/b/messages/m').set({ t: 'hi' }).then(() => { told = 'saved'; }, (e) => { told = String(e); }); x.answers[0].no(no); await tick(); });
+  assert.equal(told, null); assert.equal(rec.taken, true); assert.equal(rec.writes.length, 1);
+  const off = (guard) => { let asked = 0; const g = { document: { body: null, addEventListener() {} }, addEventListener() {}, navigator: {}, location: { protocol: 'x' }, sessionStorage: { getItem: () => null }, localStorage: { getItem: () => null }, console, OOT_DB_GUARD: guard };
+    g.self = g; vm.runInNewContext(fs.readFileSync(new URL('../../js/oot-offline.js', import.meta.url), 'utf8'), g);
+    g.OOT_OFFLINE.start({ enablePersistence: () => { asked++; return Promise.resolve(); } }); return [asked, g.OOT_OFFLINE._state.persist]; };
+  assert.deepEqual(off({ noCopy: true }), [0, 'memory']);
+  assert.deepEqual(off({ noCopy: false }), [1, 'on']); assert.deepEqual(off(undefined), [1, 'on']);
+});
+
+test('DBG-U15 the real library, both ways it dies: noticed once each, never kept busy by its own errors; an error that leaves it alive is no reason to reload', () => {
+  // A process of its own: the library's unhandled errors are the point here. No network: nothing is sent.
+  const script = `
+    const fs = require('node:fs'), vm = require('node:vm');
+    const firebase = require('firebase-10-7-1/compat/app').default || require('firebase-10-7-1/compat/app'); require('firebase-10-7-1/compat/firestore');
+    console.error = () => {}; firebase.firestore.setLogLevel('silent');
+    firebase.initializeApp({ projectId: 'demo-x' }); const db = firebase.firestore(); db.disableNetwork();
+    firebase.auth = () => ({ currentUser: null });
+    const on = {}, kept = {}; let loads = 0, errors = 0;
+    const add = (t, f) => { (on[t] = on[t] || []).push(f); };
+    const g = { firebase, document: { addEventListener: add, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null }, setTimeout, clearTimeout, setInterval, clearInterval, Promise, URL, console, navigator: { onLine: true },
+      sessionStorage: { getItem: (k) => (k in kept ? kept[k] : null), setItem: (k, v) => { kept[k] = v; }, removeItem: (k) => { delete kept[k]; } },
+      fetch: () => Promise.resolve({ ok: true }), addEventListener: add, location: { href: 'http://x/', reload: () => { loads++; } } };
+    g.self = g; vm.runInNewContext(fs.readFileSync(process.env.GUARD, 'utf8'), g);
+    const event = (e) => { if (++errors > 2000) { process.stdout.write('BUSY FOR EVER'); process.exit(); } on.unhandledrejection.forEach((f) => f({ reason: e })); };
+    process.on('unhandledRejection', event); process.on('uncaughtException', event);
+    const boom = new Error('FIRESTORE (10.7.1) INTERNAL ASSERTION FAILED: Unexpected state'), q = db._delegate._queue;
+    setTimeout(() => { if (process.env.HOW === 'noted') q.enqueueAndForget(() => Promise.reject(boom)); else if (process.env.HOW === 'quiet') q.enqueueAndForget(() => { throw boom; }); else { Promise.reject(boom); setTimeout(() => Promise.reject(boom), 300); } }, 50);
+    setTimeout(() => { process.stdout.write(JSON.stringify({ loads, errors, dead: g.OOT_DB_GUARD._stats().dead })); process.exit(); }, 2700);`;
+  const run = (HOW) => { const r = spawnSync(process.execPath, ['-e', script], { cwd: new URL('..', import.meta.url), env: { ...process.env, HOW, GUARD: process.env.OOT_GUARD || fileURLToPath(new URL('../../js/oot-db-guard.js', import.meta.url)), NODE_TEST_CONTEXT: '' }, encoding: 'utf8', timeout: 30000 }); assert.doesNotMatch(r.stdout, /BUSY/, HOW); assert.ok(r.stdout, r.stderr); return JSON.parse(r.stdout); };
+  for (const how of ['noted', 'quiet']) { const r = run(how); assert.equal(r.dead, true, how); assert.equal(r.loads, 1, how); assert.ok(r.errors < 30, how + ': ' + r.errors); }
+  assert.deepEqual([run('alive').dead, run('alive').loads], [false, 0]);
 });

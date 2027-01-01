@@ -779,11 +779,16 @@ function renderPrivacySettings(){
   }
   // ACCOUNT-DELETE: Your account → Delete my account (js/oot-delete-account.js).
   if(window.OOT_DELETE_ACCOUNT && window.OOT_BAND_SETUP && typeof OOT_ONB !== 'undefined' && OOT_ONB.user && window.firebase && firebase.auth){
-    window.OOT_DELETE_ACCOUNT.render(host, { uid: OOT_ONB.user.uid, db: db, auth: firebase.auth(), myBands: window.OOT_BAND_SETUP.myBands,
-      confirm: appConfirm, toast: toast, open: function(d, o){ return window.OOT_BAND_ACCESS.openBand(d, o); },
-      closeBtn: _ootCloseBtn, btn: _ootBtn, serverTime: function(){ return firebase.firestore.FieldValue.serverTimestamp(); },
-      currentBandId: _ootIsBandMode() ? _ootBandIdNow() : '' });   // LEAVE-DELETE-ERRORS: bands they run, then confirm it's you
+    window.OOT_DELETE_ACCOUNT.render(host, _ootDeleteAccountCtx());   // LEAVE-DELETE-ERRORS: bands they run, then confirm it's you
   }
+}
+
+/** What js/oot-delete-account.js needs from the app. */
+function _ootDeleteAccountCtx(){
+  return { uid: OOT_ONB.user.uid, db: db, auth: firebase.auth(), myBands: window.OOT_BAND_SETUP.myBands,
+    confirm: appConfirm, toast: toast, open: function(d, o){ return window.OOT_BAND_ACCESS.openBand(d, o); },
+    closeBtn: _ootCloseBtn, btn: _ootBtn, serverTime: function(){ return firebase.firestore.FieldValue.serverTimestamp(); },
+    currentBandId: _ootIsBandMode() ? _ootBandIdNow() : '' };
 }
 
 function renderNotifSettings(){
@@ -12342,6 +12347,8 @@ function _ootOnbRoute(){
       return window.OOT_LEGAL.agreed(db, u.uid).then(function(ok){ return ok ? null : _ootTermsRecord(u); }, function(){});   // the box was ticked: it isn't asked twice
     }).then(_ootOnbRoute);
   }
+  // DELETE-ACCOUNT-CUT-OFF: they asked for the account to be deleted, and it stopped part-way.
+  if(OOT_ONB.user && window.OOT_DELETE_ACCOUNT) window.OOT_DELETE_ACCOUNT.unfinished(OOT_ONB.user.uid, _ootDeleteAccountCtx);
   // TERMS-AT-SIGNUP: a signed-in account that hasn't agreed to this version of the Terms and Privacy policy is asked first.
   if(OOT_ONB.user && window.OOT_LEGAL && OOT_ONB.termsOk !== OOT_ONB.user.uid) return _ootTermsGate(_ootOnbRoute);
   if(OOT_ONB.joinParamBad) return _ootOnbInviteProblem('not-found', null);

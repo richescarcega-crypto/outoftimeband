@@ -20,6 +20,8 @@
 (function (root) {
   'use strict';
   var NOTE_KEY = 'oot-account-deleted';
+  var HALF_KEY = 'oot_account_deleting';   // this phone, the account's uid: from the first removal until the account is gone
+  function half(v) { try { if (v === undefined) return localStorage.getItem(HALF_KEY); if (v) localStorage.setItem(HALF_KEY, v); else localStorage.removeItem(HALF_KEY); } catch (e) {} return null; }
 
   function brand() { return (root.OOT_BRAND && root.OOT_BRAND.name) || 'the app'; }
   function err(code) { var e = new Error(code); e.code = code; return e; }
@@ -186,6 +188,8 @@
   }
 
   function go(ctx, bands) {
+    half(ctx.uid);
+    if (!kept && root.OOT_DB_GUARD) { kept = true; root.OOT_DB_GUARD.keep('delete-account', function () { return root.OOT_SELF_LEAVING && half() ? 1 : null; }); }   // then it is said here, not as "check your last change"
     root.OOT_SELF_LEAVING = true;   // this phone's own leaving: the membership watch doesn't reload mid-way
     return run(ctx, bands).then(finished, function (e) {
       if (e && e.code === 'auth/requires-recent-login') {
@@ -198,6 +202,7 @@
       return failed(e);
     });
     function finished() {
+      half(null);
       try { sessionStorage.setItem(NOTE_KEY, '1'); } catch (e) {}
       try { localStorage.removeItem('oot_last_band'); } catch (e) {}
       if (window._ootFastForget) window._ootFastForget();   // FAST-OPEN: nothing of that band kept on this phone
@@ -219,6 +224,26 @@
       ctx.toast(msg, { tone: 'error', duration: 8000 });
       return false;
     }
+  }
+
+  /**
+   * DELETE-ACCOUNT-CUT-OFF: the work stopped part-way (the database library died, the signal went, the app was closed).
+   * They may be in no band by now, with no Privacy & data to go back to, so it is said as the app opens, and finished from
+   * there. Keep my account: not asked again.
+   */
+  var told = false, kept = false;
+  function unfinished(uid, ctxNow) {
+    if (told || !uid || half() !== uid) return Promise.resolve(false);
+    told = true;
+    var ctx = ctxNow();
+    return ctx.confirm({ title: 'Your account isn\u2019t deleted yet', message: 'Something stopped it part-way. Delete it again to finish.\nIf you keep your account, what was already removed stays removed.',
+      okLabel: 'Delete account', cancelLabel: 'Keep my account', destructive: true }).then(function (ok) {
+      if (!ok) { half(null); return false; }
+      return ctx.myBands(ctx.db, ctx.uid).then(function (bands) {
+        if (ownedBands(bands).length) return start(ctx);
+        return confirmIdentity(ctx, 'first').then(function (who) { return who ? go(ctx, bands) : false; });
+      }, function () { ctx.toast('Your account isn\u2019t deleted \u2014 your bands couldn\u2019t be loaded. Try again when you\u2019re online.', { tone: 'error', duration: 6000 }); return false; });
+    });
   }
 
   /**
@@ -328,6 +353,6 @@
     return !!hit;
   }
 
-  root.OOT_DELETE_ACCOUNT = { render: render, start: start, run: run, confirmIdentity: confirmIdentity, providerOf: providerOf, noteAfterReload: noteAfterReload, NOTE_KEY: NOTE_KEY };
+  root.OOT_DELETE_ACCOUNT = { render: render, start: start, unfinished: unfinished, HALF_KEY: HALF_KEY, run: run, confirmIdentity: confirmIdentity, providerOf: providerOf, noteAfterReload: noteAfterReload, NOTE_KEY: NOTE_KEY };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.OOT_DELETE_ACCOUNT;
 })(typeof window !== 'undefined' ? window : this);
