@@ -117,13 +117,15 @@
       '<button class="onb-secondary dv-stay" type="button">Keep using this account</button>' +
       '<p class="onb-muted onb-newaddr">Switching signs ' + esc(who) + ' out on this device. Then sign in the same way as on your other device.</p>');
     card.querySelector('.dv-switch').onclick = function () {
-      var b = this; b.disabled = true;
+      var b = this; b.disabled = true; b.textContent = 'One moment…';
       unsent(u).then(function (what) {
         if (!what) return W._ootAccountSignOut();
-        b.disabled = false;
         var box = document.getElementById('app-confirm'), was = box ? box.style.zIndex : ''; if (box) box.style.zIndex = '20001';   // over this screen, which is over everything else
-        return W.appConfirm({ title: 'Erase what isn’t sent?', message: who + ' has ' + what + ' on this device. Switching accounts erases that. To keep it, tap Stay, then Keep using this account, and send it first.', okLabel: 'Erase and switch', cancelLabel: 'Stay' })
-          .then(function (ok) { if (box) box.style.zIndex = was; if (ok) { b.disabled = true; W._ootAccountSignOut(); } });
+        var asked = W.appConfirm({ title: 'Erase what isn’t sent?', message: who + ' has ' + what + ' on this device. Switching accounts erases that. To keep it, tap Stay, then Keep using this account, and send it first.', okLabel: 'Erase and switch', cancelLabel: 'Stay' });
+        // A double tap on Switch accounts: its second tap can land where Erase opens, so Erase takes no tap for half a second.
+        var erase = document.getElementById('app-confirm-ok');
+        if (erase) { erase.disabled = true; setTimeout(function () { erase.disabled = false; }, 500); }
+        return asked.then(function (ok) { if (box) box.style.zIndex = was; if (ok) return W._ootAccountSignOut(); b.disabled = false; b.textContent = 'Switch accounts'; });
       });
     };
     card.querySelector('.dv-stay').onclick = function () { next(); };
