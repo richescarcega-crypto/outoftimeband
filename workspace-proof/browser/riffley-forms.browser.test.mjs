@@ -434,6 +434,11 @@ test('RE6 "Choose different date" ends the fill: the next New gig opened by hand
   await empty('New gig in another band');
   await J.switchBand(p, BAND); await say(); await p.click('#app-confirm-ok'); await p.waitForSelector('#gd-body .oot-af-note');
   assert.equal(await val(p, '#gd-venue'), 'Elks Lodge'); assert.equal(await val(p, '#gd-date'), iso(PICK));
+  // The same with a keyboard: Tab to "Continue anyway", Enter.
+  await p.reload(); await p.waitForFunction(() => !document.getElementById('oot-splash') && document.querySelector('#oot-band-bar .bb-name'), null, { timeout: 20000 });
+  await say(); await p.click('#app-confirm-message'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab');
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'app-confirm-ok'); await p.keyboard.press('Enter'); await p.waitForSelector('#gd-body .oot-af-note');
+  assert.equal(await val(p, '#gd-venue'), 'Elks Lodge', 'the words go in');
   assert.deepEqual(pageErrors, []);
 });
 

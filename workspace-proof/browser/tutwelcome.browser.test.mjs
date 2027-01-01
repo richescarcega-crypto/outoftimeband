@@ -321,8 +321,8 @@ test('TW9 away 35 minutes with the page open: the same opening, not another; awa
     const now = Date.now, show = (h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') }); document.dispatchEvent(new Event('visibilitychange')); };
     show(true); Date.now = () => now.call(Date) + 35 * 60 * 1000; show(false);
   });
-  const notNow = async (times) => { await p.click('#oot-tutwelcome .tw-later'); assert.equal(await text(p), AGAIN('Worth a few minutes', times)); await p.click('#oot-tutwelcome .tw-ok'); await gone(p); };
-  await away(); await notNow('two more times'); await staysAway(p, 'it was the same opening');
+  const notNow = async (times, between = async () => {}) => { await p.click('#oot-tutwelcome .tw-later'); assert.equal(await text(p), AGAIN('Worth a few minutes', times)); await between(); await p.click('#oot-tutwelcome .tw-ok'); await gone(p); };
+  await away(); await notNow('two more times', away); await staysAway(p, 'it was the same opening');
   await away(); await page_(p).waitFor({ timeout: 10000 }); await notNow('one more time');
   await pat.ctx.close();
 });

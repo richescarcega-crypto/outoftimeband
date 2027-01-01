@@ -306,7 +306,7 @@ test('DV5 a device already signed in says who, unless it is the same person; an 
   for (const held of [true, false]) {
     await m.focus('#oot-onboard .dv-switch');
     if (held) { for (let i = 0; i < 30; i++) { await m.keyboard.down('Enter'); await m.waitForTimeout(40); } await m.keyboard.up('Enter'); }   // the first is the press, the rest are its repeats: over a second
-    else { await m.keyboard.press('Enter'); await m.waitForTimeout(150); await m.keyboard.press('Enter'); }
+    else { await m.keyboard.press('Enter'); await m.locator('#app-confirm-ok').waitFor(); await m.keyboard.press('Enter'); }
     await m.locator('#app-confirm-ok').waitFor(); await m.waitForTimeout(700); assert.equal(await m.locator('#app-confirm').isVisible(), true, 'Enter ' + (held ? 'held' : 'twice') + ' erases nothing'); assert.equal(await drafts(), 1);
     await m.click('#app-confirm-cancel'); await m.locator('#app-confirm').waitFor({ state: 'hidden' });
   }

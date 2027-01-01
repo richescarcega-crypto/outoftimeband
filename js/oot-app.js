@@ -5,6 +5,7 @@
 if (!window.__ootSetupDone) throw new Error('App setup in index.html did not finish; the app code was not started.');
 
 // ── CUSTOM CONFIRM DIALOG + TOAST ─────────────────────────────────────────
+var _ootConfirmNow = null;   // the question now in the box: { stay, answered(), end(drop) }
 function appConfirm(opts){
   opts = opts || {};
   return new Promise(function(resolve){
@@ -16,6 +17,8 @@ function appConfirm(opts){
     var cancelBtn = document.getElementById('app-confirm-cancel');
     var iconWrap = document.getElementById('app-confirm-icon');
     if(!ov || !okBtn || !cancelBtn) { resolve(window.confirm(opts.message || 'Are you sure?')); return; }
+    // One question at a time: a new one answers No to the one still showing. One that typed words hang on (stay) is kept, and the new one gets the No.
+    if(_ootConfirmNow){ if(_ootConfirmNow.stay && !_ootConfirmNow.answered()){ resolve(false); return; } _ootConfirmNow.end(); }
 
     // infoOnly: something to read (Read by), not a decision: one OK button, no icon, no Cancel.
     var isDestructive = opts.infoOnly ? false : opts.destructive !== false; // default true
@@ -77,23 +80,37 @@ function appConfirm(opts){
       okBtn.style.boxShadow = 'none';
     }
 
+    var answer = false, timer = 0;
     function close(result){
+      if(timer) return;   // the first answer counts
+      answer = result;
       card.style.opacity = '0';
       card.style.transform = 'scale(.95)';
-      setTimeout(function(){
-        ov.style.display = 'none';
-        okBtn.onclick = null;
-        cancelBtn.onclick = null;
-        ov.onclick = null;
-        document.removeEventListener('keydown', keyHandler);
-        resolve(result);
-      }, 180);
+      timer = setTimeout(function(){ end(); }, 180);
     }
+    /** The box goes and the answer is given. drop: the app closed every window (back to Home), so nothing is answered. */
+    function end(drop){
+      clearTimeout(timer);
+      _ootConfirmNow = null;
+      ov.style.display = 'none';
+      okBtn.onclick = null;
+      cancelBtn.onclick = null;
+      ov.onclick = null;
+      document.removeEventListener('keydown', keyHandler);
+      if(!drop) resolve(answer);
+    }
+    _ootConfirmNow = { stay: !!opts.stay, answered: function(){ return !!timer; }, end: end };
     // stay: something typed hangs on the answer, so only its two buttons give one (not a tap outside, Escape or Back).
     function keyHandler(e){
+      var at = document.activeElement;
+      if(e.key === 'Enter'){
+        if((at === okBtn || at === cancelBtn) && !e.repeat) return;   // the browser presses it
+        e.preventDefault();   // never the button behind the box, and a held key presses nothing
+        if(!opts.stay && !okBtn.disabled && !e.repeat) close(opts.preferCancel ? false : true);
+        return;
+      }
       if(opts.stay) return;
       if(e.key === 'Escape') close(false);
-      else if(e.key === 'Enter' && !okBtn.disabled && !e.repeat && document.activeElement !== cancelBtn) close(opts.preferCancel ? false : true);
     }
 
     okBtn.onclick = function(){ close(true); };
@@ -6802,6 +6819,7 @@ function _resetTransientUIForHomeDefault(reason){
 
   // Close custom confirm/prompt layers which are not .ov overlays.
   try {
+    if(_ootConfirmNow) _ootConfirmNow.end(true);   // its keys go with it
     ['app-confirm','app-prompt'].forEach(function(id){
       var el = document.getElementById(id);
       if(el) el.style.display = 'none';
