@@ -6139,10 +6139,16 @@ function _ootRenderVoteStrip(el, v, showStrip){
 /** HOME-PILL-TITLES (request 492): the shortcuts' titles, and their date lines, always show whole. When one is too wide for
  *  its box (a narrow phone, large text, a wider stand-in font), that line gets a little smaller in both, so they still match. */
 function _ootTwinFit(el){
-  // TAP-SPEED: Home isn't showing: measured as it comes back (go), not on every change behind another tab.
-  if(el && !(document.getElementById('sc-home') || document.body).classList.contains('on')){ el._fitDue = true; return; }
   if(!el) return;
-  // Home draws these cards three times as it opens, nearly always the same words: the sizes found for them are kept.
+  // TAP-SPEED: Home isn't showing: measured as it comes back (go), not on every change behind another tab. Home draws these
+  // cards three times as it opens: measured once, after the last (still before anything is on screen).
+  el._fitDue = true;
+  if(el._fitAsked || !(document.getElementById('sc-home') || document.body).classList.contains('on')) return;
+  el._fitAsked = true;
+  Promise.resolve().then(function(){ el._fitAsked = false; if(el.isConnected && document.getElementById('sc-home').classList.contains('on')) _ootTwinFitNow(el); });
+}
+function _ootTwinFitNow(el){
+  // Nearly always the same words: the sizes found for them are kept.
   var key = window.innerWidth + '|' + el.innerHTML;
   if(el._fitKey === key){ el._fitDue = false; el._fit.forEach(function(f){ el.querySelectorAll(f[0]).forEach(function(x){ x.style.fontSize = f[1]; }); }); return; }
   if(!el.clientWidth) return;
@@ -6734,6 +6740,8 @@ function _collapseBandContactsForReset(reason){
   // Band page to the roster-first position so CONTACTS is back below the roster.
   try {
     if(/^init-.*-after-go$/.test(reason || '')) return;   // FAST-OPEN: the same reset just ran, before going Home
+    // TAP-SPEED: Mates is being left, or is about to be drawn: its places are put back once, after it has been drawn ('enter-band-after-render').
+    var going = /^(tab-leave-band|enter-band)$/.test(reason || '');
     if(typeof cardStates !== 'undefined'){
       cardStates['contacts-list'] = true;
       Object.keys(cardStates).forEach(function(k){
@@ -6742,7 +6750,7 @@ function _collapseBandContactsForReset(reason){
     }
     var list = document.getElementById('contacts-list');
     if(list){
-      if(list.style.display !== 'none') list.scrollTop = 0;   // closed already: it is at its top (asking would lay out the page)
+      if(list.style.display !== 'none' && !going) list.scrollTop = 0;   // closed already: it is at its top (asking would lay out the page)
       list.style.display = 'none';
       list.style.removeProperty('max-height');
       list.style.removeProperty('padding-bottom');
@@ -6757,7 +6765,7 @@ function _collapseBandContactsForReset(reason){
     if(sc) sc.classList.remove('contacts-open');
     if(typeof _ootContactsPillText === 'function') _ootContactsPillText(); else if(sub) sub.textContent = 'Tap to view phone numbers · emails · band contact info';
     if(typeof rContacts === 'function') rContacts();
-    if(typeof _resetBandScrollAfterContactsCollapse === 'function') _resetBandScrollAfterContactsCollapse(reason || 'contacts-reset');
+    if(typeof _resetBandScrollAfterContactsCollapse === 'function' && !going) _resetBandScrollAfterContactsCollapse(reason || 'contacts-reset');
     if(_ootTab()) OOT_TABLET_PANES.mates();
   } catch(e){}
 }
