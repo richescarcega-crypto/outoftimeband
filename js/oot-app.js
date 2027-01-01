@@ -97,11 +97,19 @@ function appConfirm(opts){
       cancelBtn.onclick = null;
       ov.onclick = null;
       document.removeEventListener('keydown', keyHandler);
+      document.removeEventListener('keyup', spaceKey);
       if(!drop) resolve(answer);
+    }
+    /** Space, like Enter, never presses what is behind the box (Firefox presses on the way up). Typing keeps its spaces. */
+    function spaceKey(e){
+      var at = document.activeElement;
+      if(e.key !== ' ' || !at || ov.contains(at) || at.isContentEditable || at.matches('textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit])')) return;
+      e.preventDefault();
     }
     _ootConfirmNow = { stay: !!opts.stay, answered: function(){ return !!timer; }, end: end };
     // stay: something typed hangs on the answer, so only its two buttons give one (not a tap outside, Escape or Back).
     function keyHandler(e){
+      spaceKey(e);
       var at = document.activeElement;
       if(e.key === 'Enter'){
         if((at === okBtn || at === cancelBtn) && !e.repeat) return;   // the browser presses it
@@ -117,6 +125,7 @@ function appConfirm(opts){
     cancelBtn.onclick = function(e){ if(!(opts.stay && e && e.isTrusted === false)) close(false); };   // Back taps it from code
     ov.onclick = function(e){ if(e.target === ov && !opts.stay) close(false); };
     document.addEventListener('keydown', keyHandler);
+    document.addEventListener('keyup', spaceKey);
 
     ov.style.display = 'flex';
     // next frame: animate in
@@ -6819,7 +6828,7 @@ function _resetTransientUIForHomeDefault(reason){
 
   // Close custom confirm/prompt layers which are not .ov overlays.
   try {
-    if(_ootConfirmNow) _ootConfirmNow.end(true);   // its keys go with it
+    if(_ootConfirmNow) _ootConfirmNow.end(!_ootConfirmNow.answered());   // its keys go with it; an answer already given counts
     ['app-confirm','app-prompt'].forEach(function(id){
       var el = document.getElementById(id);
       if(el) el.style.display = 'none';

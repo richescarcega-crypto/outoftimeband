@@ -1,12 +1,14 @@
 // Browser stories CK1 and CK2: answering the app's question box with a keyboard (CONFIRM-ENTER-ON-CANCEL, Jan 1).
 //   CK1 Nudge on a song suggestion: Enter sends one nudge, and pressing it again sends no second one; a held Enter answers
-//       nothing; after Cancel, Enter does nothing; two questions at once: the first gets No, and only the second is left.
+//       nothing; after Cancel, Enter does nothing; two questions at once: the first gets No, and only the second is left (a Yes
+//       already given stays Yes); Space doesn't press Nudge behind a question; back to Home with a question up, Enter does nothing.
 //   CK2 a gig moved to a day someone can't play: Enter is the safe answer (not saved); Tab to Save anyway and Enter saves it.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md): `?accounts=1` and the emulator test build; the invitation link is
 // handed from phone to phone by the test; YouTube is blocked, so the song comes from a pasted link; the saved nudges
 // and gigs are counted in the emulator; in CK1 the keyboard is put on Nudge, and once on the box's main button, by code; the
-// two questions at once are asked through page.evaluate.
+// two questions at once, the question over Nudge and going back to Home are made through page.evaluate. Chromium only: Firefox's
+// Space (pressed on the way up) is not run.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -69,11 +71,22 @@ test('CK1 Nudge with a keyboard: Enter, Enter is one nudge; a held Enter answers
   assert.deepEqual(await p.evaluate(async () => { appConfirm({ title: 'Keep what you typed?', stay: true }); return [await appConfirm({ title: 'Another?' }), document.getElementById('app-confirm-title').textContent]; }), [false, 'Keep what you typed?'], 'typed words hang on the first: it stays');
   await p.click('#app-confirm-cancel'); await shut(p);
 
+  // Yes, and another question at once: the first still gets its Yes.
+  assert.deepEqual(await p.evaluate(async () => { const a = appConfirm({ title: 'First?' }); document.getElementById('app-confirm-ok').click(); appConfirm({ title: 'Second?' }); return [await a, document.getElementById('app-confirm-title').textContent]; }), [true, 'Second?']);
+  // Space with the keyboard still on Nudge, behind the question.
+  await nudge.focus(); assert.match(await focused(p), /sg-nudge/); await p.keyboard.press('Space'); await p.waitForTimeout(400);
+  assert.equal(await box(p).isVisible(), true); assert.equal(await p.innerText('#app-confirm-title'), 'Second?', 'Nudge was not pressed'); await p.click('#app-confirm-cancel'); await shut(p);
+
   // Tap Nudge, Enter, Enter: one nudge.
   await nudge.click(); await box(p).waitFor(); assert.match(await p.innerText('#app-confirm-title'), /^Nudge 1 bandmate\?$/);
   await p.keyboard.press('Enter'); await p.waitForTimeout(300); await p.keyboard.press('Enter');
   await waitForToast(p, (t) => /^Nudged 1 bandmate\.$/.test(t.text)); await p.waitForTimeout(1500);
   assert.equal(await sent(), before + 1, 'one nudge'); assert.equal(await box(p).isVisible(), false);
+
+  // Back to Home with a question up: Enter answers nothing, and the box no longer holds the key.
+  await p.evaluate(() => { window.__third = 'waiting'; appConfirm({ title: 'Third?' }).then((x) => { window.__third = x; }); _resetTransientUIForHomeDefault('test'); document.activeElement.blur(); window.addEventListener('keydown', (e) => { window.__held = e.defaultPrevented; }); });
+  assert.equal(await box(p).isVisible(), false); await p.keyboard.press('Enter'); await p.waitForTimeout(400);
+  assert.deepEqual(await p.evaluate(() => [window.__third, window.__held]), ['waiting', false]);
   assert.deepEqual(pageErrors, []);
   await rich.ctx.close(); await dana.ctx.close();
 });
