@@ -167,7 +167,7 @@ const faults = (p, scope, skip = '') => p.evaluate(([q, sk]) => {
       const next = all.find((z) => !k.contains(z) && (z === e || paints(z, x, y))); if (next && next.contains(e)) return k; }
     return null; };
   for (const root of document.querySelectorAll(q)) { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) {
-    const e = n.parentElement; if (!n.data.trim() || !e || /^(SCRIPT|STYLE|OPTION)$/.test(e.tagName) || getComputedStyle(e).visibility === 'hidden') continue;
+    const e = n.parentElement; if (!n.data.trim() || !e || /^(SCRIPT|STYLE|OPTION)$/.test(e.tagName) || getComputedStyle(e).visibility === 'hidden' || !e.checkVisibility()) continue;   // folded away in a closed fold-out: not on screen
     let k = over(n, e); if (!k) continue;
     let f = e.parentElement; while (f && f !== document.body && !(f.scrollHeight > f.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(f).overflowY))) f = f.parentElement;
     if (f && f !== document.body) { const was = f.scrollTop; e.scrollIntoView({ block: 'center' }); k = over(n, e); f.scrollTop = was; }
@@ -1017,7 +1017,7 @@ test('TA22 the screens before a band is open, whole at every size and with the k
   const s = await J.phone('door', [], INIT, opts(1194, 834)), p = s.page, card = '#oot-onboard .onb-card';
   const at = async (state, up) => { await J.waitOnb(p, state); await pause(p, 400);
     for (const [w, h] of [...SIZES, ...(up ? [[1194, 480]] : [])]) for (const l of [false, true]) { await (h === 480 ? windowOn(p, w, h, 1194, 834) : size(p, w, h)); await light(p, l); await pause(p, 120); const n = state + ' ' + w + ' x ' + h + (l ? ' light' : ''), c = await rect(p, card), b = await rect(p, '#oot-onboard .onb-primary');
-      assert.ok(Math.abs((c.l + c.r) / 2 - w / 2) < 8 && c.r - c.l <= (h === 480 ? 641 : state === 'create-account' && h <= 800 ? 581 : 481), n + ' centred ' + JSON.stringify(c)); assert.ok(b.t >= 0 && b.b <= h, n + ' its button is in sight ' + JSON.stringify(b)); if (h !== 480) assert.ok(c.t >= 0 && (c.b <= h || h <= 768), n + ' whole ' + JSON.stringify(c)); assert.deepEqual(await faults(p, card, '[type=checkbox]'), [], n); await shot(p, 'door-' + state + '-' + w + 'x' + h + (l ? '-light' : '')); }
+      assert.ok(Math.abs((c.l + c.r) / 2 - w / 2) < 8 && c.r - c.l <= (h === 480 ? 641 : state === 'create-account' && h <= 800 ? 581 : 481), n + ' centred ' + JSON.stringify(c)); assert.ok(b.t >= 0 && b.b <= h, n + ' its button is in sight ' + JSON.stringify(b)); if (h !== 480) assert.ok(c.t >= 0 && (c.b <= h || h <= 768), n + ' whole ' + JSON.stringify(c)); await shot(p, 'door-' + state + '-' + w + 'x' + h + (l ? '-light' : '')); assert.deepEqual(await faults(p, card, '[type=checkbox]'), [], n); }
     await light(p, false); await size(p, 1194, 834); };
   await p.goto(J.appUrl()); await at('welcome'); await p.click('.onb-go-signin'); await at('sign-in', true); await p.click('.onb-switch'); await at('create-account', true);
   await windowOn(p, 1194, 480, 1194, 834); await J.createAccount(p, 'Jamie Cole', 'jamie-door@example.com'); await size(p, 1194, 834); await at('create-band', true); await windowOn(p, 1194, 480, 1194, 834); await p.fill('.onb-band-name', 'Copper Lane'); await p.click('.onb-create-band'); await J.homeShows(p, 'Copper Lane'); await size(p, 1194, 834);
