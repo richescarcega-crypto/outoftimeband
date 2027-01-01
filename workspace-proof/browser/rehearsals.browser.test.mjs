@@ -869,7 +869,7 @@ test('RS11 every date passed with none confirmed: "Expired: no date confirmed" i
   await shot(avery.page, 'RS11-expired-dark');
   // No red dot on Calendar ⋮ and no "Vote needed" or ready-to-confirm button.
   await closeProposals(avery.page);
-  await avery.page.click('#tb-cal');
+  await avery.page.click('#tb-cal'); await avery.page.waitForSelector('#sc-cal.on');
   assert.equal(await avery.page.locator('#cal-viewbar .cal-more').getAttribute('data-due'), null);
   assert.equal(await avery.page.locator('#cal-viewbar .cal-propbtn, #cal-viewbar .cal-propcircle').count(), 0);
   // The half-hourly reminder check runs and sends nothing.
@@ -889,7 +889,7 @@ test('RS11 every date passed with none confirmed: "Expired: no date confirmed" i
   await blake.page.waitForTimeout(3500);   // past the first reminder check after loading
   assert.ok(!/proposed a rehearsal|Reminder:/.test(await blake.page.evaluate(() => (document.getElementById('app-banner-title') || {}).innerText || '')), 'no banner');
   await closeProposals(blake.page);
-  await blake.page.click('#tb-cal');
+  await blake.page.click('#tb-cal'); await blake.page.waitForSelector('#sc-cal.on');
   assert.equal(await blake.page.locator('#cal-viewbar .cal-propbtn, #cal-viewbar .cal-propcircle').count(), 0, 'no Vote needed');
   await openProposals(blake.page);
   c = await waitCard(blake.page, SAME_ID, (x) => x.status === 'expired');

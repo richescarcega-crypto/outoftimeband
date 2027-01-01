@@ -162,7 +162,7 @@ test('SY2 Removing someone the band still owes says so, once paid it doesn\'t; n
   // TOAST-SPOT, on every tab, dark and light.
   for (const theme of ['dark', 'light']) for (const tab of ['home', 'cal', 'songs', 'sets', 'chat', 'band', 'pay']) {
     await p.evaluate((t) => document.body.classList.toggle('light', t === 'light'), theme);
-    await p.click('#tb-' + tab);
+    await p.click('#tb-' + tab); await p.waitForSelector('#sc-' + tab + '.on');
     await p.evaluate(() => toast('Pier Street Hall logged. Tap it to mark people paid.', { tone: 'success' }));
     const s = await spot(p);
     assert.ok(s.gap >= 6 && s.gap <= 16, `${theme} ${tab}: just above the tabs ` + JSON.stringify(s));

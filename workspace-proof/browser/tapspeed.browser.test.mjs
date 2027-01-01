@@ -319,6 +319,13 @@ test('TS8 Back pressed just after a tab is tapped is obeyed: the tab does not op
     await page.tap('#tb-' + to); await page.waitForTimeout(3000);
     const on = await page.locator('.sc.on').getAttribute('id'); if (on !== 'sc-home') wrong.push(`${to}, Back after ${gap} ms: ${on}`);
   }
+  // From Home; and Back pressed twice (0.4 s apart): Home, and still in the app. (Twice within about 60 ms: BACK-TWICE-AT-ONCE in the checklist.)
+  for (const [from, backs] of [['home', 1], ['home', 2], ['songs', 2]]) for (const gap of [0, 120]) {
+    await tab(page, from); await page.waitForTimeout(600);
+    await page.evaluate(([gap, backs]) => document.getElementById('tb-pay').addEventListener('click', () => { for (let i = 0; i < backs; i++) setTimeout(() => history.back(), gap + i * 400); }, { once: true }), [gap, backs]);
+    await page.tap('#tb-pay'); await page.waitForTimeout(3500);
+    const on = page.url().startsWith(server.origin) ? await page.locator('.sc.on').getAttribute('id') : 'left the app: ' + page.url(); if (on !== 'sc-home') wrong.push(`${from}, then Pay, Back x${backs} after ${gap} ms: ${on}`);
+  }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); assert.deepEqual(wrong, [], 'live ends on Home every time');
 });
 
