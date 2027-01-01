@@ -19,6 +19,7 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'On the day of a gig, tap Gig mode on the Tonight page to start tonight\u2019s setlist. Close it and you\u2019re back on Tonight.',
       'On a tablet, your lists get more of the screen. Held sideways, Songs, Mates, Pay and Chat give the list more room than before.',
       'Held upright, the songs, your bandmates and the Pay log have the whole page. Tap one to open it over the list, and tap \u2715, Back or outside it to close it.',
       'On a tablet, Pay and the Calendar open nothing until you tap a payout or a date.',
