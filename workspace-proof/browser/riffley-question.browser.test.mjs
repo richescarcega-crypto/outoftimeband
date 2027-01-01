@@ -151,7 +151,9 @@ test('RQ1 a question from Riffley is seen at once: first, gold, no hello and no 
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const rich = await J.phone('RQ1', [], staging(worker.url) + ' window.OOT_ASSIST_CONFIRM = true;', { viewport: { width: 412, height: 780 }, isMobile: true, hasTouch: true });
   await J.startBand(rich, 'Rich Rivers', 'rich@ff.example.test', 'Fictional Fridays');
-  const p = rich.page, words = 'Maple Hall Social Club wants us next Saturday. Load in at 6, we play 9 to midnight, $900 flat';
+  // "next" and a weekday two days off could be this week or the one after, so it's asked; on that very day it isn't.
+  const soon = new Date(); soon.setDate(soon.getDate() + 2); const dayName = (w) => soon.toLocaleDateString('en-US', { weekday: w });
+  const p = rich.page, next = 'next ' + dayName('long'), words = `Maple Hall Social Club wants us ${next}. Load in at 6, we play 9 to midnight, $900 flat`;
   const look = () => p.evaluate(() => {
     const o = document.getElementById('oot-assist'), a = o.querySelector('.as-ask'), r = a.getBoundingClientRect(), s = o.querySelector('.oot-action-sheet').getBoundingClientRect();
     const seen = (q) => { const x = o.querySelector(q); return !!x && x.getClientRects().length > 0; };
@@ -164,7 +166,7 @@ test('RQ1 a question from Riffley is seen at once: first, gold, no hello and no 
     await p.fill('#oot-assist .as-text', words); await p.click('#oot-assist .as-text');
     if (kb) await p.setViewportSize({ width: 412, height: 470 });
     await goClear(p); await p.tap('#oot-assist .as-go');
-    assert.match(await asked(p), /Sat .* or Sat .*\?/);
+    assert.match(await asked(p), new RegExp(`${dayName('short')} .* or ${dayName('short')} .*\\?`));
     if (kb) { await p.waitForTimeout(250); await p.setViewportSize({ width: 412, height: 780 }); }
     await p.waitForTimeout(500);
     const q = await look(), at = theme + (kb ? ', keyboard' : '');
@@ -173,7 +175,7 @@ test('RQ1 a question from Riffley is seen at once: first, gold, no hello and no 
     await p.evaluate(() => document.querySelector('#oot-assist .as-text').dispatchEvent(new Event('input', { bubbles: true })));   // the keyboard finishing the same words
     assert.equal((await look()).ask, true, at + ': the question stays');
     if (kb) {
-      await p.fill('#oot-assist .as-text', words.replace('next Saturday', 'Jan 16'));
+      await p.fill('#oot-assist .as-text', words.replace(next, 'Jan 16'));
       const e = await look(); assert.equal(e.ask, false); assert.equal(e.go, true, at + ': new words bring Prepare back'); assert.equal(e.hello, false);
     } else {
       await p.tap('#oot-assist .as-opt');
