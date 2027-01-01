@@ -540,10 +540,10 @@ body.light #cal-drawer .cal-drawer-back{background:#fff;color:#8a6200;border-col
    photo), kept clear of the photo's edge. SOCIAL-PAD (Dec 27): the rim is not drawn; the dark pill showed on the photo. */
 #oot-home-photo .oot-home-links{position:absolute !important;right:8px;bottom:8px;display:flex;gap:18px;z-index:5;padding:8px;border-radius:999px;background:none;box-shadow:none;}
 /* !important: the older #home-social-row a rules (r968's row, several screen sizes) force 34–42 px on every link in the row, and a rehearsal reminder scales them to 92%. */
-#sc-home #home-social-row #oot-home-photo .oot-home-links a{transform:none !important;display:flex !important;align-items:center;justify-content:center;width:50px !important;height:50px !important;min-width:50px !important;min-height:50px !important;margin:0 !important;padding:0 !important;border-radius:50% !important;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.45);}
-#sc-home #home-social-row #oot-home-photo .oot-home-links a svg{width:26px !important;height:26px !important;}
-#oot-home-photo .oot-home-links .oot-link-fb{background:#1877f2;}
-#oot-home-photo .oot-home-links .oot-link-ig{background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);}
+#sc-home#sc-home#sc-home#sc-home #home-social-row #oot-home-photo .oot-home-links a{transform:none !important;display:flex !important;align-items:center;justify-content:center;width:50px !important;height:50px !important;min-width:50px !important;min-height:50px !important;margin:0 !important;padding:0 !important;border-radius:12px !important;background:none !important;text-decoration:none;box-shadow:none !important;}
+/* HOME-LINK-TILES (Jan 1): the app pictures themselves, not white marks on circles. The tap area stays 50 px; all three pictures are exactly 46 by 46 (the bandleader's rule).
+   #sc-home is repeated to outrank r968's per-picture rules, which had been holding every mark at 16 px. */
+#sc-home#sc-home#sc-home#sc-home #home-social-row #oot-home-photo .oot-home-links a svg{width:46px !important;height:46px !important;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.45);}
 body.light #oot-trail-back{background:#fff;color:#8a6200;border-color:#c99a00;}
 /* Light theme: the notice reads dark on light; the reminder pill keeps its dark face, so its words stay light. */
 body.light #oot-home-notices{background:linear-gradient(135deg,#ffe3e9,#fff7f9) !important;color:#3b0a16 !important;border-color:#e0486a !important;}

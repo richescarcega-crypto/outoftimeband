@@ -363,7 +363,7 @@ test('HB5 Home social links: the leader sets the band’s Facebook and Instagram
   }
   // Phone Back closes the links sheet (one level).
   await page.click('#home-menu-btn');
-  await page.locator('button:visible', { hasText: 'Band links (Facebook, Instagram)' }).click();
+  await page.locator('button:visible', { hasText: 'Band links (Facebook, Instagram, YouTube)' }).click();
   await page.waitForSelector('#oot-links .links-save');
   await phoneBack(page);
   assert.equal(await page.locator('#oot-links').count(), 0, 'phone Back closes the sheet');

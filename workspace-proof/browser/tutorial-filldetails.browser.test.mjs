@@ -173,6 +173,8 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   // Frame review (Dec 23): the form scrolled ~40 px just as the next line began. Let it settle first, then check
   // the BPM box holds still through the line. Take-40 review: 3.6 s without words from "tap BPM" to this line; the
   // settle is 250 ms (the 300 ms wait above already lets the opened form come to rest).
+  // A bandmate's notice can slide over the sheet's title just now; anyone would let it pass before reading on.
+  await p.waitForFunction(() => { const b = document.getElementById('app-banner'); return !b || getComputedStyle(b).display === 'none'; }, null, { timeout: 15000 });
   await P.hold(pat, 250);
   const bpmAt = await bpm.boundingBox();
   // Take-8 review: the BPM box is ringed from its words and the ring stays up into the next line, which names it first

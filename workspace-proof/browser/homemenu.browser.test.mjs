@@ -182,7 +182,7 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   await p.click('#oot-media .med-close');
   // Home ⋮ is back after the chooser's × (CLOSE-BACK-ALL: closing a screen with its × brings back the ⋮ it was opened from, at once since MENU-RETURN-FLASH).
   await p.waitForSelector('#home-menu-popup[data-oot-returned]');
-  assert.ok((await menuLabels(p)).includes('Band links (Facebook, Instagram)'));
+  assert.ok((await menuLabels(p)).includes('Band links (Facebook, Instagram, YouTube)'));
   await closeMenu(p);
 
   // ── HM2: Sam (musician) sees the band's logo and photo, and neither item in ⋮. ──
@@ -192,7 +192,7 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   assert.equal(await sp.locator('#oot-home-logo button, #oot-home-photo button').count(), 0);
   await sp.click('#home-menu-btn');
   const SL = await menuLabels(sp);
-  for (const x of ['Change logo', 'Change band photo', 'Add social links', 'Band links (Facebook, Instagram)']) assert.ok(!SL.includes(x), 'a musician has no ' + x + ': ' + SL.join(' | '));
+  for (const x of ['Change logo', 'Change band photo', 'Add social links', 'Band links (Facebook, Instagram, YouTube)']) assert.ok(!SL.includes(x), 'a musician has no ' + x + ': ' + SL.join(' | '));
   assert.equal(await sp.locator('#home-menu-popup .hm-change-logo, #home-menu-popup .hm-change-photo').count(), 0);
   await shots(sp, 'hm2-member-menu');
   await closeMenu(sp);
