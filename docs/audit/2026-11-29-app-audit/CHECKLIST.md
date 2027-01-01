@@ -7804,3 +7804,7 @@ Built so far, on a local branch: the size rule, the shared frame (tabs down the 
 - **RIFFLEY-SOUNDCHECK-NOTE** (live). On Change the gig, a new sound check time goes in the Note, and the gig keeps the old time. Proof: it lands in its own box.
 - **RIFFLEY-ASKS-EVERYWHERE**. 14 forms still don't ask about what's missing after the built question screens go live. List and questions: RIFFLEY-AUDIT.md part 5.
 - **RIFFLEY-STAGING-SWITCH**. The test site turns on the older follow-up page, which turns the new question screens off. Proof: the question screens open on the test site.
+
+- [ ] **SEND-FIRST-BACK** Leaders: on "The band doesn't have the latest changes", Back starts Gig mode, because it counts as "Play the sent version" and the question has no ×. Fix: Back closes the question and stays put. Proof: browser test, Back from Tonight and from Setlists leaves both pages as they were.
+- [ ] **PUBLISH-AFTER-GIVE-UP** Leaders with a weak signal: closing the Publish sheet while it is still sending doesn't stop it; when the signal returns the setlist is sent and Gig mode opens by itself. Publish also says nothing for 6 seconds. Fix: say "Sending…" at once, and never open Gig mode after the sheet is closed. Proof: signal off, Publish, close, signal on; the page stays put and says what was sent.
+- [ ] **FIX-BUTTON-GRAY** Tonight: "Fix" beside "songs have no tempo" is an unstyled gray browser button, dark and light. Needs a picture and a yes.
