@@ -1217,6 +1217,31 @@ test('TA32 no words under a button: an open setlist at every width, a payout, So
     await windowOn(q, w, h, sw, sh); await tab(q, 'sets'); if (!(await q.locator('#sl-pane .setlist-expanded-song').count())) await q.click('#sll .slc:has-text("Pier Street Set")'); await pause(q, 500);
     assert.deepEqual(await faults(q, '#sl-pane'), [], 'the open setlist ' + w); if (q === p) await shot(q, 'set-head-' + w);
   }
+  // Whatever the heading says, in whatever letters: a long gig and city, "3 songs not set to scroll yet", letters a third larger, a wider font.
+  // No words touch Gig mode, the ⋮ or the room round them that takes their taps, and nothing runs off the side. (Shortcut: the words and
+  // letters are put in on this page only.)
+  const heads = [], GIGS = ['Pier Street Social · Pier Street Hall · Harbor City · Thu, Dec 31', 'The Grand Riverside Amphitheater and Event Center · Saint Bartholomew-by-the-Sea Township · Wed, Sep 30', 'Elks · Ada · Sat, May 1'];
+  for (const [w, h, sw, sh] of [[700, 1052, 700, 1100], [744, 1085, 744, 1133], [768, 976, 768, 1024], [799, 1232, 799, 1280], [800, 1232, 800, 1280], [834, 1146, 834, 1194], [960, 552, 960, 600], [1280, 752, 1280, 800]]) {
+    await windowOn(p, w, h, sw, sh); await tab(p, 'sets'); if (!(await p.locator('#sl-pane .setlist-expanded-song').count())) await p.click('#sll .slc:has-text("Pier Street Set")'); await p.waitForSelector('#sl-pane .sl-stage-go'); await pause(p, 300);
+    heads.push(...await p.evaluate(([gigs, w]) => {
+      const H = document.querySelector('#sl-pane>.sl-open'), was = H.cloneNode(true), bad = [], say = document.createElement('button');
+      say.type = 'button'; say.className = 'sl-stage-say sl-stage-need'; say.textContent = '3 songs not set to scroll yet';
+      const reach = (b) => { const r = b.getBoundingClientRect(), c = getComputedStyle(b), all = [r]; for (const z of ['::before', '::after']) { const q = getComputedStyle(b, z); if (q.content === 'none' || q.position !== 'absolute') continue; const n = [q.top, q.right, q.bottom, q.left].map(parseFloat), e = ['Top', 'Right', 'Bottom', 'Left'].map((x) => parseFloat(c['border' + x + 'Width'])); all.push({ left: r.left + e[3] + n[3], right: r.right - e[1] - n[1], top: r.top + e[0] + n[0], bottom: r.bottom - e[2] - n[2] }); } return all; };
+      for (const how of ['', 'large', 'DejaVu Sans', 'serif']) for (const [i, g] of gigs.entries()) for (const need of [false, true]) {
+        H.innerHTML = was.innerHTML; H.querySelector('.sl-gig-line').innerHTML = _ootGigLineHtml(g); H.querySelectorAll('.sl-stage-say').forEach((e) => e.remove()); if (need) H.querySelector('.sl-left').append(say);
+        const all = [...H.querySelectorAll('*')].filter((e) => !e.ownerSVGElement);
+        if (how === 'large') all.map((e) => [e, parseFloat(getComputedStyle(e).fontSize)]).forEach(([e, z]) => { e.style.setProperty('font-size', z * 1.3 + 'px', 'important'); e.style.setProperty('line-height', '1.35', 'important'); });
+        else if (how) all.forEach((e) => e.style.setProperty('font-family', "'" + how + "'", 'important'));
+        const box = H.getBoundingClientRect(), tw = document.createTreeWalker(H, NodeFilter.SHOW_TEXT);
+        for (let t; (t = tw.nextNode());) { const own = t.parentElement.closest('button'); if (!t.data.trim() || (own && own !== say)) continue; const r = document.createRange(); r.selectNodeContents(t);
+          for (const q of r.getClientRects()) { if (q.width < 3) continue; if (q.right > box.right + 1) bad.push([w, how, i, need, t.data, 'off the side'].join(' | ')); const y = (q.top + q.bottom) / 2;
+            for (const b of H.querySelectorAll('.sl-stage-go, .setlist-expanded-kebab')) reach(b).forEach((k, n) => { if (q.right > k.left + 1 && q.left < k.right - 1 && (n ? y > k.top - 1 && y < k.bottom + 1 : q.bottom > k.top + 2 && q.top < k.bottom - 2)) bad.push([w, how, i, need, t.data, (n ? 'in reach of ' : 'under ') + b.className].join(' | ')); }); } }
+        say.removeAttribute('style');
+      }
+      window._expandedSetlistId = null; rSets(); return [...new Set(bad)];
+    }, [GIGS, w]));
+  }
+  assert.deepEqual(heads, [], 'width | letters | gig | with the note | words');
   // A payout's close button is the last thing in its heading, in the corner, whatever else is there.
   for (const q of [p, jo]) for (const [w, h, sw, sh] of [[800, 1232, 800, 1280], [1280, 752, 1280, 800]]) {
     await windowOn(q, w, h, sw, sh); await tab(q, 'home'); await tab(q, 'pay'); await pause(q, 400); const b = q.locator('#pay-log-btn[aria-expanded="false"]'); if (await b.count()) await b.click(); await q.locator('#pl .pay-log-row').first().click(); await q.waitForSelector('#pay-pane .ps-row'); await pause(q);
