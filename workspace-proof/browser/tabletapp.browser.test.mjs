@@ -399,7 +399,7 @@ test('TA4 Chat: each conversation keeps its own unsent words, and an alert opens
   await p.click('#chat-threads .chat-band-row .chat-thread-open'); await pause(p); assert.ok(await atNewest(p) < 3, 'opened at the newest');
   await tab(p, 'home'); await tab(p, 'chat'); assert.ok(await atNewest(p) < 3, 'the tab opened again');
   await p.click('#chat-threads .chat-member-row:has-text("Sam Okafor") .chat-thread-open'); await p.click('#chat-threads .chat-band-row .chat-thread-open'); await pause(p); assert.ok(await atNewest(p) < 3, 'another one and back');
-  for (const [w, h] of [[834, 1194], [1194, 834]]) { await size(p, w, h); assert.ok(await atNewest(p) < 3, 'turned to ' + w + ' x ' + h); }
+  for (const [w, h] of [[834, 1194], [1024, 768], [1280, 800], [1194, 834]]) { await size(p, w, h); assert.ok(await atNewest(p) < 3, 'turned to ' + w + ' x ' + h); }
   const jump = async (t) => { await jo.click('#chat-threads .chat-band-row .chat-thread-open'); await pause(jo); await jo.fill('#cin', t); await jo.click('#send-btn'); await p.waitForFunction((t) => document.getElementById('cmsgs').textContent.includes(t), t, { timeout: 10000 }); await pause(p, 500); };
   await windowOn(p, 1194, 500, 1194, 834);   // short, so the talk is longer than the window
   await jump('Load-in door is open.'); assert.ok(await atNewest(p) < 3, 'a new message while at the newest: it is in view');
@@ -408,6 +408,11 @@ test('TA4 Chat: each conversation keeps its own unsent words, and an alert opens
   const place = await reading(); assert.ok(await atNewest(p) > 100, 'reading older messages');
   await jump('Bring the long XLR.'); assert.deepEqual(await reading(), place, 'a new message while reading older ones: nothing moves');
   await windowOn(p, 1194, 834, 1194, 834); await p.click('#chat-threads .chat-member-row:has-text("Jo Marsh") .chat-thread-open'); await pause(p);
+  // Reading older ones, the tablet turned each way: the same message is at the top.
+  await p.click('#chat-threads .chat-band-row .chat-thread-open'); await pause(p); await p.evaluate(() => { document.getElementById('cmsgs').scrollTop = 900; }); await pause(p);
+  const older = await reading(); assert.ok(await atNewest(p) > 100, 'reading older messages again');
+  for (const [w, h] of [[834, 1194], [1194, 834]]) { await size(p, w, h); assert.deepEqual(await reading(), older, 'reading older messages, turned to ' + w + ' x ' + h); }
+  await p.click('#chat-threads .chat-member-row:has-text("Jo Marsh") .chat-thread-open'); await pause(p);
   // Unsent words stay with their conversation.
   await p.fill('#cin', 'In the blue case'); await p.click('#chat-threads .chat-band-row .chat-thread-open'); await pause(p);
   assert.equal(await p.inputValue('#cin'), ''); await p.fill('#cin', 'Great, see you all');

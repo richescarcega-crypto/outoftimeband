@@ -692,9 +692,13 @@
   }
   /** At the newest message when the keyboard comes up or the tablet turns: still at the newest message. */
   (function () {
-    var m = id('cmsgs'), end = true; if (!m || !W.ResizeObserver) return;
-    m.addEventListener('scroll', function () { end = m.scrollHeight - m.scrollTop - m.clientHeight < 40; m._endAt = end ? m.scrollTop : null; }, { passive: true });
-    new ResizeObserver(function () { if (end && m.clientHeight && W._ootTab()) m.scrollTop = m.scrollHeight; }).observe(m);
+    var m = id('cmsgs'), end = true, box = ''; if (!m || !W.ResizeObserver) return;
+    var size = function () { return m.clientWidth + 'x' + m.clientHeight; };
+    var look = function () { end = m.scrollHeight - m.scrollTop - m.clientHeight < 40; m._endAt = end ? m.scrollTop : null; };
+    // Turned, the words wrap differently and the browser moves the talk to suit, before it says the box has a new size. That
+    // isn't someone scrolling up: taken for it, the newest message stayed below the screen.
+    m.addEventListener('scroll', function () { if (!box || box === size()) look(); }, { passive: true });
+    new ResizeObserver(function () { if (!m.clientHeight) return; box = size(); if (end && W._ootTab()) m.scrollTop = m.scrollHeight; look(); }).observe(m);
   })();
   /** Turned: Song details moves (beside the list sideways, over it upright); a payout, a bandmate and Contacts are placed by the stylesheet. */
   function turned(at) {
