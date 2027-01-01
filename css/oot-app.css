@@ -11081,7 +11081,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   letter-spacing:1.6px !important;
   text-shadow:0 0 12px rgba(245,197,24,.22) !important;
 }
-#sc-cal.cal-header-fit.on #propose-btn{
+#sc-cal.cal-header-fit[id] #propose-btn{
   left:auto !important;
   right:calc(var(--oot-cal-stack-side, 12px) + 8px) !important;
   top:auto !important;
@@ -11101,7 +11101,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   box-shadow:0 10px 24px rgba(0,0,0,.42),0 0 15px rgba(245,197,24,.12),inset 0 1px 0 rgba(255,255,255,.07) !important;
   z-index:930 !important;
 }
-#sc-cal.cal-header-fit.on #propose-btn::first-letter{
+#sc-cal.cal-header-fit[id] #propose-btn::first-letter{
   color:#f5c518 !important;
 }
 #proposal-modal.ov.on,
@@ -11246,7 +11246,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   padding:10px 8px 12px;
   font-size:13px;
 }
-#sc-cal.cal-header-fit.on #propose-btn{
+#sc-cal.cal-header-fit[id] #propose-btn{
   display:none !important;
   visibility:hidden !important;
   pointer-events:none !important;
@@ -11258,7 +11258,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   justify-content:flex-end;
   gap:6px;
 }
-#sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-log] > button{
+#sc-cal.cal-header-fit[id] #proposals-list [data-proposal-reminder-log] > button{
   width:auto !important;
   min-width:132px !important;
   height:36px !important;
@@ -11268,10 +11268,10 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   gap:6px !important;
   flex:0 0 auto !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-log] > button span:last-child{
+#sc-cal.cal-header-fit[id] #proposals-list [data-proposal-reminder-log] > button span:last-child{
   display:none !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-log] > div{
+#sc-cal.cal-header-fit[id] #proposals-list [data-proposal-reminder-log] > div{
   flex:1 0 100% !important;
 }
 #proposal-modal .mo{
@@ -11347,7 +11347,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   box-shadow:0 6px 14px rgba(0,0,0,.20),0 0 12px rgba(245,197,24,.14),inset 0 1px 0 rgba(255,255,255,.35) !important;
   gap:0 !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-log] > button.r829-notification-pill span:first-child{
+#sc-cal.cal-header-fit[id] #proposals-list [data-proposal-reminder-log] > button.r829-notification-pill span:first-child{
   font-size:8.5px !important;
 }
 #sc-cal.cal-header-fit.on #proposals-list .r829-response-pill{
@@ -11356,7 +11356,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
 #sc-cal.cal-header-fit.on #proposals-list .r829-change-pill{
   background:rgba(245,197,24,.055) !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > div{
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > div{
   max-width:100%;
 }
 #sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium{
@@ -11441,10 +11441,10 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   margin-top:8px !important;
   padding:8px 9px !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-audit] > div:first-child{
+#sc-cal.cal-header-fit[id] #proposals-list [data-proposal-reminder-audit] > div:first-child{
   margin-bottom:4px !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-audit] div{
+#sc-cal.cal-header-fit[id] #proposals-list [data-proposal-reminder-audit] div{
   font-size:10.3px !important;
 }
 #sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-log]{
@@ -11474,7 +11474,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   border:1px solid rgba(245,197,24,.42) !important;
   box-shadow:0 5px 12px rgba(0,0,0,.18),0 0 10px rgba(245,197,24,.06),inset 0 1px 0 rgba(255,255,255,.05) !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-log] > button.r829-notification-pill span:first-child{
+#sc-cal.cal-header-fit[id] #proposals-list [data-proposal-reminder-log] > button.r829-notification-pill span:first-child{
   font-size:7.2px !important;
   color:#f5c518 !important;
 }
@@ -11501,8 +11501,8 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   flex-basis:31px !important;
   border-radius:10px !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium button[aria-label="Edit proposal"] svg,
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium button[aria-label="Cancel proposal"] svg{
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium button[aria-label="Edit proposal"] svg,
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium button[aria-label="Cancel proposal"] svg{
   width:15px !important;
   height:15px !important;
 }
@@ -11554,7 +11554,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
     linear-gradient(145deg,rgba(31,14,61,.78),rgba(8,15,36,.93) 58%,rgba(5,11,27,.97)) !important;
   box-shadow:0 10px 26px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.045) !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > div:last-child{
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > div:last-child{
   margin-bottom:0 !important;
 }
 #sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-audit]{
@@ -11562,7 +11562,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   margin-bottom:4px !important;
   padding:8px 9px !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-audit] div{
+#sc-cal.cal-header-fit[id] #proposals-list [data-proposal-reminder-audit] div{
   font-size:10.3px !important;
 }
 #sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-log]{
@@ -11590,7 +11590,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   border-color:rgba(245,197,24,.32) !important;
   box-shadow:0 4px 9px rgba(0,0,0,.16),0 0 8px rgba(245,197,24,.045),inset 0 1px 0 rgba(255,255,255,.045) !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-log] > button.r829-notification-pill span:first-child{
+#sc-cal.cal-header-fit[id] #proposals-list [data-proposal-reminder-log] > button.r829-notification-pill span:first-child{
   font-size:6.6px !important;
 }
 #sc-cal.cal-header-fit.on #proposals-list .r829-response-pill{
@@ -11620,8 +11620,8 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   flex-basis:28px !important;
   border-radius:10px !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium button[aria-label="Edit proposal"] svg,
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium button[aria-label="Cancel proposal"] svg{
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium button[aria-label="Edit proposal"] svg,
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium button[aria-label="Cancel proposal"] svg{
   width:14px !important;
   height:14px !important;
 }
@@ -11756,7 +11756,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   border-color:rgba(245,197,24,.42) !important;
   background:rgba(245,197,24,.070) !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list [data-proposal-reminder-log] > div{
+#sc-cal.cal-header-fit[id] #proposals-list [data-proposal-reminder-log] > div{
   order:20 !important;
   width:100% !important;
   flex:1 0 100% !important;
@@ -11768,7 +11768,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
 #sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > [data-proposal-reminder-log]{
   order:31 !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > div:has(.r829-response-pill){
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > div:has(.r829-response-pill){
   order:30 !important;
   display:flex !important;
   flex-direction:column !important;
@@ -11822,7 +11822,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   display:flex !important;
   flex-direction:column !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > div:has(.r829-response-pill){
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > div:has(.r829-response-pill){
   order:30 !important;
   display:flex !important;
   flex-direction:column !important;
@@ -11832,7 +11832,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   width:auto !important;
   margin-top:8px !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > div:has(.r829-response-pill) > div:has(.r829-response-pill){
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > div:has(.r829-response-pill) > div:has(.r829-response-pill){
   display:flex !important;
   flex-direction:column !important;
   align-items:flex-start !important;
@@ -11856,7 +11856,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
 #sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > [data-proposal-reminder-log] > button.r829-notification-pill{
   order:1 !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > [data-proposal-reminder-log] > div{
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > [data-proposal-reminder-log] > div{
   order:20 !important;
   width:100% !important;
   flex:1 0 100% !important;
@@ -11893,7 +11893,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
    Response) sits on the same line level as the edit/delete icons, while
    preserving the vertical pill order and keeping admin controls on the right.
    No proposal/reminder data or app logic changes. */
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > div:has(.r829-response-pill){
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > div:has(.r829-response-pill){
   margin-top:-22px !important;
 }
 #sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > [data-proposal-reminder-log]{
@@ -13441,7 +13441,7 @@ body.light #sc-cal.cal-header-fit.on #proposals-list .r828-proposal-add-btn{
   width:auto !important;
   margin-top:8px !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > .r861-jim-response-audit > div{
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > .r861-jim-response-audit > div{
   display:flex !important;
   flex-direction:column !important;
   align-items:flex-start !important;
@@ -13471,7 +13471,7 @@ body.light #sc-cal.cal-header-fit.on #proposals-list .r828-proposal-add-btn{
    Your Response was being pulled upward by earlier r837 negative-margin CSS and
    could sit behind Reminder Audit. Put Your Response and Change Response in the
    same normal-flow row below the audit area. */
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > div:has(.r829-response-pill){
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > div:has(.r829-response-pill){
   order:35 !important;
   display:flex !important;
   flex-direction:column !important;
@@ -13483,7 +13483,7 @@ body.light #sc-cal.cal-header-fit.on #proposals-list .r828-proposal-add-btn{
   margin-left:0 !important;
   transform:none !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > div:has(.r829-response-pill) > div:has(.r829-response-pill){
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > div:has(.r829-response-pill) > div:has(.r829-response-pill){
   display:flex !important;
   flex-direction:row !important;
   align-items:center !important;
@@ -13508,7 +13508,7 @@ body.light #sc-cal.cal-header-fit.on #proposals-list .r828-proposal-add-btn{
   width:100% !important;
   margin-top:10px !important;
 }
-#sc-cal.cal-header-fit.on #proposals-list .proposal-card-premium > .r861-jim-response-audit > div{
+#sc-cal.cal-header-fit[id] #proposals-list .proposal-card-premium > .r861-jim-response-audit > div{
   display:flex !important;
   flex-direction:row !important;
   align-items:center !important;
