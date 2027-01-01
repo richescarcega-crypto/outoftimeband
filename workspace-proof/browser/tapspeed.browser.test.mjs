@@ -98,11 +98,6 @@ test('TS1 a tab change draws that tab only', { timeout: 120000 }, async () => {
   await reset(page); await tab(page, 'band');
   assert.ok(((await counted(page)).added['contacts-list'] || 0) === 0, 'Mates opens with Contacts closed, and it has not changed');
   for (const [id, sel, n] of [['songs', '#library-list .song-lib-card', BIG.songs], ['sets', '#sll .slc', 12], ['band', '#ml .mc', 8]]) { await tab(page, id); assert.equal(await page.locator(sel + ':visible').count(), n, id + ' shows everything'); }
-  // A song out of sight holds the height it has in sight, so the list never jumps as it scrolls.
-  await tab(page, 'songs');
-  const tall = () => page.evaluate(() => { const l = document.getElementById('library-list'); return [l.scrollHeight, l.lastElementChild.getBoundingClientRect().height]; }), before = await tall();
-  await page.evaluate(async () => { const l = document.getElementById('library-list'); for (let y = 0; y < l.scrollHeight; y += 300) { l.scrollTop = y; await new Promise((r) => requestAnimationFrame(r)); } });
-  assert.deepEqual(await tall(), before); await page.evaluate(() => { document.getElementById('library-list').scrollTop = 0; });
 });
 
 test('TS2 the light comes first, and quick taps draw only the last', { timeout: 60000 }, async () => {

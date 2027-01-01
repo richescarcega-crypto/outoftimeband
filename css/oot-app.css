@@ -54,8 +54,6 @@ body[data-band-role="guest"] #pay-more{display:none !important;}
 /* TAP-SPEED: a tab that isn't showing takes no part in styling, layout or drawing. Every small change used to be worked out
    for all seven tabs (about 2,000 elements), many times in one tap. It keeps its content and its scroll place. */
 .sc:not(.on){content-visibility:hidden;}
-/* …nor do the songs scrolled out of sight (160 songs are 2,000 elements). The row itself keeps its box, border and shadow. */
-#library-list>.song-lib-card>.song-card-shell{content-visibility:auto;contain-intrinsic-size:auto 100px auto 44px;overflow-clip-margin:24px;}
 /* PAGES-BACK-TO-LIVE (Dec 11): the pages keep the live app's colours (COLOUR-E now colours the sheets only). */
 :root{--g:#f5c518;--b:#4a9eff;--n2:#0a1628;--n3:#0d1f3a;--n4:#101e34;--bg:#060e1c;--text:#e8f0ff;--card-bg:#101e34;--card-border:#0d1f3a;--aaa:#aaa;}
 body.light{--bg:#f0f4ff;--text:#1a2a4a;--n2:#e8eef8;--n3:#d0daf0;--n4:#dce4f5;--card-bg:#fff;--card-border:#c8d4e8;--aaa:#666;}
