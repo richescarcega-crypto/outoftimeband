@@ -46,14 +46,20 @@ const toasts = (p) => p.waitForFunction(() => { const e = [...document.querySele
 test('SV1 an old key back on screen for a moment is never saved over the new one', { timeout: 240000 }, async () => {
   const p = pat; await open(p); await p.fill('#si-bpm', '141'); await p.fill('#si-key', 'Abm');
   await tab(p, 'sets'); await p.click('#sll .slc:has-text("Pier Street Set")'); await pause(p);
-  await p.locator('#sl-pane .setlist-expanded-song', { hasText: SONG }).locator('.setlist-expanded-info').click(); await p.waitForSelector('body > #song-info-modal.on'); await pause(p);
-  const old = await val(p, '#si-key'); assert.notEqual(old, 'Eb'); await p.fill('#si-key', 'Eb');
-  await p.evaluate(([t, was]) => { const r = window.rSets; window.__hit = false; window.rSets = function () { const o = r.apply(this, arguments), s = library.find((x) => x.title === t);
-    if (window.__armed && !window.__hit && songDetails[String(s.id)].key === was) { window.__hit = true; go('songs', document.getElementById('tb-songs')); } return o; }; }, [SONG, old]);
-  await p.click('#si-save-btn'); await p.evaluate(() => { window.__armed = true; }); await pause(p, 2500);
-  assert.equal(await p.evaluate(() => window.__hit), true, 'Songs was opened in that moment');
-  assert.equal(await val(p, '#si-bpm'), '141', 'the tempo typed still waits'); assert.equal(await val(p, '#si-key'), 'Eb', 'and the key is the band\'s again, before Save'); await save(p);
-  await both(p, 'bpm', 141, 'the tempo'); await both(p, 'key', 'Eb', 'the new key stays'); await pause(p, 800); assert.equal(await val(p, '#si-key'), 'Eb', 'and shows');
+  // The moment comes from the order the band's records arrive in, so not every save has it: save another key until one does.
+  let key = '', hit = false;
+  for (const k of ['Eb', 'Bm', 'Eb', 'Bm', 'Eb', 'Bm', 'Eb', 'Bm', 'Eb', 'Bm']) {
+    key = k; if (await p.isHidden('body > #song-info-modal.on')) { await p.locator('#sl-pane .setlist-expanded-song', { hasText: SONG }).locator('.setlist-expanded-info').click(); await p.waitForSelector('body > #song-info-modal.on'); } await pause(p);
+    const old = await val(p, '#si-key'); assert.notEqual(old, k); await p.fill('#si-key', k);
+    await p.evaluate(([t, was]) => { const r = window.__rSets = window.__rSets || window.rSets; window.__hit = window.__armed = false; window.rSets = function () { const o = r.apply(this, arguments), s = library.find((x) => x.title === t);
+      if (window.__armed && !window.__hit && songDetails[String(s.id)].key === was) { window.__hit = true; go('songs', document.getElementById('tb-songs')); } return o; }; }, [SONG, old]);
+    await p.click('#si-save-btn'); await p.evaluate(() => { window.__armed = true; }); await pause(p, 2500);
+    if ((hit = await p.evaluate(() => window.__hit))) break;
+  }
+  await p.evaluate(() => { window.rSets = window.__rSets; });
+  assert.equal(hit, true, 'Songs was opened in that moment');
+  assert.equal(await val(p, '#si-bpm'), '141', 'the tempo typed still waits'); assert.equal(await val(p, '#si-key'), key, 'and the key is the band\'s again, before Save'); await save(p);
+  await both(p, 'bpm', 141, 'the tempo'); await both(p, 'key', key, 'the new key stays'); await pause(p, 800); assert.equal(await val(p, '#si-key'), key, 'and shows');
 });
 
 test('SV2 a bandmate changes another box while you type: both changes stay, tablet and phone', { timeout: 240000 }, async () => {
