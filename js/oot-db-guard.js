@@ -266,7 +266,7 @@
   function died() { dead = true; diedAt = Date.now(); if (diedAt - lastStep < 3000) cut = cut || 'step ' + stepAt; setTimeout(decide, 400); }   // a moment for a tap's other saves to be added
   var where = '';   // where in the library it failed: "Unexpected state" alone names any of some 70 places
   function placeOf(stack) { return (String(stack || '').match(/firebase-firestore[^\s)]*:\d+:\d+/g) || []).slice(0, 9).map(function (x) { return Number(x.split(':').pop()).toString(36); }).join('<'); }   // base 36: the error log blanks long numbers
-  safely(function () { fb.onLog(function (l) { if (!(CRASH.test(String(l.message)) || (l.args || []).some(crashed))) return; if (!where) where = placeOf(new Error().stack); notice(); }, { level: 'error' }); });
+  safely(function () { fb.onLog(function (l) { if (!(CRASH.test(String(l.message)) || (l.args || []).some(crashed))) return; [new Error().stack].concat(l.args || []).forEach(function (x) { var at = placeOf(x); if (at.length > where.length) where = at; }); notice(); }, { level: 'error' }); });
   root.addEventListener('error', function (e) { if (crashed(e.error || e.message)) notice(); });
   root.addEventListener('unhandledrejection', function (e) { if (crashed(e.reason)) notice(); });
 
