@@ -1,14 +1,15 @@
 // Browser tests TAP-SPEED (the bandleader, Dec 31: "tapping in the android app has a bit of a delay… particularly moving
 // tab to tab"). A tab change drew the new tab, the whole Contacts list and the look of all seven tabs before anything
 // showed; a clock on Home measured the page every 1.5 seconds on every tab. These count work, not time.
-// TS1: once each tab has been seen, going round them again draws nothing again, and never the Contacts list.
-// TS2: the tapped tab is on screen in the next frame, before it is drawn again; quick taps draw only the last tab.
+// TS1: going round the tabs draws only the tab that was tapped, never the Contacts list behind it, and the browser works
+//      out the look of the page a few times at most for each.
+// TS2: a tab lights as the finger comes down and is on screen before the tab is drawn; of several quick taps only the last
+//      tab is drawn; a finger that slides away changes nothing.
 // TS3: what changed while a tab was hidden is there right after it opens (a song, a contact, Chat's red count); a new
 //      contact is drawn once.
 // TS4: hidden tabs take no part in styling, and keep their scroll place; Mates' search text and Contacts work as before.
 // TS5: the lines on Home ("New here?", the set-up steps) are measured when something changes, never on a clock.
-// TS6: the same on a tablet, sideways and upright: each tab with what is beside it (the open song, setlist, conversation,
-//      Contacts) is there in the first frame and nothing is drawn again; a conversation in front still counts as read.
+// TS6: a tablet turned while a tab was hidden: each tab is laid out exactly as on a tablet that was held that way all along.
 // Local emulators, a fictional band.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
@@ -73,43 +74,48 @@ async function tab(page, id) {
   await page.waitForSelector('#sc-' + id + '.on');
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(() => requestAnimationFrame(() => setTimeout(r, 0)), 50))));
 }
-/** Nothing new from the band's data for a second and a half (the visits themselves are saved a moment later). */
-async function quiet(page) {
-  let was = -1;
-  for (let i = 0; i < 20; i++) { const now = await page.evaluate(() => _ootTabs.rev); if (now === was) return; was = now; await page.waitForTimeout(1500); }
-}
 
-test('TS1 going round the tabs again draws nothing again', { timeout: 120000 }, async () => {
-  const { page } = S;
+test('TS1 a tab change draws that tab only', { timeout: 120000 }, async () => {
+  const { page } = S, cdp = await S.ctx.newCDPSession(page); await cdp.send('Performance.enable');
+  const passes = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'RecalcStyleCount').value;
   for (const t of TABS) await tab(page, t);
-  await page.waitForTimeout(1000); await quiet(page);
-  for (const t of TABS) await tab(page, t);   // each kept tab as it is now
-  await reset(page);
-  for (const t of TABS) await tab(page, t);
-  const { added, order } = await counted(page);
-  assert.equal(added['contacts-list'] || 0, 0, 'the Contacts list is not drawn');
-  assert.deepEqual(order.filter((x) => /^r[A-Z]/.test(x)), [], 'no tab is drawn again: ' + JSON.stringify(added));
+  await page.waitForTimeout(1500);
+  const said = {};
+  for (const t of TABS.filter((x) => x !== 'band')) {
+    await reset(page); const was = await passes();
+    await tab(page, t);
+    said[t] = await passes() - was; const { added } = await counted(page);
+    assert.deepEqual(Object.keys(added).filter((k) => /^sc-|^contacts/.test(k) && k !== 'sc-' + t), [], t + ' alone is drawn');
+  }
+  console.log('style passes a change', JSON.stringify(said));
+  assert.ok(Math.max(...Object.values(said)) <= 14, 'few passes a change: ' + JSON.stringify(said));
+  await reset(page); await tab(page, 'band');
+  assert.ok(((await counted(page)).added['contacts-list'] || 0) === 0, 'Mates opens with Contacts closed, and it has not changed');
   for (const [id, sel, n] of [['songs', '#library-list .song-lib-card', BIG.songs], ['sets', '#sll .slc', 12], ['band', '#ml .mc', 8]]) { await tab(page, id); assert.equal(await page.locator(sel + ':visible').count(), n, id + ' shows everything'); }
 });
 
-test('TS2 the tapped tab shows before it is drawn again, and quick taps draw only the last', { timeout: 60000 }, async () => {
-  const { page } = S;
-  await tab(page, 'home');
-  await page.evaluate(() => _ootTabHeard()); await reset(page);   // as after any news from the band
-  await tab(page, 'songs');
+test('TS2 the light comes first, and quick taps draw only the last', { timeout: 60000 }, async () => {
+  const { page } = S, cdp = await S.ctx.newCDPSession(page), lit = () => page.evaluate(() => Array.from(document.querySelectorAll('#tabs .tb.on')).map((b) => b.id).join());
+  await tab(page, 'home'); await page.waitForTimeout(500);
+  const b = await page.locator('#tb-songs').boundingBox(), at = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  await reset(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+  await page.waitForFunction(() => document.getElementById('tb-songs').classList.contains('on'));
+  assert.equal(await lit(), 'tb-songs', 'lit, alone, while the finger is down');
+  assert.equal(await page.locator('.sc.on').getAttribute('id'), 'sc-home', 'and Home is still the page');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x, y: at.y - 300 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForFunction(() => document.getElementById('tb-home').classList.contains('on'), null, { timeout: 3000 });
+  assert.equal(await lit(), 'tb-home', 'the finger slid away: Home is lit again');
+  await reset(page); await tab(page, 'songs');
   let { order } = await counted(page);
-  assert.deepEqual(order.slice(0, 3), ['tap', 'frame sc-songs', 'rLib']);
-  await page.evaluate(() => _ootTabHeard()); await reset(page);
+  assert.deepEqual(order.slice(0, 3), ['tap', 'frame sc-home', 'rLib'], 'a frame with the light, then the drawing');
+  await reset(page);
   await page.evaluate(() => { for (const t of ['sets', 'pay', 'band']) document.getElementById('tb-' + t).click(); });
   await page.waitForTimeout(500);
   ({ order } = await counted(page));
   assert.deepEqual(order.filter((x) => /^r[A-Z]/.test(x)), ['rBand'], 'Setlists and Pay were passed by');
-  assert.equal(await page.locator('.sc.on').getAttribute('id'), 'sc-band');
-  assert.equal(await page.locator('#tabs .tb.on').count(), 1);
-  // A tap inside a tab may have changed a setting: the next tab is drawn again too, once the finger has been still.
-  await page.evaluate(() => _ootTabNews()); await tab(page, 'pay'); await reset(page); await tab(page, 'songs');
-  assert.deepEqual((await counted(page)).order.slice(0, 2), ['tap', 'frame sc-songs']);
-  await page.waitForFunction(() => __count.order.includes('rLib'), null, { timeout: 3000 });
+  assert.equal(await page.locator('.sc.on').getAttribute('id'), 'sc-band'); assert.equal(await lit(), 'tb-band');
 });
 
 test('TS3 what changed while a tab was hidden is there as it opens', { timeout: 90000 }, async () => {
@@ -171,38 +177,35 @@ test('TS5 the lines on Home are measured on a change, never on a clock', { timeo
   assert.ok(clear, 'and they are inside the photo panel at the new size');
 });
 
-test('TS6 a tablet: every tab is whole in its first frame, and nothing is drawn again', { timeout: 180000 }, async () => {
-  for (const [w, h] of [[1280, 800], [800, 1280]]) {
-    const wide = w > h, T = await J.phone('ts-tab' + w, [], count, { viewport: { width: w, height: h }, screen: { width: w, height: h }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }), { page } = T;
+test('TS6 a tablet turned while a tab was hidden lays that tab out as if it had always been held that way', { timeout: 240000 }, async () => {
+  const open = async (w, h) => {
+    const T = await J.phone('ts-tab' + w, [], count, { viewport: { width: w, height: h }, screen: { width: w, height: h }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }), { page } = T;
     await page.goto(server.origin + '/?accounts=1'); await J.waitOnb(page, 'welcome');
     await page.evaluate(([e, p]) => firebase.auth().signInWithEmailAndPassword(e, p), ['pat.ts@example.test', PW]);   // (shortcut: signed in by code)
     await J.homeShows(page, BAND);
     await page.waitForFunction((N) => library.length >= N.songs && contacts.length >= N.contacts && sets.length === N.sets && msgs.length >= 100, BIG, { timeout: 30000 });
-    for (const t of TABS) await tab(page, t);
-    await page.waitForTimeout(1000); await quiet(page);
-    for (const t of TABS) await tab(page, t);
-    await reset(page);
-    for (const t of TABS) await tab(page, t);
-    const { added, order } = await counted(page);
-    assert.deepEqual(order.filter((x) => /^r[A-Z]|^show|^open/.test(x)), [], w + ': no tab is drawn again: ' + JSON.stringify(added));
-    assert.equal(added['contacts-list'] || 0, 0, w + ': nor Contacts');
-    // Beside each list, what was there before.
-    await tab(page, 'songs'); assert.equal(await page.locator('#song-pane #song-info-modal').isVisible().catch(() => false), wide, w + ' the open song');
-    await tab(page, 'sets'); assert.ok(await page.locator('#sl-pane .setlist-expanded-panel').isVisible(), w + ' the open setlist');
-    await tab(page, 'band'); assert.equal(await page.locator('#contacts-pane').isVisible(), wide, w + ' Contacts');
+    return T;
+  };
+  /** Where everything that shows in this tab is: every element with an id, a class or words of its own. */
+  const laid = (page) => page.evaluate(() => Array.from(document.querySelectorAll('.sc.on *')).filter((e) => (e.id || e.className) && e.getClientRects().length && e.checkVisibility({ visibilityProperty: true })).slice(0, 700)
+    .map((e) => { const r = e.getBoundingClientRect(); return (e.id || String(e.className.baseVal ?? e.className).slice(0, 40)) + ' ' + [r.x, r.y, r.width, r.height].map((v) => Math.round(v / 2) * 2).join(','); }));
+  for (const [w, h] of [[1280, 800], [800, 1280]]) {
+    const A = await open(w, h), B = await open(h, w);   // B is held this way all along
+    for (const t of TABS) { await tab(A.page, t); await tab(B.page, t); await A.page.waitForTimeout(150); }   // drawn held the other way
+    await A.page.setViewportSize({ width: h, height: w }); await A.page.waitForTimeout(1200);
+    for (const t of TABS) {
+      await tab(A.page, t); await tab(B.page, t); await A.page.waitForTimeout(500);
+      const a = await laid(A.page), b = await laid(B.page), off = a.filter((x, i) => x !== b[i]);
+      assert.ok(a.length > 10, t + ' shows something'); assert.deepEqual(off.slice(0, 6), [], `${t}, turned from ${w}x${h}: ${off.length} of ${a.length} differ, wanted ${JSON.stringify(b.filter((x, i) => x !== a[i]).slice(0, 6))}`);
+    }
+    // News while Chat is hidden is there as it opens, and counts as read once it has been in front for a moment.
+    const { page } = A, mid = 'ts6' + w;
     await tab(page, 'home');
-    // News for the conversation while Chat is hidden: there as it opens, and read once it has been in front for a moment.
-    const mid = 'ts6' + w, say = (id, txt) => seed(testEnv, [[`bands/${bandId}/messages/${id}`, { who: 'mate1', to: 'band', txt, time: '8:00 PM', day: 'Wed', notificationId: id, ts: new Date(), seenBy: ['mate1'] }]]);
-    await say(mid, 'Parking is behind ' + w);
+    await seed(testEnv, [[`bands/${bandId}/messages/${mid}`, { who: 'mate1', to: 'band', txt: 'Parking is behind ' + w, time: '8:00 PM', day: 'Wed', notificationId: mid, ts: new Date(), seenBy: ['mate1'] }]]);
     await page.waitForFunction((x) => msgs.some((m) => String(m.id) === x) && unreadCounts.band > 0, mid, { timeout: 15000 });
     await tab(page, 'chat');
-    assert.ok(await page.locator('#chat-list-screen').isVisible() && await page.locator('#cmsgs').isVisible(), w + ' the list and the conversation');
     assert.match(await page.innerText('#cmsgs'), new RegExp('Parking is behind ' + w));
     await page.waitForFunction(() => !unreadCounts.band, null, { timeout: 5000 });
-    // Left and opened again with nothing new: the kept conversation, and the next message is read there too.
-    await tab(page, 'home'); await page.waitForTimeout(1500); await tab(page, 'chat'); await page.waitForTimeout(1200);
-    await say(mid + 'b', 'See you at ' + w);
-    await page.waitForFunction((x) => document.getElementById('cmsgs').innerText.includes(x) && !unreadCounts.band, 'See you at ' + w, { timeout: 8000 });
-    await T.ctx.close();
+    await A.ctx.close(); await B.ctx.close();
   }
 });

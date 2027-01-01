@@ -7001,6 +7001,28 @@ function _ootLinkifyInto(el, text){
   if(last < text.length) el.appendChild(document.createTextNode(text.slice(last)));
 }
 // TAB NAVIGATION
+/* TAP-LIGHT (the bandleader, Jan 1: "the tab didn't light up … took 4 seconds to light up and navigate"). A tab lights as the
+   finger comes down, and that is on screen before the tab itself is drawn. The last tab tapped wins: one tapped and passed
+   by before it was drawn is never drawn. Only the seven buttons come here; everything else calls go(), as before. */
+var _ootTabTaps = 0, _ootTabWaiting = '';
+function _ootTabLight(id){ ['home', 'cal', 'songs', 'sets', 'chat', 'band', 'pay'].forEach(function(t){ var b = document.getElementById('tb-' + t); if(b && b.classList.contains('on') !== (t === id)) b.classList.toggle('on', t === id); }); }
+function _ootTabTap(id, btn){
+  var n = ++_ootTabTaps, done = false; _ootTabWaiting = id; _ootTabLight(id);
+  var run = function(){ if(done) return; done = true; if(n !== _ootTabTaps) return; _ootTabWaiting = ''; go(id, btn); };
+  requestAnimationFrame(function(){ setTimeout(run, 0); });
+  setTimeout(run, 300);   // no frames are being made (the app is behind another window)
+}
+(function(){
+  var bar = document.getElementById('tabs'); if(!bar) return;
+  bar.addEventListener('pointerdown', function(e){
+    var b = e.isPrimary !== false && e.target.closest && e.target.closest('.tb'); if(!b || _tabEdit.active) return;
+    _ootTabLight(b.id.replace('tb-', ''));
+  }, { passive: true });
+  // The finger slid away, or held to move the tabs: nothing was tapped, so the tab that is open is lit again.
+  ['pointerup', 'pointercancel'].forEach(function(k){ window.addEventListener(k, function(){ setTimeout(function(){
+    var sc = document.querySelector('.sc.on'); if(!_ootTabWaiting && sc) _ootTabLight(sc.id.replace('sc-', ''));
+  }, 400); }, { passive: true }); });
+})();
 function go(id, btn) {
   // GUEST-UI: Pay isn't a guest's (the rules deny the read); any route there (a restored tab, a link) lands on Home.
   if(id === 'pay' && typeof _ootCan === 'function' && !_ootCanPay()){ id = 'home'; btn = document.getElementById('tb-home'); }
