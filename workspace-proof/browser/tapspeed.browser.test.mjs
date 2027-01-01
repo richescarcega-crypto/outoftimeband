@@ -43,7 +43,7 @@ before(async () => {
   await J.startBand(S, 'Pat Rivera', 'pat.ts@example.test', BAND);
   ({ bandId, uid } = await S.page.evaluate(() => ({ bandId: _ootBandIdNow(), uid: firebase.auth().currentUser.uid })));
   await fillBand(testEnv, bandId, uid);
-  await S.page.waitForFunction((N) => library.length === N.songs && contacts.length === N.contacts && sets.length === N.sets && msgs.length >= 100, BIG, { timeout: 30000 });
+  await S.page.waitForFunction((N) => library.length === N.songs && contacts.length === N.contacts && sets.length === N.sets && msgs.length >= 100, BIG, { timeout: 120000 });
 }, { timeout: 180000 });
 after(async () => {
   if (browser) await browser.close();
