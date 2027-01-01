@@ -9,13 +9,17 @@
 html.oot-tablet{
   --tab-col:clamp(300px,38.4vw,320px);         /* the list */
   --tab-gap:10px;
+  --tab-w:min(100vw - var(--tab-left) - 2 * var(--tab-gap) - env(safe-area-inset-right,0px),1480px);   /* a page: from the side tabs to the edge */
+  --tab-chat:calc((var(--tab-w) - var(--tab-gap)) / 2);   /* Chat's list of members: half; held sideways, nearly half */
+  /* What opens over a list, held upright: under the short header, and what is behind it dimmed. */
+  --tab-over-t:calc(48px + env(safe-area-inset-top,0px) + var(--tab-gap));--tab-over-b:calc(var(--tab-gap) + env(safe-area-inset-bottom,0px));--tab-scrim:rgba(2,10,28,.72);
   --tab-ring:#f5c518;--tab-sel:#17439a;
   --tab-edge:rgba(160,200,255,.4);--tab-line:rgba(255,255,255,.17);
   --tab-ink:#fff;--tab-soft:#d8e4f8;--tab-gold:#f5c518;
   --tab-left:0px;                              /* what the side tabs take */
   --oot-tabs-h:calc(64px + env(safe-area-inset-bottom,0px)) !important;
 }
-html.oot-tablet.oot-side{--tab-col:clamp(316px,33.2vw,380px);--tab-left:calc(88px + env(safe-area-inset-left,0px));--oot-tabs-h:0px !important;}
+html.oot-tablet.oot-side{--tab-chat:calc(var(--tab-w) * .45);--tab-col:clamp(316px,33.2vw,380px);--tab-left:calc(88px + env(safe-area-inset-left,0px));--oot-tabs-h:0px !important;}
 html.oot-tablet:has(body.light){--tab-ring:#1a3a8a;--tab-sel:#dfeafe;--tab-edge:#b9cce8;--tab-line:#cfdcef;--tab-ink:#0b1830;--tab-soft:#455879;--tab-gold:#7a5800;}
 
 /* ── The frame ──────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -80,7 +84,10 @@ html.oot-tablet #app-toast{bottom:calc(var(--oot-tabs-h) + 12px) !important;}
 html.oot-tablet body:has(#sc-chat.on,#sc-sets.on.sl-editing) #app-toast{bottom:calc(var(--oot-tabs-h) + 100px) !important;}   /* not over the message box or Save order */
 html.oot-tablet body:has(.oot-sheet-ov:not([style*="display: none"]):not([style*="display:none"]), #oot-invite, #oot-r968-links, #oot-r968-pick, #oot-fb, :is(#oot-media, #oot-venue):not([style*="display: none"]):not([style*="display:none"]), .ov.on:not(.oot-docked), #reh-sheet, .oot-action-backdrop, #oot-stagemode) #app-toast{bottom:auto !important;left:50vw !important;}   /* over an open window: at the top, as on a phone */
 html.oot-tablet body:has(#sc-chat.on,#sc-sets.on) #oot-offline-note{left:calc(var(--tab-left) + var(--tab-gap) + var(--tab-col) / 2) !important;box-sizing:border-box !important;max-width:var(--tab-col) !important;}   /* under the list, never over the message box */
+html.oot-tablet body:has(#sc-chat.on) #oot-offline-note{left:calc(var(--tab-left) + var(--tab-gap) + var(--tab-chat) / 2) !important;max-width:var(--tab-chat) !important;}
 html.oot-tablet #oot-trail-back{left:calc(var(--tab-left) + 14px) !important;bottom:calc(var(--oot-tabs-h) + 14px) !important;min-height:44px !important;font-size:14px !important;}
+
+html.oot-tablet #cnt>#sc-chat{--tab-col:var(--tab-chat);}
 
 /* ── Two columns: a list, and what is open in it ────────────────────────────────────────────────────────────────── */
 html.oot-tablet #cnt>:is(#sc-sets,#sc-chat){padding:var(--tab-gap) !important;padding-right:calc(var(--tab-gap) + env(safe-area-inset-right,0px)) !important;flex-direction:row !important;align-items:stretch !important;gap:var(--tab-gap) !important;}
@@ -108,21 +115,24 @@ html.oot-tablet #sll .oot-needsl .nsl-txt{font-size:14px !important;}
 html.oot-tablet #sl-pane{align-self:flex-start !important;max-height:100% !important;display:flex !important;flex-direction:column !important;background:rgba(6,24,66,.34) !important;}
 html.oot-tablet body.light #sl-pane{background:#f8fafe !important;}
 html.oot-tablet #sc-sets.sl-editing>#sl-pane{display:none !important;}
-/* Its header: the name, the gig and the count on the left; Stage and the menu on the right. No arrow: the list is right there. */
-html.oot-tablet #sl-pane>.sl-open{box-sizing:border-box !important;position:relative !important;flex:0 0 auto !important;display:flex !important;flex-direction:column !important;align-items:stretch !important;justify-content:center !important;min-height:95px !important;margin:0 !important;padding:8px 196px 9px 20px !important;border:0 !important;border-left:5px solid var(--sl-stripe) !important;border-bottom:1px solid var(--tab-line) !important;border-radius:0 !important;background:var(--sl-bg) !important;box-shadow:none !important;}
+/* Its header: the name, the gig and the count on the left; Gig mode and the menu on the right, each as wide as it is (the words have the rest). No arrow: the list is right there. */
+html.oot-tablet #sl-pane>.sl-open{box-sizing:border-box !important;position:relative !important;flex:0 0 auto !important;display:grid !important;grid-template-columns:minmax(0,1fr) auto auto !important;align-content:center !important;min-height:95px !important;margin:0 !important;padding:8px 14px 9px 20px !important;border:0 !important;border-left:5px solid var(--sl-stripe) !important;border-bottom:1px solid var(--tab-line) !important;border-radius:0 !important;background:var(--sl-bg) !important;box-shadow:none !important;}
 html.oot-tablet body.light #sl-pane>.sl-open{background:#fff !important;}
 html.oot-tablet #sl-pane .setlist-back-pill-r888{display:none !important;}
-html.oot-tablet #sl-pane .sl-open .sl-top{display:block !important;}
+html.oot-tablet #sl-pane .sl-open :is(.sl-top,.sl-foot){display:contents !important;}
+html.oot-tablet #sl-pane .sl-open :is(.sl-name,.sl-gig-line,.sl-sent,.sl-left){grid-column:1 !important;min-width:0 !important;}
 html.oot-tablet #sl-pane .sl-open .sl-name{margin:0 !important;padding:0 !important;font-family:'Russo One',sans-serif !important;font-weight:400 !important;font-size:26px !important;line-height:30px !important;}
 html.oot-tablet #sl-pane .sl-open .sl-name.long{font-size:22px !important;line-height:26px !important;}
 html.oot-tablet #sl-pane .sl-open :is(.sl-gig-line,.sl-time,.sl-sent,.sl-stage-need){font-size:15px !important;line-height:20px !important;margin-top:2px !important;}
-html.oot-tablet #sl-pane .sl-open .sl-foot{display:block !important;min-height:0 !important;margin:0 !important;}
 html.oot-tablet #sl-pane .sl-open .sl-left{display:flex !important;flex-wrap:wrap !important;column-gap:22px !important;}
-html.oot-tablet #sl-pane .sl-open .setlist-expanded-kebab{position:absolute !important;right:14px !important;top:50% !important;margin:-22px 0 0 !important;width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;font-size:24px !important;}
-html.oot-tablet #sl-pane .sl-open .sl-stage{position:absolute !important;right:68px !important;top:50% !important;margin-top:-26px !important;}
+html.oot-tablet #sl-pane .sl-open .sl-gig-line span{display:inline-block !important;max-width:100% !important;white-space:normal !important;}   /* each part stays whole while it fits; one wider than its column breaks inside it, never on under the button */
+html.oot-tablet #sl-pane .sl-open .sl-stage-need{white-space:normal !important;}
+html.oot-tablet #sl-pane .sl-open .setlist-expanded-kebab{position:relative !important;grid-column:3 !important;grid-row:1 / span 6 !important;align-self:center !important;margin:0 0 0 10px !important;width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;font-size:24px !important;}
+html.oot-tablet #sl-pane .sl-open .sl-stage{grid-column:2 !important;grid-row:1 / span 6 !important;align-self:center !important;margin:0 0 0 14px !important;}
 html.oot-tablet #sl-pane .sl-stage .sl-stage-go{height:52px !important;margin:0 !important;padding:0 20px !important;gap:8px !important;border-radius:26px !important;border-color:#f5c518 !important;background:linear-gradient(180deg,#ffd43a,#f0bb0c) !important;color:#0b1a36 !important;-webkit-text-fill-color:#0b1a36 !important;font-size:18px !important;font-weight:700 !important;}
 html.oot-tablet #sl-pane .sl-stage .sl-stage-go span{color:#0b1a36 !important;-webkit-text-fill-color:#0b1a36 !important;font-size:18px !important;}
 html.oot-tablet #sl-pane .sl-stage .sl-stage-go svg{width:11px !important;height:14px !important;}
+html.oot-tablet #sl-pane .sl-stage .sl-stage-go::before{inset:0 !important;}   /* a phone's small button takes taps around it; this one is tall enough, and the words above it stay out of its reach */
 
 /* Its songs: 68 px each while there is room, closer together (44) as the setlist grows, then the page scrolls. The page is only as
    tall as its songs. */
@@ -171,9 +181,18 @@ html.oot-tablet #sl-pane .sl-add-plus{font-size:24px !important;line-height:1 !i
 @media (max-width:799px){
   html.oot-tablet #sl-pane .sl-open .sl-name{font-size:23px !important;line-height:27px !important;}
   html.oot-tablet #sl-pane .sl-bpm{display:none !important;}
-  html.oot-tablet #sl-pane>.sl-open{padding-right:180px !important;}
-  html.oot-tablet #sl-pane .sl-open .sl-stage{right:64px !important;}
-  html.oot-tablet #sl-pane .sl-stage .sl-stage-go{padding:0 16px !important;}
+  /* Too narrow for words beside the button: the name and the menu, the gig across the page, then the count and Gig mode, as on a phone. */
+  html.oot-tablet #sl-pane .sl-open .sl-name{grid-column:1 / 3 !important;grid-row:1 !important;align-self:center !important;}
+  html.oot-tablet #sl-pane .sl-open .setlist-expanded-kebab{grid-row:1 / span 2 !important;align-self:start !important;margin-left:6px !important;}
+  html.oot-tablet #sl-pane .sl-open .sl-gig-line{grid-column:1 / 3 !important;}
+  html.oot-tablet #sl-pane .sl-open .sl-sent{grid-column:1 / -1 !important;}
+  /* The count and the button side by side, each as wide as its words; when they don't both fit, the button goes under the count, never over it. */
+  html.oot-tablet #sl-pane .sl-open .sl-foot{grid-column:1 / -1 !important;grid-row:4 !important;display:flex !important;flex-wrap:wrap !important;align-items:center !important;justify-content:flex-end !important;gap:0 12px !important;min-width:0 !important;min-height:0 !important;margin:0 !important;}
+  html.oot-tablet #sl-pane .sl-open .sl-left{flex:1 1 0 !important;min-width:min-content !important;}
+  html.oot-tablet #sl-pane .sl-open .sl-time{white-space:nowrap !important;}
+  html.oot-tablet #sl-pane .sl-open .sl-stage{flex:0 0 auto !important;margin:0 !important;}
+  html.oot-tablet #sl-pane .sl-stage .sl-stage-go{height:48px !important;border-radius:24px !important;padding:0 16px !important;}
+  html.oot-tablet #sl-pane>.sl-open{padding-top:7px !important;padding-bottom:7px !important;}
 }
 /* Nothing to open: the app's own words, in the middle. */
 html.oot-tablet #sl-pane.sl-none{align-self:stretch !important;align-items:center !important;justify-content:center !important;padding:24px !important;}
@@ -225,12 +244,14 @@ html.oot-tablet #chat-threads .chat-thread-art :is(img,.chat-photo-avatar){borde
 html.oot-tablet #chat-threads .chat-thread-open{align-self:stretch !important;display:flex !important;flex-direction:column !important;justify-content:center !important;padding:8px 0 !important;}
 html.oot-tablet #chat-threads .chat-thread-open>div:first-child span span{font-size:18px !important;}
 html.oot-tablet #chat-threads .chat-thread-open>div:last-child{color:var(--tab-soft) !important;font-size:15px !important;line-height:20px !important;margin-top:4px !important;}
+html.oot-tablet:not(.oot-side) #chat-threads .chat-thread-open>div:last-child{display:-webkit-box !important;-webkit-box-orient:vertical !important;-webkit-line-clamp:2 !important;white-space:normal !important;overflow-wrap:anywhere !important;}
 html.oot-tablet #chat-threads .chat-thread-time{color:var(--tab-soft) !important;font-size:13px !important;}
 html.oot-tablet body.oot-band-mode #chat-threads>.oot-gold-word{margin:6px 0 14px !important;}
 
 /* ── Chat: the conversation ─────────────────────────────────────────────────────────────────────────────────────── */
 html.oot-tablet #chat-thread-screen{flex-direction:column !important;}
 html.oot-tablet #chat-thread-screen .chat-thread-header{position:relative !important;box-sizing:border-box !important;min-height:95px !important;padding:8px 18px !important;gap:14px !important;}
+html.oot-tablet:not(.oot-side) #chat-thread-screen #thread-name{display:-webkit-box !important;-webkit-box-orient:vertical !important;-webkit-line-clamp:2 !important;white-space:normal !important;overflow-wrap:anywhere !important;font-size:21px !important;line-height:25px !important;}
 html.oot-tablet #chat-thread-screen :is(.chat-back-btn,#thread-more){display:none !important;}   /* the list is beside it, with its ⋮ */
 html.oot-tablet #thread-av{width:56px !important;height:56px !important;border-radius:14px !important;}
 html.oot-tablet #thread-av :is(img,.chat-photo-avatar){border-radius:12px !important;}
@@ -246,27 +267,36 @@ html.oot-tablet #cmsgs .chat-react{position:relative !important;min-width:48px !
 html.oot-tablet #cmsgs .chat-react::after{content:"" !important;position:absolute !important;inset:-7px -1px !important;}
 html.oot-tablet #cmsgs .msg-time{font-size:13px !important;}
 html.oot-tablet #cmsgs .chat-day-sep{font-size:14px !important;padding:4px 16px !important;border-radius:14px !important;letter-spacing:.3px !important;}
+/* The small buttons in the conversation look as they do and take a finger's tap. */
+html.oot-tablet #cmsgs :is(.chat-export-btn,.gc-chat-update){position:relative !important;overflow:visible !important;}
+html.oot-tablet #cmsgs :is(.chat-export-btn,.gc-chat-update)::after{content:'' !important;position:absolute !important;inset:-9px 0 !important;height:auto !important;min-height:44px !important;}
 html.oot-tablet #chat-thread-screen .chat-input-bar{padding:12px 14px !important;gap:10px !important;}
 html.oot-tablet #cin{min-height:50px !important;max-height:150px !important;border-radius:25px !important;padding:13px 20px !important;font-size:17px !important;line-height:22px !important;}
 html.oot-tablet #send-btn{width:50px !important;height:50px !important;}
 html.oot-tablet #send-btn svg{width:22px !important;height:22px !important;}
 
 /* ── Calendar: the month, and the day that is open beside it (under it, held upright) ───────────────────────────────── */
-html.oot-tablet body.oot-band-mode #sc-cal.on{display:grid !important;grid-template-columns:minmax(0,1.52fr) minmax(0,1fr) !important;grid-template-rows:repeat(6,auto) minmax(0,1fr) !important;column-gap:var(--tab-gap) !important;padding:var(--tab-gap) !important;padding-right:calc(var(--tab-gap) + env(safe-area-inset-right,0px)) !important;overflow:hidden !important;}
+html.oot-tablet body.oot-band-mode #sc-cal.on{display:grid !important;grid-template-columns:minmax(0,1fr) !important;grid-template-rows:repeat(6,auto) minmax(0,1fr) !important;column-gap:var(--tab-gap) !important;padding:var(--tab-gap) !important;padding-right:calc(var(--tab-gap) + env(safe-area-inset-right,0px)) !important;overflow:hidden !important;}
 html.oot-tablet body.oot-band-mode #sc-cal>*{grid-column:1 !important;}
+html.oot-tablet body.oot-band-mode #sc-cal.day-open{grid-template-columns:minmax(0,1fr) max(364px,var(--tab-w) * .4) !important;}   /* a day that was tapped, beside the month; until then the month has the page */
 html.oot-tablet body.oot-band-mode #sc-cal>#cal-drawer{grid-column:2 !important;grid-row:1 / -1 !important;}
+html.oot-tablet body.oot-band-mode #sc-cal:not(.day-open)>#cal-drawer{display:none !important;}
+html.oot-tablet .oot-fresh{pointer-events:none !important;}
 html.oot-tablet body.oot-band-mode #sc-cal>#cgrid-wrap{grid-row:7 !important;}   /* always the row that stretches: a line above it (a vote to answer) takes a row of its own */
 html.oot-tablet body.oot-band-mode #sc-cal>:is(.cal-legend-row,#cal-this-week:empty){grid-column:1 !important;}
 html.oot-tablet body.oot-band-mode #sc-cal #cal-this-week{display:none !important;}
 html.oot-tablet body.oot-band-mode #sc-cal.on:not(:has(#proposals-list[style*="display: block"]))::after{display:none !important;}
 html.oot-tablet #sc-cal.on:has(#proposals-list[style*="display: block"])::after{inset:0 !important;}   /* Rehearsal proposals: the whole screen dims, the tabs and the band's bar too */
-html.oot-tablet #sc-cal.on:has(#proposals-list[style*="display: block"]) :is(#cal-drawer,#calendar-hero-menu-btn,#calendar-hero-today){visibility:visible !important;opacity:1 !important;z-index:auto !important;}
+html.oot-tablet #sc-cal.on:has(#proposals-list[style*="display: block"]) :is(#cal-drawer,.oot-hero-actions,#calendar-hero-menu-btn,#calendar-hero-today){visibility:visible !important;opacity:1 !important;z-index:auto !important;}
 html.oot-tablet #sc-cal.on.cal-header-fit:has(#proposals-list[style*="display: block"]) #proposals-list{left:max(10px,calc((100vw - 480px) / 2)) !important;right:max(10px,calc((100vw - 480px) / 2)) !important;}   /* in the middle of what it dims, as every other window */
 
-html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on{grid-template-columns:minmax(0,1fr) !important;grid-template-rows:repeat(6,auto) minmax(380px,1.05fr) minmax(0,1.12fr) !important;row-gap:0 !important;}
+html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on{--tab-cal-row:84px;grid-template-columns:minmax(0,1fr) !important;grid-template-rows:repeat(6,auto) minmax(min-content,1fr) !important;row-gap:0 !important;overflow-x:hidden !important;overflow-y:auto !important;scrollbar-width:none !important;}
+/* A day open under the month: every week keeps its whole height; the day takes what is left and scrolls, and never gets less than 240 px (then the page scrolls). */
+html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on.day-open:not(.cal-agenda-on){--tab-cal-row:clamp(62px,(100vh - 760px) / 6,96px);grid-template-rows:repeat(6,auto) min-content minmax(240px,1fr) !important;}
+html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on.cal-agenda-on:not(.day-open){grid-template-rows:repeat(6,auto) minmax(0,1fr) !important;}
 html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal>#cal-drawer{grid-column:1 !important;grid-row:8 !important;margin-top:var(--tab-gap) !important;}
-html.oot-tablet body.oot-band-mode #sc-cal.cal-agenda-on>#cal-drawer{display:flex !important;}
-html.oot-tablet body.oot-band-mode #sc-cal .ag-add{display:none !important;}   /* the day beside the list has + Add event */
+html.oot-tablet body.oot-band-mode #sc-cal.cal-agenda-on.day-open>#cal-drawer{display:flex !important;}
+html.oot-tablet body.oot-band-mode #sc-cal.day-open .ag-add{display:none !important;}   /* the day beside the list has + Add event */
 html.oot-tablet body.oot-band-mode #sc-cal #cal-agenda :is(.ag-scope-row,.ag-list){margin-left:0 !important;margin-right:0 !important;padding-left:0 !important;padding-right:0 !important;}
 html.oot-tablet body.oot-band-mode #sc-cal.on #cal-agenda .ag-list{margin-left:-4px !important;margin-right:-4px !important;padding-left:4px !important;padding-right:4px !important;}   /* room for the ring */
 html.oot-tablet body.oot-band-mode #sc-cal #cal-agenda{margin:0 -4px !important;padding:0 4px !important;grid-row:7 !important;min-height:0 !important;overflow:hidden !important;}
@@ -278,9 +308,12 @@ html.oot-tablet #sc-cal>#cal-proposal-micro-cue{box-sizing:border-box !important
 html.oot-tablet #cal-proposal-micro-cue .cal-proposal-kicker{font-size:12px !important;line-height:16px !important;padding:3px 9px !important;}
 html.oot-tablet #cal-proposal-micro-cue .cal-proposal-main{font-size:15px !important;line-height:20px !important;}
 /* The next rehearsal and gig, side by side in the header. */
-html.oot-tablet body.oot-band-mode #calendar-hero .oot-hero-actions:not(:has(button)){display:none !important;}   /* its key is beside the ⋮ */
 html.oot-tablet body.oot-band-mode #sc-cal .oot-hero-copy{padding-right:0 !important;}
-html.oot-tablet body.oot-band-mode #sc-cal :is(.oot-hero-title,.oot-hero-sub){padding-right:236px !important;}
+html.oot-tablet body.oot-band-mode #sc-cal{--tab-cal-key:12px;}
+html.oot-tablet body.oot-band-mode #sc-cal:has(#cal-next-gig-widget:not([hidden])){--tab-cal-key:134px;}
+html.oot-tablet body.oot-band-mode #sc-cal:has(#cal-next-rehearsal:not([hidden])){--tab-cal-key:256px;}
+html.oot-tablet body.oot-band-mode #sc-cal :is(.oot-hero-title,.oot-hero-sub){padding-right:calc(var(--tab-cal-key) + 34px) !important;}
+html.oot-tablet body.oot-band-mode #sc-cal:not(.cal-current-month) :is(.oot-hero-title,.oot-hero-sub){padding-right:calc(var(--tab-cal-key) + 82px) !important;}
 html.oot-tablet body.oot-band-mode #sc-cal #calendar-hero :is(#cal-next-gig-widget,#cal-next-rehearsal):not([hidden]){position:absolute !important;top:21px !important;bottom:auto !important;left:auto !important;right:12px !important;transform:none !important;box-sizing:border-box !important;display:flex !important;align-items:center !important;justify-content:center !important;gap:0 !important;width:112px !important;height:52px !important;min-height:52px !important;margin:0 !important;padding:0 4px !important;border-radius:12px !important;}
 html.oot-tablet body.oot-band-mode #sc-cal #calendar-hero #cal-next-rehearsal:not([hidden]){right:134px !important;}
 html.oot-tablet body.oot-band-mode #sc-cal #calendar-hero .cal-next-gig-body{display:flex !important;flex-direction:column !important;align-items:center !important;gap:3px !important;width:auto !important;max-width:100% !important;}
@@ -288,16 +321,29 @@ html.oot-tablet body.oot-band-mode #sc-cal #calendar-hero .cal-next-gig-venue{fo
 html.oot-tablet body.oot-band-mode #sc-cal #calendar-hero .cal-next-gig-time{font-size:16px !important;line-height:18px !important;letter-spacing:0 !important;font-weight:700 !important;white-space:nowrap !important;padding-left:20px !important;}
 html.oot-tablet body.oot-band-mode #sc-cal #calendar-hero .cnx-ico{position:absolute !important;left:18px !important;bottom:7px !important;top:auto !important;margin:0 !important;}
 html.oot-tablet body.oot-band-mode #sc-cal #calendar-hero .cnx-ico svg{width:16px !important;height:16px !important;}
-/* Month | Agenda, the key and the ⋮. */
+/* The Calendar's key in its heading, as on a phone, and the way back to this month beside it. */
+html.oot-tablet body.oot-band-mode #sc-cal #calendar-hero#calendar-hero .oot-hero-actions{display:flex !important;position:absolute !important;top:25px !important;bottom:auto !important;right:var(--tab-cal-key) !important;left:auto !important;width:44px !important;height:44px !important;margin:0 !important;padding:0 !important;transform:none !important;}
+html.oot-tablet body.oot-band-mode #sc-cal #calendar-hero #calendar-hero-menu-btn{position:static !important;display:flex !important;align-items:center !important;justify-content:center !important;box-sizing:border-box !important;width:44px !important;height:44px !important;margin:0 !important;transform:none !important;}
+html.oot-tablet body.oot-band-mode #sc-cal #calendar-hero #calendar-hero-menu-btn .calendar-key-img{width:34px !important;height:34px !important;}
+/* A small tablet held sideways with a day open: the band's logo and the name are smaller, so the name is clear of the key and of the way back to this month. */
+@media (max-width:1100px){
+  html.oot-tablet.oot-side body.oot-band-mode #sc-cal.day-open #calendar-hero#calendar-hero .oot-hero-inner{gap:10px !important;}
+  html.oot-tablet.oot-side body.oot-band-mode #sc-cal.day-open #calendar-hero#calendar-hero :is(.oot-hero-logo,.oot-hero-mark){width:56px !important;height:56px !important;}
+  html.oot-tablet.oot-side body.oot-band-mode #sc-cal.day-open #calendar-hero#calendar-hero .oot-hero-title{font-size:28px !important;}
+}
+@media (max-width:1000px){
+  html.oot-tablet.oot-side body.oot-band-mode #sc-cal.day-open:not(.cal-current-month) #calendar-hero#calendar-hero{padding-left:8px !important;}
+  html.oot-tablet.oot-side body.oot-band-mode #sc-cal.day-open:not(.cal-current-month) #calendar-hero#calendar-hero #calendar-hero-today#calendar-hero-today{right:calc(var(--tab-cal-key) + 44px) !important;}
+  html.oot-tablet.oot-side body.oot-band-mode #sc-cal.day-open:not(.cal-current-month) #calendar-hero#calendar-hero :is(.oot-hero-logo,.oot-hero-mark){width:44px !important;height:44px !important;}
+  html.oot-tablet.oot-side body.oot-band-mode #sc-cal.day-open:not(.cal-current-month) #calendar-hero#calendar-hero .oot-hero-title{font-size:22px !important;}
+}
+/* Month | Agenda and the ⋮. */
 html.oot-tablet body.oot-band-mode #sc-cal #cal-viewbar{margin:0 0 var(--tab-gap) !important;gap:var(--tab-gap) !important;align-items:center !important;min-height:44px !important;}
 html.oot-tablet body.oot-band-mode #sc-cal #cal-viewbar #cal-viewseg{display:flex !important;gap:var(--tab-gap) !important;padding:0 !important;border:0 !important;background:none !important;box-shadow:none !important;}
 html.oot-tablet body.oot-band-mode #sc-cal #cal-viewseg button{flex:1 1 0 !important;min-height:44px !important;height:44px !important;margin:0 !important;border-radius:12px !important;font-size:16px !important;font-weight:700 !important;}
 html.oot-tablet body.oot-band-mode #sc-cal #cal-viewbar .cal-more{box-sizing:border-box !important;flex:0 0 44px !important;min-width:44px !important;min-height:44px !important;width:44px !important;height:44px !important;}
-html.oot-tablet body.oot-band-mode #sc-cal #cal-viewbar>#calendar-hero-menu-btn{position:static !important;display:flex !important;align-items:center !important;justify-content:center !important;flex:0 0 44px !important;width:44px !important;height:44px !important;border-radius:50% !important;border:1px solid rgba(138,168,214,.55) !important;background:rgba(10,22,40,.85) !important;}
-html.oot-tablet:has(body.light) body #cal-viewbar>#calendar-hero-menu-btn{background:#fff !important;border-color:#9fb2d4 !important;}
-html.oot-tablet body.oot-band-mode #sc-cal #cal-viewbar>#calendar-hero-menu-btn .calendar-key-img{transform:none !important;width:26px !important;height:26px !important;}
-html.oot-tablet body.oot-band-mode #sc-cal #cal-viewbar>#calendar-hero-today{position:static !important;transform:none !important;box-sizing:border-box !important;flex:0 0 44px !important;align-items:center !important;justify-content:center !important;width:44px !important;min-width:44px !important;height:44px !important;margin:0 !important;padding:0 !important;border-radius:12px !important;}
-html.oot-tablet body.oot-band-mode #sc-cal:not(.cal-current-month) #cal-viewbar>#calendar-hero-today{display:flex !important;}
+html.oot-tablet body.oot-band-mode #sc-cal #calendar-hero #calendar-hero-today#calendar-hero-today{position:absolute !important;top:25px !important;bottom:auto !important;left:auto !important;right:calc(var(--tab-cal-key) + 48px) !important;transform:none !important;box-sizing:border-box !important;align-items:center !important;justify-content:center !important;width:44px !important;min-width:44px !important;height:44px !important;margin:0 !important;padding:0 !important;border-radius:12px !important;}
+html.oot-tablet body.oot-band-mode #sc-cal:not(.cal-current-month) #calendar-hero #calendar-hero-today{display:flex !important;}
 html.oot-tablet body.oot-band-mode #sc-cal #calendar-hero-today .calendar-return-img{width:44px !important;height:44px !important;}
 /* The month: bigger days, with what is on in words. */
 html.oot-tablet #sc-cal #calendar-hero-date-row#calendar-hero-date-row{min-height:44px !important;height:44px !important;border-radius:20px 20px 0 0 !important;}
@@ -308,6 +354,8 @@ html.oot-tablet #sc-cal #calendar-hero-date-nav :is(#cnav-left,#cnav-right-slot)
 html.oot-tablet #sc-cal.on #calendar-hero-date-nav .calendar-hero-arrow{display:flex !important;visibility:visible !important;opacity:1 !important;pointer-events:auto !important;position:static !important;align-items:center !important;justify-content:center !important;width:52px !important;height:44px !important;margin:0 !important;padding:0 0 5px !important;box-sizing:border-box !important;border:0 !important;background:none !important;box-shadow:none !important;font:400 36px/1 "Exo 2",sans-serif !important;color:var(--tab-gold) !important;}
 html.oot-tablet body.oot-band-mode #sc-cal #cgrid-wrap.cgrid-wrap{height:auto !important;max-height:none !important;min-height:0 !important;border-radius:0 0 20px 20px !important;}
 html.oot-tablet #sc-cal #cgrid-wrap #cgrid{grid-template-rows:28px !important;grid-auto-rows:minmax(0,1fr) !important;gap:6px !important;padding:8px !important;border-radius:0 0 20px 20px !important;}
+html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal #cgrid-wrap.cgrid-wrap{min-height:min-content !important;}
+html.oot-tablet:not(.oot-side) #sc-cal #cgrid-wrap #cgrid{grid-auto-rows:minmax(var(--tab-cal-row),1fr) !important;}
 html.oot-tablet #sc-cal #cgrid-wrap #cgrid>.cal-pad:nth-child(n+43){display:none !important;}
 html.oot-tablet #sc-cal #cgrid-wrap #cgrid .dhdr{height:28px !important;min-height:28px !important;transform:none !important;font:700 14px/1 "Exo 2",sans-serif !important;letter-spacing:0 !important;}
 html.oot-tablet #sc-cal #cgrid-wrap #cgrid .dc{flex-direction:row !important;flex-wrap:wrap !important;align-items:center !important;align-content:flex-start !important;gap:0 3px !important;padding:4px 5px !important;border-radius:11px !important;}
@@ -361,6 +409,8 @@ html.oot-tablet #cal-drawer .cal-drawer-head{flex:0 0 auto !important;box-sizing
 html.oot-tablet #cal-drawer .cal-drawer-title{display:block !important;flex:1 1 auto !important;min-width:0 !important;margin:0 !important;font:400 27px/1.15 "Russo One",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;color:var(--tab-gold) !important;-webkit-text-fill-color:currentColor !important;text-shadow:none !important;}
 html.oot-tablet #cal-drawer .cal-drawer-kicker{display:block !important;margin:0 0 3px !important;font:400 16px/20px "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;color:var(--tab-soft) !important;-webkit-text-fill-color:currentColor !important;}
 html.oot-tablet #cal-drawer .cal-drawer-head button{box-sizing:border-box !important;min-height:48px !important;margin:0 !important;padding:0 16px !important;border-radius:14px !important;border:1px solid rgba(205,223,250,.75) !important;background:rgba(8,28,74,.35) !important;color:#fff !important;font:700 16px/1.2 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;text-shadow:none !important;box-shadow:none !important;white-space:nowrap !important;flex:0 0 auto !important;width:auto !important;}
+html.oot-tablet #cal-drawer .cal-drawer-head .cal-drawer-back{flex:0 0 auto !important;min-width:44px !important;min-height:44px !important;padding:0 !important;border-radius:22px !important;}
+html.oot-tablet #cal-drawer .cal-drawer-head .cal-drawer-back:not([aria-label="Close event details"]){padding:0 16px !important;}
 html.oot-tablet:has(body.light) #cal-drawer .cal-drawer-head button{border-color:#1a4f9a !important;background:#fff !important;color:#14468f !important;}
 html.oot-tablet #cal-drawer .cal-body{flex:1 1 auto !important;min-height:0 !important;overflow-x:hidden !important;overflow-y:auto !important;overscroll-behavior:contain !important;-webkit-overflow-scrolling:touch !important;scrollbar-width:none !important;display:flex !important;flex-direction:column !important;gap:8px !important;padding:10px 18px 16px !important;}
 html.oot-tablet #cal-drawer .cal-body>*{flex:0 0 auto !important;margin:0 !important;}
@@ -507,16 +557,18 @@ html.oot-tablet #cal-drawer .gd-venue:not(:has(.gd-where .r366-gig-value:not(.oo
   html.oot-tablet #sc-cal #cgrid-wrap #cgrid .dc .pips>:nth-child(n+2){display:none !important;}
   html.oot-tablet #sc-cal #cgrid-wrap #cgrid .dc .pips svg{width:17px !important;height:17px !important;}
   html.oot-tablet #sc-cal #cgrid-wrap #cgrid .dc{padding-left:3px !important;padding-right:3px !important;}
-  html.oot-tablet #sc-cal #cgrid-wrap #cgrid .cn{font-size:12.5px !important;line-height:15px !important;letter-spacing:-.25px !important;}
+  html.oot-tablet #sc-cal.day-open #cgrid-wrap #cgrid .cn{font-size:12px !important;line-height:15px !important;letter-spacing:-.35px !important;}
+  html.oot-tablet #cal-drawer .cal-drawer-title{font-size:20px !important;white-space:nowrap !important;}
+  html.oot-tablet body.oot-band-mode #sc-cal.day-open .oot-hero-sub{display:none !important;}   /* its heading has the key and the next dates */
   html.oot-tablet body.oot-band-mode #sc-cal #calendar-hero :is(#cal-next-gig-widget,#cal-next-rehearsal):not([hidden]){width:98px !important;right:10px !important;}
   html.oot-tablet body.oot-band-mode #sc-cal #calendar-hero #cal-next-rehearsal:not([hidden]){right:114px !important;}
   html.oot-tablet body.oot-band-mode #sc-cal #calendar-hero .cnx-ico{left:11px !important;}
-  html.oot-tablet body.oot-band-mode #sc-cal :is(.oot-hero-title,.oot-hero-sub){padding-right:214px !important;}
+  html.oot-tablet body.oot-band-mode #sc-cal:has(#cal-next-gig-widget:not([hidden])){--tab-cal-key:116px;}
+  html.oot-tablet body.oot-band-mode #sc-cal:has(#cal-next-rehearsal:not([hidden])){--tab-cal-key:220px;}
   html.oot-tablet body.oot-band-mode #sc-cal .oot-hero-sub{font-size:12px !important;letter-spacing:.6px !important;white-space:nowrap !important;}
 }
 html.oot-tablet #cal-drawer .cal-ev-trash{position:relative !important;overflow:visible !important;}
 html.oot-tablet #cal-drawer .cal-ev-trash::after{content:"" !important;position:absolute !important;left:50% !important;top:50% !important;width:44px !important;height:44px !important;margin:-22px 0 0 -22px !important;}
-html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on:not(.cal-agenda-on):has(.dc:nth-child(n+43)){grid-template-rows:repeat(6,auto) minmax(464px,1.05fr) minmax(0,1fr) !important;}   /* upright, six weeks: a line more */
 @media (max-height:740px){
   html.oot-tablet.oot-side #sc-cal #cgrid-wrap #cgrid:has(.dc:nth-child(n+43)) .cal-names .cn:nth-child(n+2):nth-child(n+2):nth-child(n+2):nth-child(n+2):nth-child(n+2){display:none !important;}   /* six weeks in a short window: one line */
 }
@@ -607,11 +659,13 @@ html.oot-tablet #oot-home-needs .nd-one{font-size:16px !important;}
 html.oot-tablet #sc-home :is(.nd-sub,.hn-sub){font-size:14px !important;}
 
 /* ── Songs: the list, and Song details beside it ────────────────────────────────────────────────────────────────── */
-html.oot-tablet #cnt>#sc-songs.on{--tab-song-l:var(--tab-gap);--tab-song-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));display:flex !important;flex-direction:column !important;gap:var(--tab-gap) !important;padding:var(--tab-gap) var(--tab-song-r) 0 var(--tab-song-l) !important;overflow:hidden !important;}
+html.oot-tablet #cnt>#sc-songs.on{--tab-col:var(--tab-w);--tab-song-l:var(--tab-gap);--tab-song-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));display:flex !important;flex-direction:column !important;gap:var(--tab-gap) !important;padding:var(--tab-gap) var(--tab-song-r) 0 var(--tab-song-l) !important;overflow:hidden !important;}
 @media (min-width:1600px){html.oot-tablet #cnt>#sc-songs.on{--tab-song-l:calc((100% - 1480px) / 2);--tab-song-r:calc((100% - 1480px) / 2);}}
 html.oot-tablet #sc-songs>:is(#songs-hero,#song-search-wrap,#songs-find-missing,#library-list){box-sizing:border-box !important;width:var(--tab-col) !important;max-width:none !important;margin:0 !important;}
+html.oot-tablet.oot-side #cnt>#sc-songs.on{--tab-col:calc(var(--tab-w) - var(--tab-gap) - max(384px,var(--tab-w) * .4));}   /* the list is the wider side; Song details takes 40%, and never less than its boxes need */
 html.oot-tablet #cnt #sc-songs>#songs-hero{margin:0 !important;}
 html.oot-tablet #sc-songs>#song-search-wrap{flex:0 0 52px !important;height:52px !important;min-height:52px !important;}
+html.oot-tablet #sc-songs #song-search{box-sizing:border-box !important;height:44px !important;}   /* a tap anywhere in the box, not only on its words */
 html.oot-tablet #song-search-go,html.oot-tablet #song-search-cancel{min-height:44px !important;font-size:15px !important;padding:0 14px !important;border-radius:10px !important;}
 html.oot-tablet #sc-songs>#songs-find-missing:not([hidden]){flex:0 0 auto !important;min-height:44px !important;font-size:15px !important;}
 html.oot-tablet #sc-songs>#library-list{flex:1 1 auto !important;min-height:0 !important;width:calc(var(--tab-col) + 8px) !important;margin:-4px !important;padding:4px 4px 14px !important;overflow-x:hidden !important;overflow-y:auto !important;scrollbar-width:none !important;overscroll-behavior:contain !important;}
@@ -621,9 +675,9 @@ html.oot-tablet #library-list .song-card-artist{font-size:14px !important;}
 html.oot-tablet #library-list .song-card-title-row>:last-child{font-size:15px !important;}
 html.oot-tablet #library-list>.song-lib-card.sel{background:var(--tab-sel) !important;border-color:var(--tab-ring) !important;box-shadow:0 0 0 3px var(--tab-ring),0 4px 14px rgba(0,0,0,.3) !important;}
 html.oot-tablet #song-pane{position:absolute !important;top:var(--tab-gap) !important;bottom:var(--tab-gap) !important;left:calc(var(--tab-song-l) + var(--tab-col) + var(--tab-gap)) !important;right:var(--tab-song-r) !important;display:flex !important;}
-html.oot-tablet #sc-songs.song-none>#song-pane{display:none !important;}
+html.oot-tablet:not(.oot-side) #song-pane,html.oot-tablet #sc-songs.song-none>#song-pane{display:none !important;}
 html.oot-tablet #song-info-modal.oot-docked{position:static !important;inset:auto !important;display:flex !important;flex:1 1 0 !important;min-width:0 !important;width:auto !important;height:auto !important;padding:0 !important;background:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;}
-html.oot-tablet #song-info-modal.oot-docked>.mo{box-sizing:border-box !important;flex:1 1 0 !important;min-width:0 !important;width:auto !important;max-width:none !important;height:100% !important;max-height:none !important;margin:0 !important;transform:none !important;animation:none !important;border-radius:20px !important;box-shadow:0 4px 12px rgba(0,0,0,.2) !important;}
+html.oot-tablet #song-info-modal.oot-docked>.mo{box-sizing:border-box !important;flex:1 1 0 !important;min-width:0 !important;width:auto !important;max-width:none !important;height:auto !important;max-height:100% !important;align-self:flex-start !important;margin:0 !important;transform:none !important;animation:none !important;border-radius:20px !important;box-shadow:0 4px 12px rgba(0,0,0,.2) !important;}
 html.oot-tablet #song-info-modal.oot-docked>.mo>.moh{box-sizing:border-box !important;min-height:94px !important;padding:12px 14px 12px 18px !important;gap:10px !important;}
 html.oot-tablet #song-info-modal.oot-docked .moh [aria-label="Close song details"]{display:none !important;}
 html.oot-tablet #song-info-modal .mot{font-family:'Russo One',sans-serif !important;font-weight:400 !important;font-size:26px !important;line-height:30px !important;}
@@ -640,10 +694,10 @@ html.oot-tablet #song-info-modal #si-facts>:is(.si-f-dur,.si-f-bpm){order:1 !imp
 html.oot-tablet #song-info-modal #si-facts>.si-f:has(#si-vocal){grid-column:span 4 !important;}
 html.oot-tablet #song-info-modal #si-facts>#si-dur-note{grid-column:1 / -1 !important;order:3 !important;margin:-8px 0 0 !important;}
 html.oot-tablet #song-info-modal #si-facts>.si-f:has(#si-vocal,.si-keys-cell){order:4 !important;}
-html.oot-tablet #song-info-modal #song-info-scroll-body>#si-adds:not([hidden]){grid-column:span 5 !important;order:4 !important;display:grid !important;grid-template-columns:1fr 1fr !important;gap:0 8px !important;align-content:start !important;}
-html.oot-tablet #song-info-modal #si-adds .si-flabel{grid-column:1 / -1 !important;margin:0 0 5px !important;}
+html.oot-tablet #song-info-modal #song-info-scroll-body>#si-adds:not([hidden]){grid-column:span 5 !important;order:4 !important;display:flex !important;flex-wrap:wrap !important;gap:8px !important;align-content:flex-start !important;}
+html.oot-tablet #song-info-modal #si-adds .si-flabel{flex:0 0 100% !important;margin:0 0 -3px !important;}
 html.oot-tablet #song-info-modal #song-info-scroll-body .si-bpm-wrap>#si-bpm{padding-right:70px !important;}   /* typed words stop short of Tap */
-html.oot-tablet #song-info-modal #si-adds button{white-space:nowrap !important;padding:0 6px !important;width:100% !important;height:48px !important;min-height:48px !important;font-size:16px !important;}
+html.oot-tablet #song-info-modal #si-adds button{white-space:nowrap !important;padding:0 6px !important;flex:1 1 calc(50% - 4px) !important;width:auto !important;min-width:max-content !important;margin-bottom:0 !important;height:48px !important;min-height:48px !important;font-size:16px !important;}
 html.oot-tablet #song-info-modal .si-notes-sec{order:5 !important;}
 html.oot-tablet :is(#song-info-modal #si-facts,#gig-detail-modal:has(#gd-name) #gd-body) select{--tab-chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1.5 1.5l5.5 5.5 5.5-5.5' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");-webkit-appearance:none !important;appearance:none !important;padding-right:34px !important;background-image:var(--tab-chev) !important;background-repeat:no-repeat !important;background-position:right 13px center !important;background-size:14px 9px !important;}
 html.oot-tablet body.light :is(#song-info-modal #si-facts,#gig-detail-modal:has(#gd-name) #gd-body) select{--tab-chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1.5 1.5l5.5 5.5 5.5-5.5' fill='none' stroke='%23173a86' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");}
@@ -664,15 +718,21 @@ html.oot-tablet #song-info-modal #si-notes-hint{margin:-24px 0 8px !important;pa
 html.oot-tablet #song-info-modal #si-links{order:6 !important;grid-template-columns:1fr 1fr !important;gap:14px 12px !important;}
 html.oot-tablet #song-info-modal #si-links>*{min-width:0 !important;}
 html.oot-tablet #song-info-modal #si-links>:is(#si-rec-add,#si-rec){grid-column:1 / -1 !important;}
-html.oot-tablet #song-info-modal.oot-docked #si-notes{height:clamp(88px,100vh - 645px,440px) !important;font-size:17px !important;}
-/* Upright the page is narrower: two of everything. */
-html.oot-tablet:not(.oot-side) #song-info-modal.oot-docked #si-facts>:is(.si-f,.si-f:has(#si-vocal)){grid-column:span 6 !important;}
-html.oot-tablet:not(.oot-side) #song-info-modal.oot-docked #si-facts>#si-dur-note{order:2 !important;}
-html.oot-tablet:not(.oot-side) #song-info-modal.oot-docked #song-info-scroll-body>#si-adds:not([hidden]){grid-column:1 / -1 !important;}
-html.oot-tablet:not(.oot-side) #song-info-modal.oot-docked #si-links{grid-template-columns:1fr !important;}
-html.oot-tablet:not(.oot-side) #song-info-modal.oot-docked #si-notes{height:clamp(140px,100vh - 960px,440px) !important;}
+/* Beside the list: two of everything. */
+html.oot-tablet #song-info-modal.oot-docked #si-facts>:is(.si-f,.si-f:has(#si-vocal)){grid-column:span 6 !important;}
+html.oot-tablet #song-info-modal.oot-docked #si-facts>#si-dur-note{order:2 !important;}
+html.oot-tablet #song-info-modal.oot-docked #song-info-scroll-body>#si-adds:not([hidden]){grid-column:1 / -1 !important;}
+html.oot-tablet #song-info-modal.oot-docked #si-links{grid-template-columns:1fr !important;}
+/* Held upright, a song that was tapped has the page to itself until it is closed. */
+/* Notes: a few lines, growing with what is typed (a browser without field-sizing gets its height from js/oot-tablet-panes.js). */
+html.oot-tablet #song-info-modal:is(.oot-docked,.song-page) #si-notes{box-sizing:border-box !important;field-sizing:content !important;height:auto !important;min-height:clamp(180px,var(--tab-notes,0px),min(520px,50dvh)) !important;max-height:min(520px,50dvh) !important;resize:none !important;font-size:17px !important;}
+html.oot-tablet #song-info-modal.song-page{padding:var(--tab-over-t) calc(var(--tab-gap) + env(safe-area-inset-right,0px)) var(--tab-over-b) calc(var(--tab-gap) + env(safe-area-inset-left,0px)) !important;align-items:flex-start !important;justify-content:center !important;background:var(--tab-scrim) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;overflow:hidden !important;}
+html.oot-tablet #song-info-modal.song-page>.mo{box-sizing:border-box !important;width:100% !important;max-width:880px !important;height:auto !important;max-height:100% !important;margin:0 !important;border-radius:20px !important;}
+html.oot-tablet #song-info-modal.song-page>.mo>.moh{box-sizing:border-box !important;min-height:80px !important;padding:12px 14px 12px 18px !important;gap:10px !important;}
+html.oot-tablet #song-info-modal.song-page .moh [aria-label="Close song details"]{box-sizing:border-box !important;flex:0 0 44px !important;width:44px !important;height:44px !important;padding:0 !important;font-size:22px !important;}
+html.oot-tablet :is(#library-list>.song-lib-card,#ml>.mc,#contacts-pill.oot-band-contacts-pill,#pl>.pay-log-row).was-open{border-color:var(--tab-ring) !important;box-shadow:0 0 0 3px var(--tab-ring) !important;}
 /* A band with no songs yet: what to do first, where a song will be. */
-html.oot-tablet #sc-songs.song-none>#library-list{position:absolute !important;top:var(--tab-gap) !important;left:calc(var(--tab-song-l) + var(--tab-col) + var(--tab-gap)) !important;right:var(--tab-song-r) !important;width:auto !important;margin:0 !important;padding:0 !important;}
+html.oot-tablet.oot-side #sc-songs.song-none>#library-list{position:absolute !important;top:var(--tab-gap) !important;left:calc(var(--tab-song-l) + var(--tab-col) + var(--tab-gap)) !important;right:var(--tab-song-r) !important;width:auto !important;margin:0 !important;padding:0 !important;}
 html.oot-tablet #sc-songs.song-none>#song-search-wrap{display:none !important;}
 /* ── Help & tutorials: the topics, and the lessons of the open one or the lesson that is playing beside them ─────── */
 html.oot-tablet #oot-help{--tab-help-l:max(var(--tab-gap),calc((100% - 1480px) / 2));display:block !important;inset:0 !important;}
@@ -847,13 +907,13 @@ html.oot-tablet #oot-onboard .onb-card>.onb-or{margin:8px 0 0 !important;}
 }
 
 /* ── Windows over a tab: a song opened from a setlist, Add new song, the gig form, a contact ───────────────────── */
-html.oot-tablet :is(#song-info-modal:not(.oot-docked),#gig-detail-modal:has(#gd-name),#contact-modal){box-sizing:border-box !important;align-items:center !important;justify-content:center !important;padding:16px 24px !important;background:rgba(3,9,22,.68) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;overflow:hidden !important;}
-html.oot-tablet #song-info-modal:not(.oot-docked)>.mo{box-sizing:border-box !important;width:min(760px,100%) !important;max-width:none !important;max-height:calc(100dvh - 32px) !important;margin:auto !important;padding-bottom:0 !important;border-radius:22px !important;}
-html.oot-tablet #song-info-modal:not(.oot-docked)>.mo>.moh{box-sizing:border-box !important;min-height:76px !important;padding:12px 14px 12px 22px !important;gap:10px !important;align-items:center !important;}
-html.oot-tablet #song-info-modal:not(.oot-docked) .moh [aria-label="Close song details"]{width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;flex:0 0 44px !important;}
-html.oot-tablet #song-info-modal:not(.oot-docked) #song-info-scroll-body{padding:16px 22px 18px !important;}
-html.oot-tablet #song-info-modal:not(.oot-docked) #si-notes{height:clamp(96px,100dvh - 602px,300px) !important;font-size:17px !important;}
-html.oot-tablet #song-info-modal:not(.oot-docked):has(#si-names:not([hidden])) #si-notes{height:clamp(84px,100dvh - 760px,130px) !important;}
+html.oot-tablet :is(#song-info-modal:not(.oot-docked,.song-page),#gig-detail-modal:has(#gd-name),#contact-modal){box-sizing:border-box !important;align-items:center !important;justify-content:center !important;padding:16px 24px !important;background:rgba(3,9,22,.68) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;overflow:hidden !important;}
+html.oot-tablet #song-info-modal:not(.oot-docked,.song-page)>.mo{box-sizing:border-box !important;width:min(760px,100%) !important;max-width:none !important;max-height:calc(100dvh - 32px) !important;margin:auto !important;padding-bottom:0 !important;border-radius:22px !important;}
+html.oot-tablet #song-info-modal:not(.oot-docked,.song-page)>.mo>.moh{box-sizing:border-box !important;min-height:76px !important;padding:12px 14px 12px 22px !important;gap:10px !important;align-items:center !important;}
+html.oot-tablet #song-info-modal:not(.oot-docked,.song-page) .moh [aria-label="Close song details"]{width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;flex:0 0 44px !important;}
+html.oot-tablet #song-info-modal:not(.oot-docked,.song-page) #song-info-scroll-body{padding:16px 22px 18px !important;}
+html.oot-tablet #song-info-modal:not(.oot-docked,.song-page) #si-notes{height:clamp(96px,100dvh - 602px,300px) !important;font-size:17px !important;}
+html.oot-tablet #song-info-modal:not(.oot-docked,.song-page):has(#si-names:not([hidden])) #si-notes{height:clamp(84px,100dvh - 760px,130px) !important;}
 html.oot-tablet #song-info-modal:has(#si-adds[hidden]) #si-facts>.si-f:has(#si-vocal){grid-column:span 6 !important;}
 
 /* The gig form: one grid from its heading to its button, two fields to a row. */
@@ -939,7 +999,7 @@ html.oot-tablet #contact-modal #contact-save-btn{position:sticky !important;bott
   html.oot-tablet #gig-detail-modal:has(#gd-name) #gd-body .oot-save-changes{width:auto !important;min-height:46px !important;height:46px !important;padding:0 20px !important;font-size:16px !important;}
   html.oot-tablet #gig-detail-modal:has(#gd-name) #gd-body>.oot-save-changes{padding:0 20px !important;background:#f5c518 !important;}
   html.oot-tablet #contact-modal #contact-save-btn{grid-area:1 / 1 / 2 / -1 !important;justify-self:end !important;align-self:start !important;top:11px !important;bottom:auto !important;z-index:6 !important;width:auto !important;min-height:46px !important;height:46px !important;margin:11px 46px 11px 0 !important;padding:0 20px !important;font-size:16px !important;box-shadow:none !important;clip-path:none !important;}
-  html.oot-tablet #song-info-modal:not(.oot-docked) #si-notes{height:96px !important;}
+  html.oot-tablet #song-info-modal:not(.oot-docked,.song-page) #si-notes{height:96px !important;}
 }
 /* A gig offer's place, date and time: each stays in one piece, and the dot between two goes when the line breaks there. */
 html.oot-tablet .gof-parts{display:block !important;overflow:hidden !important;}
@@ -949,7 +1009,7 @@ html.oot-tablet .gof-part>i{position:absolute !important;left:0 !important;top:0
 /* ── Mates: the roster, and Contacts or the bandmate who is open beside it ─────────────────────────────────────── */
 html.oot-tablet #sc-band #mates-contacts-heading{display:none !important;}
 html.oot-tablet body[data-cant~="contacts.read"] #contacts-pane{display:none !important;}
-html.oot-tablet body #cnt>#sc-band.on{--tab-mates-l:var(--tab-gap);--tab-mates-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));display:flex !important;flex-direction:column !important;padding:var(--tab-gap) var(--tab-mates-r) 0 var(--tab-mates-l) !important;overflow:hidden !important;}
+html.oot-tablet body #cnt>#sc-band.on{--tab-col:calc(var(--tab-w) - var(--tab-gap) - max(344px,var(--tab-w) * .4));--tab-mates-l:var(--tab-gap);--tab-mates-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));display:flex !important;flex-direction:column !important;padding:var(--tab-gap) var(--tab-mates-r) 0 var(--tab-mates-l) !important;overflow:hidden !important;}
 @media (min-width:1600px){html.oot-tablet body #cnt>#sc-band.on{--tab-mates-l:calc((100% - 1480px) / 2);--tab-mates-r:calc((100% - 1480px) / 2);}}
 html.oot-tablet body #sc-band>:is(#band-hero,#band-body){box-sizing:border-box !important;width:var(--tab-col) !important;max-width:none !important;margin-left:0 !important;margin-right:0 !important;}
 html.oot-tablet :is(#contacts-pane,#mate-pane){box-sizing:border-box !important;position:absolute !important;top:var(--tab-gap) !important;bottom:var(--tab-gap) !important;left:calc(var(--tab-mates-l) + var(--tab-col) + var(--tab-gap)) !important;right:var(--tab-mates-r) !important;display:flex !important;flex-direction:column !important;border-radius:20px !important;border:1px solid var(--tab-edge) !important;overflow:hidden !important;background:var(--tab-sel) !important;box-shadow:0 4px 12px rgba(0,0,0,.2) !important;}
@@ -972,7 +1032,7 @@ html.oot-tablet #contacts-pane .ct-name{font-size:17px !important;}
 html.oot-tablet #contacts-pane .ct-sub{font-size:14px !important;}
 html.oot-tablet #contacts-pane .ct-acts{gap:8px !important;}
 html.oot-tablet #contacts-pane a.ct-act{width:44px !important;height:44px !important;}
-html.oot-tablet #contacts-pane .ct-id>span{white-space:normal !important;display:-webkit-box !important;-webkit-box-orient:vertical !important;-webkit-line-clamp:2 !important;overflow-wrap:anywhere !important;}
+html.oot-tablet #contacts-pane .ct-id>span{white-space:normal !important;display:-webkit-box !important;-webkit-box-orient:vertical !important;-webkit-line-clamp:3 !important;overflow-wrap:anywhere !important;}
 html.oot-tablet #contacts-pane .oot-pop-kebab{width:44px !important;height:44px !important;}
 html.oot-tablet #contacts-pane .ct-line{font-size:16px !important;line-height:22px !important;}
 html.oot-tablet #contacts-pane .ct-line.ct-note-line{font-size:15px !important;}
@@ -982,6 +1042,17 @@ html.oot-tablet #ml [data-mid]:has(>.band-member-photo-tap){min-height:62px !imp
 html.oot-tablet #ml .band-member-photo-tap{width:46px !important;height:46px !important;}
 html.oot-tablet #ml .oot-pop-kebab{width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;}
 html.oot-tablet #sc-band.mate-open #contacts-pane,html.oot-tablet #sc-band:not(.mate-open) #mate-pane{display:none !important;}
+/* Held upright the roster has the page; Contacts or a bandmate opens over it, as a song does. */
+html.oot-tablet:not(.oot-side) body #cnt>#sc-band.on{--tab-col:var(--tab-w);}
+html.oot-tablet:not(.oot-side) #sc-band:not(.mates-over) :is(#contacts-pane,#mate-pane){display:none !important;}
+html.oot-tablet #mates-scrim,html.oot-tablet.oot-side .mates-x{display:none !important;}
+html.oot-tablet:not(.oot-side) #sc-band.mates-over>#mates-scrim{display:block !important;position:fixed !important;inset:0 !important;z-index:400 !important;background:var(--tab-scrim) !important;}
+html.oot-tablet:not(.oot-side) #sc-band :is(#contacts-pane,#mate-pane){position:fixed !important;z-index:401 !important;top:var(--tab-over-t) !important;bottom:auto !important;left:calc(var(--tab-gap) + env(safe-area-inset-left,0px)) !important;right:calc(var(--tab-gap) + env(safe-area-inset-right,0px)) !important;max-width:880px !important;margin:0 auto !important;height:auto !important;max-height:calc(100dvh - var(--tab-over-t) - var(--tab-over-b)) !important;}
+html.oot-tablet:not(.oot-side) :is(#contacts-pane>.cp-head,#mate-pane>.mp-head){min-height:80px !important;}
+html.oot-tablet:not(.oot-side) #sc-band.contacts-open #contacts-pane>#contacts-list{flex:0 1 auto !important;padding-bottom:14px !important;}
+html.oot-tablet:not(.oot-side) #mate-pane>.mp-body{flex:0 1 auto !important;}
+html.oot-tablet:not(.oot-side) #mate-pane .mp-photo:not(.none){flex:0 0 auto !important;height:clamp(260px,42dvh,560px) !important;}
+html.oot-tablet :is(.cp-head,.mp-head)>.mates-x{order:9 !important;box-sizing:border-box !important;position:relative !important;flex:0 0 44px !important;width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;margin:0 !important;}
 html.oot-tablet :is(.cp-head,.mp-head) h2{flex:1 1 0 !important;min-width:0 !important;margin:0 !important;font:400 26px/30px 'Russo One',sans-serif !important;color:var(--tab-gold) !important;overflow-wrap:anywhere !important;display:-webkit-box !important;-webkit-box-orient:vertical !important;-webkit-line-clamp:2 !important;overflow:hidden !important;}
 html.oot-tablet #ml>.mc.sel{background:var(--tab-sel) !important;border-color:var(--tab-ring) !important;box-shadow:0 0 0 3px var(--tab-ring),0 4px 14px rgba(0,0,0,.3) !important;}
 html.oot-tablet #sc-band #band-body{padding-left:4px !important;padding-right:4px !important;margin-left:-4px !important;width:calc(var(--tab-col) + 8px) !important;}   /* room for the ring */
@@ -1004,7 +1075,6 @@ html.oot-tablet .mp-photo.none{flex:0 0 auto !important;height:240px !important;
 html.oot-tablet .mp-photo.none>span{width:150px !important;height:150px !important;border-radius:28px !important;display:flex !important;align-items:center !important;justify-content:center !important;background:var(--tab-face) !important;color:#060e1c !important;font:700 54px 'Exo 2',sans-serif !important;}
 html.oot-tablet .mp-facts{flex:0 0 auto !important;display:grid !important;grid-template-columns:1fr 1fr !important;gap:10px !important;}
 html.oot-tablet .mp-facts.n1{grid-template-columns:1fr !important;}
-html.oot-tablet:not(.oot-side) .mp-facts{grid-template-columns:1fr !important;}
 html.oot-tablet .mp-facts>.mbr-row{box-sizing:border-box !important;min-height:70px !important;margin:0 !important;padding:9px 14px !important;display:grid !important;grid-template-columns:24px minmax(0,1fr) !important;column-gap:14px !important;row-gap:2px !important;align-content:center !important;align-items:center !important;border:1px solid var(--sh-card-edge) !important;border-radius:14px !important;background:var(--sh-card) !important;}
 html.oot-tablet .mp-facts>.mbr-row>svg{grid-row:1 / 3 !important;width:24px !important;height:24px !important;fill:none !important;stroke:var(--tab-gold) !important;stroke-width:1.9 !important;stroke-linecap:round !important;stroke-linejoin:round !important;}
 html.oot-tablet .mp-facts>.mbr-row>span:nth-child(2){width:auto !important;font:700 14px/18px 'Exo 2',sans-serif !important;letter-spacing:0 !important;color:var(--sh-label) !important;}
@@ -1018,14 +1088,22 @@ html.oot-tablet .mp-body .mbr-nj-t{font-size:16px !important;line-height:22px !i
 html.oot-tablet .mp-body .mbr-nj .onb-primary{min-height:48px !important;font-size:17px !important;}
 /* ── Pay: the Pay log on the page, and a payout open beside it (none yet: one column) ───────────────────────────── */
 html.oot-tablet #sc-pay.pay-none :is(#pay-log-head,#pl,#pay-pane){display:none !important;}
-html.oot-tablet #cnt>#sc-pay.on:not(.pay-none){--tab-pay-l:var(--tab-gap);--tab-pay-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));display:flex !important;flex-direction:column !important;padding:var(--tab-gap) var(--tab-pay-r) 0 var(--tab-pay-l) !important;overflow:hidden !important;}
+html.oot-tablet #cnt>#sc-pay.on:not(.pay-none){--tab-col:var(--tab-w);--tab-pay-l:var(--tab-gap);--tab-pay-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));display:flex !important;flex-direction:column !important;padding:var(--tab-gap) var(--tab-pay-r) 0 var(--tab-pay-l) !important;overflow:hidden !important;}
 @media (min-width:1600px){html.oot-tablet #cnt>#sc-pay.on:not(.pay-none){--tab-pay-l:calc((100% - 1480px) / 2);--tab-pay-r:calc((100% - 1480px) / 2);}}
 html.oot-tablet #sc-pay:not(.pay-none)>:is(#pay-hero,#pay-body){box-sizing:border-box !important;width:var(--tab-col) !important;max-width:none !important;margin-left:0 !important;margin-right:0 !important;}
+html.oot-tablet.oot-side #cnt>#sc-pay.on.pay-open:not(.pay-none){--tab-col:calc(var(--tab-w) - var(--tab-gap) - max(400px,var(--tab-w) * .4));}   /* a payout that was tapped, beside the log; until then the log has the page */
+html.oot-tablet #sc-pay:not(.pay-open)>#pay-pane{display:none !important;}
 html.oot-tablet #sc-pay:not(.pay-none)>#pay-body{width:calc(var(--tab-col) + 8px) !important;margin-left:-4px !important;padding-left:4px !important;padding-right:4px !important;}   /* room for the ring on the open row */
 html.oot-tablet #sc-pay:not(.pay-none) #pay-body>#pl{display:block !important;padding:4px 0 10px !important;margin:-4px 0 0 !important;}
 html.oot-tablet #sc-pay:not(.pay-none) #pay-actions .ab{width:100% !important;}
 html.oot-tablet #sc-pay #pay-actions .ab{min-height:52px !important;font-size:17px !important;}
-html.oot-tablet #sc-pay #pay-log-head{margin:14px 0 10px !important;}
+html.oot-tablet #sc-pay.pay-log-shut:not(.pay-none) #pay-body>#pl{display:none !important;}
+html.oot-tablet #sc-pay #pay-log-head{margin:8px 0 4px !important;}
+html.oot-tablet #sc-pay #pay-log-btn{box-sizing:border-box !important;width:100% !important;min-height:52px !important;margin:0 !important;padding:0 !important;cursor:pointer !important;}   /* the whole line is the button */
+html.oot-tablet #sc-pay #pay-log-btn>b{display:inline-flex !important;align-items:center !important;gap:8px !important;min-height:36px !important;box-sizing:border-box !important;padding-right:10px !important;}
+html.oot-tablet #sc-pay #pay-log-btn svg{flex:0 0 auto !important;transition:transform .2s !important;}
+html.oot-tablet #sc-pay #pay-log-btn[aria-expanded="true"] svg{transform:rotate(180deg) !important;}
+@media (prefers-reduced-motion:reduce){html.oot-tablet #sc-pay #pay-log-btn svg{transition:none !important;}}
 html.oot-tablet #sc-pay #pl>.pay-log-row{box-sizing:border-box !important;min-height:62px !important;margin:0 0 8px !important;padding:9px 14px !important;cursor:pointer !important;}
 html.oot-tablet #sc-pay #pl>.pay-log-row>.pay-log-icon{display:none !important;}
 html.oot-tablet #sc-pay #pl>.pay-log-row>div:nth-child(2)>div:first-child{font-size:16px !important;}
@@ -1036,6 +1114,8 @@ html.oot-tablet #sc-pay #pl>.pay-log-row>div:nth-child(2)>div:nth-child(2),html.
 html.oot-tablet #sc-pay #pl>.pay-log-row.sel{background:var(--tab-sel) !important;border-color:var(--tab-ring) !important;box-shadow:0 0 0 3px var(--tab-ring),0 4px 14px rgba(0,0,0,.3) !important;}
 html.oot-tablet #sc-pay :is(#pay-owe,#pay-balances button){min-height:48px !important;}
 html.oot-tablet #pay-pane{position:absolute !important;top:var(--tab-gap) !important;bottom:var(--tab-gap) !important;left:calc(var(--tab-pay-l) + var(--tab-col) + var(--tab-gap)) !important;right:var(--tab-pay-r) !important;display:flex !important;}
+/* Held upright it is over the log, as a song is over its list. */
+html.oot-tablet:not(.oot-side) #sc-pay.pay-open>#pay-pane{position:fixed !important;inset:0 !important;z-index:400 !important;padding:var(--tab-over-t) var(--tab-gap) var(--tab-over-b) !important;background:var(--tab-scrim) !important;justify-content:center !important;align-items:flex-start !important;}
 html.oot-tablet #oot-pay-split.oot-docked{position:static !important;display:flex !important;flex:1 1 0 !important;min-width:0 !important;padding:0 !important;background:none !important;}
 html.oot-tablet #oot-pay-split.oot-docked>.oot-sheet-card{box-sizing:border-box !important;gap:0 !important;position:static !important;display:flex !important;flex-direction:column !important;flex:1 1 0 !important;min-width:0 !important;width:auto !important;max-width:none !important;height:100% !important;max-height:none !important;margin:0 !important;padding:0 !important;border-radius:20px !important;border:1px solid var(--tab-edge) !important;overflow:hidden !important;background:var(--sh-bg) !important;box-shadow:0 4px 12px rgba(0,0,0,.2) !important;transform:none !important;animation:none !important;}
 html.oot-tablet:has(body.light) #oot-pay-split.oot-docked>.oot-sheet-card{background:#f8fafe !important;}
@@ -1045,28 +1125,31 @@ html.oot-tablet #pay-pane .pp-t>.onb-brand{margin:0 !important;color:var(--sh-ti
 html.oot-tablet #pay-pane .pp-t>.onb-muted{margin:3px 0 0 !important;font-size:16px !important;line-height:20px !important;color:var(--tab-soft) !important;}
 html.oot-tablet #pay-pane .pp-acts{flex:0 0 auto !important;display:flex !important;gap:10px !important;}
 html.oot-tablet #pay-pane .pp-acts>button{box-sizing:border-box !important;width:auto !important;min-width:0 !important;height:48px !important;min-height:48px !important;margin:0 !important;padding:0 14px !important;border:1px solid var(--sh-secondary-line) !important;border-radius:14px !important;background:transparent !important;color:var(--sh-secondary-ink) !important;font:600 16px 'Exo 2',sans-serif !important;text-decoration:none !important;white-space:nowrap !important;}
-html.oot-tablet:not(.oot-side) #pay-pane .pp-head:has(.pp-acts>button+button){flex-wrap:wrap !important;}
-html.oot-tablet:not(.oot-side) #pay-pane .pp-head:has(.pp-acts>button+button)>.pp-t{flex-basis:100% !important;}
-html.oot-tablet:not(.oot-side) #pay-pane .pp-acts:has(button+button){flex:1 1 100% !important;}
-html.oot-tablet:not(.oot-side) #pay-pane .pp-acts:has(button+button)>button{flex:1 1 0 !important;}
+html.oot-tablet #pay-pane .pp-head>.ps-close{box-sizing:border-box !important;flex:0 0 44px !important;width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;}
+html.oot-tablet #pay-pane .pp-head:not(:has(.pp-acts>button+button))>.ps-close{order:3 !important;}   /* one button or none: the close button is still the last, in the corner */
+html.oot-tablet #pay-pane .pp-head:has(.pp-acts>button+button){flex-wrap:wrap !important;}
+html.oot-tablet #pay-pane .pp-acts:has(button+button){flex:1 1 100% !important;}
+html.oot-tablet #pay-pane .pp-acts:has(button+button)>button{flex:1 1 0 !important;}
 html.oot-tablet #pay-pane .pp-body{flex:1 1 0 !important;min-height:0 !important;overflow-x:hidden !important;overflow-y:auto !important;overscroll-behavior:contain !important;scrollbar-width:none !important;padding:14px 18px 10px !important;}
 html.oot-tablet #pay-pane .pp-sums{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:10px !important;margin:0 0 12px !important;}
 html.oot-tablet #pay-pane .pp-sums>div{padding:10px 14px !important;border-radius:12px !important;background:var(--sh-card) !important;border:1px solid var(--sh-card-edge) !important;}
 html.oot-tablet #pay-pane .pp-sums span{display:block !important;font-size:14px !important;font-weight:600 !important;color:var(--sh-label) !important;}
-html.oot-tablet #pay-pane .pp-sums b{display:block !important;margin-top:3px !important;font-size:22px !important;line-height:26px !important;color:var(--sh-value) !important;font-variant-numeric:tabular-nums !important;white-space:nowrap !important;}
-html.oot-tablet:not(.oot-side) #pay-pane .pp-sums b{font-size:19px !important;}
+html.oot-tablet #pay-pane .pp-sums b{display:block !important;margin-top:3px !important;font-size:19px !important;line-height:24px !important;color:var(--sh-value) !important;font-variant-numeric:tabular-nums !important;white-space:nowrap !important;}
 html.oot-tablet #pay-pane :is(.ps-basis,.ps-costs,.pe-banner){font-size:15px !important;line-height:21px !important;margin:0 0 12px !important;}
-html.oot-tablet #pay-pane .ps-row{display:flex !important;align-items:center !important;gap:12px !important;box-sizing:border-box !important;min-height:74px !important;margin:0 0 8px !important;padding:10px 14px !important;border:1px solid var(--sh-card-edge) !important;border-radius:14px !important;background:var(--sh-card) !important;}
-html.oot-tablet #pay-pane .pp-face{flex:0 0 46px !important;width:46px !important;height:46px !important;border-radius:12px !important;overflow:hidden !important;display:flex !important;align-items:center !important;justify-content:center !important;background:var(--tab-face,#4a9eff) !important;color:#060e1c !important;font:700 16px 'Exo 2',sans-serif !important;}
+html.oot-tablet #pay-pane .ps-row{display:flex !important;align-items:center !important;gap:12px !important;box-sizing:border-box !important;min-height:62px !important;margin:0 0 7px !important;padding:7px 12px !important;border:1px solid var(--sh-card-edge) !important;border-radius:14px !important;background:var(--sh-card) !important;}
+html.oot-tablet #pay-pane .pp-face{flex:0 0 42px !important;width:42px !important;height:42px !important;border-radius:11px !important;overflow:hidden !important;display:flex !important;align-items:center !important;justify-content:center !important;background:var(--tab-face,#4a9eff) !important;color:#060e1c !important;font:700 16px 'Exo 2',sans-serif !important;}
 html.oot-tablet #pay-pane .pp-face>img{width:100% !important;height:100% !important;object-fit:cover !important;}
 html.oot-tablet #pay-pane .ps-row>div:not(.ps-right){flex:1 1 0 !important;min-width:0 !important;}
-html.oot-tablet #pay-pane .ps-who{font-size:18px !important;overflow-wrap:anywhere !important;}
+html.oot-tablet #pay-pane .ps-who{font-size:17px !important;overflow-wrap:anywhere !important;}
 html.oot-tablet #pay-pane :is(.ps-how,.ps-back,.ps-st){font-size:15px !important;}
 html.oot-tablet #pay-pane .ps-right{flex:0 0 auto !important;display:grid !important;grid-template-columns:auto !important;grid-auto-flow:row !important;gap:2px 14px !important;justify-items:end !important;align-items:center !important;}
 html.oot-tablet #pay-pane .ps-right:has(>.ps-mark){grid-template-columns:auto auto !important;}
-html.oot-tablet #pay-pane .ps-right>b{font-size:19px !important;}
+html.oot-tablet #pay-pane .ps-right>b{font-size:18px !important;}
 html.oot-tablet #pay-pane .ps-right>.ps-mark{grid-column:2 !important;grid-row:1 / span 2 !important;height:48px !important;min-height:48px !important;padding:0 16px !important;border-radius:14px !important;font-size:16px !important;}
 html.oot-tablet #pay-pane .ps-row>b{font-size:19px !important;}
+html.oot-tablet:not(.oot-side) #pay-pane>#oot-pay-split.oot-docked{flex:0 1 640px !important;max-height:100% !important;}
+html.oot-tablet:not(.oot-side) #pay-pane>#oot-pay-split.oot-docked>.oot-sheet-card{height:auto !important;max-height:calc(100dvh - var(--tab-over-t) - var(--tab-over-b)) !important;}
+html.oot-tablet:not(.oot-side) #pay-pane .pp-body{flex:0 1 auto !important;}
 html.oot-tablet #pay-pane .pp-body .ps-actions.oot-acts{margin:14px 0 0 !important;}
 html.oot-tablet #pay-pane .pp-body .ps-actions.oot-acts:empty,html.oot-tablet #pay-pane .ps-links:empty{display:none !important;}
 html.oot-tablet #pay-pane .oot-sheet-card .pp-body .ps-actions.oot-acts>.ps-markall{width:100% !important;flex:1 1 100% !important;height:52px !important;min-height:52px !important;font-size:17px !important;}

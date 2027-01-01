@@ -117,27 +117,50 @@
   }
   var LEAD = 15, COLD = 150, AHEAD = 250, SNAP = 60, SLEW = 2e-4, MOST = 500;
   // The tie: a sound that should be HEARD at time t starts at (t + tie.off) / 1000 on the sound's clock.
-  var tie = { off: null, raws: [], far: 0, at: 0, woke: 0 };
+  var tie = { off: null, raws: [], far: 0, at: 0, woke: 0, fresh: 0, tries: 0, cur: -1, moved: 0, steps: [], step: 0 };
   /** How long the phone says a sound takes to come out, in ms (0 when it doesn't say). Half a second is believed at most:
    *  past that a sound is late, and Start never waits longer. */
   function latency(a) { var l = a.outputLatency > 0 ? a.outputLatency : a.baseLatency; return l > 0 ? Math.min(MOST, l * 1000) : 0; }
   /** One look at both clocks. True when the tie jumped (the sound had stopped for a while, or moved to other headphones). */
   function measure(a) {
+    stuck(a);
     var t = now(), raw = a.currentTime * 1000 - t - latency(a), dt = Math.max(0, Math.min(1000, t - tie.at));
-    if (t - tie.at > 5000 || t < tie.at) tie.raws = [];
+    var big = Math.max(SNAP, tie.step + 20);   // a clock in big steps strays by a step without anything being wrong
+    // Between songs, readings from before a cut say nothing about now: the next song's first click would be lost to them.
+    if (t - tie.at > 5000 || t < tie.at || (!live.length && tie.raws.length && Math.abs(raw - tie.raws[tie.raws.length - 1]) > big)) tie.raws = [];
     tie.at = t;
-    if (tie.off != null && live.length && Math.abs(raw - tie.off) > SNAP) {
+    if (tie.off != null && live.length && Math.abs(raw - tie.off) > big) {
       if (++tie.far < 2) return false;
-      tie.off = raw; tie.raws = [raw]; tie.far = 0;
+      tie.off = raw; tie.raws = [raw]; tie.far = 0; tie.fresh = 21; tie.tries = 2;
       return true;
     }
     tie.far = 0;
     // currentTime moves in steps (a block of sound at a time), so one reading can be several ms off: the middle of 21.
     tie.raws.push(raw); if (tie.raws.length > 21) tie.raws.shift();
     var mid = tie.raws.slice().sort(function (x, y) { return x - y; })[tie.raws.length >> 1];
-    if (tie.off == null || !live.length) tie.off = mid;
+    if (tie.off == null || !live.length) { tie.off = mid; tie.fresh = 0; }
+    else if (tie.fresh) {
+      // Just after a jump the tie rests on one reading: 20 ms off or more where the sound's clock moves in big steps, and the
+      // slow way there takes minutes. So the next half second of readings puts it right: at most two quick corrections, then
+      // the middle of all of them, and it's settled (without an end, big steps kept it moving, and the clicks uneven).
+      var near = tie.raws.slice(-5).sort(function (x, y) { return x - y; })[2];
+      if (tie.tries && tie.raws.length >= 5 && Math.abs(near - tie.off) > 6) { tie.tries--; tie.off = near; tie.raws = tie.raws.slice(-5); tie.fresh = 21; return true; }
+      if (!--tie.fresh) { tie.off = mid; return true; }
+    }
     else if (tie.raws.length > 10) tie.off += Math.max(-dt * SLEW, Math.min(dt * SLEW, mid - tie.off));
     return false;
+  }
+  /** The sound's clock hasn't moved for 0.25 s (it moves in steps, perhaps a tenth of a second or more) though the phone says
+   *  it's running (some don't say they stopped it): nothing is booked, or every beat of a call would sound at once when it's
+   *  back. Every look comes by here, so the size of its steps is learned too. */
+  function stuck(a) {
+    var t = now(), c = a.currentTime;
+    if (c !== tie.cur || t < tie.moved) {
+      // The size of its steps, in ms: the middle of the last 9, so a page that froze, or a cut, doesn't count.
+      if (c > tie.cur && tie.cur >= 0 && t - tie.moved < 400) { tie.steps.push((c - tie.cur) * 1000); if (tie.steps.length > 9) tie.steps.shift(); tie.step = Math.min(200, tie.steps.slice().sort(function (x, y) { return x - y; })[tie.steps.length >> 1]); }
+      tie.cur = c; tie.moved = t;
+    }
+    return t - tie.moved > 250;
   }
   /** Awake and ready to sound? A call or another app can pause it: ask for it back, at most once a second. */
   function awake(a) {
@@ -187,12 +210,12 @@
     }
     /** Take back what hasn't sounded yet (more than 30 ms away), to book it again: a new volume, the cue bar moved, other
      *  headphones. `all` (Stop, new words): what is past its beat goes too; otherwise that one still sounds, late. */
-    function unbook(all) {
+    function unbook(all, still) {   // still: the sound stands still, so nothing is on its way out
       var t = now(), cur = audio ? audio.currentTime : 0;
       s.q = s.q.filter(function (x) {
-        var gone = x.when <= cur + 0.03;   // sent to the headphones. They dropped out before it was heard? Then it's booked again.
+        var gone = x.when <= cur + (still ? 0 : 0.03);   // sent to the headphones. They dropped out before it was heard? Then it's booked again.
         if (gone && !(tie.off != null && (x.at + tie.off) / 1000 > Math.max(cur, x.when) + SNAP / 1000)) return true;
-        if (!gone && x.at <= t + 5 && all !== true) return true;
+        if (!gone && x.at <= t + 5 && x.at > t - latency(audio) - 40 && all !== true) return true;   // older than that: missed during a call, and stays silent
         x.parts.forEach(function (n) { try { if (n.stop) n.stop(0); } catch (e) {} try { n.disconnect(); } catch (e) {} });
         if (x.at > t + 5) {
           var i = gone ? -1 : log.indexOf(x.log); if (i >= 0) log.splice(i, 1);
@@ -204,14 +227,17 @@
     }
     function book() {
       var p = prefs(), a = p.sound ? ctx() : null;
-      if (!a || s.origin == null || !awake(a)) return;
+      if (!a || s.origin == null) return;
+      if (!awake(a) || stuck(a)) { unbook(false, true); return; }   // what was booked would sound when a call ends, on no beat: taken back
       if (measure(a)) live.forEach(function (c) { c.unbook(); });
+      if (tie.far && now() > s.from) return;   // Start's first beat is still to come? Then it's booked: 25 ms on is too late for it. Otherwise:
+      // the clocks have come apart (a call?): the next look, 25 ms on, says by how much. Booked by the old tie it would sound late.
       var t0 = now(), cur = a.currentTime, V = root.OOT_STAGE_VOICE, spoken = [];
       var at = function (ms) { return (ms + tie.off) / 1000; };   // the one tie: nothing here is read from a clock per click
       // Sounds are sent early by the headphones' delay, so they're booked that much further ahead. One still to come that
       // can't be sent early enough (slow headphones just connected) is sent on its beat and heard late. Never left out.
       var delay = latency(a), reach = t0 + AHEAD + delay;
-      var sent = function (ms, slack) { var w = at(ms); return w >= cur - slack ? w : ms >= t0 - slack * 1000 ? w + delay / 1000 : null; };
+      var sent = function (ms, slack) { var w = at(ms); return w >= cur - slack ? w : ms >= t0 - 12 ? w + delay / 1000 : null; };
       var keep = function (e, ms, when, parts, more) {
         e.at = ms; e.when = when; e.ctxAt = at(t0); e.now = t0; note(e);
         s.q.push(Object.assign({ at: ms, when: when, parts: parts, log: e }, more));

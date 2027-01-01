@@ -105,11 +105,12 @@ test('TB4 Mates and Pay opened up', { timeout: 420000 }, async () => {
   const p = pat; await fresh(p); await tab(p, 'band'); await p.click('#contacts-pill'); await pause(p); await p.click('#contacts-add-btn button'); await p.waitForSelector('#contact-modal.on #ct-name'); await p.click('#contact-save-btn'); await pause(p); await look(p, 'a contact with no name', true);
   await p.fill('#ct-name', 'Alexandria Montgomery-Whitfield of the Lighthouse Trust'); await p.fill('#ct-org', PLACE); await p.fill('#ct-em', 'alexandria.montgomery-whitfield@lighthouse-assembly-rooms.example.com'); await p.fill('#ct-ph', '555-0147'); await look(p, 'a contact with long names'); await p.click('#contact-save-btn'); await pause(p, 900); await look(p, 'that contact, beside the roster');
   await p.fill('#ct-search-input', 'zzqq'); await pause(p); await look(p, 'no contact found', true);
-  await tab(p, 'pay'); await p.locator('#pay-pane .pe-see').first().click({ timeout: 1500 }).catch(() => {}); await look(p, 'a payout');
+  const payout = async (q) => { const b = q.locator('#pay-log-btn[aria-expanded="false"]'); if (await b.count()) await b.click(); await q.locator('#pl .pay-log-row').first().click(); await q.waitForSelector('#pay-pane .ps-row'); await pause(q); };   // a payout is open once it is tapped
+  await tab(p, 'pay'); await payout(p); await look(p, 'a payout');
   await p.click('#pay-actions .ab'); await pause(p); await look(p, 'what kind of pay'); await p.click('#oot-pay-kind .pay-new-split'); await p.waitForSelector('#oot-pay-new #pgig', { state: 'visible' }); await p.selectOption('#pgig', ''); await p.fill('#pv', LONG); await p.fill('#pg', '1250'); await p.fill('#pe', '150'); await pause(p); await look(p, 'a new split', true);
   for (const b of await p.locator('#oot-pay-new .psx-change:visible').all()) { await b.click(); await pause(p); } await look(p, 'a new split, shares opened', true);
   await p.click('#pf .ps-actions .onb-primary'); await p.waitForFunction((n) => document.getElementById('pl').textContent.includes(n.slice(0, 20)), LONG, { timeout: 15000 }); await pause(p, 600); await look(p, 'that payout'); await p.locator('#pay-pane .ps-mark').first().click(); await pause(p); await look(p, 'mark paid', true); await back(p);
-  await tab(jo, 'pay'); await pause(jo, 600); await look(jo, 'that payout, a musician'); await jo.locator('#pay-pane .pe-report-open').first().click(); await pause(jo); await look(jo, 'something is wrong', true); await back(jo); clean('Mates and Pay');
+  await tab(jo, 'pay'); await pause(jo, 600); await payout(jo); await look(jo, 'that payout, a musician'); await jo.locator('#pay-pane .pe-report-open').first().click(); await pause(jo); await look(jo, 'something is wrong', true); await back(jo); clean('Mates and Pay');
 });
 
 test('TB6 the rarer windows: money back and tips, an invite, the band logo, the gig-day page, and a canceled gig', { timeout: 420000 }, async () => {

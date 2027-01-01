@@ -575,8 +575,10 @@ test('RE9 the form picked on "Not quite: change type" is the form from then on; 
   await p.fill(say, 'zebra hearing with Marla Saturday at 8 pm'); await p.click('#oot-assist .as-go'); await p.waitForSelector('#oot-assist .as-confirm:visible');
   assert.deepEqual(wire, [], 'nothing sent after changing to a blackout');
   await p.click('#oot-assist .as-open-form'); await p.waitForSelector('#gd-body .av-start'); assert.match(await val(p, '.av-start'), /^\d{4}-/);
+  // A weekday that isn't today's: on a Friday, "Friday" is rightly asked about first (today or next week).
+  const ahead = new Date(); ahead.setDate(ahead.getDate() + 3); const dayAhead = ahead.toLocaleDateString('en-US', { weekday: 'long' });
   // The open New blackout form: hours that could be day or night are asked before anything goes in its boxes.
-  await kindOf('blackout')(p); await linkOf(p, 'busy').click(); await p.locator(say).waitFor(); await p.fill(say, 'busy Friday 10 to 2'); await p.click('#oot-assist .as-go');
+  await kindOf('blackout')(p); await linkOf(p, 'busy').click(); await p.locator(say).waitFor(); await p.fill(say, `busy ${dayAhead} 10 to 2`); await p.click('#oot-assist .as-go');
   await p.locator('#oot-assist .as-opt').first().waitFor(); assert.deepEqual((await p.locator('#oot-assist .as-opt').allInnerTexts()).map(flat), ['10:00 AM to 2:00 PM', '10:00 PM to 2:00 AM']); await shoot(p, 'day-or-night');
   const times = () => p.evaluate(() => [...document.querySelectorAll('#gd-body input')].map((e) => e.value));
   assert.ok(!(await times()).some((v) => /^\d\d:\d\d$/.test(v)), 'no hours in the form before the answer');

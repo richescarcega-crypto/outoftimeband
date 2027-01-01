@@ -198,7 +198,7 @@
     { id: 'pay', name: 'Split the gig pay', where: 'Pay → + New transaction → Split gig pay', tab: 'pay', who: 'leader', hideIfNot: true, lesson: 'pay',
       words: 'pay money split payout cut share fee cash earnings paid gig pay', go: { tab: 'pay' } },
     { id: 'pay-log', name: 'Pay log: every payout', where: 'Pay → ⋮ → Pay log', tab: 'pay', who: 'can:pay.read', hideIfNot: true,
-      words: 'pay log payouts payout history money paid earnings my pay gig pay', go: { menu: 'pay', item: /^pay log/i }, tablet: { where: 'Pay → Pay log', go: { tab: 'pay', focus: '#pl .pay-log-row' } } },
+      words: 'pay log payouts payout history money paid earnings my pay gig pay', go: { menu: 'pay', item: /^pay log/i }, tablet: { where: 'Pay → Pay log', go: { call: 'OOT_PAY_UI.openLogSheet', focus: '#pl .pay-log-row' } } },
     { id: 'pay-report', name: 'Pay report', where: 'Pay → ⋮ → Pay report', tab: 'pay', who: 'can:pay.read', hideIfNot: true,
       words: 'pay report money statement earnings total year tax', go: { menu: 'pay', item: /pay report$/i } },
     { id: 'reimburse', name: 'Reimbursement requests', where: 'Pay → ⋮ → My paid-back requests', tab: 'pay', who: 'can:pay.read', hideIfNot: true,
@@ -211,7 +211,7 @@
       words: 'money private open see visibility who sees pay fee', go: { menu: 'pay', item: 'Who sees the band' } },
     { id: 'settle-up', name: 'Mark people paid, or report a pay mistake', where: 'Pay → bandmates to pay, or ⋮ → Pay log → a payout', tab: 'pay', who: 'can:pay.read', hideIfNot: true, lesson: 'settle-up',
       words: 'paid owed settle settle up mistake wrong amount money', go: { tab: 'pay', hint: 'Tap the \u201cbandmates to pay\u201d line, or \u22ee \u2192 Pay log and the gig\u2019s payout.' },
-      tablet: { where: 'Pay → a payout in the Pay log', go: { tab: 'pay', focus: '#pl .pay-log-row', hint: 'Tap the gig\u2019s payout. It opens beside the log.' } } },
+      tablet: { where: 'Pay → a payout in the Pay log', go: { call: 'OOT_PAY_UI.openLogSheet', focus: '#pl .pay-log-row', hint: 'Tap the gig\u2019s payout. It opens beside the log.' } } },
     { id: 'share-pay', name: 'Share the pay log', where: 'Pay → ⋮ → Share Pay log', tab: 'pay', who: 'can:pay.read', hideIfNot: true,
       words: 'share pay log export csv spreadsheet money', go: { menu: 'pay', item: 'Share Pay log' } },
 
