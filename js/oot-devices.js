@@ -121,8 +121,9 @@
       unsent(u).then(function (what) {
         if (!what) return W._ootAccountSignOut();
         b.disabled = false;
+        var box = document.getElementById('app-confirm'), was = box ? box.style.zIndex : ''; if (box) box.style.zIndex = '20001';   // over this screen, which is over everything else
         return W.appConfirm({ title: 'Erase what isn’t sent?', message: who + ' has ' + what + ' on this device. Switching accounts erases that. To keep it, tap Stay, then Keep using this account, and send it first.', okLabel: 'Erase and switch', cancelLabel: 'Stay' })
-          .then(function (ok) { if (ok) { b.disabled = true; W._ootAccountSignOut(); } });
+          .then(function (ok) { if (box) box.style.zIndex = was; if (ok) { b.disabled = true; W._ootAccountSignOut(); } });
       });
     };
     card.querySelector('.dv-stay').onclick = function () { next(); };
