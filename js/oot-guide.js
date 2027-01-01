@@ -93,13 +93,15 @@
     var own = G.steps.map(function (s, k) { var o = Object.create(s); o._n = k + 1; return o; })
       .filter(function (s) { if (all || !s.skip) return true; try { return !s.skip(); } catch (e) { return true; } });
     var first = own[0] || {};
-    var line = (INTRO[id] || ('Let’s look at ' + G.title + '.')) + (G.auto ? '' : ' ' + HANDS_ON);
+    // DEVICES-TOLD: on a tablet the setup's first words say tablet; the recorded line says "phone", so that card is quiet.
+    var tabSetup = id === 'phone-setup' && !!(root.OOT_DEVICES && root.OOT_DEVICES.onTablet());
+    var line = ((tabSetup ? INTRO[id].replace('your phone', 'your tablet') : INTRO[id]) || ('Let’s look at ' + G.title + '.')) + (G.auto ? '' : ' ' + HANDS_ON);
     // REQUEST 205: started while "Choose a band" is up (the band's Home is underneath), open a band first.
     var ob = typeof document !== 'undefined' ? document.getElementById('oot-onboard') : null;
     if (ob && ob.style.display !== 'none' && ob.getAttribute('data-onb') === 'choose-band')
       pre.push({ pre: 'band', target: '#oot-onboard[data-onb="choose-band"] .onb-bands', text: 'First, open your band: tap its name.', clip: 'tutorials/guide/nav/pick-band.mp3',
         done: function () { var o = document.getElementById('oot-onboard'); return !o || o.style.display === 'none'; } });
-    pre.push({ pre: 'intro', tab: 'home', target: null, text: line, clip: clipUrl(id, 'intro'), start: !G.auto });
+    pre.push({ pre: 'intro', tab: 'home', target: null, text: line, clip: clipUrl(id, 'intro'), quiet: tabSetup, start: !G.auto });
     if (!G.auto && first.tab && first.tab !== 'home' && TAB_NAME[first.tab])
       pre.push({ pre: 'nav', navTab: first.tab, target: '#tb-' + first.tab, text: 'Tap ' + TAB_NAME[first.tab] + (side() ? ' on the left.' : ' at the bottom.'), quiet: side(),   // the recorded line says "at the bottom"
         clip: 'tutorials/guide/nav/' + first.tab + '.mp3',

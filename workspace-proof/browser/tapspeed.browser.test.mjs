@@ -9,7 +9,7 @@
 // TS3: what changed while a tab was hidden is there right after it opens (a song, a contact, Chat's red count); a new
 //      contact is drawn once.
 // TS4: hidden tabs take no part in styling, and keep their scroll place; Mates' search text and Contacts work as before.
-// TS5: the lines on Home ("New here?", the set-up steps) are measured when something changes, never on a clock.
+// TS5: the line on Home for a new band (the set-up steps) is measured when something changes, never on a clock.
 // TS6: a tablet turned while a tab was hidden: each tab is laid out exactly as on a tablet that was held that way all along.
 // TS7: on a tablet, Back closes the payout or Contacts that is open, not the song left open beside Songs.
 // TS8: Back pressed just after a tab is tapped is obeyed. TS9: a song picture that failed with no signal comes back with it.
@@ -61,7 +61,9 @@ after(async () => {
 function count() {
   const C = window.__count = { added: {}, order: [], measured: 0, who: [] };
   const rect = Element.prototype.getBoundingClientRect;
-  Element.prototype.getBoundingClientRect = function () { if (/^oot-(newhere|setup)$/.test(this.id)) C.measured++; return rect.call(this); };
+  Element.prototype.getBoundingClientRect = function () { if (this.id === 'oot-setup') C.measured++; return rect.call(this); };
+  const high = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
+  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { if (this.id === 'oot-setup') C.measured++; return high.get.call(this); } });
   document.addEventListener('DOMContentLoaded', () => {
     new MutationObserver((ms) => ms.forEach((m) => {
       if (!m.addedNodes.length || !m.target.closest) return;
@@ -243,10 +245,10 @@ test('TS4 hidden tabs are left out of styling and keep their place', { timeout: 
   assert.equal(await page.locator('#contacts-list [data-contact-id]:visible').count(), 4);
 });
 
-test('TS5 the lines on Home are measured on a change, never on a clock', { timeout: 60000 }, async () => {
-  const { page } = S;
-  await tab(page, 'home');
-  await page.waitForSelector('#oot-newhere, #oot-setup', { state: 'visible' });
+test('TS5 the line on Home is measured on a change, never on a clock', { timeout: 90000 }, async () => {
+  // A new band: the big one has done all four set-up steps, so its Home has no line.
+  const T = await J.phone('ts-new', [], count, CTX), { page } = T; await J.startBand(T, 'Kit Wren', 'kit.ts@example.test', 'The Pilots');
+  await page.waitForSelector('#oot-setup', { state: 'visible' });
   await page.waitForTimeout(1000); await reset(page);
   await page.waitForTimeout(4000);
   assert.equal((await counted(page)).measured, 0, 'Home at rest');
@@ -255,8 +257,8 @@ test('TS5 the lines on Home are measured on a change, never on a clock', { timeo
   await tab(page, 'home');
   await page.setViewportSize({ width: 360, height: 780 });
   await page.waitForFunction(() => __count.measured > 0, null, { timeout: 3000 });
-  const clear = await page.evaluate(() => { const l = document.querySelector('#oot-newhere, #oot-setup').getBoundingClientRect(), r = document.getElementById('home-social-row').getBoundingClientRect(); return l.top >= r.top - 1 && l.bottom <= r.bottom + 1; });
-  assert.ok(clear, 'and they are inside the photo panel at the new size');
+  const clear = await page.evaluate(() => { const l = document.querySelector('#oot-setup').getBoundingClientRect(), r = document.getElementById('home-social-row').getBoundingClientRect(); return l.top >= r.top - 1 && l.bottom <= r.bottom + 1; });
+  assert.ok(clear, 'and it is inside the photo panel at the new size'); await T.ctx.close();
 });
 
 /** A tablet of this size, signed in, with the band's Home showing. */

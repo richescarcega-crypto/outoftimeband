@@ -19,6 +19,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules } from './emulator-helpers.mjs';
 import { shot } from './app-page.mjs';
+import { journeys, PW } from './journeys.mjs';
 import { buildRules } from '../../production/build-rules.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -55,8 +56,8 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-async function phone(label, r968Name) {
-  const ctx = await browser.newContext({ viewport: { width: 412, height: 900 } });
+async function phone(label, r968Name, opts) {
+  const ctx = await browser.newContext(Object.assign({ viewport: { width: 412, height: 900 } }, opts || {}));
   const local = [], errors = [], logos = [];
   await ctx.route('**/*', (route) => {
     const u = new URL(route.request().url());
@@ -124,6 +125,12 @@ test('PUB1 the published page with r968 locked: versioned files, accounts on, an
   await zach.ctx.close(); await rich.ctx.close();
 });
 
+/** How many points of two pictures differ. */
+const differ = (page, one, two) => page.evaluate(async ([x, y]) => {
+  const px = async (b) => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return g.getImageData(0, 0, i.width, i.height).data; };
+  const p = await px(x), q = await px(y); let n = 0; for (let k = 0; k < p.length; k += 4) if (Math.max(Math.abs(p[k] - q[k]), Math.abs(p[k + 1] - q[k + 1]), Math.abs(p[k + 2] - q[k + 2])) > 60) n++; return n;
+}, [one.toString('base64'), two.toString('base64')]);
+
 test('DOOR1 a phone\'s first opening shows the sign-in screen before the app has arrived, the same picture as the real one; a tap is kept; other phones never see it', { timeout: 180000 }, async () => {
   await clearAuthUsers();
   const door = (p) => p.locator('#oot-door'), HELD = /\/js\/oot-app\.js$/;
@@ -141,10 +148,7 @@ test('DOOR1 a phone\'s first opening shows the sign-in screen before the app has
   assert.equal(await a.page.locator('#oot-onboard details').getAttribute('open'), '', 'what was opened stays open');
   await a.page.click('#oot-onboard summary'); await a.page.mouse.move(0, 0); await a.page.evaluate(() => document.activeElement && document.activeElement.blur()); await a.page.waitForTimeout(400);
   assert.equal(words, await a.page.innerText('#oot-onboard'), 'the same words');
-  const off = await a.page.evaluate(async ([x, y]) => {
-    const px = async (b) => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return g.getImageData(0, 0, i.width, i.height).data; };
-    const p = await px(x), q = await px(y); let n = 0; for (let k = 0; k < p.length; k += 4) if (Math.max(Math.abs(p[k] - q[k]), Math.abs(p[k + 1] - q[k + 1]), Math.abs(p[k + 2] - q[k + 2])) > 60) n++; return n;
-  }, [early.toString('base64'), (await a.page.screenshot()).toString('base64')]);
+  const off = await differ(a.page, early, await a.page.screenshot());
   assert.ok(off < 200, 'the two pictures match, but for ' + off + ' points');
   // The Home Screen name and icon are read from the head only.
   assert.deepEqual(await a.page.evaluate(() => ['link[rel=manifest]', 'link[rel=apple-touch-icon]', 'meta[name=viewport]', 'title'].map((q) => document.head.querySelectorAll(q).length)), [1, 1, 1, 1]);
@@ -161,4 +165,93 @@ test('DOOR1 a phone\'s first opening shows the sign-in screen before the app has
   // An r968 phone, and a phone opening a link, get their own first screens.
   const z = await phone('door-r968', 'Zach'); await z.page.goto(origin + '/', { waitUntil: 'commit' }); await z.page.waitForSelector('#app', { state: 'attached' }); assert.equal(await door(z.page).count(), 0); await z.ctx.close();
   const l = await phone('door-link'); await l.page.goto(origin + '/?join=none', { waitUntil: 'commit' }); await l.page.waitForSelector('#app', { state: 'attached' }); assert.equal(await door(l.page).count(), 0); await l.ctx.close();
+});
+
+// DOOR2 (the fresh review, Jan 1: opened from the icon, the old welcome showed first, and a tap on its gold "Create an account"
+// landed on Sign in). The first screen is the one the app is about to show, and a tap leads where it says, for each way in.
+// Shortcuts: navigator.standalone is set (the icon); the iPhone and iPad are Chromium with Apple's user agent; the app's main
+// file is held back until the test lets it through (a slow signal).
+test('DOOR2 a slow first opening from the icon, a browser tab, an invitation link and while signed in: the first screen is the app\'s own, and no tap is lost', { timeout: 300000 }, async () => {
+  await clearAuthUsers(); await testEnv.clearFirestore();
+  const UA = (d) => 'Mozilla/5.0 (' + d + ' OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
+  const size = (w, h) => ({ viewport: { width: w, height: h }, screen: { width: w, height: h }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  const IPHONE = { ...size(393, 852), userAgent: UA('iPhone; CPU iPhone') }, IPAD = { ...size(820, 1180), userAgent: UA('iPad; CPU') };
+  const ANDROID = { ...size(412, 892), userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36' };
+  const hold = async (s) => { let go; const wait = new Promise((r) => { go = r; }); await s.ctx.route((u) => /\/js\/oot-app\.js$/.test(u.pathname), async (r) => { await wait; await r.continue(); }); return go; };
+  /** A first opening, held at its first screen. */
+  const opened = async (label, opts, icon, url) => {
+    const s = await phone('door2-' + label, null, opts); if (icon) await s.ctx.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));
+    s.go = await hold(s); s.page.goto(url || origin + '/').catch(() => {}); return s;
+  };
+  const first = (p) => p.waitForFunction(() => document.getElementById('oot-door') && !document.getElementById('oot-door-pic'));
+  const left = (p) => p.locator('#oot-door').waitFor({ state: 'detached', timeout: 30000 });
+  const done = async (s) => { assert.deepEqual(s.errors, []); await s.ctx.close(); };
+
+  // The icon, on an iPhone, an iPad and an Android phone: Sign in at once, in the same picture and words as the real one.
+  for (const [n, opts] of [['iphone', IPHONE], ['ipad', IPAD], ['android', ANDROID]]) {
+    const s = await opened('icon-' + n, opts, true); await first(s.page); await s.page.waitForTimeout(300);
+    assert.equal(await s.page.innerText('#oot-door h1'), 'Sign in', n); assert.equal(await s.page.locator('#oot-door button', { hasText: /^Create an account$/ }).count(), 0, n);
+    const words = await s.page.innerText('#oot-door'), early = await s.page.screenshot(); await shot(s.page, 'door2-icon-' + n + '-first');
+    s.go(); await left(s.page); assert.equal(await s.page.getAttribute('#oot-onboard', 'data-onb'), 'sign-in'); await s.page.waitForTimeout(400);
+    assert.equal(words, await s.page.innerText('#oot-onboard'), n + ': the same words');
+    const off = await differ(s.page, early, await s.page.screenshot()); assert.ok(off < 200, n + ': the two pictures match, but for ' + off + ' points'); await shot(s.page, 'door2-icon-' + n + '-app');
+    await done(s);
+  }
+  // Every tap on it leads where it says; the last tap counts.
+  for (const [taps, want] of [[['.d-switch'], 'create-account'], [['.d-back'], 'welcome'], [['.d-switch', '.d-back'], 'welcome']]) {
+    const s = await opened('tap' + taps.join(''), IPHONE, true); await first(s.page);
+    for (const t of taps) { await s.page.click('#oot-door ' + t); assert.equal(await s.page.innerText('#oot-door ' + t), 'One moment…'); }
+    assert.equal(await s.page.locator('#oot-door .d-busy').count(), 1); s.go(); await onb(s.page, want); await left(s.page); await done(s);
+  }
+  // Google's window needs a fresh tap (every browser's rule): its own button says so, in place of a "blocked" message.
+  const g = await opened('google', IPHONE, true); await first(g.page); await g.page.click('#oot-door .d-google'); await g.page.waitForTimeout(1000); g.go(); await left(g.page);
+  assert.equal(await g.page.innerText('#oot-onboard .onb-google'), 'Ready. Tap to open Google'); assert.equal(await g.page.locator('#oot-onboard .onb-error').isVisible(), false); await done(g);
+  // A browser tab, as before: the welcome, and both its buttons.
+  for (const [btn, want] of [['.d-create', 'create-account'], ['.d-signin', 'sign-in']]) {
+    const s = await opened('tab' + btn, IPHONE, false); await first(s.page); assert.equal(await s.page.innerText('#oot-door .d-create'), 'Create an account');
+    await s.page.click('#oot-door ' + btn); s.go(); await onb(s.page, want); await left(s.page); await done(s);
+  }
+
+  // A band, and an invitation to it.
+  const J = journeys(() => ({ origin })), rich = await phone('door2-rich', null, ANDROID), r = rich.page;
+  await r.goto(origin + '/'); await onb(r, 'welcome'); await r.click('#oot-onboard .onb-go-create'); await onb(r, 'create-account');
+  await J.createAccount(r, 'Pat Rivera', 'pat@example.test'); await onb(r, 'create-band');
+  await r.fill('#oot-onboard .onb-band-name', 'Pier Three'); await r.click('#oot-onboard .onb-create-band'); await onb(r, 'none'); await J.homeShows(r, 'Pier Three');
+  const link = await J.inviteLink(r);
+  for (const [n, opts] of [['iphone', IPHONE], ['android', ANDROID]]) {
+    const s = await opened('invite-' + n, opts, false, link); await s.page.waitForSelector('#app', { state: 'attached' }); await s.page.waitForTimeout(600);
+    assert.equal(await s.page.locator('#oot-door').count(), 0, 'an invitation has its own first screen'); s.go(); await onb(s.page, 'invite');
+    await s.page.click('#oot-onboard .onb-go-create'); await onb(s.page, 'create-account'); await done(s);
+  }
+  // Signed in already, in a tab and from the icon: no sign-in screen at all, then the band.
+  const go = await hold(rich); await r.evaluate(() => sessionStorage.clear()); r.reload().catch(() => {});
+  await r.waitForTimeout(3000); assert.equal(await r.locator('#oot-door').count(), 0); assert.equal(await r.locator('#oot-onboard:visible').count(), 0);
+  go(); await J.homeShows(r, 'Pier Three'); await done(rich);
+  // Email and password typed before the app is there, and Sign in tapped: signed in, in the band.
+  const s = await opened('typed', IPHONE, true), q = s.page; await first(q);
+  await q.fill('#oot-door .d-email', 'pat@example.test'); await q.fill('#oot-door .d-password', PW); await q.click('#oot-door .d-submit');
+  s.go(); await onb(q, 'none'); await J.homeShows(q, 'Pier Three'); await done(s);
+  // Still typing when the app arrives: nothing typed is lost, and the box keeps the keyboard.
+  const w = await opened('typing', IPHONE, true); await first(w.page); await w.page.click('#oot-door .d-email'); await w.page.keyboard.type('pat@ex'); w.go();
+  await w.page.keyboard.type('ample.test', { delay: 200 }); await left(w.page);
+  assert.deepEqual(await w.page.evaluate(() => [document.querySelector('#oot-onboard .onb-email').value, document.activeElement.className]), ['pat@example.test', 'onb-input onb-email']); await done(w);
+  // Sign in tapped too soon, then more typing: the held tap is let go, so half a password is never sent.
+  const h = await opened('half', IPHONE, true); let sent = 0; await first(h.page); h.page.on('request', (r) => { if (/signInWithPassword/.test(r.url())) sent++; });
+  await h.page.fill('#oot-door .d-email', 'pat@example.test'); await h.page.click('#oot-door .d-password'); await h.page.keyboard.type('half'); await h.page.click('#oot-door .d-submit'); assert.equal(await h.page.innerText('#oot-door .d-submit'), 'One moment…');
+  await h.page.click('#oot-door .d-password'); await h.page.keyboard.type('-more'); assert.equal(await h.page.innerText('#oot-door .d-submit'), 'Sign in');
+  h.go(); await left(h.page); await h.page.waitForTimeout(1200); assert.equal(await h.page.inputValue('#oot-onboard .onb-password'), 'half-more'); assert.equal(sent, 0); await done(h);
+  // The app's main file never comes: the screen and what was typed stay, with what to do. Try again brings the app, and the email.
+  for (const icon of [true, false]) {
+    const f = await phone('door2-fail-' + icon, null, IPHONE); if (icon) await f.ctx.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));
+    let on = true; await f.ctx.route((u) => /\/js\/oot-app\.js$/.test(u.pathname), (r) => (on ? r.abort() : r.continue()));
+    await f.page.goto(origin + '/').catch(() => {}); await first(f.page); await f.page.locator('#oot-door .d-late').waitFor({ timeout: 15000 });
+    assert.equal(await f.page.innerText('#oot-door .d-late p'), 'GigLine didn’t finish loading. Check your signal.');
+    if (icon) { await f.page.fill('#oot-door .d-email', 'pat@example.test'); await f.page.fill('#oot-door .d-password', PW); await f.page.click('#oot-door .d-submit'); assert.equal(await f.page.innerText('#oot-door .d-submit'), 'Sign in', 'no promise it can’t keep'); }
+    await f.page.waitForTimeout(16000); assert.equal(await f.page.locator('#oot-door').count(), 1, 'no empty Home'); if (icon) assert.equal(await f.page.inputValue('#oot-door .d-password'), PW);
+    await shot(f.page, 'door2-fail-' + (icon ? 'icon' : 'tab'));
+    await f.page.click('#oot-door .d-again'); await f.page.waitForLoadState('load'); await first(f.page); await f.page.locator('#oot-door .d-late').waitFor({ timeout: 15000 });   // still no signal: the same again
+    if (icon) { assert.deepEqual([await f.page.inputValue('#oot-door .d-email'), await f.page.inputValue('#oot-door .d-password')], ['pat@example.test', '']); assert.equal(await f.page.evaluate((pw) => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]).includes(pw), PW), false, 'a password is never saved'); }
+    on = false; await f.page.click('#oot-door .d-again'); await onb(f.page, icon ? 'sign-in' : 'welcome'); await left(f.page);
+    if (icon) assert.equal(await f.page.inputValue('#oot-onboard .onb-email'), 'pat@example.test'); await f.ctx.close();
+  }
 });

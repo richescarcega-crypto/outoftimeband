@@ -173,8 +173,8 @@ test('AI1 the bandleader tells the Assistant about a gig offer (two possible nig
   await idle(p);
   console.log('[AI1 opening screen gone after ms]', Date.now() - t0);
 
-  // ASSIST-LESSON-HELP-ROW (Dec 27): where the Assistant is offered, Help lists its lesson, with its video, last of the
-  // playable rows under Your bands & account (the designers' order). Where it isn't, it isn't listed (help.browser HELP1).
+  // ASSIST-LESSON-HELP-ROW (Dec 27): where the Assistant is offered, Help lists its lesson, with its video: in its row of
+  // the special features, once (HELP-FEATURES, Dec 31). Where it isn't offered, it isn't listed (help.browser HELP1).
   await p.click('#home-menu-btn');
   await (await homeMenuItem(p, 'Help & tutorials')).click();
   await p.waitForSelector('#oot-help .hlp-overview');
@@ -182,9 +182,8 @@ test('AI1 the bandleader tells the Assistant about a gig offer (two possible nig
   if (H.TUTORIALS.topics.flatMap((t) => t.lessons).find((l) => l.id === 'assistant').held) assert.equal(await p.locator('#oot-help [data-l="assistant"]').count(), 0, 'the old Assistant film is not offered');
   else {
     assert.equal(await p.locator('#oot-help [data-l="assistant"]').count(), 1, 'the Assistant lesson is listed');
-    assert.match(await p.locator('#oot-help [data-l="assistant"] b').textContent(), /^Ask Riffley to fill in a form$/);
-    assert.equal(await p.locator('#oot-help [data-l="assistant"] .hlp-vtile .hlp-tlen').textContent(), H.TUTORIALS.topics.flatMap((t) => t.lessons).find((l) => l.id === 'assistant').len, 'its length on the poster tile (HELP-ROW-ONE-TAP)');
-    assert.equal(await p.locator('#hlp-p-account [data-l]').last().getAttribute('data-l'), 'assistant', 'last of its heading\'s playable rows');
+    await p.click('#hlp-t-special'); await p.click('#hf-riffley');
+    assert.equal((await p.locator('#hf-riffley-n .ft-see[data-l="assistant"]').innerText()).trim(), 'See how · ' + H.TUTORIALS.topics.flatMap((t) => t.lessons).find((l) => l.id === 'assistant').len, 'and its length');
   }
   await p.click('#oot-help .hlp-close'); await p.waitForSelector('#oot-help', { state: 'detached' });
 

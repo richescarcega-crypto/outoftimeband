@@ -2229,6 +2229,19 @@ it in other places too: sentence structure and word choice.
 - Built, not live: the sound's clock is tied to the app's at one point and every click is counted from there; the flash goes on the nearest screen frame; the words use the same time. A changed phone clock doesn't move it, and after a call the click comes back on the beat.
 - Where the phone says how late its sound comes out, the sound is sent that much earlier. Proof: the click tests in `stage-lyrics.unit.test.mjs` and LYR5. Still to hear on a real phone and Bluetooth headphones (CLICK-BLUETOOTH in CHECKLIST.md).
 
+## 555 — Dec 31: the Welcome page
+
+- "the welcom page..i like" and "welcome page, use your order." Earlier: "the page is a bit dark and there's no gigline logo ... somehow incorporate this list into the tutorial under overview ... best features, no fluff, but needs to be complete and ordered in priority."
+- Built as drawn, not live: a full page with the logo on gold, nine features with Gig mode first, short films behind the play marks, the overview's real length. The same list is folded under the overview in Help. Home's "New here?" line is retired.
+- The old card's pay line was untrue and is fixed. Gaps are in CHECKLIST.md under WELCOME-PAGE (no film yet for Gig mode or the calendar).
+
+## 588, 591, 592 — Dec 31: one login on a phone and a tablet
+
+- "Build device messages", then "is there a way to use a qr code so someone using the app first, on the phone, but waants to open on their tablet...how will they do that...gotat make that easy..." and "or vias versa".
+- Built, not live: Home ⋮ → Use GigLine on another device, with a code to scan and steps in the person's own sign-in words, from a phone to a tablet or a tablet to a phone. The same line is on sign-up, the Welcome page and invitations. See DEVICES-TOLD in CHECKLIST.md.
+- The gold button on the Welcome page is Your first steps until a short overview film exists; the nine-minute one isn't offered there.
+- Signing in by code with nothing typed: a proposal only, in DEVICE-CODE-SIGNIN.md. Recommendation: wait.
+
 ## Live: version 1037 (Dec 31 2026, 22:23 UTC)
 
 - The Gig mode update (551, 554, 558, 569 to 573, 575 and the import fix 580) is live, built from 86d034a0. Full test 53034063049: every part passed; browser-2 failed once on TUT-FILL's banner and passed when rerun. "Not live" in those entries above is now out of date.
