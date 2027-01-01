@@ -310,6 +310,10 @@ test('DV5 a device already signed in says who, unless it is the same person; an 
     await m.locator('#app-confirm-ok').waitFor(); await m.waitForTimeout(700); assert.equal(await m.locator('#app-confirm').isVisible(), true, 'Enter ' + (held ? 'held' : 'twice') + ' erases nothing'); assert.equal(await drafts(), 1);
     await m.click('#app-confirm-cancel'); await m.locator('#app-confirm').waitFor({ state: 'hidden' });
   }
+  // Tab to Stay, once Erase can be used, and Enter: that is Stay.
+  await m.click('#oot-onboard .dv-switch'); await m.locator('#app-confirm-ok:enabled').waitFor(); await m.click('#app-confirm-message'); await m.keyboard.press('Tab');
+  assert.equal(await m.evaluate(() => document.activeElement.id), 'app-confirm-cancel'); await m.keyboard.press('Enter'); await m.locator('#app-confirm').waitFor({ state: 'hidden' }); await m.waitForTimeout(700);
+  assert.equal(await say(m, '#oot-onboard .dv-switch'), 'Switch accounts', 'Stay was pressed: still signed in'); assert.equal(await drafts(), 1);
   // A message sent with no way to the database, and another half written. Keep using this account first: that is where they are.
   await m.click('#oot-onboard .dv-stay'); await J.waitOnb(m, 'none'); await J.homeShows(m, 'Pier Four'); await J.openBandChat(m);
   const cut = (u) => u.port === String(FIRESTORE.port);
