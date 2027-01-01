@@ -356,6 +356,7 @@
       var ch = pill.querySelector('.cd-chev');
       if (!ch) { ch = doc.createElement('span'); ch.className = 'cd-chev'; ch.setAttribute('aria-hidden', 'true'); ch.innerHTML = CHEV; pill.appendChild(ch); }
       if (tab()) pill.removeAttribute('aria-expanded'); else pill.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (!open && !tab()) return;   // closed: nothing to measure (it is measured as it opens)
       var el = $('contacts-list'); if (el) el.style.setProperty('--ct-stick', stickTop() + 'px');
       if (open && $('ct-az')) fitAz();
     };
@@ -518,9 +519,29 @@
         }
       };
     }
-    win.rContacts = function () {
+    // TAP-SPEED: the list is drawn when it can be seen, and only when something in it has changed. Every tab change used to
+    // draw the whole list again (two or three times into Mates), closed and on a hidden tab. With no contacts it is
+    // cleared at once wherever we are: another band's contacts never wait in it.
+    var drawn = '', due = 0;
+    function seen() { var sc = $('sc-band'); return !sc || (sc.classList.contains('on') && (tab() || sc.classList.contains('contacts-open'))); }
+    function face() {
+      var st = win.cardStates || {}, list = win.contacts || [];
+      return JSON.stringify([tab(), bandMode(), bandMode() && win._ootBandIdNow ? win._ootBandIdNow() : '', list, list.filter(function (c) { return st['ct_' + c.id] === false; }).map(function (c) { return c.id; })]);
+    }
+    win.rContacts = function (now) {
+      var el = $('contacts-list'), sc = $('sc-band'); if (!el) return;
+      var on = !sc || sc.classList.contains('on'), open = !sc || tab() || sc.classList.contains('contacts-open');
+      if (now !== true && !(on && open) && (win.contacts || []).length) {
+        if (on && !due) due = win.setTimeout(function () { due = 0; if (sc.classList.contains('on')) win.rContacts(true); }, 400);   // Mates is showing, Contacts closed: ready before it is opened
+        return;
+      }
+      var f = face();
+      if (f === drawn && el.firstChild && !justAdded && !justEdited) return;
+      draw(); drawn = f;
+    };
+    function draw() {
       var el = $('contacts-list'); if (!el) return;
-      var putBack = holdPlace(el);
+      var open = seen(), putBack = open ? holdPlace(el) : function () {};   // drawn while closed: nothing to measure until it opens (_ootContactsPillText)
       var contacts = win.contacts || [], cardStates = win.cardStates || (win.cardStates = {});
       win._ootContactsPillText();
       // Typing in the search box survives a new contact arriving or a row opening (both draw the list again).
@@ -528,7 +549,7 @@
       var keep = $('contacts-add-btn'); if (keep && el.contains(keep)) el.parentNode.insertBefore(keep, el.nextSibling);   // not wiped with the list
       el.innerHTML = ''; seq = [];
       el.classList.remove('has-az');
-      el.style.setProperty('--ct-stick', stickTop() + 'px');
+      if (open) el.style.setProperty('--ct-stick', stickTop() + 'px');
       if (!contacts.length) {
         query = '';
         el.appendChild(addStrip());
@@ -612,12 +633,12 @@
         el.appendChild(card); seq.push(card);
       });
       applyQuery();
-      if (many) fitAz();
+      if (many && open) fitAz();
       putBack();
       if (typing) { var inp = $('ct-search-input'); if (inp) { try { inp.focus({ preventScroll: true }); inp.setSelectionRange(caret, caret); } catch (e) {} } }
       showJustAdded();
-    };
-    win.addEventListener('resize', function () { if ($('ct-az')) fitAz(); });
+    }
+    win.addEventListener('resize', function () { if ($('ct-az') && seen()) fitAz(); });
 
     // ── Pick from Contacts: Edit gig's Booking contact, and a Day-of contact field where a sheet has one ──
     function openPicker(input) {

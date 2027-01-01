@@ -64,13 +64,13 @@
     var row = document.getElementById('home-social-row');
     var el = document.getElementById('oot-newhere');
     if (!row || !due()) { if (el) el.remove(); if (row) row.classList.remove('nh-tight'); return; }
-    if (el) { inHost(row, el); place(row, el); return; }
+    if (el) { inHost(row, el); watchPanel(row); measure(); return; }
     el = document.createElement('div');
     el.id = 'oot-newhere';
     el.innerHTML = '<button type="button" class="nh-go"><span class="nh-play" aria-hidden="true">▶</span><span><b>New here?</b> Watch the quick overview</span></button>' +
       '<button type="button" class="nh-x" aria-label="Not now">✕</button>';
     inHost(row, el);
-    place(row, el);
+    watchPanel(row); dirty = true; measure();
     el.querySelector('.nh-go').onclick = function (e) { e.stopPropagation(); el.remove(); row.classList.remove('nh-tight'); try { window._ootOpenHelp({ play: 'overview' }); } catch (x) {} };
     el.querySelector('.nh-x').onclick = function (e) {
       e.stopPropagation(); set(OFF, '1'); el.remove(); row.classList.remove('nh-tight');
@@ -149,6 +149,7 @@
       if (el) { el.remove(); var bx = row && row.querySelector('.oot-home-photo-add'); if (bx) bx.style.transform = ''; }
       return;
     }
+    var fresh = !el;
     if (!el) {
       el = document.createElement('div'); el.id = 'oot-setup';
       el.innerHTML = '<button type="button" class="su-main"><span class="su-t"><span class="su-n"></span><span class="su-next"></span></span><span class="su-go" aria-hidden="true">›</span></button>';
@@ -156,27 +157,43 @@
     inHost(row, el);
     var next = steps.filter(function (s) { return !s.done; })[0];
     var n = 'Set up your band · ' + steps.filter(function (s) { return s.done; }).length + ' of ' + steps.length + ' done', t = 'Next: ' + next.next;
-    if (el.querySelector('.su-n').textContent !== n) el.querySelector('.su-n').textContent = n;
-    if (el.querySelector('.su-next').textContent !== t) el.querySelector('.su-next').textContent = t;
+    if (fresh) dirty = true;
+    if (el.querySelector('.su-n').textContent !== n) { el.querySelector('.su-n').textContent = n; dirty = true; }
+    if (el.querySelector('.su-next').textContent !== t) { el.querySelector('.su-next').textContent = t; dirty = true; }
     el.setAttribute('data-step', next.id);
     el.querySelector('.su-main').onclick = function (e) { e.stopPropagation(); next.go(); };
-    if (row.getClientRects().length) placeSetup(row, el);
-    watchPanel(row);
+    watchPanel(row); measure();
   }
-  // The photo, the social buttons or the screen's size changed: the line moves with them at once, so it never sits on a
-  // button that has just appeared (the timer below is only a backstop).
-  var panel = null, queued = false;
+  // The photo, the social buttons or the screen's size changed: the lines move with them at once, so they never sit on a
+  // button that has just appeared. TAP-SPEED: they are measured only then, and only while Home shows (a change while it is
+  // hidden is measured as Home comes back, before it is drawn). A clock used to measure the whole page every 1.5 seconds,
+  // on every tab, and a tap that landed on it waited.
+  var panel = null, queued = false, dirty = true, watching = null;
+  function ours(n) { n = n && n.nodeType === 1 ? n : n && n.parentNode; return !!(n && n.closest && n.closest('#oot-newhere, #oot-setup')); }
+  function measure() {
+    var row = document.getElementById('home-social-row'), sc = document.getElementById('sc-home');
+    var nh = document.getElementById('oot-newhere'), su = document.getElementById('oot-setup');
+    if (!dirty || !row || !(nh || su) || !sc || !sc.classList.contains('on') || !row.getClientRects().length) return;
+    dirty = false;
+    if (nh) place(row, nh);
+    if (su) placeSetup(row, su);
+    if (watching) watching.takeRecords();   // our own moves are not news
+  }
   function setupSoon() {
+    dirty = true;
     if (queued) return; queued = true;
-    requestAnimationFrame(function () { queued = false; try { renderSetup(); } catch (e) {} });
+    requestAnimationFrame(function () { queued = false; try { measure(); } catch (e) {} });
   }
   function watchPanel(row) {
-    var slot = document.getElementById('oot-home-photo');
-    if (!slot || panel === slot) return;
-    panel = slot;
-    new MutationObserver(setupSoon).observe(slot, { childList: true, subtree: true });
+    if (panel === row) return;
+    panel = row;
+    watching = new MutationObserver(function (muts) { if (!muts.every(function (m) { return ours(m.target); })) setupSoon(); });
+    watching.observe(row, { childList: true, subtree: true, attributes: true });
     if (window.ResizeObserver) new ResizeObserver(setupSoon).observe(row);
     window.addEventListener('resize', setupSoon);
+    var sc = document.getElementById('sc-home');
+    if (sc) new MutationObserver(function () { if (dirty) setupSoon(); }).observe(sc, { attributes: true, attributeFilter: ['class'] });
+    try { document.fonts.addEventListener('loadingdone', setupSoon); } catch (e) {}
   }
   window.addEventListener('oot-steps', function () { try { renderSetup(); } catch (e) {} });
   var css = document.createElement('style');
@@ -197,6 +214,6 @@
     '#oot-setup .su-t{flex:1 1 auto;min-width:0;}#oot-setup .su-n{display:block;color:#f5c518;font-size:13px;}#oot-setup .su-next{display:block;}#oot-setup .su-go{font-size:20px;}';
   document.head.appendChild(css);
   setInterval(function () { try { render(); } catch (e) {} try { renderSetup(); } catch (e) {} }, 1500);
-  if (window.OOT_TABLET) window.OOT_TABLET.changed(function () { try { render(); renderSetup(); } catch (e) {} });
+  if (window.OOT_TABLET) window.OOT_TABLET.changed(function () { dirty = true; try { render(); renderSetup(); } catch (e) {} });
   window._ootNewHere = { render: render, due: due, SHIPPED: SHIPPED };
 })();

@@ -1692,10 +1692,13 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
       return;
     }
 
+    // TAP-SPEED: written only when it differs. These sit on the page itself, so each write has the whole app's look worked out
+    // again, and this runs several times as the Calendar opens.
+    function setRoot(k, v){ var st = document.documentElement.style; if(st.getPropertyValue(k) !== v) st.setProperty(k, v); }
     var tabs = document.getElementById('tabs');
     if(tabs){
       var th = Math.ceil(tabs.getBoundingClientRect().height || 72);
-      document.documentElement.style.setProperty('--oot-tabs-h', th + 'px');
+      setRoot('--oot-tabs-h', th + 'px');
     }
 
     var wrap = document.getElementById('cgrid-wrap');
@@ -1713,9 +1716,9 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
     var safeBottom = 2;
     var stackH = evlH + stackGap + proposalH;
 
-    document.documentElement.style.setProperty('--oot-cal-proposals-h', proposalH + 'px');
-    document.documentElement.style.setProperty('--oot-cal-stack-gap', stackGap + 'px');
-    document.documentElement.style.setProperty('--oot-cal-stack-to-grid-gap', panelGap + 'px');
+    setRoot('--oot-cal-proposals-h', proposalH + 'px');
+    setRoot('--oot-cal-stack-gap', stackGap + 'px');
+    setRoot('--oot-cal-stack-to-grid-gap', panelGap + 'px');
 
     var scRect = sc.getBoundingClientRect();
     var wrapRect = wrap.getBoundingClientRect();
@@ -1728,14 +1731,14 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
     var minH = (window.innerWidth <= 420) ? 300 : 320;
     var targetH = Math.max(minH, availableH);
     if(isFinite(targetH) && targetH > 0){
-      document.documentElement.style.setProperty('--oot-cal-grid-wrap-h', targetH + 'px');
+      setRoot('--oot-cal-grid-wrap-h', targetH + 'px');
     }
 
     // Position the stack directly below the blue calendar panel.
     var stackTop = Math.round(wrapRect.top + targetH + panelGap);
     var proposalTop = Math.round(stackTop + evlH + stackGap);
-    document.documentElement.style.setProperty('--oot-cal-stack-top', stackTop + 'px');
-    document.documentElement.style.setProperty('--oot-cal-proposals-top', proposalTop + 'px');
+    setRoot('--oot-cal-stack-top', stackTop + 'px');
+    setRoot('--oot-cal-proposals-top', proposalTop + 'px');
   }
 
   window.__ootCalStackLockRefresh = _scheduleCalendarStackLock;
@@ -1803,7 +1806,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
   function _syncCalendarDrawerShift(){
     if(window._ootCalPane && window._ootCalPane() && !(document.getElementById('proposals-list') || {style:{}}).style.display.match(/block/)) return;   // a tablet: only Rehearsal proposals is placed from here
     var sc = document.getElementById('sc-cal');
-    if(!sc || !sc.classList.contains('cal-header-fit')) return;
+    if(!sc || !sc.classList.contains('cal-header-fit') || !sc.classList.contains('on')) return;   // TAP-SPEED: placed as the Calendar opens, not on every change behind another tab
     var tabs = document.getElementById('tabs');
     var evlHead = sc.querySelector('.evl-head');
     var propHead = sc.querySelector('.proposals-head');
