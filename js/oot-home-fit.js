@@ -120,7 +120,7 @@
     if (!on()) return;
     var sc = document.getElementById('sc-home'), row = document.getElementById('home-social-row');
     if (!sc || !row) return;
-    due = !sc.classList.contains('on'); if (due) return;   // TAP-SPEED: behind another tab nothing is measured; it is fitted as Home comes back, before that is drawn
+    due = !!sc.classList && !sc.classList.contains('on'); if (due) return;   // TAP-SPEED: behind another tab nothing is measured; it is fitted as Home comes back, before that is drawn
     if (window._ootTab && window._ootTab()) { tablet(); return; }
     var rm = room(); if (!rm) return;
     var fr = freed(), full = rm.h + fr, extraMax = EXTRA_MAX + fr;
