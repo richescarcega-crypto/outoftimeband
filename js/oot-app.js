@@ -5192,6 +5192,7 @@ function _ootBackLevels(){
 }
 /** The phone's Back: dismiss the top layer only. Never leaves the app (as r968). */
 function _ootBackOne(){
+  if(_ootTabRun) _ootTabRun();   // Back in the moment after a tab was tapped: that tab first, then back from it
   var vis = _ootBackVis;
   // STAGE-GIG-FIXES: Stage mode covers everything, so the phone's Back closes it (its settings first) before anything
   // underneath; Back used to close the sheet or tab under it while Stage mode stayed open.
@@ -7022,14 +7023,17 @@ function _ootLinkifyInto(el, text){
 // TAB NAVIGATION
 /* TAP-LIGHT (the bandleader, Jan 1: "the tab didn't light up … took 4 seconds to light up and navigate"). A tab lights as the
    finger comes down, and that is on screen before the tab itself is drawn. The last tab tapped wins: one tapped and passed
-   by before it was drawn is never drawn. Only the seven buttons come here; everything else calls go(), as before. */
-var _ootTabTaps = 0, _ootTabWaiting = '', _ootTabDone = 0;
+   by before it was drawn is never drawn. Only a person's tap on the seven buttons waits that moment; the app's own taps and
+   everything else open at once, as before, and take the place of a tab still waiting. Back opens the waiting tab first. */
+var _ootTabTaps = 0, _ootTabWaiting = '', _ootTabDone = 0, _ootTabRun = null, _ootTabDowns = 0;
 function _ootTabLight(id){ ['home', 'cal', 'songs', 'sets', 'chat', 'band', 'pay'].forEach(function(t){ var b = document.getElementById('tb-' + t); if(b && b.classList.contains('on') !== (t === id)) b.classList.toggle('on', t === id); }); }
 function _ootTabTap(id, btn){
   var n = ++_ootTabTaps, done = false; _ootTabWaiting = id; _ootTabLight(id);
-  var run = function(){ if(done) return; done = true; if(n !== _ootTabTaps) return; _ootTabWaiting = ''; window._ootTabDrawing = id; try { go(id, btn); } finally { window._ootTabDrawing = ''; _ootTabDone = performance.now(); } };
+  var run = function(){ if(done) return; done = true; if(n !== _ootTabTaps) return; _ootTabWaiting = ''; _ootTabRun = null; window._ootTabDrawing = id; try { go(id, btn); } finally { window._ootTabDrawing = ''; _ootTabDone = performance.now(); } };
   // This tap came while the tab tapped before it was being drawn: that one is passed over, so this is drawn before the next picture.
-  var e = window.event; if(e && e.isTrusted && e.type === 'click' && e.timeStamp < _ootTabDone){ run(); return; }
+  // The app's own tap (Find anything, Help, a walkthrough) goes on to what is in that tab, so it is open at once.
+  var e = window.event; if(e && e.type === 'click' && (!e.isTrusted || e.timeStamp < _ootTabDone)){ run(); return; }
+  _ootTabRun = run;
   requestAnimationFrame(function(){ setTimeout(run, 0); });
   setTimeout(run, 300);   // no frames are being made (the app is behind another window)
 }
@@ -7037,14 +7041,16 @@ function _ootTabTap(id, btn){
   var bar = document.getElementById('tabs'); if(!bar) return;
   bar.addEventListener('pointerdown', function(e){
     var b = e.isPrimary !== false && e.target.closest && e.target.closest('.tb'); if(!b || _tabEdit.active) return;
-    _ootTabLight(b.id.replace('tb-', ''));
+    _ootTabDowns++; _ootTabLight(b.id.replace('tb-', ''));
   }, { passive: true });
   // The finger slid away, or held to move the tabs: nothing was tapped, so the tab that is open is lit again.
-  ['pointerup', 'pointercancel'].forEach(function(k){ window.addEventListener(k, function(){ setTimeout(function(){
+  ['pointerup', 'pointercancel'].forEach(function(k){ window.addEventListener(k, function(){ var n = _ootTabDowns; setTimeout(function(){
+    if(n !== _ootTabDowns) return;   // another tab has been touched since: its light stays
     var sc = document.querySelector('.sc.on'); if(!_ootTabWaiting && sc) _ootTabLight(sc.id.replace('sc-', ''));
   }, 400); }, { passive: true }); });
 })();
 function go(id, btn) {
+  if(_ootTabWaiting && !window._ootTabDrawing){ _ootTabTaps++; _ootTabWaiting = ''; _ootTabRun = null; }   // an alert or a link opened this in the moment after a tap: the tab that was waiting doesn't open over it
   // GUEST-UI: Pay isn't a guest's (the rules deny the read); any route there (a restored tab, a link) lands on Home.
   if(id === 'pay' && typeof _ootCan === 'function' && !_ootCanPay()){ id = 'home'; btn = document.getElementById('tb-home'); }
   if(id === 'cal'){ setTimeout(function(){ try { _ootSizeAgendaList(); } catch(e){} }, 60); setTimeout(function(){ try { _ootSizeAgendaList(); } catch(e){} }, 450); }
@@ -30976,7 +30982,7 @@ function _ootChatSig(list){
   try {
     var pic = function(x){ x = String(x || ''); return x.length + x.slice(-40); }, gigs = list.some(function(m){ return m.shareType || /\d/.test(m.txt || ''); });
     return JSON.stringify([chatTo, ME, _ootBandIdNow(), _ootIsBandMode(), _ootIsBandAdmin(), document.body.classList.contains('light'), new Date().toDateString(), READ_RECEIPTS_ENABLED, READ_RECEIPTS_ENABLED_AT,
-      _chatSelectMode, _chatSelected, _ootGigChangedFromMsg, list.map(function(m){ return [m, reactions[String(m.id)]]; }),
+      _chatSelectMode, _chatSelected, _ootGigChangedFromMsg, members.length, list.map(function(m){ return [m, reactions[String(m.id)]]; }),
       members.concat(_ootFormerMembers || []).map(function(m){ return [m, pic(_chatPortraitSrc(m))]; }), (sets || []).map(function(x){ return x.id; }), gigs ? [events, gigDetails, msgs.filter(function(m){ return /^flyer:/.test(m.shareType || ''); })] : 0],
       function(k, v){ return typeof v === 'string' && v.length > 5000 ? pic(v) : v; });
   } catch(e){ return ''; }
@@ -31001,6 +31007,7 @@ function rChat() {
   });
   var _sig = _ootChatSig(filtered);
   if(_sig && el._sig === _sig && el.firstChild){   // TAP-SPEED: nothing in it has changed since it was drawn: it stays, at the newest message if it was there
+    el.querySelectorAll('[id^="emoji-picker-"]').forEach(function(x){ x.remove(); });   // a reaction strip left open closes, as a redraw closed it
     if(nearBottom) el.scrollTop = el.scrollHeight;
     if(el.dataset) el.dataset.wasNearBottom = '0';
     return;
@@ -33039,7 +33046,9 @@ function _ootDrawLib() {
       + '</div>';
 
     var key = String(s.id), old = was[key], sig = html + '|' + (s.yt || '');
-    if(old && old.sig === sig && old.row.parentNode === el){ rows[key] = old; place(old.row); return; }
+    // A picture that couldn't load (no signal) is asked for again: that row is made anew.
+    var failed = old && (old.row.querySelector('.song-video-thumb[hidden]') || (/ has-art/.test(html) && !old.row.querySelector('.has-art')));
+    if(old && !failed && old.sig === sig && old.row.parentNode === el){ rows[key] = old; place(old.row); return; }
     rows[key] = { sig: sig, row: row };
     row.innerHTML = html;
 

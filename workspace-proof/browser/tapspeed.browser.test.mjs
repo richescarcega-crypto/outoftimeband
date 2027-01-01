@@ -12,11 +12,15 @@
 // TS5: the lines on Home ("New here?", the set-up steps) are measured when something changes, never on a clock.
 // TS6: a tablet turned while a tab was hidden: each tab is laid out exactly as on a tablet that was held that way all along.
 // TS7: on a tablet, Back closes the payout or Contacts that is open, not the song left open beside Songs.
+// TS8: Back pressed just after a tab is tapped is obeyed. TS9: a song picture that failed with no signal comes back with it.
+// TS10: a reaction strip left open closes when the conversation is opened again. TS11: an alert or link wins over a tap just made.
+// TS12: Songs scrolled while its rows are still arriving stays put, and every song comes.
 // Local emulators, a fictional band.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - the band's past and its bandmates are written straight to the local database (big-band.mjs), and so are the changes a
 //     bandmate makes in TS3;
+//   - a song with no picture to load is made by the test refusing it (TS9); two things in one moment are done by code (TS2, TS11);
 //   - draws, frames and measurements are counted by code added to the page (page.evaluate, addInitScript).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -127,11 +131,19 @@ test('TS2 the light comes first, and quick taps draw only the last', { timeout: 
   let { order } = await counted(page);
   assert.deepEqual(order.slice(0, 3), ['tap', 'frame sc-home', 'rLib'], 'a frame with the light, then the drawing');
   await reset(page);
-  await page.evaluate(() => { for (const t of ['sets', 'pay', 'band']) document.getElementById('tb-' + t).click(); });
+  await page.evaluate(() => { for (const t of ['sets', 'pay', 'band']) _ootTabTap(t, document.getElementById('tb-' + t)); });   // (shortcut: three taps in one moment, by code; TS2c does it with touches)
   await page.waitForTimeout(500);
   ({ order } = await counted(page));
   assert.deepEqual(order.filter((x) => /^r[A-Z]/.test(x)), ['rBand'], 'Setlists and Pay were passed by');
   assert.equal(await page.locator('.sc.on').getAttribute('id'), 'sc-band'); assert.equal(await lit(), 'tb-band');
+  // Real touches: a second tab touched soon after the first is let go keeps its light while the finger is down.
+  const c = await page.locator('#tb-pay').boundingBox(), at2 = { x: c.x + c.width / 2, y: c.y + c.height / 2 };
+  await tab(page, 'home'); await page.waitForTimeout(600); await page.evaluate(() => { window.__lits = []; new MutationObserver(() => __lits.push(Array.from(document.querySelectorAll('#tabs .tb.on')).map((x) => x.id.slice(3)).join('+'))).observe(document.getElementById('tabs'), { attributes: true, subtree: true, attributeFilter: ['class'] }); });
+  await page.touchscreen.tap(at.x, at.y); await page.waitForSelector('#sc-songs.on'); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at2] });
+  await page.waitForTimeout(460); assert.equal(await lit(), 'tb-pay', 'still lit under the finger'); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForSelector('#sc-pay.on');
+  const lits = await page.evaluate(() => __lits.filter((x) => x)); assert.equal(lits.lastIndexOf('songs') < lits.indexOf('pay'), true, 'the light never went back: ' + lits.join(' > '));
+  // The app's own tap opens its tab in the same moment.
+  assert.equal(await page.evaluate(() => { document.getElementById('tb-home').click(); return document.querySelector('.sc.on').id; }), 'sc-home');
 });
 
 test('TS2d a tap on a busy page is never taken for a hold; a real hold still moves the tabs', { timeout: 60000 }, async () => {
@@ -295,4 +307,57 @@ test('TS6 a tablet turned while a tab was hidden lays that tab out as if it had 
     await page.waitForFunction(() => !unreadCounts.band, null, { timeout: 5000 });
     await A.ctx.close(); await B.ctx.close();
   }
+});
+
+test('TS8 Back pressed just after a tab is tapped is obeyed: the tab does not open after it', { timeout: 120000 }, async () => {
+  const { page } = S, cdp = await S.ctx.newCDPSession(page);
+  for (const t of TABS) await tab(page, t);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 }); const wrong = [];
+  for (const to of ['pay', 'sets', 'chat', 'band']) for (const gap of [0, 40, 120]) {
+    await tab(page, 'songs'); await page.waitForTimeout(600);
+    await page.evaluate(([to, gap]) => document.getElementById('tb-' + to).addEventListener('click', () => setTimeout(() => history.back(), gap), { once: true }), [to, gap]);
+    await page.tap('#tb-' + to); await page.waitForTimeout(3000);
+    const on = await page.locator('.sc.on').getAttribute('id'); if (on !== 'sc-home') wrong.push(`${to}, Back after ${gap} ms: ${on}`);
+  }
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); assert.deepEqual(wrong, [], 'live ends on Home every time');
+});
+
+test('TS9 a song picture that could not load with no signal comes back once there is one', { timeout: 90000 }, async () => {
+  const { page } = S, id = 'tr' + Date.now(), png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  let signal = false; await S.ctx.route(/ytimg\.com/, (r) => signal ? r.fulfill({ contentType: 'image/png', body: png }) : r.abort());
+  await seed(testEnv, [[`bands/${bandId}/library/${id}`, { id, title: 'Aaa Porch Light', artist: 'The Lamps' }], [`bands/${bandId}/songdetails/${id}`, { yt: 'https://www.youtube.com/watch?v=abcdefghijk' }]]);
+  await page.waitForFunction((x) => library.some((s) => String(s.id) === x) && songDetails[x], id, { timeout: 15000 });
+  await tab(page, 'songs'); const img = `[data-song="${id}"] .song-video-thumb`; await page.waitForFunction((q) => { const i = document.querySelector(q); return i && i.hidden; }, img, { timeout: 10000 });
+  signal = true; await tab(page, 'home'); await tab(page, 'songs');
+  assert.equal(await page.evaluate((q) => document.querySelector(q).hidden, img), false, 'live shows it on the next opening of Songs');
+});
+
+test('TS10 a reaction strip left open is closed when the conversation is opened again', { timeout: 60000 }, async () => {
+  const { page } = S; await tab(page, 'chat'); await page.tap('.chat-band-row .chat-thread-open'); await page.waitForTimeout(1200);
+  await page.locator('#cmsgs .chat-words > div').last().scrollIntoViewIfNeeded(); await page.evaluate(() => { const r = document.querySelector('#cmsgs .chat-line:last-child'); showEmojiPicker(r.getAttribute('data-msg-id')); });
+  await tab(page, 'home'); await tab(page, 'chat'); await page.tap('.chat-band-row .chat-thread-open'); await page.waitForTimeout(600);
+  assert.equal(await page.locator('[id^="emoji-picker-"]').count(), 0);
+});
+
+test('TS11 an alert or link that opens a tab in the moment after a tap is where the app stays', { timeout: 30000 }, async () => {
+  const { page } = S; await tab(page, 'songs');
+  // (shortcut: both by code, in one moment)
+  await page.evaluate(() => { _ootTabTap('pay', document.getElementById('tb-pay')); go('chat', document.getElementById('tb-chat')); }); await page.waitForTimeout(900);
+  assert.deepEqual(await page.evaluate(() => [document.querySelector('.sc.on').id, Array.from(document.querySelectorAll('#tabs .tb.on')).map((x) => x.id).join()]), ['sc-chat', 'tb-chat']);
+});
+
+test('TS12 Songs scrolled while its rows are still arriving: the list stays where the finger left it, and every song comes', { timeout: 120000 }, async () => {
+  const { page } = S, cdp = await S.ctx.newCDPSession(page);
+  await page.goto(server.origin + '/?accounts=1'); await J.homeShows(page, BAND); await page.waitForFunction((n) => library.length >= n, BIG.songs, { timeout: 60000 }); await page.waitForTimeout(1500);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 12 });
+  await page.evaluate(() => { window.__top = []; const f = () => { const l = document.getElementById('library-list'), b = [l, document.getElementById('sc-songs')].find((x) => x.scrollTop > 0); if (b && document.getElementById('sc-songs').classList.contains('on')) { const y = b.getBoundingClientRect().top + 4, c = Array.from(l.children).find((x) => x.getBoundingClientRect().bottom > y); __top.push([Math.round(b.scrollTop), c && c.querySelector('.song-card-title') && c.querySelector('.song-card-title').textContent, l.children.length, !!l._whole, Math.round(l.scrollHeight)]); } requestAnimationFrame(f); }; f(); });
+  await page.tap('#tb-songs'); await page.waitForSelector('#library-list .song-lib-card');
+  const m = (y, type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 200, y }] });
+  await m(700, 'touchStart'); for (let y = 660; y >= 380; y -= 40) await m(y, 'touchMove'); await m(380, 'touchMove'); await new Promise((f) => setTimeout(f, 250)); await m(0, 'touchEnd');
+  await page.waitForFunction(() => document.getElementById('library-list')._whole, null, { timeout: 60000 }); await page.waitForTimeout(1500); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  const top = await page.evaluate(() => __top), early = top.filter((x) => !x[3]), end = top[top.length - 1];
+  console.log('scrolled while rows were arriving: ' + early.length + ' frames, from ' + (early[0] || [])[2] + ' rows; ends at ' + end.slice(0, 3).join(', '));
+  assert.ok(early.length > 0, 'it was scrolled before all the rows were there'); assert.ok(end[0] > 100, 'it did scroll');
+  for (let i = 1; i < top.length; i++) assert.ok(top[i][0] >= top[i - 1][0] - 1, 'it never jumps back: ' + JSON.stringify(top.slice(i - 1, i + 1)));
+  assert.equal(end[2], await page.evaluate(() => library.length)); const t = await page.evaluate(() => Array.from(document.querySelectorAll('#library-list .song-card-title')).map((e) => e.textContent)); assert.deepEqual(t, [...t].sort((a, b) => a.localeCompare(b)));
 });
