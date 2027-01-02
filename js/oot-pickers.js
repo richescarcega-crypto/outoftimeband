@@ -115,7 +115,7 @@
     // The gig's name line in these sheets was hard-coded white (index.html .gc-gig): unreadable on the light sheet.
     R + '.oot-sheet-card .gc-gig{color:var(--sh-value) !important;-webkit-text-fill-color:var(--sh-value) !important;}',
     // Invite bandmates opens the invite sheet over Cancel gig / Change the gig / Cancel rehearsal (9996 over the gig page).
-    'body:has(:is(#oot-gc,#oot-rc)) #oot-invite{z-index:9998 !important;}',
+    'body #oot-invite:is(:has(~ :is(#oot-gc,#oot-rc)),:is(#oot-gc,#oot-rc) ~ *){z-index:9998 !important;}',
     R + '.ow-samples{margin-top:6px;font-size:12px;color:var(--sh-muted) !important;-webkit-text-fill-color:var(--sh-muted) !important;}',
     // Tick rows (Add to rehearsals / setlists)
     R + '#oot-song-pick .sp-list{gap:8px;}',

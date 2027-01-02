@@ -122,7 +122,7 @@
       '@keyframes smTip{50%{box-shadow:0 0 0 5px rgba(255,216,74,.4)}}',
       '@media (prefers-reduced-motion:reduce){#oot-stagemode .sm-tip .sm-tip-watch{animation:none}}',
       '#oot-stagemode.sm-running .sm-tip{display:none}',
-      'body:has(#oot-stagemode) #oot-help#oot-help{z-index:100010}',
+      'body #oot-help#oot-help:is(:has(~ #oot-stagemode),#oot-stagemode ~ *){z-index:100010}',
       // STAGE-FULL: the button, then only the words.
       '#oot-stagemode .sm-top .sm-fs{display:flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;padding:0 10px;font-family:"Exo 2",system-ui,sans-serif}',
       '#oot-stagemode .sm-fs svg{width:24px;height:24px;flex:0 0 auto}',

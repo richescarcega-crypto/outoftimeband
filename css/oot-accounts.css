@@ -1063,8 +1063,10 @@ body.light #gig-detail-modal .oot-share-reh,body.light .oot-share-reh{background
 body.light .oot-edit-inline{background:#f5c518 !important;border-color:#b8900f !important;}
 .oot-edit-inline{min-height:34px;border-radius:17px;padding:6px 14px;font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:.5px;border:1px solid #f5c518;background:#f5c518;color:#0d2050;white-space:nowrap;cursor:pointer;touch-action:manipulation;}
 /* Editing from the show view: the editor (and its review) open above it. */
-body:has(#oot-show) #gig-detail-modal.ov.on{z-index:9995;}
-body:has(#oot-show) #oot-edit-review{z-index:9996;}
+/* WINDOW-HAS: windows are side by side in the page, so "is that one open?" is asked of the window itself, never as body:has(…): that one left every
+   small change restyling the whole tab until the app was opened again. Same weight as before (test/window-has.unit.test.mjs keeps it so). */
+body #gig-detail-modal.ov.on:is(:has(~ #oot-show),#oot-show ~ *){z-index:9995;}
+body #oot-edit-review:is(:has(~ #oot-show),#oot-show ~ *){z-index:9996;}
 #oot-edit-review{z-index:9994;}
 #oot-edit-review .er-lines{margin:8px 0;}
 body.light #oot-edit-review .er-lines .gc-line{color:var(--sh-value);}   /* EDIT-REVIEW-PALE: was near white on white */
@@ -1544,7 +1546,7 @@ body.light #oot-twin .oot-pill-vote .op-k,body.light #oot-vote-strip .vs-k{color
 #oot-daylist .dl-cal{margin-top:10px;}
 body.light #oot-daylist .dl-circle{color:#1a2a4a;}
 body.light #oot-daylist .dl-t{color:#8a6200;}
-body:has(#oot-daylist) #gig-detail-modal.ov.on{z-index:9995;}
+body #gig-detail-modal.ov.on:is(:has(~ #oot-daylist),#oot-daylist ~ *){z-index:9995;}
 #oot-show .sv-count{margin:6px 0 2px;font-size:14px;color:#ffe9a8;}
 
 .oot-cal{margin:10px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(110,160,230,.35);background:rgba(10,24,46,.6);color:#dbe6f7;font-size:13px;line-height:1.4;text-align:left;}

@@ -11422,6 +11422,12 @@ function _ootRehCard(p, st, opts){
 }
 
 // ── Sheets: vote, propose/edit, confirm, remind ──
+/** WINDOW-HAS: the Calendar is told while this sheet is over it, so the proposals under it aren't dimmed twice (css/oot-menu-consistency.css).
+ *  Taken off when the sheet is gone, whoever took it away. */
+function _ootRehOver(){
+  var cal = document.getElementById('sc-cal'); if(!cal) return; cal.classList.add('reh-over');
+  new MutationObserver(function(list, eye){ if(document.getElementById('reh-sheet')) return; eye.disconnect(); cal.classList.remove('reh-over'); }).observe(document.body, { childList: true });
+}
 function _ootRehSheet(title, build, proposalId){
   var ov = document.getElementById('reh-sheet');
   if(!ov){
@@ -11429,7 +11435,7 @@ function _ootRehSheet(title, build, proposalId){
     ov.id = 'reh-sheet';
     ov.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;';
     ov.onclick = function(e){ if(e.target === ov) _ootRehCloseSheet(); };
-    document.body.appendChild(ov);
+    document.body.appendChild(ov); _ootRehOver();
   }
   // Opened from a proposal's status (Edit, Vote, Nudge): closing it — Save, ×, phone Back — returns to that status.
   if(ov.getAttribute('data-status-sheet') === '1') _ootRehStatusReturn = title === 'Confirm rehearsal' ? null : ov.getAttribute('data-proposal-id');

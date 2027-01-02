@@ -83,8 +83,8 @@ html.oot-tablet :is(#app-toast,#oot-offline-note){left:calc((100vw + var(--tab-l
 html.oot-tablet #app-toast{bottom:calc(var(--oot-tabs-h) + 12px) !important;}
 html.oot-tablet body #app-toast#app-toast.tn-box.tn-box:where([style*="display: block"]){bottom:calc(var(--oot-tabs-h) + 100px) !important;}   /* not over the message box or Save order */
 html.oot-tablet body #app-toast#app-toast.tn-top.tn-top:where([style*="display: block"]){bottom:auto !important;left:50vw !important;}   /* over an open window: at the top, as on a phone */
-html.oot-tablet body:has(#sc-chat.on,#sc-sets.on) #oot-offline-note{left:calc(var(--tab-left) + var(--tab-gap) + var(--tab-col) / 2) !important;box-sizing:border-box !important;max-width:var(--tab-col) !important;}   /* under the list, never over the message box */
-html.oot-tablet body:has(#sc-chat.on) #oot-offline-note{left:calc(var(--tab-left) + var(--tab-gap) + var(--tab-chat) / 2) !important;max-width:var(--tab-chat) !important;}
+html.oot-tablet body #oot-offline-note#oot-offline-note.on-list{left:calc(var(--tab-left) + var(--tab-gap) + var(--tab-col) / 2) !important;box-sizing:border-box !important;max-width:var(--tab-col) !important;}   /* under the list, never over the message box */
+html.oot-tablet body #oot-offline-note#oot-offline-note.on-chat{left:calc(var(--tab-left) + var(--tab-gap) + var(--tab-chat) / 2) !important;max-width:var(--tab-chat) !important;}
 html.oot-tablet #oot-trail-back{left:calc(var(--tab-left) + 14px) !important;bottom:calc(var(--oot-tabs-h) + 14px) !important;min-height:44px !important;font-size:14px !important;}
 
 html.oot-tablet #cnt>#sc-chat{--tab-col:var(--tab-chat);}

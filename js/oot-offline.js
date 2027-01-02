@@ -132,18 +132,28 @@
       '#oot-show .sv-saved{margin-top:10px;font-size:12px;line-height:1.4;color:#7fe3bd}body.light #oot-show .sv-saved{color:#04724f}\n' +
       '#oot-show .sv-saved[data-saved="false"]{color:#ffe08a}body.light #oot-show .sv-saved[data-saved="false"]{color:#7a4b00}\n' +
       // Stage mode and the show view say it themselves.
-      'body:has(#oot-stagemode) #oot-offline-note,body:has(#oot-show .sv-card) #oot-offline-note{display:none}';
+      'body #oot-offline-note:is(:has(~ #oot-stagemode),#oot-stagemode ~ *),body #oot-offline-note:is(:has(~ #oot-show .sv-card),#oot-show:has(.sv-card) ~ *){display:none}';
     document.head.appendChild(s);
+  }
+  /** On a tablet the line sits under the list in Chat and Setlists, never over the message box (css/oot-tablet.css): it is told which tab is open. */
+  var tabEye = null;
+  function overList() {
+    var el = document.getElementById('oot-offline-note'), on = function (id) { var s = document.getElementById(id); return !!s && s.classList.contains('on'); };
+    if (!el) return;
+    el.classList.toggle('on-list', on('sc-chat') || on('sc-sets')); el.classList.toggle('on-chat', on('sc-chat'));
+    if (tabEye || !root.MutationObserver) return;
+    tabEye = new MutationObserver(overList);
+    ['sc-chat', 'sc-sets'].forEach(function (id) { var s = document.getElementById(id); if (s) tabEye.observe(s, { attributes: true, attributeFilter: ['class'] }); });
   }
   /** The slim line at the top while there's no signal. */
   function note() {
     if (!root.document || !document.body) return;
     css();
     var el = document.getElementById('oot-offline-note');
-    if (navigator.onLine !== false) { if (el) el.remove(); return; }
+    if (navigator.onLine !== false) { if (el) el.remove(); if (tabEye) { tabEye.disconnect(); tabEye = null; } return; }
     if (!el) {
       el = document.createElement('div'); el.id = 'oot-offline-note'; el.setAttribute('role', 'status');
-      document.body.appendChild(el);
+      document.body.appendChild(el); overList();
     }
     try { var tabs = document.getElementById('tabs'); var h = tabs && tabs.offsetParent !== null && !(root.OOT_TABLET && root.OOT_TABLET.side()) ? tabs.getBoundingClientRect().height : 0; el.style.setProperty('--oot-tabs-h', Math.round(h) + 'px'); } catch (e) {}
     el.textContent = 'No signal · showing what\'s saved on this ' + device();

@@ -311,7 +311,7 @@
     '#oot-show .sv-status[data-status="canceled"]{color:var(--sh-bad,#ffb0b6)}',
     '#oot-show .sv-cxnote{margin-top:8px}',
     // Sheets and menus opened from the gig page sit above it.
-    'body:has(#oot-show) :is(#oot-gc,#oot-rc){z-index:9996}',
+    'body :is(#oot-gc,#oot-rc):is(:has(~ #oot-show),#oot-show ~ *){z-index:9996}',
     // Red confirm (Cancel gig, Cancel rehearsal): the Stage Blue danger red the white word can be read on.
     X5 + ' .oot-sheet-card .onb-primary.oot-danger-btn{background:#c8202f !important;color:#fff !important;-webkit-text-fill-color:#fff !important}',
     // Home: the canceled pill, muted red.
