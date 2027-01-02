@@ -13555,7 +13555,14 @@ function _ootRenderBandHomeImages(){
     var lb = ls.querySelector('.oot-logo-btn');
     if(lb) lb.onclick = function(e){ e.stopPropagation(); _ootOpenMediaEditor('logo'); };
     var limg = ls.querySelector('#oot-band-logo');
-    if(limg && adminL) limg.onclick = function(e){ e.stopPropagation(); _ootOpenMediaEditor('logo'); };
+    // LOGO-EARLY-TAP: the logo is drawn from the phone's saved copy before the app knows who you are. A tap then waits: a bandleader's
+    // sheet opens as soon as it's known, unless they have gone on; for a musician or a sub the logo does nothing, as always.
+    if(limg) limg.onclick = function(e){
+      if(_ootIsBandAdmin()){ e.stopPropagation(); ++_ootLateTap; _ootOpenMediaEditor('logo'); return; }
+      if(_ootMyBandRole()) return;
+      var band = _ootBandIdNow();
+      _ootOpenLate('', function(){ return !!_ootMyBandRole(); }, function(){ if(_ootIsBandAdmin() && _ootBandIdNow() === band) _ootOpenMediaEditor('logo'); });
+    };
     // Request 279: what the opening screen shows next time this phone starts the app (the band's logo and name).
     if(_ootBrand.ready){ try {
       var spLogo = _ootBrand.logoSrc && String(_ootBrand.logoSrc).length < 400000 ? String(_ootBrand.logoSrc) : '';
@@ -36231,7 +36238,7 @@ try {
  * Home ⋮ rows whose own files load after the first screen (js/oot-later.js: Riffley, the beta dashboard). The row is there from
  * the start; tapped before its files are in, the screen opens as they arrive. Once: a second tap takes the first one's place and
  * asks for the files again. Not at all once the person has gone on (a button, another tab or screen, Back), and after 12 seconds
- * it says so.
+ * it says so. With no name it waits without a word: the band logo on Home, before the app knows who you are (LOGO-EARLY-TAP).
  */
 var _ootLateTap = 0;
 function _ootOpenLate(name, ready, open){
@@ -36239,10 +36246,10 @@ function _ootOpenLate(name, ready, open){
   var tab = document.querySelector('.sc.on'), deep = _ootBackLevels(), say, stop, look;
   var end = function(){ clearTimeout(say); clearTimeout(stop); clearInterval(look); window.removeEventListener('click', other, true); if(n === _ootLateTap) _ootLateTap++; };
   var other = function(e){ if(e.target.closest && e.target.closest('button, a, input, textarea, select, [onclick], [role="button"]')) end(); };
-  say = setTimeout(function(){ if(n === _ootLateTap) toast(name + ' is still loading. It opens in a moment.', {tone:'info'}); }, 500);
-  stop = setTimeout(function(){ var mine = n === _ootLateTap; end(); if(mine) toast(name + ' can’t open right now. Check your signal and try again.', {tone:'error'}); }, 12000);
+  say = setTimeout(function(){ if(name && n === _ootLateTap) toast(name + ' is still loading. It opens in a moment.', {tone:'info'}); }, 500);
+  stop = setTimeout(function(){ var mine = n === _ootLateTap; end(); if(mine && name) toast(name + ' can’t open right now. Check your signal and try again.', {tone:'error'}); }, 12000);
   setTimeout(function(){ if(n === _ootLateTap) window.addEventListener('click', other, true); }, 0);   // not the tap that is opening it
-  _ootLater();
+  if(name) _ootLater();
   // Its own files only: one it doesn't need may still be missing.
   look = setInterval(function(){ var mine = n === _ootLateTap; if(mine && !ready()) return; end(); if(mine && document.querySelector('.sc.on') === tab && _ootBackLevels() <= deep){ if(document.getElementById('app-toast').textContent.indexOf(name + ' is still loading') === 0) _toastArm(0); open(); } }, 100);
 }

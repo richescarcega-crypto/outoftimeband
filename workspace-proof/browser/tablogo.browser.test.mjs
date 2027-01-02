@@ -11,6 +11,7 @@
 //     does from production/oot-band.json;
 //   - image files are handed to the picker with setInputFiles;
 //   - a Galaxy is emulated with Playwright (412×860, touch, scale 2.625);
+//   - TL2 names its own beside it;
 //   - the toast is hidden before a screenshot (page.evaluate), and the logo's box is read with boundingBox.
 //
 // Screenshots: OOT_WRITE_LOGO_SAMPLES=1 writes them to docs/audit/2026-11-29-app-audit/samples/tablogo/.
@@ -25,7 +26,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, supportBandId, mediaMenuItem, mediaPick } from './journeys.mjs';
+import { journeys, supportBandId, mediaMenuItem, mediaPick, openInvite } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -190,4 +191,53 @@ test('TL1 the band logo on all seven tabs matches Songs: no white edge (Out of T
     // The six small tab logos are the same size as Songs'.
     for (const r of report[k].filter((x) => x.tab !== 'Home' && x.tab !== 'Calendar')) assert.deepEqual(r.box, songs.box, `${k}: ${r.tab} logo size matches Songs`);
   }
+});
+
+// LOGO-EARLY-TAP: Home draws the logo from the phone's saved copy before the app knows who you are. A bandleader's tap in that moment
+// opens the sheet once, as soon as it's known; a musician's and a sub's opens nothing; nobody gets it after going on to something else.
+// Shortcuts: the phone is slowed 6 times (CDP), so the moment is long enough to tap in; fingers are sent by position; who the app thinks
+// you are is read at each tap, and an opening where the tap came too late to be early is tried again, never counted as a pass.
+test('TL2 a tap on the band logo before the app knows who you are: the bandleader gets one sheet, a musician and a sub none, nobody after moving on', { timeout: 900000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('TL2-pat', [], null, GALAXY), jo = await J.phone('TL2-jo', [], null, GALAXY), rosa = await J.phone('TL2-rosa', [], null, GALAXY);
+  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', 'Harbor Street Band');
+  await uploadLogo(pat.page, path.join(FIX, 'rich-logo-checker.png'), 'circle');
+  await J.join(jo, await J.inviteLink(pat.page), 'Jo Park', 'jo@example.test', 'Harbor Street Band');
+  await J.openTab(pat.page, 'band', '#band-roster-menu-btn'); await openInvite(pat.page);
+  await pat.page.click('#oot-invite .inv-role[data-v="guest"]');
+  await pat.page.click('#oot-invite .inv-create'); await pat.page.waitForSelector('#oot-invite .inv-link');
+  const subLink = await pat.page.inputValue('#oot-invite .inv-link'); await pat.page.click('#oot-invite .inv-close');
+  await J.join(rosa, subLink, 'Rosa Diaz', 'rosa@example.test', 'Harbor Street Band');
+  const done = [];
+  for (const [who, s, role] of [['bandleader', pat, 'owner'], ['musician', jo, 'member'], ['sub', rosa, 'guest']]) {
+    const page = s.page, cdp = await page.context().newCDPSession(page);
+    await J.openTab(page, 'home', '#oot-band-logo'); await page.waitForTimeout(1500);   // the logo is in this phone's saved copy
+    await page.addInitScript(() => { window.__taps = []; window.__sheets = 0; window.__said = [];
+      addEventListener('click', (e) => __taps.push([(e.target.closest('[id]') || {}).id, _ootMyBandRole()]), true);
+      document.addEventListener('DOMContentLoaded', () => { new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => { if (n.id === 'oot-media') __sheets++; }))).observe(document.body, { childList: true });
+        const t = document.getElementById('app-toast'); new MutationObserver(() => { const x = t.textContent.trim(); if (x && __said.at(-1) !== x) __said.push(x); }).observe(t, { childList: true, subtree: true, characterData: true }); }); });
+    const spot = async (sel) => { const b = await page.locator(sel).boundingBox(); return { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2) }; };
+    const tap = async (at) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
+    const logo = await spot('#oot-band-logo'), songs = await spot('#tb-songs'), menu = await spot('#home-menu-btn');
+    for (const [then, next] of [['stays', null], ['stays, tapping twice', logo], ['goes to Songs', songs], ['opens Home \u22ee', menu]]) {
+      let early = false, what;
+      for (let i = 0; i < 12 && !early; i++) {
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 }); await page.reload({ waitUntil: 'commit' });
+        await page.waitForFunction(() => { const i = document.getElementById('oot-band-logo'), o = document.getElementById('oot-onboard'); if (!i || !i.complete || !i.getBoundingClientRect().width || (o && o.style.display !== 'none')) return false; const b = i.getBoundingClientRect(); return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2) === i; }, null, { timeout: 60000 });
+        await tap(logo); if (next) await tap(next);
+        await page.waitForFunction((r) => _ootMyBandRole() === r, role, { timeout: 60000 });
+        await page.waitForTimeout(3000); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); await page.waitForTimeout(1500);
+        what = await page.evaluate(() => ({ taps: __taps, sheets: __sheets, open: !!document.querySelector('#oot-media .med-stage'), said: __said, tab: document.querySelector('.sc.on').id }));
+        early = what.taps.length === (next ? 2 : 1) && what.taps.every((t) => t[1] === null) && what.taps[0][0] === 'oot-band-logo';
+      }
+      console.log('TL2 ' + who + ' ' + then + ' ' + JSON.stringify(what)); done.push(who);
+      assert.ok(early, who + ', ' + then + ': no tap came before the app knew who they are: ' + JSON.stringify(what));
+      const want = who === 'bandleader' && (!next || next === logo) ? 1 : 0;
+      assert.equal(what.sheets, want, who + ', ' + then + ': sheets opened ' + JSON.stringify(what)); assert.equal(what.open, !!want);
+      if (next === songs) assert.equal(what.tab, 'sc-songs');
+      assert.ok(!what.said.some((x) => /loading|can.t open|Only the bandleader/.test(x)), who + ' is told nothing: ' + JSON.stringify(what.said));
+      if (want) { await page.click('#oot-media .med-close'); await page.waitForSelector('#oot-media', { state: 'detached' }); }
+    }
+  }
+  assert.equal(done.length, 12);
 });
