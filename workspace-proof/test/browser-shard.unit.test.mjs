@@ -16,6 +16,13 @@ test('SHARD-U1 every browser file runs in exactly one of four groups of about eq
   assert.deepEqual(shards(['a', 'b', 'c'], { a: 60 }, 2), [['a'], ['b', 'c']], 'a new file counts 30 s');
 });
 
+// SHARD-TIME (Jan 2): an 11-minute file with no time of its own counted as 30 s, so its group met GitHub's 60-minute stop
+// with every test passing. A file in the suite needs its measured seconds in browser/durations.json.
+test('SHARD-TIME every file in the suite has a measured time', () => {
+  const seconds = JSON.parse(fs.readFileSync(new URL('../browser/durations.json', import.meta.url), 'utf8'));
+  assert.deepEqual(suiteFiles().filter((f) => !(seconds[f] > 0)), [], 'time these and add them');
+});
+
 // SUITE-GAP (found Dec 22): fourteen product tests (alerts, email confirm, file import, Home vote...) had been written
 // but never added to test:browser, so CI never ran them. Every browser test file is now either in the suite or named
 // here with why it stays out. A new file fails this until it's placed.

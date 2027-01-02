@@ -265,5 +265,6 @@
  "browser/tutorial-filldetails.browser.test.mjs": 67,
  "browser/tutorial-musicians.browser.test.mjs": 18,
  "browser/tutorial-profilephoto.browser.test.mjs": 61,
- "browser/tutorial-subgig.browser.test.mjs": 63
+ "browser/tutorial-subgig.browser.test.mjs": 63,
+ "browser/dbcrash.browser.test.mjs": 660
 }
