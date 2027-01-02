@@ -1669,3 +1669,4 @@ Rich: "build the AI integration to staging… the beta is going to be delayed an
   spend money right now." So steps 2, 3 and 4 are built in order and tested on the free daily AI allowance; each goes live only with the bandleader's yes. Rules for all of them: the
   phone answers without the AI whenever it can; as little as possible is sent; when the free allowance is used up, Riffley falls back to today's form filling and says so
   plainly; nothing is ever charged, because the account stays on the free plan. A paid allowance is a decision for the paid launch.
+- **Dec 31: when the database library dies.** The app's recovery (DB-CRASH) goes out before subscriptions are sold. Moving to a newer database library (DB-LIBRARY-UPGRADE) is its own later step, with its own yes: it removes the cause, but it changes each phone's offline copy one way, so it needs the full suite and a try on real phones first.

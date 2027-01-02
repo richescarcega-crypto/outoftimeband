@@ -1,4 +1,5 @@
 {
+ "browser/crashrule.browser.test.mjs": 190,
  "browser/tonightgigmode.browser.test.mjs": 110,
  "browser/songsave.browser.test.mjs": 60,
  "browser/importwords.browser.test.mjs": 7,
@@ -265,5 +266,6 @@
  "browser/tutorial-filldetails.browser.test.mjs": 67,
  "browser/tutorial-musicians.browser.test.mjs": 18,
  "browser/tutorial-profilephoto.browser.test.mjs": 61,
- "browser/tutorial-subgig.browser.test.mjs": 63
+ "browser/tutorial-subgig.browser.test.mjs": 63,
+ "browser/dbcrash.browser.test.mjs": 660
 }

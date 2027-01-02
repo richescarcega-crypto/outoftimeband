@@ -113,6 +113,10 @@ test('HW1 a busy week on Home: one blue rehearsal pill and one royal-blue, gold-
   await J.addGig(page, { months: monthsFrom(plus(D, 1)), day: plus(D, 1).getDate(), name: 'Brunch Set', venue: 'Fictional Diner', loadin: '10:00 AM', settime: '11:30 AM' });
   await J.addGig(page, { months: monthsFrom(plus(D, 3)), day: plus(D, 3).getDate(), name: 'Winter Fair', venue: 'Town Square', settime: '2:00 PM' });
 
+  // Dana's phone is put away until then. The set clock is the whole phone's: a page still open would jump days ahead with it,
+  // and find the next page holding the phone's saved data (the app open twice: DBG26 in dbcrash.browser.test.mjs).
+  await dana.page.close();
+
   // 1. The evening before D.
   const eve = new Date(plus(D, -1)); eve.setHours(20, 0, 0, 0);
   let d1 = await danaAt(dana, eve, bandId);

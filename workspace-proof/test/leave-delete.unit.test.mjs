@@ -90,3 +90,21 @@ test('LDE-U7 "Confirm it\'s you" follows how the account signs in', () => {
   assert.equal(DA.providerOf({ providerData: [{ providerId: 'google.com' }, { providerId: 'password' }] }), 'password');
   assert.equal(DA.providerOf({ providerData: [] }), 'other');
 });
+
+test('LDE-U8 a deletion cut off part-way is said once as the app opens, only to that account; Keep my account ends it, and finishing asks for the password again', async () => {
+  const kept = {}; globalThis.localStorage = { getItem: (k) => (k in kept ? kept[k] : null), setItem: (k, v) => { kept[k] = v; }, removeItem: (k) => { delete kept[k]; } };
+  try {
+    const fresh = () => { const at = require.resolve('../../js/oot-delete-account.js'); delete require.cache[at]; return require(at); };
+    const asked = [], ctx = (yes) => () => ({ uid: 'u1', db: {}, auth: { currentUser: null }, confirm: (o) => { asked.push(o); return Promise.resolve(yes); }, toast() {}, myBands: () => Promise.resolve([]) });
+    assert.equal(await fresh().unfinished('u1', ctx(false)), false); assert.equal(asked.length, 0, 'nothing was under way');
+    kept[DA.HALF_KEY] = 'u1';
+    await fresh().unfinished('someone-else', ctx(false)); assert.equal(asked.length, 0, 'another account on this phone');
+    const one = fresh();
+    await assert.rejects(one.unfinished('u1', ctx(true)), /signed-out/, 'on to "Confirm it\'s you" (here: no one signed in)');
+    assert.equal(asked[0].title, 'Your account isn\u2019t deleted yet'); assert.match(asked[0].message, /Delete it again to finish\./);
+    await one.unfinished('u1', ctx(true)); assert.equal(asked.length, 1, 'once each time the app opens');
+    assert.equal(kept[DA.HALF_KEY], 'u1', 'not finished: asked again next time');
+    await fresh().unfinished('u1', ctx(false)); assert.equal(asked.length, 2); assert.equal(kept[DA.HALF_KEY], undefined);
+    await fresh().unfinished('u1', ctx(true)); assert.equal(asked.length, 2, 'they kept it: never asked again');
+  } finally { delete globalThis.localStorage; }
+});

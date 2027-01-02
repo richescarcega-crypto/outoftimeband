@@ -7,6 +7,7 @@
 //
 // Shortcuts that remain (named, per CLAUDE.md):
 //   - `?accounts=1` and the emulator test build; phones are emulated with Playwright;
+//   - BM2, BM3: "no signal" is Playwright's setOffline, and closing the app is closing its page;
 //   - light mode is chosen by setting the app's own saved setting (localStorage darkMode=0) and reloading;
 //   - the leak check reads the page's text, its events list and its calendar export through page.evaluate
 //     (reading only; nothing is seeded or written that way).
@@ -20,7 +21,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, homeMenuItem } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -352,4 +353,84 @@ test('BM1 Sam shares only “busy” with Fictional Fridays (on by default; he u
   await shot(sam.page, 'bm-toggle-default-light');
   await sam.page.click('#oot-personal .ps-close');
   for (const s of [rich, dana, sam]) await s.ctx.close();
+});
+
+// ── No signal: a personal event is never lost because one band won't take its busy time ──
+/** Pat runs Second Set and plays in Fictional Fridays (Rich's). */
+async function patInTwo(tag) {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone(tag + '-rich', [], null, CTX), pat = await J.phone(tag + '-pat', [], null, CTX);
+  await J.keepsOtherBandsPrivate(pat.page);
+  await J.startBand(rich, 'Rich', tag + '.rich@example.test', 'Fictional Fridays');
+  await J.startBand(pat, 'Pat Lane', tag + '.pat@example.test', 'Second Set');
+  await J.join(pat, await J.inviteLink(rich.page), 'Pat Lane', tag + '.pat@example.test', 'Fictional Fridays');
+  const bands = await listDocs(testEnv, 'bands'), idOf = (n) => Object.keys(bands).find((k) => bands[k].name === n);
+  const uid = await pat.page.evaluate(() => firebase.auth().currentUser.uid);
+  return { rich, pat, left: idOf('Fictional Fridays'), own: idOf('Second Set'), mine: async () => Object.values(await listDocs(testEnv, 'users/' + uid + '/personal')).filter((d) => d.title),
+    busy: async (b) => Object.values(await listDocs(testEnv, 'bands/' + b + '/busy')).map((d) => d.date + ' ' + d.start).sort() };
+}
+const nextMonth = (day) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(1); d.setMonth(d.getMonth() + 1); d.setDate(day); return d; };
+/** A new personal event from the calendar, shared as busy with both bands (as it starts). */
+async function addPersonal(page, d, title) {
+  await toMonthOf(page, d); await dayTile(page, d).click(); await page.waitForSelector('#evm.on');
+  await page.locator('#evm button[data-type="personal"]').click(); await page.waitForSelector('#oot-personal .ps-save');
+  assert.equal(await page.locator('#oot-personal .ps-band:checked').count(), 2);
+  await page.fill('#oot-personal .ps-title', title); await page.fill('#oot-personal .ps-start', '2:00 PM'); await page.click('#oot-personal .ps-save');
+  await waitForToast(page, (t) => /^Saved/.test(t.text));
+}
+async function openPersonal(page, title) {
+  await J.openTab(page, 'cal', '#calendar-hero');
+  await page.click('#cal-viewseg button[data-v="agenda"]');
+  await page.locator('#cal-agenda .ag-row', { hasText: title }).click(); await page.waitForSelector('#oot-personal .ps-save');
+}
+/** The app is closed, the signal comes back, and it is opened again. */
+async function reopen(s) {
+  await s.page.waitForTimeout(800);   // kept on the phone
+  await s.page.close(); await s.ctx.setOffline(false);
+  s.page = await s.ctx.newPage(); await J.keepsOtherBandsPrivate(s.page);
+  await s.page.goto(J.appUrl()); await J.waitOnb(s.page, 'none'); await J.homeShows(s.page, 'Second Set');
+}
+const until = async (f, want, what) => { let got; for (let i = 0; i < 40; i++) { got = await f(); if (JSON.stringify(got) === JSON.stringify(want)) return; await new Promise((r) => setTimeout(r, 250)); } assert.deepEqual(got, want, what); };
+
+test('BM2 Pat leaves a band, then with no signal edits one event it was shared with and deletes another, and closes the app: both arrive when the signal is back', { timeout: 180000 }, async () => {
+  const { rich, pat, left, own, mine, busy } = await patInTwo('bm2');
+  const d1 = nextMonth(14), d2 = nextMonth(16);
+  await addPersonal(pat.page, d1, 'Dentist'); await addPersonal(pat.page, d2, 'Errand');
+  await until(() => busy(left), [ymd(d1) + ' 2:00 PM', ymd(d2) + ' 2:00 PM']);
+  // Home ⋮ → Privacy & data → Leave band.
+  await J.openTab(pat.page, 'home', '#home-menu-btn'); await pat.page.click('#home-menu-btn'); await (await homeMenuItem(pat.page, 'Privacy')).click();
+  await pat.page.waitForSelector('#privacy-modal .oot-leave .ol-btn'); await pat.page.locator('#privacy-modal .oot-leave', { hasText: 'Leave Fictional Fridays' }).locator('.ol-btn').click();
+  await pat.page.waitForSelector('#app-confirm-ok', { state: 'visible' }); await Promise.all([pat.page.waitForEvent('load'), pat.page.click('#app-confirm-ok')]);   // the app starts again without the band
+  await waitForToast(pat.page, (t) => t.text === 'You left Fictional Fridays.', 20000); await J.homeShows(pat.page, 'Second Set');
+  await pat.page.waitForTimeout(1500);
+  await pat.ctx.setOffline(true);
+  await openPersonal(pat.page, 'Dentist');
+  assert.equal(await pat.page.locator('#oot-personal .ps-band').count(), 1, 'the band Pat left is not offered');
+  await pat.page.fill('#oot-personal .ps-note', 'Bring the card'); await pat.page.fill('#oot-personal .ps-start', '4:00 PM'); await pat.page.click('#oot-personal .ps-save');
+  await pat.page.waitForTimeout(500); await pat.page.click('#oot-personal .ps-close');
+  await openPersonal(pat.page, 'Errand'); await pat.page.click('#oot-personal .ps-delete'); await pat.page.waitForSelector('#app-confirm-ok', { state: 'visible' }); await pat.page.click('#app-confirm-ok');
+  await reopen(pat);
+  await until(async () => (await mine()).map((d) => [d.title, d.note, d.start]), [['Dentist', 'Bring the card', '4:00 PM']], 'the edit arrived, and the deleted one is gone');
+  await until(() => busy(own), [ymd(d1) + ' 4:00 PM'], 'Pat\'s own band sees the new time only');
+  await openPersonal(pat.page, 'Dentist'); assert.equal(await pat.page.inputValue('#oot-personal .ps-note'), 'Bring the card');
+  await rich.ctx.close(); await pat.ctx.close();
+});
+
+test('BM3 Pat has no signal when Rich removes them, and edits an event still shared with that band: that band refuses its busy time, and the event and the other band\'s busy time arrive all the same', { timeout: 180000 }, async () => {
+  const { rich, pat, left, own, mine, busy } = await patInTwo('bm3');
+  const d1 = nextMonth(14);
+  await openIn(pat.page, 'Second Set');
+  await addPersonal(pat.page, d1, 'Dentist');
+  await pat.ctx.setOffline(true);
+  await J.openTab(rich.page, 'band', '#band-roster-menu-btn'); await rich.page.locator('#ml [data-mid]', { hasText: 'Pat Lane' }).first().locator('.oot-pop-kebab').click();
+  await rich.page.click('.cal-ev-menu .mbr-remove'); await rich.page.waitForSelector('#app-confirm-ok', { state: 'visible' }); await rich.page.click('#app-confirm-ok');
+  await waitForToast(rich.page, (t) => t.text === 'Pat Lane removed from Fictional Fridays');
+  await openPersonal(pat.page, 'Dentist');
+  assert.equal(await pat.page.locator('#oot-personal .ps-band:checked').count(), 2, 'this phone can\'t know yet');
+  await pat.page.fill('#oot-personal .ps-note', 'Bring the card'); await pat.page.fill('#oot-personal .ps-start', '4:00 PM'); await pat.page.click('#oot-personal .ps-save');
+  await reopen(pat);
+  await until(async () => (await mine()).map((d) => [d.note, d.start]), [['Bring the card', '4:00 PM']], 'the event');
+  await until(() => busy(own), [ymd(d1) + ' 4:00 PM'], 'the other band');
+  assert.deepEqual(await busy(left), [ymd(d1) + ' 2:00 PM'], 'refused, as it should be (and not shown: Pat isn\'t on its roster)');
+  await rich.ctx.close(); await pat.ctx.close();
 });

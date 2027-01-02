@@ -2,10 +2,12 @@
 // test build. Every request to a host other than 127.0.0.1 is blocked and recorded.
 
 import assert from 'node:assert/strict';
+import { after, afterEach } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fontAnswer, realFonts } from './appfonts.mjs';
+import { provesItself } from './db-crash-rule.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SHOT_DIR = process.env.OOT_SCREENSHOT_DIR || '';
@@ -22,6 +24,49 @@ const FONTS = process.env.OOT_FONTS ? fs.readFileSync(process.env.OOT_FONTS, 'ut
 export const blockedHosts = new Set();
 export const forbiddenRequests = [];
 export const pageErrors = [];
+/**
+ * DB-CRASH: the database library's own death ("INTERNAL ASSERTION FAILED") only shows in the page's console. It is said on
+ * the spot, whatever happens next, and the test it happened in fails with it, unless that page proves that it came back by
+ * itself with nothing lost (the rule: db-crash-rule.mjs). Each one is counted for the run (scripts/db-crash-count.mjs).
+ * The same errors on the page are judged here and nowhere else: only these exact ones stay out of pageErrors, which every
+ * "no page errors" check reads. A test that causes a crash on purpose, and checks what follows itself, names its page:
+ * expectDbCrash('label'); there all stays as it is.
+ */
+const CRASH = /INTERNAL ASSERTION FAILED|INTERNAL UNHANDLED ERROR/, CRASH_ERROR = /^FIRESTORE \([\d.]+\) INTERNAL ASSERTION FAILED: Unexpected state$/;
+const TESTING = !!process.env.NODE_TEST_CONTEXT;   // the film tools use this file too, without a test runner
+let dbCrashes = [], filesEnd = false; const dbCrashExpected = new Set();
+export function expectDbCrash(label) { dbCrashExpected.add(label); }
+const count = (c, test) => { if (process.env.OOT_DB_CRASH_LOG && !c.counted) fs.appendFileSync(process.env.OOT_DB_CRASH_LOG, JSON.stringify({ test, page: c.page, ok: c.ok, ms: c.ms, why: c.why }) + '\n'); c.counted = true; };
+function watchDbCrash(label, page) {
+  let now = null;   // the crash this page hasn't come back from; what a dead page goes on saying belongs to it
+  /** part: 'line' (the library's first words: only "Unexpected state", and some 70 places say that), 'place' (its next line has the stack) or 'error' (the page's own error: the only one with a place when the library stops quietly). Each is said once. */
+  const saw = (part, text) => {
+    if (!now) {
+      const c = now = { page: label, said: [], had: {} }; dbCrashes.push(c);
+      c.proof = TESTING ? provesItself(page, Date.now()).then((r) => { Object.assign(c, r); if (r.ok) now = null; console.error(`# [${label}] ` + (r.ok ? `came back by itself ${(r.ms / 1000).toFixed(1)} s after the crash, nothing lost` : 'did not prove that it came back: ' + r.why)); if (filesEnd) count(c, 'as the file ended'); }) : Promise.resolve();   // no test left to fail: said and counted
+    }
+    if (now.had[part]) return;
+    now.had[part] = true;
+    const line = `[${label}] the database library crashed: ${text.slice(0, part === 'line' ? 900 : 2500)}`;
+    now.said.push(line); console.error('# ' + line);
+  };
+  page.on('console', (m) => { const t = m.text(); if (CRASH.test(t) && !dbCrashExpected.has(label)) saw(/INTERNAL UNHANDLED ERROR/.test(t) ? 'place' : 'line', t); });
+  page.on('pageerror', (e) => {
+    const its = CRASH_ERROR.test(e.message) && !dbCrashExpected.has(label);
+    if (its) saw('error', String(e.stack || e.message));
+    if (!its || !TESTING) pageErrors.push(`[${label}] ${e.message}`);
+  });
+  page.on('load', () => { if (now && now.ok === false) now = null; });   // loaded again after all (by the test): a new start
+  return { settled: async () => { if (now) await now.proof; } };   // any proof under way is over
+}
+async function judgeCrashes(t) {
+  const mine = dbCrashes; dbCrashes = [];
+  await Promise.all(mine.map((c) => c.proof));
+  mine.forEach((c) => count(c, t.name));
+  const red = mine.filter((c) => !c.ok);
+  if (red.length) assert.fail('the database library crashed\n' + red.map((c) => `[${c.page}] not proven that it came back: ${c.why}\n` + c.said.join('\n')).join('\n'));
+}
+if (TESTING) { afterEach(judgeCrashes); after(() => { filesEnd = true; return judgeCrashes({ name: 'after the last test' }); }); }   // the second: one that came as the last test ended
 
 let harness = { browser: null };
 export function configureHarness(opts) { harness = opts; }
@@ -43,6 +88,7 @@ export async function newMusicianPage(label, origin, options) {
     return route.abort();
   });
   await ctx.addInitScript(({ version, accountsBuild, verifyOn }) => {
+    try { window.__dbKept = sessionStorage.getItem('oot_db_resume'); } catch (e) {}   // DB-CRASH: what the app kept as it reconnected (read by db-crash-rule.mjs)
     try {
       // The original app's "tap your name" (r968 tests only). In accounts mode a fresh phone has none:
       // a stored name there means a returning r968 musician (the upgrade story sets it on purpose).
@@ -70,18 +116,20 @@ export async function newMusicianPage(label, origin, options) {
     });
   }, { version: WHATS_NEW_VERSION, accountsBuild: !!harness.accountsBuild, verifyOn: !!process.env.OOT_VERIFY_ON });
   const page = await ctx.newPage();
-  page.on('pageerror', (e) => pageErrors.push(`[${label}] ${e.message}`));
+  const crash = watchDbCrash(label, page);   // every page error, and the library's crash
   // CI (Dec 25): now and then a test's reload or goto comes back "net::ERR_ABORTED" because the app's own navigation
   // (a band switch, a link it is following) was under way. A person's reload then is that load: wait for it; a goto
   // is tried once more. Any other error fails as before.
   const aborted = (e) => /ERR_ABORTED|frame was detached/.test(String(e && e.message || e));
   const reload = page.reload.bind(page), goto = page.goto.bind(page);
+  // DB-CRASH: a page that has just crashed isn't loaded again or closed by the test before it had its chance to come back.
+  for (const o of [page, ctx]) { const close = o.close.bind(o); o.close = async (...a) => { await crash.settled(); return close(...a); }; }
   // RELOAD-RACE-3 (Dec 28): a test reloads within a millisecond of closing a screen; if the app's own Back step is on its
   // way right then, Chrome drops the reload and Playwright waits 30 s (js/oot-back.js, read-only probe, as UPDS does).
   // A person refreshes later than that; the case a person can meet (close a card, refresh at once) is UPDS8.
   const settled = () => page.waitForFunction(() => { const s = window.OOT_BACK && OOT_BACK._stats && OOT_BACK._stats(); return !s || (s.ignore === 0 && s.depth <= s.levels + 1); }, null, { timeout: 2000 }).catch(() => {});
-  page.reload = async (...a) => { await settled(); try { return await reload(...a); } catch (e) { if (!aborted(e)) throw e; await page.waitForLoadState('load').catch(() => {}); return null; } };
-  page.goto = async (...a) => { try { return await goto(...a); } catch (e) { if (!aborted(e)) throw e; await page.waitForTimeout(500); return goto(...a); } };
+  page.reload = async (...a) => { await crash.settled(); await settled(); try { return await reload(...a); } catch (e) { if (!aborted(e)) throw e; await page.waitForLoadState('load').catch(() => {}); return null; } };
+  page.goto = async (...a) => { await crash.settled(); try { return await goto(...a); } catch (e) { if (!aborted(e)) throw e; await page.waitForTimeout(500); return goto(...a); } };
   // REAL-FONTS: every face is loaded, and the page laid out in it, before a lesson measures or films anything.
   if (appFonts) for (const k of ['goto', 'reload']) { const go = page[k]; page[k] = async (...a) => { const r = await go(...a); await realFonts(page, `${label} ${k}`); return r; }; }
   return { ctx, page, origin: origin || harness.origin };

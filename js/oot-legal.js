@@ -237,13 +237,17 @@
     return db.doc('users/' + uid).set(doc, { merge: true }).then(function () { remember(uid); });
   }
   function storeKey(uid) { return 'oot_terms_ok:' + uid; }
+  /** They agreed to this version on this phone, whether or not the save got there. Only the card's words depend on it. */
+  function gave(uid) { try { root.localStorage.setItem('oot_terms_gave:' + uid, CONFIG.version); } catch (e) {} }
+  function hasGiven(uid) { try { return root.localStorage.getItem('oot_terms_gave:' + uid) === CONFIG.version; } catch (e) { return false; } }
   function remember(uid) { try { root.localStorage.setItem(storeKey(uid), CONFIG.version); } catch (e) {} }
-  /** true when this account has agreed to the current version (this phone remembers it; else the record says so). */
+  /** true when this account has agreed to the current version (this phone remembers it; else the record says so). A record
+   *  still on its way from this phone counts for this opening only: it's remembered once the server has it, else asked again. */
   function agreed(db, uid) {
     try { if (root.localStorage.getItem(storeKey(uid)) === CONFIG.version) return Promise.resolve(true); } catch (e) {}
     return db.doc('users/' + uid).get().then(function (s) {
       var ok = !!(s.exists && (s.data() || {}).termsV === CONFIG.version);
-      if (ok) remember(uid);
+      if (ok && !(s.metadata && s.metadata.hasPendingWrites)) remember(uid);
       return ok;
     });
   }
@@ -252,7 +256,7 @@
 
   var api = {
     CONFIG: CONFIG, DOCS: DOCS, bodyHtml: bodyHtml, plainText: plainText, longDate: longDate, contactSet: contactSet,
-    assistOn: assistOn, open: open, close: close, isOpen: isOpen, agreeHtml: agreeHtml, wireAgree: wireAgree, record: record, agreed: agreed, current: current
+    assistOn: assistOn, open: open, close: close, isOpen: isOpen, agreeHtml: agreeHtml, wireAgree: wireAgree, record: record, agreed: agreed, gave: gave, hasGiven: hasGiven, current: current
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.OOT_LEGAL = api;
