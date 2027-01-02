@@ -113,7 +113,7 @@ test('TUT-ASSIST Ask Riffley: Pat types a booked gig, the New gig form fills its
   R.say(pat, 'open');
   // Timing review of 824dc46d (B6): the logo came up 3 frames after the screen; the film cuts to the drawn screen.
   { const h = { g }; trimNextTap(R, pat, h, async () => { await p.waitForSelector('#oot-assist .as-step-find:not([hidden]) .as-find'); await imagesReady(p); await clearTapRing(p); await p.waitForTimeout(400); });
-    await P.tap(pat, asItem, 'Ask Riffley', asItem.locator('.oot-rif-pill')); g = h.g; }
+    await P.tap(pat, asItem, 'Riffley'); g = h.g; }
   await p.waitForSelector('#oot-assist .as-step-find:not([hidden]) .as-find');
   // TRUTH: the first opening, so Riffley's hello and logo are there ("the AI assistant that fills in forms for you").
   assert.equal(flat(await p.innerText('#oot-assist .as-hello')), 'Hi, I’m Riffley, your GigLine AI Assistant. Tell me what you need, and I’ll fill in the form.');

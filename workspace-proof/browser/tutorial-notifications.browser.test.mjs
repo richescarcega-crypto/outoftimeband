@@ -118,7 +118,8 @@ const LATE_PICS = ['icon-192.png', 'https://i.ytimg.com/vi/LanternBay1/hqdefault
 /** From now until lateStop(): frames in which a picture inside `sel` was on screen but not drawn yet. */
 const lateWatch = (page, sel) => page.evaluate((sel) => { const w = window.__late = { on: true, frames: 0, late: 0 };
   const f = () => { if (!w.on) return; const ims = [...document.querySelectorAll(sel + ' img')].filter((i) => i.getClientRects().length && !i.hidden); if (ims.length) { w.frames++; if (ims.some((i) => !i.complete || !i.naturalWidth)) w.late++; } requestAnimationFrame(f); }; requestAnimationFrame(f); }, sel);
-const lateStop = async (page, what) => { const w = await page.evaluate(() => { window.__late.on = false; return window.__late; }); console.log(`[TUT-NOTIF late pictures ${what}]`, JSON.stringify(w)); assert.ok(w.frames > 0 && w.late === 0, `${what} is never on screen without its pictures: ` + JSON.stringify(w)); };
+//  Stopped only after three frames with a picture in them (or 5 s): on a slow machine the menu was found before its first frame was drawn, and nothing had been looked at yet.
+const lateStop = async (page, what) => { const w = await page.evaluate(async () => { const t = performance.now(); while (window.__late.frames < 3 && performance.now() - t < 5000) await new Promise((r) => requestAnimationFrame(r)); window.__late.on = false; return window.__late; }); console.log(`[TUT-NOTIF late pictures ${what}]`, JSON.stringify(w)); assert.ok(w.frames > 0 && w.late === 0, `${what} is never on screen without its pictures: ` + JSON.stringify(w)); };
 
 const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 

@@ -701,15 +701,22 @@ test('DBG26 the app open twice on one phone: the copy left in the background com
   // DBG11 lets this page's "exclusive access" errors through, so what matters is shown here: after them, each copy's saves reach Sam.
   const TAKEN = /^Failed to obtain exclusive access to the persistence layer\./, lost = { one: 0, two: 0 }; one.on('pageerror', (e) => { if (TAKEN.test(e.message)) lost.one++; });
   const freeze = (on, page = one) => page.evaluate((x) => window.__sleep(x), on);
+  // A page's hold on the phone's saved copy runs out 5 seconds after it last renewed it. The sleep above stops its timers but not the network, as a real
+  // phone would, and each thing that arrives renews the hold: a fixed wait failed once online. So wait until the hold itself is old (SHORTCUT: read from the phone's storage).
+  const holdAge = (page) => page.evaluate(async () => { let age = Infinity; for (const d of await indexedDB.databases()) { if (!/^firestore/.test(d.name)) continue;
+    const db = await new Promise((r, j) => { const q = indexedDB.open(d.name); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error); });
+    const o = await new Promise((r, j) => { const q = db.transaction('owner').objectStore('owner').getAll(); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error); }); db.close();
+    for (const x of o) age = Math.min(age, Date.now() - x.leaseTimestampMs); } return age; });
+  const holdGone = async (page) => { const t = Date.now(); while (await holdAge(page) < 6000) { if (Date.now() - t > 60000) throw new Error('the sleeping page never let go of the saved copy'); await new Promise((r) => setTimeout(r, 250)); } };
   await one.fill('#cin', 'From the first one');
-  await freeze(true); await new Promise((r) => setTimeout(r, 6500));   // its hold on the phone's saved copy runs out after 5 seconds
+  await freeze(true); await holdGone(one);
   const two = { page: await s.ctx.newPage(), loads: 0 }; two.page.on('load', () => { two.loads++; }); two.page.on('pageerror', (e) => { if (TAKEN.test(e.message)) lost.two++; });
   await two.page.goto(J.appUrl()); await J.homeShows(two.page, BAND);
   assert.equal(await two.page.evaluate(() => OOT_OFFLINE._state.persist), 'on', 'the second one has the phone\'s saved copy now');
   let a = s.loads; const b = two.loads;
   // They go back to the first one: the phone puts the second to sleep. The signal is weak (SHORTCUT: the page takes 6 seconds to come), so by the
   // time the first has reconnected, the second's hold has run out too. If the first took the saved copy back, the second would have to reconnect next.
-  let slow = 0; const weak = async (route) => { if (route.request().resourceType() === 'document' && !slow++) await new Promise((r) => setTimeout(r, 6000)); await route.fallback(); };
+  let slow = 0; const weak = async (route) => { if (route.request().resourceType() === 'document' && !slow++) { await new Promise((r) => setTimeout(r, 6000)); await holdGone(two.page); } await route.fallback(); };
   await one.route('**/*', weak); await freeze(true, two.page);
   await one.evaluate(() => { document.getElementById('send-btn').click(); window.__sleep(false); });   // the first thing they do as it wakes
   await reloaded(s, a); assert.equal(slow, 1, 'its page came slowly');   // `weak` stays on and lets everything else by: taken off while a request passes through it, Playwright answers that one twice
@@ -729,7 +736,7 @@ test('DBG26 the app open twice on one phone: the copy left in the background com
   a = s.loads; await freeze(true); await new Promise((r) => setTimeout(r, 6500)); await freeze(false); await one.waitForTimeout(5000);
   assert.deepEqual([s.loads, two.loads], [a, b]);
   // The other way round: the second is put away, the first is opened afresh and has the saved copy again. The second reconnects once too.
-  await freeze(true, two.page); await new Promise((r) => setTimeout(r, 6500));
+  await freeze(true, two.page); await holdGone(two.page);
   await one.reload(); await J.homeShows(one, BAND); assert.equal(await one.evaluate(() => OOT_OFFLINE._state.persist), 'on'); a = s.loads;
   await freeze(false, two.page); await reloaded(two, b);
   await one.waitForTimeout(9000);

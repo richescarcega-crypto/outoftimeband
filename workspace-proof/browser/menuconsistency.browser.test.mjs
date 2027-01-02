@@ -111,14 +111,17 @@ function check(r, name, mode, opts = {}) {
   assert.ok(!r.missing, at + ': the sheet opens (' + r.missing + ')');
   if (opts.action) assert.ok(r.inAction, at + ': opens as .oot-action-backdrop > .oot-action-sheet, got ' + r.cls);
   assert.equal(r.bg, r.shBg, at + ': the sheet is Stage Blue (--sh-bg)');
-  assert.ok(r.title && r.title.t, at + ': a header title');
-  assert.equal(r.title.c, r.shTitle, at + ': the title is gold (--sh-title): ' + r.title.t);
-  assert.ok(r.title.fs >= 17, at + ': the title is title-sized: ' + r.title.fs);
-  // Help's title follows the small GigLine mark (request 279), so it starts after the 30 px mark.
-  // Home ⋮'s title sits under the GigLine mark and name (request 302, option E), so it starts lower.
-  assert.ok(r.title.left <= (r.title.t === 'Help & tutorials' ? 70 : 40) && r.title.top <= (name === 'Home ⋮' ? 110 : 60), at + ': the title is top left: ' + JSON.stringify(r.title));
+  // HOME-MENU-TOP (Jan 2): Home ⋮ has GigLine's logo where the others have a title, and no word "Menu" (home-riffley has the rest).
+  if (name === 'Home ⋮') assert.ok(!r.title, at + ': no title beside the logo');
+  else {
+    assert.ok(r.title && r.title.t, at + ': a header title');
+    assert.equal(r.title.c, r.shTitle, at + ': the title is gold (--sh-title): ' + r.title.t);
+    assert.ok(r.title.fs >= 17, at + ': the title is title-sized: ' + r.title.fs);
+    // Help's title follows the small GigLine mark (request 279), so it starts after the 30 px mark.
+    assert.ok(r.title.left <= (r.title.t === 'Help & tutorials' ? 70 : 40) && r.title.top <= 60, at + ': the title is top left: ' + JSON.stringify(r.title));
+  }
   assert.ok(r.close, at + ': a × in the header');
-  assert.ok(r.close.round && r.close.w >= 36 && r.close.right <= 30 && r.close.top <= (name === 'Home ⋮' ? 110 : 40), at + ': a round × top right (Home ⋮: beside Menu, under the GigLine row, as approved in option E): ' + JSON.stringify(r.close));
+  assert.ok(r.close.round && r.close.w >= 36 && r.close.right <= 30 && r.close.top <= 40, at + ': a round × top right: ' + JSON.stringify(r.close));
   for (const l of r.labels) {
     assert.equal(l.c, r.shLabel, at + ': the form label "' + l.t + '" is gold');
     assert.notEqual(l.tt, 'uppercase', at + ': the form label "' + l.t + '" is in sentence case');
