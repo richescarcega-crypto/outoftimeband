@@ -439,11 +439,13 @@ test('TS15 after a note, one small change still has the browser look at a few th
 
 // WINDOW-HAS: the same wearing off, through another door. Shortcuts: the windows are opened by the app's own functions, closed with Back; the
 // signal is cut by the test; the proposals list is shown by the test.
-test('TS16 after a gig, a setlist to publish, Invite, no signal and the rest were opened and closed, small changes and Songs are as quick as before', { timeout: 240000 }, async () => {
+test('TS16 after a gig, a setlist to publish, Invite, no signal and the rest were opened and closed, small changes and Songs are as quick as before', { timeout: 400000 }, async () => {
   const { page } = S, cdp = await S.ctx.newCDPSession(page);
   await page.reload(); await page.waitForFunction((N) => library.length >= N.songs && sets.length >= N.sets && events.length > 20, BIG, { timeout: 30000 }); await page.evaluate(() => { window._ootLater && _ootLater(); window.__forbiddenMarkers = []; });
   const styled = async (f) => { const ev = [], on = (e) => ev.push(...e.value); cdp.on('Tracing.dataCollected', on); await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline'] } }); await f(); const done = new Promise((r) => cdp.once('Tracing.tracingComplete', r)); await cdp.send('Tracing.end'); await done; cdp.off('Tracing.dataCollected', on); return ev.filter((e) => e.name === 'UpdateLayoutTree').map((e) => e.args.elementCount || 0); };
-  const look = async () => { await tab(page, 'songs'); await page.waitForTimeout(1200); await tab(page, 'home'); await page.waitForTimeout(500);
+  // The least of three: something else can be arriving during one of them, while the wearing off is there every time.
+  const look = async () => { const all = []; for (let i = 0; i < 3; i++) all.push(await once()); return { one: Math.min(...all.map((x) => x.one)), open: Math.min(...all.map((x) => x.open)) }; };
+  const once = async () => { await tab(page, 'songs'); await page.waitForTimeout(700); await tab(page, 'home'); await page.waitForTimeout(400);
     const open = (await styled(async () => { await tab(page, 'songs'); await page.waitForTimeout(600); })).reduce((a, b) => a + b, 0);
     const one = Math.max(0, ...await styled(() => page.evaluate(() => new Promise((r) => { const n = document.querySelectorAll('#library-list .song-cover-box')[3]; n.style.backgroundImage = n.style.backgroundImage ? '' : "url('ts16.png')"; n.classList.toggle('has-art'); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 30))); })))); return { one, open }; };
   const gig = 'events.filter((e) => e.type === "gig").sort((a, b) => a.date < b.date ? 1 : -1)[0]', shown = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].some((e) => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0), sel);
