@@ -34,25 +34,33 @@
   /** Never over a control on the photo panel (+ Social links, Add a band photo, the band's links): the first free spot
    *  of top, below the corner pill, bottom, above the bottom links. If none is free it sits at the top (✕ clears it). */
   var SPOTS = [{ top: '8px', bottom: 'auto' }, { top: '48px', bottom: 'auto' }, { top: 'auto', bottom: '8px' }, { top: 'auto', bottom: '64px' }];
-  function place(row, el) {
-    if (tab()) { row.classList.remove('nh-tight'); el.style.top = el.style.bottom = ''; return; }
+  function place(row, el, push) {
+    var box = photoBox(row);   // back where it belongs: measured from there
+    if (tab()) { row.classList.remove('nh-tight'); el.style.top = el.style.bottom = ''; return true; }
     row.classList.remove('nh-tight');   // measure with the social buttons in place (same frame: nothing flickers)
     var ctl = Array.prototype.filter.call(row.querySelectorAll('button, a, [role="button"]'), function (c) {
-      return !el.contains(c) && c.getClientRects().length > 0;
+      // The setup line finds its own place round this one, just after: where it stands now is no reason to go elsewhere.
+      return !el.contains(c) && c !== box && !(c.closest && c.closest('#oot-setup')) && c.getClientRects().length > 0;
     }).map(function (c) { return c.getBoundingClientRect(); });
-    var rb = row.getBoundingClientRect();
+    var rb = row.getBoundingClientRect(), bx = box && box.getBoundingClientRect();
     for (var i = 0; i < SPOTS.length; i++) {
       el.style.top = SPOTS[i].top; el.style.bottom = SPOTS[i].bottom;
       var b = el.getBoundingClientRect();
       if (b.top < rb.top || b.bottom > rb.bottom) continue;
       var hit = ctl.some(function (c) { return c.left < b.right && c.right > b.left && c.top < b.bottom && c.bottom > b.top; });
-      if (!hit) return;
+      if (hit) continue;
+      // push: the empty "Add a band photo" box moves down to make room, as it does for the setup line.
+      var shift = bx && bx.top < b.bottom && bx.bottom > b.top ? b.bottom + 12 - bx.top : 0;
+      if (shift && (!push || bx.bottom + shift > rb.bottom - 6 || ctl.some(function (c) { return c.top < bx.bottom + shift && c.bottom > bx.top + shift && c.left < bx.right && c.right > bx.left; }))) continue;
+      if (shift) box.style.transform = 'translateY(' + Math.round(shift) + 'px)';
+      return true;
     }
     // HOME-CROWDED (Dec 12): no free spot (a small phone with a busy Home): it sits at the top and the band's social
     // buttons step aside until it is dismissed or watched, rather than being covered.
     el.style.top = SPOTS[0].top; el.style.bottom = SPOTS[0].bottom;
     row.classList.add('nh-tight');
   }
+  function photoBox(row) { var b = row && row.querySelector('.oot-home-photo-add'); if (b) b.style.transform = ''; return b; }
   /** On a tablet (TABLET-APP) both lines are cards in Home's column, off the band photo; on a phone they sit on the photo. */
   function tab() { return !!(window._ootTab && window._ootTab()); }
   function host(row) { return tab() ? row.parentNode : row; }
@@ -63,7 +71,7 @@
   function render() {
     var row = document.getElementById('home-social-row');
     var el = document.getElementById('oot-newhere');
-    if (!row || !due()) { if (el) el.remove(); if (row) row.classList.remove('nh-tight'); return; }
+    if (!row || !due()) { if (el) { el.remove(); photoBox(row); } if (row) row.classList.remove('nh-tight'); return; }
     if (el) { inHost(row, el); watchPanel(row); measure(); return; }
     el = document.createElement('div');
     el.id = 'oot-newhere';
@@ -71,9 +79,9 @@
       '<button type="button" class="nh-x" aria-label="Not now">✕</button>';
     inHost(row, el);
     watchPanel(row); dirty = true; measure();
-    el.querySelector('.nh-go').onclick = function (e) { e.stopPropagation(); el.remove(); row.classList.remove('nh-tight'); try { window._ootOpenHelp({ play: 'overview' }); } catch (x) {} };
+    el.querySelector('.nh-go').onclick = function (e) { e.stopPropagation(); el.remove(); photoBox(row); row.classList.remove('nh-tight'); try { window._ootOpenHelp({ play: 'overview' }); } catch (x) {} };
     el.querySelector('.nh-x').onclick = function (e) {
-      e.stopPropagation(); set(OFF, '1'); el.remove(); row.classList.remove('nh-tight');
+      e.stopPropagation(); set(OFF, '1'); el.remove(); photoBox(row); row.classList.remove('nh-tight');
       // Rich, Dec 13: closing it for good says where the overview and the tutorials live from now on.
       try { if (typeof window.toast === 'function') window.toast(BYE); } catch (x) {}
     };
@@ -106,19 +114,24 @@
     el.appendChild(x);
   }
   function placeSetup(row, el) {
-    var box = row.querySelector('.oot-home-photo-add'), nh = document.getElementById('oot-newhere');
-    if (box) box.style.transform = '';
-    if (tab()) { row.classList.remove('nh-tight'); el.style.top = el.style.visibility = ''; setupClose(el, !!row.querySelector('.oot-home-photo-img')); return; }
+    var box = photoBox(row), nh = document.getElementById('oot-newhere');
+    if (tab()) { row.classList.remove('nh-tight'); el.style.top = el.style.visibility = ''; setupClose(el, !!row.querySelector('.oot-home-photo-img')); return true; }
     if (!nh) row.classList.remove('nh-tight');
     var rb = row.getBoundingClientRect(), h = el.offsetHeight;
     var ctl = Array.prototype.filter.call(row.querySelectorAll('button, a, [role="button"]'), function (c) {
       return !el.contains(c) && c !== box && c.getClientRects().length > 0;
     }).map(function (c) { return c.getBoundingClientRect(); });
-    var bx = box && box.getBoundingClientRect();
+    var bx = box && box.getBoundingClientRect(), nr = nh && nh.getBoundingClientRect();
+    var base = bx && nr && !row.classList.contains('nh-tight') && nr.top < bx.bottom && nr.bottom > bx.top ? nr.bottom + 12 - bx.top : 0;   // what the overview line already moved it
     // The band's social buttons, with the clear rim they keep for a thumb: the line stays 8 px or more away from it, so a
     // tap a little high on Facebook never opens a setup step (HK2).
-    var pad = row.querySelector('.oot-home-links'), pb = pad && pad.getClientRects().length ? pad.getBoundingClientRect() : null;
-    if (pb) ctl.push({ left: pb.left, right: pb.right, top: pb.top - 8, bottom: pb.bottom + 8 });
+    // Riffley's button, level with them at the other corner, has the same rim.
+    var pb = null;
+    Array.prototype.forEach.call(row.querySelectorAll('.oot-home-links, #oot-home-riffley'), function (pad) {
+      if (!pad.getClientRects().length) return;
+      var r = pad.getBoundingClientRect(); ctl.push({ left: r.left, right: r.right, top: r.top - 8, bottom: r.bottom + 8 });
+      if (!pb || r.top < pb.top) pb = r;
+    });
     var above = pb ? pb.top - rb.top - h - 9 : rb.height - h - 64;
     var tops = [8, 48, rb.height - h - 8, above];
     if (nh) tops.unshift(nh.getBoundingClientRect().bottom - rb.top + 8);
@@ -128,18 +141,19 @@
     // On a short panel, above the social buttons would be right across the faces: the top edge is better there.
     if (photo) tops = (above > rb.height / 2 ? [rb.height - h - 8, above] : [rb.height - h - 8]).concat(tops);
     for (var i = 0; i < tops.length; i++) {
-      var t = rb.top + tops[i], b = t + h, shift = 0;
+      var t = rb.top + tops[i], b = t + h, shift = base;
       if (tops[i] < 0 || b > rb.bottom) continue;
       if (ctl.some(function (c) { return c.left < rb.right - 8 && c.right > rb.left + 8 && c.top < b && c.bottom > t; })) continue;
-      if (bx && bx.top < b + 8 && bx.bottom > t) {
-        shift = b + 12 - bx.top;
+      if (bx && bx.top + shift < b + 8 && bx.bottom + shift > t) shift = b + 12 - bx.top;
+      if (shift) {
         var nb = bx.bottom + shift;
         if (nb > rb.bottom - 6 || ctl.some(function (c) { return c.top < nb && c.bottom > bx.top + shift && c.left < bx.right && c.right > bx.left; })) continue;
       }
       el.style.top = tops[i] + 'px'; el.style.visibility = '';
       if (box && shift) box.style.transform = 'translateY(' + Math.round(shift) + 'px)';
-      return;
+      return true;
     }
+    if (base) box.style.transform = 'translateY(' + Math.round(base) + 'px)';
     el.style.visibility = 'hidden';   // no free spot: it waits rather than cover something
   }
   function renderSetup() {
@@ -173,10 +187,16 @@
   function measure() {
     var row = document.getElementById('home-social-row'), sc = document.getElementById('sc-home');
     var nh = document.getElementById('oot-newhere'), su = document.getElementById('oot-setup');
+    if (row && !(nh || su) && row.classList.contains('nh-norif')) row.classList.remove('nh-norif');
     if (!dirty || !row || !(nh || su) || !sc || !sc.classList.contains('on') || !row.getClientRects().length) return;
     dirty = false;
-    if (nh) place(row, nh);
-    if (su) placeSetup(row, su);
+    // As they are; else with the empty photo box moved down for the overview line too; else without Riffley's button: a short
+    // panel can't hold these lines, that box and the button (a new band with no photo yet on a small phone), so he steps
+    // aside until there is room, and is still in Home ⋮. The first way that shows the most.
+    var fit = function (w) { row.classList.toggle('nh-norif', w[0]); var a = !nh || place(row, nh, w[1]), b = !su || placeSetup(row, su); return (a ? 2 : 0) + (b ? 1 : 0); };
+    var ways = [[false, false], [false, true]].concat(document.getElementById('oot-home-riffley') ? [[true, false], [true, true]] : []), best = -1, pick = 0, last = 0;
+    for (var i = 0; i < ways.length && best < 3; i++) { var n = fit(ways[i]); last = i; if (n > best) { best = n; pick = i; } }
+    if (pick !== last) fit(ways[pick]);
     if (watching) watching.takeRecords();   // our own moves are not news
   }
   function setupSoon() {

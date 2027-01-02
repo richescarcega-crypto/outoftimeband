@@ -41,19 +41,19 @@ const phone = async (label, card, talk) => {
   if (FONTS) { await ph.page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ contentType: 'text/css', body: FONTS })); await ph.page.reload(); }
   return ph;
 };
-/** The link in its real letters (when they load), at both widths: nothing cut, and room between logo, words and arrow. */
+/** The link in its real letters (when they load), at both widths: nothing cut, and the words in the middle between the logo and the row's end. */
 async function fits(p, l) {
   const out = [];
   for (const w of [360, 390]) {
     await p.setViewportSize({ width: w, height: w === 360 ? 640 : 844 });
     out.push(await l.evaluate(async (e, need) => {
-      if (need) await Promise.all(['600 15px', '700 20px'].map((f) => document.fonts.load(f + ' "Exo 2"'))); await document.fonts.ready;
+      if (need) await Promise.all(['600 15px', '500 15px'].map((f) => document.fonts.load(f + ' "Exo 2"'))); await document.fonts.ready;
       const words = e.querySelector('.rl-words'), rg = document.createRange(); rg.selectNodeContents(words);
-      const t = rg.getBoundingClientRect(), g = e.querySelector('img').getBoundingClientRect(), a = e.querySelector('svg').getBoundingClientRect(), b = e.getBoundingClientRect();
-      return { w: innerWidth, real: document.fonts.check('700 20px "Exo 2"') && [...document.fonts].some((f) => /Exo 2/.test(f.family) && f.status === 'loaded'), logo: g.width + 'x' + g.height, h: Math.round(b.height), before: Math.round(t.left - g.right), after: Math.round(a.left - t.right), edge: Math.round(b.right - a.right), words: Math.round(t.width) };
+      const t = rg.getBoundingClientRect(), g = e.querySelector('img').getBoundingClientRect(), b = e.getBoundingClientRect();
+      return { w: innerWidth, real: document.fonts.check('500 15px "Exo 2"') && [...document.fonts].some((f) => /Exo 2/.test(f.family) && f.status === 'loaded'), logo: g.width + 'x' + g.height, h: Math.round(b.height), before: Math.round(t.left - g.right), after: Math.round(b.right - t.right), words: Math.round(t.width) };
     }, !!FONTS));
   }
-  for (const f of out) assert.ok(f.logo === '99x40' && f.before >= 8 && f.after >= 8 && f.edge >= 8 && f.h <= 72 && (f.real || !FONTS), 'the link fits: ' + JSON.stringify(f));
+  for (const f of out) assert.ok(f.logo === '114x40' && f.before >= 8 && Math.abs(f.before - f.after) <= 2 && f.h <= 56 && (f.real || !FONTS), 'the link fits: ' + JSON.stringify(f));
   return out;
 }
 const PICK = (() => { const d = new Date(); d.setDate(12); d.setMonth(d.getMonth() + 2); return d; })();   // the day tapped: the 12th, two months on

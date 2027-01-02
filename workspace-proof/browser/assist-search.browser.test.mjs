@@ -118,8 +118,8 @@ test('SB1-SB3 one bar and a big mic: a clear ask opens its form filled from the 
   await openAssistant(p);
   assert.equal(await p.getAttribute('#oot-assist .as-find', 'placeholder'), 'What do you want to do?');
   assert.ok(await p.isVisible('#oot-assist .as-mic'), 'the big mic');
-  assert.equal(flat(await p.innerText('#oot-assist .as-mic-hint')), 'Tap the mic and say it, or type it.');
-  assert.match(flat(await p.innerText('#oot-assist .as-try')), /^Try saying Gig at the Blue Note Friday the 15th, load-in 6 Add Valerie and Superstition to our songs I can’t make the 22nd A venue offered us March 3rd\. Ask the band$/i);
+  assert.equal(flat(await p.innerText('#oot-assist .as-mic-hint')), 'Tap to type Tap to talk');
+  assert.match(flat(await p.innerText('#oot-assist .as-try')), /^Tap one to try it Gig at Elks Lodge Friday, 8 to 11 I’m away next weekend Add Valerie to our songs Rehearse Tuesday or Wednesday at 7$/i);
   assert.equal(await p.isVisible('#oot-assist .as-step-pick'), false, 'no list on the first screen');
   assert.equal(flat(await p.innerText('#oot-assist .as-all')), 'Show everything I can do ›');
   await shoot(p, 'assist-1-opened');
@@ -212,7 +212,7 @@ test('SB4 the mic never silently does nothing: with no speech API, and in an iPh
 });
 
 // RIFFLEY (request 545, Dec 30): the assistant has a name and the bandleader's logo.
-test('RIF1 Home ⋮ says Ask Riffley with its mark; its screen shows the logo that fits the theme, says hello the first two times only, and fits a small phone; nothing still says Assistant on its own', { timeout: 200000 }, async () => {
+test('RIF1 Home ⋮ has Riffley’s logo; its screen shows the logo that fits the theme, says hello the first two times only, and fits a small phone; nothing still says Assistant on its own', { timeout: 200000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const ph = await J.phone('RIF-rich', [], STAGING, { ...PHONE, ...DPR });
   await J.startBand(ph, 'Rich Rivers', 'rich@riffley.example.test', 'Harbor Riff Band');
@@ -220,13 +220,10 @@ test('RIF1 Home ⋮ says Ask Riffley with its mark; its screen shows the logo th
   await p.waitForFunction(() => !document.getElementById('oot-splash'), null, { timeout: 15000 });
   await J.closeOverlays(p); await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn');
   const row = await homeMenuItem(p, 'Ask Riffley');
-  assert.equal(await row.locator('.songs-sheet-btn-label').innerText(), 'Ask Riffley');
-  assert.equal(await row.locator('svg').count(), 1, 'its own mark');
-  for (const [light, want] of [[false, 'rgb(255, 255, 255)'], [true, 'rgb(0, 32, 66)']]) {
-    await p.evaluate((l) => document.body.classList.toggle('light', l), light);
-    assert.equal(await row.locator('svg').evaluate((e) => getComputedStyle(e.querySelector('path')).stroke), want, 'the mark can be seen on ' + (light ? 'light' : 'dark'));
-  }
-  await p.evaluate(() => document.body.classList.remove('light'));
+  // HOME-MENU-TOP (Jan 2): the whole logo on its blend, the same in dark and light; its name for a screen reader.
+  assert.equal(await row.getAttribute('aria-label'), 'Riffley, AI assistant');
+  assert.deepEqual(await row.locator('img').evaluateAll((is) => is.map((i) => [i.getAttribute('src'), i.naturalWidth > 0])), [['brand/Riffley.svg', true]], 'one logo, loaded');
+  assert.equal(await row.locator('svg').count(), 0, 'the old small mark is gone');
   if (SHOTS) { await row.scrollIntoViewIfNeeded(); await shoot(p, 'riffley-0-menu'); }
   await p.keyboard.press('Escape'); await p.evaluate(() => { const m = document.getElementById('home-menu-popup'); if (m) m.remove(); });
   for (const [n, size] of [[1, PHONE.viewport], [2, { width: 360, height: 640 }], [3, PHONE.viewport]]) {
@@ -237,16 +234,17 @@ test('RIF1 Home ⋮ says Ask Riffley with its mark; its screen shows the logo th
     for (const light of [false, true]) {
       await p.evaluate((l) => document.body.classList.toggle('light', l), light);
       const vis = await p.$$eval('#oot-assist .as-logo img', (is) => is.filter((i) => i.offsetWidth).map((i) => [i.getAttribute('src').split('?')[0], i.naturalWidth > 0]));
-      assert.deepEqual(vis, [['brand/Riffley-' + (light ? 'light' : 'dark') + '.svg', true]], 'one logo, loaded, for the theme');
+      assert.deepEqual(vis, [['brand/Riffley.svg', true]], 'one logo, loaded, in dark and light');
     }
     await p.evaluate(() => document.body.classList.remove('light'));
     const m = await p.evaluate(() => { const r = (q) => document.querySelector('#oot-assist ' + q).getBoundingClientRect(); return { bar: r('.as-bar').bottom, x: r('.as-close').width, xr: r('.as-close').right, w: innerWidth, h: innerHeight }; });
     assert.ok(m.bar < m.h && m.x >= 40 && m.xr <= m.w, 'the bar and the X are on the screen: ' + JSON.stringify(m));
     const fit = await p.evaluate(() => { const G = [...document.querySelectorAll('#oot-assist .as-logo img')].find((e) => e.offsetWidth).getBoundingClientRect(), x = document.querySelector('#oot-assist .as-close').getBoundingClientRect(); return { shape: G.width / G.height, gap: x.left - G.right }; });
-    assert.ok(Math.abs(fit.shape - 1000 / 405) < 0.02 && fit.gap > 40, 'the locked logo keeps its shape and is clear of the X: ' + JSON.stringify(fit));
-    const g = await p.evaluate(() => { const r = (q) => { const x = [...document.querySelectorAll('#oot-assist ' + q)].find((e) => e.offsetWidth).getBoundingClientRect(); return { l: x.left, h: x.height, m: x.top + x.height / 2 }; }; return { logo: r('.as-logo img'), x: r('.as-close'), sub: r('.as-sub') }; });
-    assert.ok(g.logo.h <= 44 && g.logo.h >= 36, 'smaller than the 56 px app logo, still easy to read: ' + g.logo.h);
-    assert.ok(Math.abs(g.logo.m - g.x.m) <= 1.5 && Math.abs(g.logo.l - g.sub.l) <= 1, 'the X centres on the logo, and the logo lines up with the text: ' + JSON.stringify(g));
+    assert.ok(Math.abs(fit.shape - 950 / 384) < 0.02 && fit.gap > 40, 'the locked logo keeps its shape and is clear of the X: ' + JSON.stringify(fit));
+    const g = await p.evaluate(() => { const r = (q) => { const x = [...document.querySelectorAll('#oot-assist ' + q)].find((e) => e.offsetWidth).getBoundingClientRect(); return { l: x.left, h: x.height, m: x.top + x.height / 2 }; }; return { logo: r('.as-logo'), x: r('.as-close'), bar: r('.as-bar') }; });
+    assert.ok(g.logo.h <= 48 && g.logo.h >= 36, 'smaller than the 56 px app logo, still easy to read: ' + g.logo.h);
+    assert.ok(Math.abs(g.logo.m - g.x.m) <= 1.5 && Math.abs(g.logo.l - g.bar.l) <= 1, 'the X centres on the logo, and the logo lines up with the box under it: ' + JSON.stringify(g));
+    assert.equal(await p.evaluate((b) => document.querySelector('#oot-assist .as-card').innerText.includes(b), await p.evaluate(() => _ootBandName())), false, 'no "For <band>" line: people know which band they are in (the bandleader, Jan 2)');
     if (SHOTS) await shoot(p, 'riffley-' + n + '-opened');
     await p.click('#oot-assist .as-close');
   }

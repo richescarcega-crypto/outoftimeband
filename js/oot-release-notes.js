@@ -19,6 +19,9 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'Riffley has new colors and a button on Home, on the band photo. Prefer it smaller? Home \u22ee \u2192 Display mode \u2192 Just the R.',
+      'Home\u2019s three-dot menu has a new top: search is the magnifying glass beside the \u00d7, Riffley is under the ' + BRAND.name + ' logo, and your band has its own banner.'] },
+    { date: '2027-01-02-2', notes: [
       'Moving from tab to tab is much quicker, most of all on a tablet and with a long song list. The button lights as soon as you touch it.'] },
     { date: '2027-01-02', notes: [
       'If the app ever stops saving, it now notices and reconnects. It finishes your last change when it can, and asks you to check it when it can\u2019t be sure. If you were typing, it asks before it reconnects.',

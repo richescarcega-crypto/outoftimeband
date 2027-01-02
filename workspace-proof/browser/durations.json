@@ -125,6 +125,7 @@
  "browser/assist-search.browser.test.mjs": 30,
  "browser/busymark.browser.test.mjs": 73,
  "browser/calkeyspot.browser.test.mjs": 30,
+ "browser/home-riffley.browser.test.mjs": 136,
  "browser/consistency.browser.test.mjs": 3,
  "browser/fastopen.browser.test.mjs": 56,
  "browser/guide-fill-details.browser.test.mjs": 19,

@@ -2286,6 +2286,7 @@ function showDisplayModeModal(){
   // Sync the toggle label to the actual current mode
   var modeBtn = document.getElementById('mode-btn');
   if(modeBtn) modeBtn.innerHTML = (typeof isDarkMode !== 'undefined' && isDarkMode) ? '\u2600 Light' : '\u263D Dark';
+  _ootHmCss(); _ootRiffleyLookRow(ov);
   ov.classList.add('on');
 }
 
@@ -9574,7 +9575,7 @@ function ootSwitchBand(bandId){
   // A message about the previous band must not stay on screen in the next one.
   try { var _tst = document.getElementById('app-toast'); if(_tst){ _tst.style.opacity = '0'; _tst.style.display = 'none'; } } catch(e){}
   // Band images and flyer editors belong to the previous band: close them (unsaved changes are discarded).
-  try { ['oot-media','oot-flyer','oot-venue','oot-flyer-view','oot-home-photo','oot-band-logo','oot-show','oot-gc','oot-vnote','oot-roles','oot-tonight','oot-home-notices','oot-links','oot-trail-back','oot-cal-stale','oot-calfix','oot-twin','oot-daylist'].forEach(function(id){ var el = document.getElementById(id); if(el) el.remove(); }); } catch(e){}
+  try { ['oot-media','oot-flyer','oot-venue','oot-flyer-view','oot-home-photo','oot-home-riffley','oot-band-logo','oot-show','oot-gc','oot-vnote','oot-roles','oot-tonight','oot-home-notices','oot-links','oot-trail-back','oot-cal-stale','oot-calfix','oot-twin','oot-daylist'].forEach(function(id){ var el = document.getElementById(id); if(el) el.remove(); }); } catch(e){}
   _ootFly = null; _ootMedia = null; _ootShowGig = null; _ootGigOpen = null; _ootVenueNotesCache = null; _ootFlyerCache = {}; _ootVenueDocCache = {}; _ootVenueResolved = {};
   try { document.querySelectorAll('[id^="emoji-picker-"]').forEach(function(el){ el.remove(); }); } catch(e){}
   try { var _ts = document.getElementById('chat-thread-screen'); if(_ts) _ts.style.display = 'none'; var _tl = document.getElementById('chat-list-screen'); if(_tl) _tl.style.display = 'flex'; } catch(e){}
@@ -13504,6 +13505,7 @@ function _ootRenderTabLogos(){
 /** Home: the band's photo (or a tappable placeholder) and its logo. */
 function _ootRenderBandHomeImages(){
   if(!_ootIsBandMode()) return;
+  try { _ootRenderHomeRiffley(); } catch(e){}
   try { _ootRenderBandBar(); } catch(e){}
   try { _ootRenderTabLogos(); } catch(e){}
   try { if(_ootTab() && String(chatTo) === 'band') document.getElementById('thread-av').innerHTML = _ootBandThreadLogo(); } catch(e){}   // tablets: band chat stays open beside its list, so its logo follows too
@@ -36253,10 +36255,216 @@ function _ootOpenLate(name, ready, open){
   // Its own files only: one it doesn't need may still be missing.
   look = setInterval(function(){ var mine = n === _ootLateTap; if(mine && !ready()) return; end(); if(mine && document.querySelector('.sc.on') === tab && _ootBackLevels() <= deep){ if(document.getElementById('app-toast').textContent.indexOf(name + ' is still loading') === 0) _toastArm(0); open(); } }, 100);
 }
+/* ── HOME-MENU-TOP (requests 638 to 652, Jan 2): the top of Home ⋮, and Riffley's button on Home ─────────────────────────
+ * Home ⋮ in a band opens with the product's logo (a tap: Send feedback), a search circle and the ×; Riffley's pill; then the band's own banner
+ * (its name, its logo). Home has Riffley's button at the bottom left of the band photo, level with the band's links.
+ * Their looks are the bandleader's picks: docs/audit/2026-11-29-app-audit/RIFFLEY-LOOK-FINAL.md.
+ * The styles are here, beside what they style, so a phone holding an older style file still draws both right. */
+var OOT_HM_ICONS = {
+  '★': '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>',
+  '📣': '<path d="M4 10v4l3 .5L17 19V5L7 9.5z"/><path d="M7.5 14.5l1.2 5h2.6l-1-4"/><path d="M20 10.5v3"/>',
+  '〰': '<path d="M3 12h4l2.5-6 4.5 12 2.5-6H21"/>',
+  '✪': '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5l1.4 2.8 3.1.4-2.3 2.1.6 3.1-2.8-1.5-2.8 1.5.6-3.1-2.3-2.1 3.1-.4z"/>',
+  '🖼': '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3.5 3 3.5-4 4.5 4.5"/>',
+  '❝': '<path d="M4 6h16M4 11h16M8 17h8"/>',
+  '🔗': '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  '🔔': '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5h4"/>',
+  '☀': '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>',
+  '☰': '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  '🔒': '<rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+  '+': '<path d="M12 5v14M5 12h14"/>',
+  '⏱': '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 3h5"/>',
+  '💬': '<path d="M4 6.5h16v10.5h-9l-4 3.5v-3.5H4z"/>',
+  '🧪': '<path d="M9.5 3.5h5M10.5 3.5v6L5.5 18a1.8 1.8 0 0 0 1.6 2.5h9.8a1.8 1.8 0 0 0 1.6-2.5l-5-8.5v-6M8 15h8"/>',
+  '⎋': '<path d="M10 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H10M14 8l4 4-4 4M18 12H9.5"/>',
+  '⇄': '<path d="M4 8.5h15M15.5 5L19 8.5 15.5 12M20 15.5H5M8.5 12L5 15.5 8.5 19"/>',
+  '⇆': '<circle cx="9.5" cy="8" r="3.5"/><path d="M3.5 19.5a6 6 0 0 1 12 0M15.5 8H21M18.5 5.5L21 8l-2.5 2.5"/>',
+  '📊': '<path d="M4 20h16M6.5 16.5v-5M12 16.5v-11M17.5 16.5v-8"/>',
+  '▶': '<path d="M8 5.5l10.5 6.5L8 18.5z"/>',
+  '🎸': '<circle cx="7.5" cy="17.5" r="2.5"/><path d="M10 17.5V6.5l9-2v10.5"/><circle cx="16.5" cy="15" r="2.5"/>'
+};
+var _ootHmX = ':root' + [1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(function(n){ return ':not(#_' + n + ')'; }).join('') + ' ';
+var OOT_RIF_GROUND = 'linear-gradient(100deg,#2FF5DC,#6ACBFF,#FF8FD8)';   // the picked blend, the same in dark and light
+function _ootHmCss(){
+  if(document.getElementById('oot-hm-css')) return;
+  var X = _ootHmX, M = X + '#home-action-sheet ', H = X + '#oot-home-riffley', T = X.trim() + '.oot-tablet ', P = X.trim() + ':not(.oot-tablet) ';
+  // Riffley's pill is a button as tall as a thumb; the pill you see is drawn inside it. The logo is the whole locked file.
+  var bare = 'display:block !important;box-sizing:border-box !important;margin:0 !important;padding:0 !important;border:0 !important;background:none !important;box-shadow:none !important;min-width:0 !important;max-width:none !important;cursor:pointer;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;';
+  var st = document.createElement('style'); st.id = 'oot-hm-css';
+  st.textContent = [
+    // The logo row stays at the top while the rows scroll under it, so search and the × are always in reach.
+    M + '> .hm-top{position:sticky !important;top:-14px !important;z-index:5 !important;display:flex !important;align-items:center !important;gap:10px !important;box-sizing:border-box !important;height:auto !important;min-height:0 !important;margin:-14px -12px 0 !important;padding:16px 12px 8px 16px !important;border:0 !important;border-radius:0 !important;background:var(--sh-bg,#17439a) !important;box-shadow:0 -14px 0 0 var(--sh-bg,#17439a) !important;}',
+    M + '.hm-top .hm-glrow{flex:0 0 auto !important;width:auto !important;min-height:56px !important;margin:0 auto 0 0 !important;padding:0 !important;gap:12px !important;}',
+    M + '.hm-top .songs-sheet-x{position:relative !important;top:auto !important;right:auto !important;flex:0 0 40px !important;}',
+    M + '.hm-top .hm-find{display:flex !important;align-items:center !important;justify-content:center !important;flex:0 0 40px !important;position:relative !important;width:40px !important;height:40px !important;min-width:40px !important;min-height:40px !important;margin:0 !important;padding:0 !important;border:0 !important;border-radius:50% !important;background:var(--sh-quiet-bg,rgba(255,255,255,.13)) !important;box-shadow:none !important;color:var(--sh-quiet-ink,#e6effc) !important;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}',
+    M + '.hm-top .hm-find::after{content:"";position:absolute;inset:-2px;border-radius:50%;}',   // 44 px to tap, as the ×
+    M + '.hm-top .hm-find:active{opacity:.7 !important;}',
+    M + '> button.hm-assist{' + bare + 'width:max-content !important;height:44px !important;min-height:44px !important;margin:4px 0 0 4px !important;border-radius:22px !important;}',
+    M + '> button.hm-assist .songs-sheet-btn-label{display:none !important;}',   // its name for Find's Take me there; the pill itself is the logo
+    X + '.oot-rif-pill{display:flex !important;align-items:center !important;box-sizing:border-box !important;width:114px !important;height:40px !important;padding:0 0 0 12px !important;border-radius:20px !important;background:' + OOT_RIF_GROUND + ' !important;line-height:0;}',
+    X + '.oot-rif-pill img{display:block !important;flex:none;width:86.9px !important;height:35.1px !important;max-width:none !important;margin:0 !important;padding:0 !important;border:0 !important;border-radius:0 !important;filter:none !important;}',
+    X + ':is(#home-action-sheet > button.hm-assist,#oot-home-riffley > button):active .oot-rif-pill{transform:scale(.97);filter:brightness(.94);}',
+    X + ':is(#home-action-sheet > button.hm-assist,#oot-home-riffley > button,#home-action-sheet .hm-find):focus-visible{outline:2px solid #fff !important;outline-offset:2px !important;}',
+    X + 'body.light #home-action-sheet :is(.hm-assist,.hm-find):focus-visible{outline-color:#2A0650 !important;}',
+    // The band's banner: edge to edge, a spotlight, gold lines. A heading, never a button.
+    M + '> .hm-banner{position:relative !important;box-sizing:border-box !important;margin:16px -12px 6px !important;padding:13px 12px !important;border:0 solid #f5c518 !important;border-width:2px 0 !important;background:#0b2660 !important;overflow:hidden !important;}',
+    X + 'body.light #home-action-sheet > .hm-banner{background:#17439a !important;}',
+    M + '> .hm-top + .hm-banner{margin-top:8px !important;}',   // Riffley isn't offered: no gap where his pill would be
+    M + '.hm-beam{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}',
+    M + '.hm-bn{position:relative;z-index:1;display:flex;align-items:center;gap:12px;box-sizing:border-box;min-height:52px;padding:0 0 0 4px;}',
+    M + '.hm-bandname{flex:1;min-width:0;font:400 25px/30px "Russo One","Exo 2",sans-serif !important;letter-spacing:.1px !important;text-transform:none !important;text-align:left !important;text-wrap:balance;overflow-wrap:anywhere;}',
+    M + '.hm-bandname.hm-long{font-size:20px !important;line-height:25px !important;}',
+    M + '.hm-bandname > span{background:linear-gradient(180deg,#fff6d2 12%,#f5c518 88%);-webkit-background-clip:text;background-clip:text;color:transparent !important;-webkit-text-fill-color:transparent !important;-webkit-box-decoration-break:clone;box-decoration-break:clone;padding-bottom:3px;}',
+    M + '.hm-bandname i{font-style:normal;color:#fff !important;-webkit-text-fill-color:#fff !important;}',
+    M + '.hm-bandlogo{display:block;flex:none;width:auto;height:52px;max-width:96px;object-fit:contain;}',
+    M + '.hm-bandlogo.hm-lit{filter:drop-shadow(0 0 .8px #fff) drop-shadow(0 0 1px rgba(255,255,255,.9)) drop-shadow(0 0 6px rgba(255,255,255,.5));}',
+    M + '.songs-sheet-btn-icon svg{display:block;width:20px;height:20px;}',
+    // On Home: as tall as the links and level with them. The 8 px rim round it catches a near miss, as theirs does.
+    H + '{position:absolute !important;left:10px !important;right:auto !important;top:auto !important;bottom:10px !important;z-index:5 !important;width:max-content !important;margin:0 !important;padding:8px !important;line-height:0;}',
+    H + ' > button{' + bare + 'width:max-content !important;height:46px !important;min-height:46px !important;border-radius:23px !important;display:flex !important;align-items:center !important;}',
+    H + ' .oot-rif-pill{width:131px !important;height:46px !important;padding-left:14px !important;border-radius:23px !important;box-shadow:0 2px 10px rgba(0,0,0,.45) !important;}',
+    H + ' .oot-rif-pill img{width:99.9px !important;height:40.4px !important;}',
+    '@media (max-width:360px){' + H + ' .oot-rif-pill{width:114px !important;height:40px !important;padding-left:12px !important;border-radius:20px !important;}' + H + ' .oot-rif-pill img{width:86.9px !important;height:35.1px !important;}}',
+    _ootHmRCss(H + '[data-look="r"]'),
+    // The narrowest phones with all three links: the whole logo would touch Facebook, so it is the R there.
+    '@media (max-width:340px){' + _ootHmRCss(X + '#home-social-row:has(.oot-home-links a:nth-child(3)) > #oot-home-riffley') + '}',
+    T + '#oot-home-riffley{left:12px !important;bottom:12px !important;}',
+    X + '#home-social-row:is(.nh-tight,.nh-norif) > #oot-home-riffley{display:none !important;}',   // HOME-CROWDED: a panel too short for the newcomer's lines (js/oot-newhere.js)
+    // Another band's gig today runs along the foot of the photo: on a phone he sits above it with the links, whether it is one line or two; on a tablet it starts after
+    // him (a margin: the tablet styles' own left, in their layer, wins over any here).
+    P + '#home-social-row:has(#oot-tonight-other) > #oot-home-riffley{bottom:58px !important;}',
+    P + '#home-social-row:has(> #oot-home-riffley):has(#oot-tonight-other .tn-other-row:nth-child(2)) > #oot-home-riffley{bottom:106px !important;}',
+    P + '#home-social-row:has(#oot-tonight-other .tn-other-row:nth-child(2)) #oot-home-photo .oot-home-links{bottom:104px !important;}',
+    T + '#home-social-row:has(> #oot-home-riffley) > #oot-tonight-other{margin-left:149px !important;}',
+    T + '#home-social-row:has(> #oot-home-riffley[data-look="r"]) > #oot-tonight-other{margin-left:64px !important;}',
+    // Display mode's choice: two equal halves, the chosen one filled, as My notifications draws its own.
+    X + '.dm-riffley{margin:14px 0 0;padding:14px 0 0;border-top:1px solid var(--sh-line,rgba(143,194,255,.3));}',
+    X + '.dm-riffley .dm-rif-name{font:600 16px/1.3 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;color:var(--sh-value,#fff) !important;-webkit-text-fill-color:currentColor !important;}',
+    X + '.dm-riffley .dm-rif-seg{display:flex;gap:8px;margin:10px 0 0;}',
+    X + '.dm-riffley .dm-rif-seg button{flex:1 1 0;min-width:0;min-height:44px !important;margin:0 !important;padding:8px 6px !important;border:1.5px solid var(--sh-secondary-line,#7fa8e6) !important;border-radius:12px !important;background:var(--sh-secondary-bg,transparent) !important;box-shadow:none !important;color:var(--sh-secondary-ink,#e6effc) !important;-webkit-text-fill-color:currentColor !important;font:600 15px/1.2 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;cursor:pointer;touch-action:manipulation;}',
+    X + '.dm-riffley .dm-rif-seg button[aria-pressed="true"]{background:var(--sh-icon,#b3d0f7) !important;border-color:var(--sh-icon,#b3d0f7) !important;color:var(--sh-bg,#17439a) !important;font-weight:700 !important;}',
+    X + '.dm-riffley .dm-rif-note{margin:8px 0 0 !important;font:400 13px/1.45 "Exo 2",sans-serif !important;color:var(--sh-muted,#c3d3ec) !important;-webkit-text-fill-color:currentColor !important;}'
+  ].join('\n');
+  (document.head || document.documentElement).appendChild(st);
+}
+/** Just the R: the same locked file, its name past the button's edge. Only the button on Home may do this (the bandleader, Jan 2). */
+function _ootHmRCss(sel){
+  return sel + ' .oot-rif-pill{display:block !important;position:relative !important;width:46px !important;height:46px !important;padding:0 !important;border-radius:10px !important;overflow:hidden !important;}' +
+    sel + ' .oot-rif-pill img{position:absolute !important;left:6px !important;top:2.5px !important;width:101.3px !important;height:40.9px !important;}' + sel + ' > button{border-radius:10px !important;}';
+}
+function _ootRifPill(){ return '<span class="oot-rif-pill" aria-hidden="true"><img src="brand/Riffley.svg" alt="" draggable="false"></span>'; }
+/** Riffley is offered here: a band, in a build that has him. Known from the first screen on, before his own files arrive. */
+function _ootRiffleyOn(){ try { return !!(_ootIsBandMode() && window.OOT_ASSIST && OOT_ASSIST.on && OOT_ASSIST.on() && _ootBandIdNow()); } catch(e){ return false; } }
+function _ootRiffleyOpen(){ _ootOpenLate(OOT_BRAND.assistant, function(){ return !!window.OOT_ASSIST_UI && OOT_ASSIST_UI.offered(); }, function(){ OOT_ASSIST_UI.open(); }); }
+/** Whole logo or just the R, on Home: each person's choice, on their own phone (Home ⋮ → Display mode). */
+function _ootRiffleyLook(set){
+  try { if(set) localStorage.setItem('oot_riffley_home', set); return localStorage.getItem('oot_riffley_home') === 'r' ? 'r' : 'whole'; } catch(e){ return set || 'whole'; }
+}
+/** Riffley's button on Home. Over the photo panel, so it takes no room: nothing moves when it comes or goes. */
+function _ootRenderHomeRiffley(){
+  var row = document.getElementById('home-social-row'), el = document.getElementById('oot-home-riffley');
+  if(!row || !_ootRiffleyOn()){ if(el) el.remove(); return; }
+  _ootHmCss();
+  if(!el){
+    el = document.createElement('div'); el.id = 'oot-home-riffley';
+    el.innerHTML = '<button type="button" aria-label="' + _ootE(OOT_BRAND.assistant) + ', AI assistant">' + _ootRifPill() + '</button>';
+    el.onclick = function(e){ e.stopPropagation(); e.preventDefault(); };   // a near miss does nothing: never the photo under it
+    el.firstChild.onclick = function(e){ e.stopPropagation(); _ootRiffleyOpen(); };
+  }
+  if(el.getAttribute('data-look') !== _ootRiffleyLook()) el.setAttribute('data-look', _ootRiffleyLook());
+  if(el.parentNode !== row) row.appendChild(el);
+}
+/** The band's name on its banner: 25 px on one line; else 20 px on one line; else 20 px on as many as it needs. Measured, never cut. */
+function _ootFitBandName(box){
+  var t = box && box.firstChild; if(!t || !box.clientWidth) return;
+  box.classList.remove('hm-long'); box.style.whiteSpace = 'nowrap';
+  var fits = t.getBoundingClientRect().width <= box.clientWidth + .5;
+  box.style.whiteSpace = ''; box.classList.toggle('hm-long', !fits);
+}
+/** A band logo with no ground of its own whose edge is nearly as dark as the banner would vanish on it: a thin light glow
+ *  follows its shape (never a box, never another colour). Read from the picture once. */
+var _ootLogoDim = {};
+function _ootLogoNeedsGlow(img, light){
+  var key = (light ? 'l' : 'd') + img.src.length + img.src.slice(-60); if(key in _ootLogoDim) return _ootLogoDim[key];
+  var out = false;
+  try {
+    var k = Math.min(192 / img.naturalWidth, 104 / img.naturalHeight), w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+    var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
+    var d = g.getImageData(0, 0, w, h).data, edge = 0, dim = 0, ground = light ? [23, 67, 154] : [11, 38, 96];
+    var lin = function(v){ v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+    var lum = function(a, b, e){ return .2126 * lin(a) + .7152 * lin(b) + .0722 * lin(e); }, G = lum(ground[0], ground[1], ground[2]) + .05;
+    for(var y = 1; y < h - 1; y++) for(var x = 1; x < w - 1; x++){
+      var i = (y * w + x) * 4; if(d[i + 3] < 128) continue;
+      if(d[i - 1] > 40 && d[i + 7] > 40 && d[i - w * 4 + 3] > 40 && d[i + w * 4 + 3] > 40) continue;   // not on the shape's edge
+      edge++; var L = lum(d[i], d[i + 1], d[i + 2]) + .05; if(Math.max(L, G) / Math.min(L, G) < 2.5) dim++;
+    }
+    out = edge > 12 && dim / edge > .3;
+    _ootLogoDim[key] = out;
+  } catch(e){}
+  return out;
+}
+function _ootHmBanner(){
+  var el = document.createElement('div'); el.className = 'hm-banner';
+  // A picture character keeps its own colours; the rest of the name takes the gold.
+  var name = _ootE(_ootBandName()); try { name = name.replace(new RegExp('\\p{Extended_Pictographic}[\\p{Emoji_Modifier}\\uFE0F\\u200D\\p{Extended_Pictographic}]*', 'gu'), '<i>$&</i>'); } catch(e){}
+  el.innerHTML = '<svg class="hm-beam" viewBox="0 0 364 80" preserveAspectRatio="none" aria-hidden="true" focusable="false"><defs><filter id="hmBeamBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter>' +
+    '<linearGradient id="hmBeamInk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f8dff" stop-opacity=".62"/><stop offset="1" stop-color="#4f8dff" stop-opacity=".16"/></linearGradient></defs>' +
+    '<g filter="url(#hmBeamBlur)" fill="url(#hmBeamInk)"><path d="M14 -14H34L196 96H66Z"/><path d="M330 -14H350L298 96H168Z"/></g></svg>' +
+    '<div class="hm-bn"><div class="hm-bandname" role="heading" aria-level="2"><span>' + name + '</span></div></div>';
+  var box = el.querySelector('.hm-bandname'), refit = function(){ _ootFitBandName(box); };
+  if(_ootBrand.logoSrc){
+    var img = document.createElement('img'); img.className = 'hm-bandlogo'; img.alt = ''; img.draggable = false;
+    img.onload = function(){ img.classList.toggle('hm-lit', _ootLogoNeedsGlow(img, document.body.classList.contains('light'))); refit(); };
+    img.onerror = function(){ img.remove(); refit(); };
+    img.src = _ootBrand.logoSrc; box.parentNode.appendChild(img);
+  }
+  el._ootRefit = refit;
+  try { if(window.ResizeObserver) new ResizeObserver(refit).observe(el); } catch(e){}
+  try { document.fonts.ready.then(refit); } catch(e){}
+  return el;
+}
+/** The logo row, Riffley's pill and the band's banner, in that order, into the empty sheet. */
+function _ootHmTop(sheet, close){
+  _ootHmCss();
+  var fb = _ootFbOnNow(), name = _ootE(OOT_BRAND.name);
+  // Request 326 (MENU-LOGO-TAP): the product logo opens Send feedback, where a musician tells the team what they think.
+  sheet.innerHTML = '<div class="songs-sheet-head hm-top">' + (fb ? '<button type="button" class="hm-glrow hm-glrow-btn" aria-label="' + name + ': send feedback">' : '<div class="hm-glrow">') +
+    '<img src="icon-192.png" alt="" width="56" height="56"><span class="hm-glword" role="img" aria-label="' + name + '"></span>' + (fb ? '</button>' : '</div>') +
+    (window.OOT_FIND ? '<button type="button" class="oot-find-entry hm-find" aria-label="Find anything: search features, lessons, songs and setlists">' +
+      '<svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="8.6" cy="8.6" r="5.6"/><path d="M13 13l4.4 4.4"/></svg></button>' : '') +
+    '<button type="button" class="songs-sheet-x" aria-label="Close menu">×</button></div>';
+  var find = sheet.querySelector('.hm-find');
+  if(find) find.onclick = function(e){ e.stopPropagation(); close(); setTimeout(function(){ OOT_FIND.open(); }, 0); };
+  if(_ootRiffleyOn()){
+    // A menu row to the rest of the app (Find's Take me there, and Back to this menu), drawn as his logo.
+    var r = document.createElement('button'); r.type = 'button'; r.className = 'songs-sheet-btn hm-assist';
+    r.setAttribute('aria-label', OOT_BRAND.assistant + ', AI assistant');
+    r.innerHTML = '<span class="songs-sheet-btn-label">Ask ' + _ootE(OOT_BRAND.assistant) + '</span>' + _ootRifPill();
+    r.onclick = function(e){ e.stopPropagation(); close(); _ootRiffleyOpen(); };
+    sheet.appendChild(r);
+  }
+  sheet.appendChild(_ootHmBanner());
+}
+/** Display mode: Riffley's button on Home, where he is offered. It changes on Home at once. */
+function _ootRiffleyLookRow(ov){
+  var mo = ov.querySelector('.mo'), row = ov.querySelector('.dm-riffley');
+  if(!mo || !_ootRiffleyOn()){ if(row) row.remove(); return; }
+  if(!row){
+    row = document.createElement('div'); row.className = 'dm-riffley';
+    row.innerHTML = '<div class="dm-rif-name" id="dm-rif-name">' + _ootE(OOT_BRAND.assistant) + ' button</div>' +
+      '<div class="dm-rif-seg" role="group" aria-labelledby="dm-rif-name"><button type="button" data-look="whole">Whole logo</button><button type="button" data-look="r">Just the R</button></div>' +
+      '<p class="dm-rif-note">On Home. Affects this device only.</p>';
+    row.onclick = function(e){ var b = e.target.closest('button[data-look]'); if(!b) return; _ootRiffleyLook(b.getAttribute('data-look')); show(); _ootRenderHomeRiffley(); };
+    mo.appendChild(row);
+  }
+  function show(){ row.querySelectorAll('button[data-look]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-look') === _ootRiffleyLook())); }); }
+  show();
+}
 /**
  * Home ⋮ (Dec 10, Rich: "a 3rd format" — design review: the same bottom sheet as every other tab, grouped, Help first).
  * The backdrop is #home-menu-popup (closing any pop menu closes it); the sheet is #home-action-sheet. Groups, top to
  * bottom: Help · Band · Make it yours (leaders) · Me · Bands · About · Admin (beta administrator, collapsed) · Sign out.
+ * Above them in a band (HOME-MENU-TOP, Jan 2): the logo row with search and the ×, Riffley, the band's banner (_ootHmTop).
  */
 function toggleHomeMenu(ev){
   if(ev) ev.stopPropagation();
@@ -36271,17 +36479,16 @@ function toggleHomeMenu(ev){
   var sheet = document.createElement('div'); sheet.id = 'home-action-sheet'; sheet.className = 'oot-action-sheet';
   sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', 'Home options');
   sheet.onclick = function(e){ e.stopPropagation(); };
-  sheet.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close menu">×</button>' +
-    // Request 326 (MENU-LOGO-TAP): the product logo opens Send feedback, where a musician tells the team what they think.
-    (band ? (_ootFbOnNow() ? '<button type="button" class="hm-glrow hm-glrow-btn" aria-label="' + _ootE(OOT_BRAND.name) + ': send feedback">' : '<div class="hm-glrow">') +
-      '<img src="icon-192.png" alt="" width="56" height="56"><span class="hm-glword" role="img" aria-label="' + _ootE(OOT_BRAND.name) + '"></span>' + (_ootFbOnNow() ? '</button>' : '</div>') : '') +
-    '<div class="songs-sheet-head">' + (band ? '' : '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">') + '<div style="flex:1;min-width:0;">' +
-    '<div class="songs-sheet-title">Menu</div><div class="songs-sheet-sub">' + _ootE(band ? _ootBandName() : 'Out of Time') + '</div></div></div>';
+  if(band) _ootHmTop(sheet, function(){ pop.remove(); });
+  else sheet.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close menu">×</button><div class="songs-sheet-head"><img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
+    '<div style="flex:1;min-width:0;"><div class="songs-sheet-title">Menu</div><div class="songs-sheet-sub">' + _ootE(band ? _ootBandName() : 'Out of Time') + '</div></div></div>';
   sheet.querySelector('.songs-sheet-x').onclick = function(e){ e.stopPropagation(); pop.remove(); };
   var glBtn = sheet.querySelector('.hm-glrow-btn'); if(glBtn) glBtn.onclick = function(e){ e.stopPropagation(); pop.remove(); _ootFbOpen(); };
   function mk(label, ico, onClick, opts){
     opts = opts || {};
     var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn' + (opts.cls ? ' ' + opts.cls : '');
+    // Version C (649): line icons in a band's menu; Help keeps its play button.
+    if(band && OOT_HM_ICONS[ico] && !/\bhm-help\b/.test(opts.cls || '')) ico = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false">' + OOT_HM_ICONS[ico] + '</svg>';
     b.innerHTML = '<span class="songs-sheet-btn-icon" aria-hidden="true">' + ico + '</span><span style="flex:1;min-width:0;"><span class="songs-sheet-btn-label">' + label + '</span>' +
       (opts.sub ? '<span class="songs-sheet-btn-sub">' + opts.sub + '</span>' : '') + '</span>';
     b.onclick = function(ev2){ ev2.stopPropagation(); pop.remove(); onClick(); };
@@ -36304,7 +36511,7 @@ function toggleHomeMenu(ev){
   if(!band) gHelp.items.push(mk('What’s new', '★', function(){ if(typeof showWhatsNewLog === 'function') showWhatsNewLog(); }));
   // Band
   gBand.items.push(mk('Announcements', '📣', band ? function(){ _ootOpenAnnouncements(); } : function(){ if(typeof openAnnouncementsModal === 'function') openAnnouncementsModal(); },
-    { sub: band ? 'Every band announcement, including ones you dismissed' : '' }));
+    { sub: band ? 'Every one, even ones you dismissed' : '' }));
   if(band && _ootBandCanSeeActivity()) gBand.items.push(mk('Band activity', '〰', function(){ if(typeof showMemberActivityModal === 'function') showMemberActivityModal(); }, { sub: 'Who changed what, and when' }));
   // Make it yours: owners and admins of a private band (logo, Home photo, social links).
   if(band && _ootIsBandAdmin()){
@@ -36313,14 +36520,12 @@ function toggleHomeMenu(ev){
     // TAGLINE-HOME (MEDIA-SHEET-SIMPLE): the words under the logo moved here from the logo sheet, after the two pictures.
     var tgNow = _ootBandTaglineForEditor();
     gYours.items.push(mk('Words under the logo', '❝', function(){ _ootEditTagline(); }, { cls: 'hm-tagline', sub: tgNow ? _ootE(tgNow) : 'A short line under the logo on Home' }));
-    gYours.items.push(mk(_ootHasBandLinks() ? 'Band links (Facebook, Instagram, YouTube)' : 'Add social links', '🔗', function(){ _ootOpenBandLinks(); }, { sub: 'Shown on the Home photo' }));
+    gYours.items.push(mk(_ootHasBandLinks() ? 'Band links' : 'Add social links', '🔗', function(){ _ootOpenBandLinks(); }, { sub: _ootHasBandLinks() ? 'Facebook, Instagram and YouTube, on Home' : 'Shown on the Home photo' }));
   }
-  // ASSIST-P2 (staging only): the Assistant box first in Band (js/oot-assist-ui.js).
-  if(band && window.OOT_ASSIST && OOT_ASSIST.on && OOT_ASSIST.on() && _ootBandIdNow()) gBand.items.unshift(mk('Ask ' + OOT_BRAND.assistant, OOT_ASSIST.ICON, function(){ _ootOpenLate(OOT_BRAND.assistant, function(){ return !!window.OOT_ASSIST_UI && OOT_ASSIST_UI.offered(); }, function(){ OOT_ASSIST_UI.open(); }); }, { cls: 'hm-assist', sub: 'Your AI assistant: say it, and the form is filled in' }));
   if(!band) gYours.items.push(mk('Band image', '🖼', function(){ if(typeof showBandImageModal === 'function') showBandImageModal(); }));
   // Me
   gMe.items.push(mk(band ? 'My notifications' : 'Notifications', '🔔', function(){ if(typeof showNotificationsModal === 'function') showNotificationsModal(); }, { cls: 'hm-notif', sub: 'Choose what you hear about' }));
-  gMe.items.push(mk('Display mode', '☀', function(){ if(typeof showDisplayModeModal === 'function') showDisplayModeModal(); }, { sub: 'Light or dark' }));
+  gMe.items.push(mk('Display mode', '☀', function(){ if(typeof showDisplayModeModal === 'function') showDisplayModeModal(); }, { sub: _ootRiffleyOn() ? 'Light or dark, and your ' + OOT_BRAND.assistant + ' button' : 'Light or dark' }));
   gMe.items.push(mk('Arrange tabs', '☰', function(){ if(typeof openReorder === 'function') openReorder(); }, { sub: 'Put the tabs in your order' }));
   gMe.items.push(mk('Privacy & data', '🔒', function(){ if(typeof showPrivacyModal === 'function') showPrivacyModal(); }));
   // Bands: switch (2+ bands) and create another.
@@ -36345,8 +36550,6 @@ function toggleHomeMenu(ev){
   if(band && (_ootBetaRun.inBeta || _ootIsBandAdmin())) gAbout.items.push(mk('About the beta', '🧪', function(){ _ootBetaNotice(); }));
   if(window.OOT_SWITCH && window.OOT_SWITCH.offered()) gAbout.items.push(mk('Switch account (staging)', '⇆', function(){ window.OOT_SWITCH.open(); }, { cls: 'hm-switch-account' }));
   if(_ootFbOnNow()) gAbout.items.push(mk(_ootFbEntryLabel(), '💬', function(){ _ootFbOpen(); }, { cls: 'oot-fb-entry' }));
-  // FIND-ANYTHING (the bandleader, Dec 25: "we need a search function"): the box first, above Help (js/oot-find.js).
-  if(band && window.OOT_FIND) sheet.appendChild(OOT_FIND.entry(function(){ pop.remove(); }));
   groups.forEach(function(g){
     if(!g.items.length) return;
     var h = document.createElement('div'); h.className = 'hm-group'; h.textContent = g.title; sheet.appendChild(h);
@@ -36356,6 +36559,7 @@ function toggleHomeMenu(ev){
   sheet.appendChild(mk('Sign out', '⎋', function(){ if(typeof confirmSignOut === 'function') confirmSignOut(); }, { cls: 'hm-signout' }));
   pop.appendChild(sheet);
   document.body.appendChild(pop);
+  var bn = sheet.querySelector('.hm-banner'); if(bn) bn._ootRefit();   // before it is drawn
 }
 
 // ── WHAT'S NEW BANNER ─────────────────────────────────────────────────────

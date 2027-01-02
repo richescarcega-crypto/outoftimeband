@@ -62,7 +62,7 @@ test('TALK4 a record that isn\'t there is said to be missing, never guessed; som
 });
 
 test('TALK5 the words that fill forms today still do: they are left to the forms, before and during a conversation', () => {
-  const forms = ['Gig at the Blue Note Friday the 15th, load-in 6', 'Add Valerie and Superstition to our songs', 'I can\'t make the 22nd', 'A venue offered us March 3rd. Ask the band', 'Rehearse Tuesday or Wednesday next week, 7 to 10', 'pay me back $35 for cables', 'tell everyone wear black Friday', 'split the $800 evenly'];
+  const forms = ['Gig at the Blue Note Friday the 15th, load-in 6', 'Gig at Elks Lodge Friday, 8 to 11', 'I\'m away next weekend', 'Add Valerie to our songs', 'Gig at Elks Lodge, 8 to 11', 'Ask the band to rehearse at 7', 'I can\'t play that day', 'Dentist, 2 to 3', 'Add Valerie and Superstition to our songs', 'I can\'t make the 22nd', 'A venue offered us March 3rd. Ask the band', 'Rehearse Tuesday or Wednesday next week, 7 to 10', 'pay me back $35 for cables', 'tell everyone wear black Friday', 'split the $800 evenly'];
   for (const f of forms) for (const lead of [[], ['When\'s our next gig?']]) assert.equal(walk(lead.concat(f), view('owner')).form, true, f);
 });
 

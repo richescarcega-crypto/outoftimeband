@@ -57,7 +57,7 @@ test('YT1 the band\'s YouTube page: added by the leader, three buttons a thumb c
   await waitForToast(k, (t) => t.text === 'Band links saved'); await k.waitForSelector('#oot-home-photo .oot-link-yt');
   assert.deepEqual(await links(k), [['oot-link-yt', 'Copper Lane on YouTube', YT]]);
   // Then Facebook and Instagram beside it, from the menu's Band links.
-  await openLinks(k, 'Band links (Facebook, Instagram, YouTube)');
+  await openLinks(k, 'Band links');
   assert.equal(await k.inputValue('#oot-links .links-yt'), YT, 'the saved link is there to change');
   await k.fill('#oot-links .links-fb', 'facebook.com/copperlane'); await k.fill('#oot-links .links-ig', '@copperlane'); await k.click('#oot-links .links-save');
   await k.waitForSelector('#oot-home-photo .oot-link-fb');
@@ -99,7 +99,7 @@ test('YT1 the band\'s YouTube page: added by the leader, three buttons a thumb c
   assert.ok(await r.isVisible('#oot-home-photo .oot-home-links'));
 
   // Taken away again: it leaves Rue's Home by itself.
-  await openLinks(k, 'Band links (Facebook, Instagram, YouTube)'); await k.fill('#oot-links .links-yt', ''); await k.click('#oot-links .links-save');
+  await openLinks(k, 'Band links'); await k.fill('#oot-links .links-yt', ''); await k.click('#oot-links .links-save');
   await r.waitForSelector('#oot-home-photo .oot-link-yt', { state: 'detached', timeout: 15000 }).catch(async () => { await r.reload(); await J.homeShows(r, 'Copper Lane'); await r.waitForSelector('#oot-home-photo .oot-link-ig'); });
   assert.deepEqual((await links(r)).map((x) => x[0]), ['oot-link-fb', 'oot-link-ig']);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');

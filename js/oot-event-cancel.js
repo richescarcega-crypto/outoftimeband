@@ -355,9 +355,12 @@
     // CAL-KEY-ONE-SPOT (Dec 27, the bandleader: the key "moved", the overview shows it on the left): upright the key is
     // always bottom left, under the logo, with or without the pills, so it never jumps. The return button takes the top right.
     '@media (orientation:portrait){' + HB + ':not(:has(.cal-next-compact:not([hidden]))) .oot-hero-actions{left:12px !important;right:auto !important;top:auto !important;bottom:3px !important}}',
-    // CAL-LOGO-SIZE (Dec 27, the bandleader: "the logo on the calendar app header is too small"): the logo keeps the other
-    // tabs' size; it starts 8 px higher so the key still fits under it.
-    '@media (orientation:portrait){' + HB + ' .oot-hero-inner > :is(.oot-hero-logo,.oot-hero-mark){margin-top:-8px !important}}',
+    // CAL-LOGO-STILL (Jan 2, the bandleader: the logo jumped on this tab): the logo keeps the exact size and spot it has on
+    // every other tab, nothing under it. CAL-KEY-CORNER (Jan 2: "Use bottom right corner"): upright on a phone the key sits in
+    // the corner, its drawing in line with the pills' right edge, and never moves; the return button goes to its left.
+    '@media (orientation:portrait){' + X5 + ':not(.oot-tablet) body.oot-band-mode #sc-cal#sc-cal #calendar-hero#calendar-hero .oot-hero-actions{left:auto !important;right:0 !important;top:auto !important;bottom:0 !important;width:48px !important;height:44px !important;pointer-events:none !important}' +   // the key itself takes taps; its empty box lay over the × of Rehearsal proposals
+      X5 + ':not(.oot-tablet) body.oot-band-mode #sc-cal#sc-cal #calendar-hero#calendar-hero #calendar-hero-menu-btn{width:100% !important;height:100% !important}' +
+      X5 + ':not(.oot-tablet) body.oot-band-mode #sc-cal#sc-cal #calendar-hero#calendar-hero:has(.cal-next-compact:not([hidden])) #calendar-hero-today{right:56px !important}}',
     HB + ':not(:has(.cal-next-compact:not([hidden]))) #calendar-hero-today{top:6px !important;transform:none !important}',
     HB + ':not(:has(.cal-next-compact:not([hidden]))) #calendar-hero-today:active{transform:scale(.96) !important}',
     // …and on a phone held sideways (one 72 px band, no room under the logo) it sits just left of the two pills, centred.

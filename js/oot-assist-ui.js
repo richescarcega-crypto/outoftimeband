@@ -214,7 +214,6 @@
   // The same raised specificity js/oot-assist.js uses (the sheets' own button styles go to 11 :not()s).
   var X = ':root' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map(function (n) { return ':not(#_' + n + ')'; }).join('') + ' ';
   var NAME = (W.OOT_BRAND && W.OOT_BRAND.assistant) || 'Riffley';
-  var ICON = (A() || {}).ICON || '';
   /** RIFFLEY: the hello, on a phone's first two openings only; the words under the name always say what this is. */
   var HELLO_KEY = 'oot_riffley_hello';
   function hello() {
@@ -224,16 +223,12 @@
   var css = [
     X + '#oot-assist .as-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}',
     // The logo is the size of the X, so it stays the junior of the app's own logo (56 px); the X centres on it. AI Assistant nestles right of the R's leg, under the rest of the name (the bandleader, Dec 30).
-    X + '#oot-assist .as-logo{display:block;line-height:0;}',
-    X + '#oot-assist .as-logo img{display:block;width:99px;height:40px;object-fit:contain;object-position:left center;}',
-    X + '#oot-assist .as-logo .as-logo-l{display:none;}',
-    X + 'body.light #oot-assist .as-logo .as-logo-l{display:block;}',
-    X + 'body.light #oot-assist .as-logo .as-logo-d{display:none;}',
+    X + '#oot-assist .as-logo{display:flex;align-items:center;box-sizing:border-box;width:131px;height:46px;padding:0 16px;border-radius:23px;background:linear-gradient(100deg,#2FF5DC,#6ACBFF,#FF8FD8);line-height:0;}',   // the same blend as the form link, dark and light
+    X + '#oot-assist .as-logo img{display:block;width:99px;height:40px;max-width:none;}',
     X + '#oot-assist.as-from .as-task-chip:disabled{opacity:1 !important;cursor:default;}',
     X + '#oot-assist.as-from .as-task-chip:disabled .as-task-change{display:none !important;}',
-    X + '#oot-assist .as-hello{margin:6px 0 4px;font:600 15px/1.4 "Exo 2",sans-serif;color:var(--sh-value,#fff);}',
+    X + '#oot-assist .as-hello{margin:8px 0 14px;font:600 15px/1.4 "Exo 2",sans-serif;color:var(--sh-value,#fff);}',
     X + 'body.light #oot-assist .as-hello{color:#1c2f52;}',
-    X + '#oot-assist .as-sub{margin:2px 0 10px;font:500 13px/1.4 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);}',
     X + '#oot-assist .as-text{width:100%;min-height:132px;resize:vertical;font:500 16px/1.45 "Exo 2",sans-serif;box-sizing:border-box;}',
     X + '#oot-assist .as-count{text-align:right;font:500 11px/1.2 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);margin:4px 2px 0;min-height:13px;}',
     X + '#oot-assist .as-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px;}',
@@ -355,6 +350,7 @@
     X + 'body.light #oot-assist .as-field.as-on{border-color:#b88a00;box-shadow:0 0 0 3px rgba(245,197,24,.3);}',
     X + '#oot-assist .as-s-ic{display:flex;flex:0 0 auto;color:#b3d0f7;}',
     X + 'body.light #oot-assist .as-s-ic{color:#4a5a78;}',
+    '@media (max-width:379px){' + X + '#oot-assist .as-s-ic{display:none;}}',   // "What do you want to do?" was cut off on a small phone
     X + '#oot-assist .as-find{flex:1;min-width:0;width:100% !important;height:auto;min-height:24px !important;max-height:120px;margin:0 !important;padding:0 !important;border:0 !important;outline:0 !important;box-shadow:none !important;background:transparent !important;resize:none;overflow:hidden;color:var(--sh-value,#fff) !important;-webkit-text-fill-color:currentColor !important;font:500 17px/1.35 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;}',
     X + '#oot-assist .as-find::placeholder{color:rgba(216,228,248,.75);-webkit-text-fill-color:rgba(216,228,248,.75);opacity:1;}',
     X + 'body.light #oot-assist .as-find{color:#0b1830 !important;}',
@@ -366,6 +362,8 @@
     '@keyframes as-listen{50%{box-shadow:0 0 0 10px rgba(245,197,24,.18)}}',
     '@media (prefers-reduced-motion: reduce){' + X + '#oot-assist .as-mic.as-listening{animation:none;box-shadow:0 0 0 6px rgba(245,197,24,.25) !important;}}',
     X + '#oot-assist .as-mic-hint{margin:8px 4px 0;text-align:center;font:500 13px/1.4 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);}',
+    X + '#oot-assist .as-mic-hint.as-two:not([hidden]){display:flex;gap:10px;margin:7px 0 0;white-space:nowrap;}',
+    X + '#oot-assist .as-mic-hint.as-two span:first-child{flex:1;min-width:0;}', X + '#oot-assist .as-mic-hint.as-two span:last-child{flex:0 0 58px;display:flex;justify-content:center;}',
     X + '#oot-assist .as-mic-hint.as-tip{color:var(--sh-value,#fff);font-weight:700;}',
     X + 'body.light #oot-assist .as-mic-hint{color:#4a5a78;}',
     X + 'body.light #oot-assist .as-mic-hint.as-tip{color:#1c2f52;}',
@@ -381,8 +379,8 @@
     X + 'body.light #oot-assist .as-talk-say{color:#1c2f52;}',
     X + '#oot-assist .as-lbl{margin:18px 2px 8px;font:700 12.5px/1.2 "Exo 2",sans-serif;letter-spacing:.8px;text-transform:uppercase;color:var(--sh-title,#f5c518);}',
     X + 'body.light #oot-assist .as-lbl{color:#7a5800;}',
-    X + '#oot-assist .as-ex{display:block;width:100% !important;margin:0 0 8px !important;padding:11px 14px !important;min-height:44px;border-radius:14px !important;border:1px dashed rgba(206,226,255,.35) !important;background:transparent !important;box-shadow:none !important;text-align:left;color:rgba(230,240,255,.78) !important;-webkit-text-fill-color:currentColor !important;font:italic 500 15px/1.3 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;cursor:pointer;}',
-    X + 'body.light #oot-assist .as-ex{border-color:#9db4d8 !important;color:#3a4a66 !important;}',
+    X + '#oot-assist .as-ex{display:block;width:100% !important;margin:0 0 8px !important;padding:11px 14px !important;min-height:44px;border-radius:14px !important;border:1px solid rgba(206,226,255,.45) !important;background:transparent !important;box-shadow:none !important;text-align:left;color:#eaf2ff !important;-webkit-text-fill-color:currentColor !important;font:500 15px/1.3 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;cursor:pointer;}',
+    X + 'body.light #oot-assist .as-ex{border-color:#9db4d8 !important;color:#1c2f52 !important;}',
     X + '#oot-assist .as-rcard{display:flex !important;gap:12px;align-items:flex-start;width:100% !important;margin:0 0 8px !important;padding:14px !important;border-radius:14px !important;border:0 !important;background:var(--sh-card,#1f51ab) !important;box-shadow:none !important;text-align:left;color:var(--sh-value,#fff) !important;-webkit-text-fill-color:currentColor !important;letter-spacing:0 !important;text-transform:none !important;height:auto !important;min-height:0 !important;cursor:pointer;}',
     X + 'body.light #oot-assist .as-rcard{background:#fff !important;color:#1c2f52 !important;border:1px solid #d5deec !important;}',
     X + '#oot-assist .as-rcard.as-best{border:1.5px solid #f5c518 !important;padding:16px 14px !important;cursor:default;}',
@@ -582,13 +580,13 @@
     rehearsalNew: 'cal', customDate: 'cal', personal: 'cal', addSong: 'note', addContact: 'ask', otherIncome: 'money', reimburseMate: 'money', venueDetails: 'edit' };
   var MIC_SVG = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z" fill="currentColor"/></svg>';
   var SRCH_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
-  /** "Try saying": a few things to say, only for actions this person may use. */
-  var TRY = [
-    ['gig', '\u201cGig at the Blue Note Friday the 15th, load-in 6\u201d'],
-    ['addSongs', '\u201cAdd Valerie and Superstition to our songs\u201d'],
-    ['busy', '\u201cI can\u2019t make the 22nd\u201d'],
-    ['gigOffer', '\u201cA venue offered us March 3rd. Ask the band\u201d'],
-    ['rehearsal', '\u201cRehearse Tuesday or Wednesday next week, 7 to 10\u201d']
+  /** "Tap one to try it": a few things to say, only for actions this person may use. */
+  var TRY = [   // what bands really say; no dates that go stale; short enough for one line on a small phone
+    ['gig', '\u201cGig at Elks Lodge Friday, 8 to 11\u201d'],
+    ['busy', '\u201cI\u2019m away next weekend\u201d'],
+    ['addSongs', '\u201cAdd Valerie to our songs\u201d'],
+    ['question', '\u201cWho hasn\u2019t answered yet?\u201d'],
+    ['rehearsal', '\u201cRehearse Tuesday or Wednesday at 7\u201d']
   ];
   /** What's offered when the words could be anything, likeliest first. */
   var UNPLACED = ['personal', 'busy', 'gig', 'gigOffer', 'rehearsal', 'customDate', 'announcement'];
@@ -636,25 +634,25 @@
     var chat = talkOn() && !from;   // RIFFLEY-TALK's questions and answers belong to Home's page, never to a form's
     if (chat && d.chip === 'question') d = { text: d.text, chip: '' };
     var chip = from ? from.action : opts.action && allowed.indexOf(opts.action) >= 0 ? opts.action : (d.chip && allowed.indexOf(d.chip) >= 0 ? d.chip : '');
+    var forms = TRY.filter(function (t) { return t[0] !== 'question' && allowed.indexOf(t[0]) >= 0; });
     var ov = doc.createElement('div'); ov.id = 'oot-assist'; ov.className = 'oot-sheet-ov oot-action-backdrop'; ov.style.display = 'flex';
     var closeBtn = typeof W._ootCloseBtn === 'function' ? W._ootCloseBtn('as-close') : '<button type="button" class="oot-x as-close" aria-label="Close">×</button>';
     ov.innerHTML = '<div class="onb-card oot-sheet-card oot-action-sheet as-card" role="dialog" aria-modal="true" aria-label="' + NAME + ', your ' + esc(W.OOT_BRAND.name) + ' AI Assistant">' +
-      '<div class="as-head"><span class="as-logo" aria-hidden="true"><img class="as-logo-d" src="brand/Riffley-dark.svg" alt="" width="99" height="40"><img class="as-logo-l" src="brand/Riffley-light.svg" alt="" width="99" height="40"></span>' + closeBtn + '</div>' +
+      '<div class="as-head"><span class="as-logo" aria-hidden="true"><img src="brand/Riffley.svg" alt="" width="99" height="40"></span>' + closeBtn + '</div>' +
       hello() +
-      '<div class="as-sub">For <b>' + esc(call('_ootBandName') || 'your band') + '</b></div>' +
       // Step 1 (ASSIST-SEARCH-BAR): one bar, a big mic, things to try; what it heard shows under the bar.
       '<div class="as-step-find">' + (chat ? '<div class="as-log" role="log" aria-live="polite" aria-label="Your questions and ' + NAME + '\u2019s answers" hidden></div>' : '') +
         '<div class="as-bar"><label class="as-field"><span class="as-s-ic">' + SRCH_SVG + '</span>' +
           '<textarea class="as-find" rows="1" maxlength="4000" enterkeyhint="search" autocomplete="off" aria-label="What do you want to do?" placeholder="What do you want to do?"></textarea></label>' +
           '<button type="button" class="as-mic" aria-label="Say it">' + MIC_SVG + '</button></div>' +
-        '<div class="as-mic-hint" role="status" aria-live="polite">Tap the mic and say it, or type it.</div>' +
+        '<div class="as-mic-hint as-two" role="status" aria-live="polite">' + HINT + '</div>' +
         '<div class="as-talk"><button type="button" class="as-chip as-talk-b" hidden></button></div>' +
         (chat ? '<button type="button" class="as-over" hidden>Start over</button>' : '') +
         '<div class="as-results" aria-live="polite"></div>' +
-        '<div class="as-try"><div class="as-lbl">Try saying</div>' + (from && from.chooser && FORMS() ? FORMS().TRY : TRY).filter(function (t) { return allowed.indexOf(t[0]) >= 0; }).slice(0, 4).map(function (t) {
+        '<div class="as-try"><div class="as-lbl">Tap one to try it</div>' + (from && from.chooser && FORMS() ? FORMS().TRY : forms.length ? TRY : []).filter(function (t) { return t[0] === 'question' ? chat : allowed.indexOf(t[0]) >= 0; }).slice(0, 4).map(function (t) {
           return '<button type="button" class="as-ex">' + esc(t[1].replace(/^\u201c|\u201d$/g, '')) + '</button>'; }).join('') +
-          // A sub has none of those forms, so "Try saying" was a heading over nothing: things to ask instead.
-          (chat && !TRY.some(function (t) { return allowed.indexOf(t[0]) >= 0; }) ? TRY_ASK.map(function (t) { return '<button type="button" class="as-ex">' + esc(t) + '</button>'; }).join('') : '') + '</div>' +
+          // A sub has none of those forms, so "Tap one to try it" would be a heading over nothing: things to ask instead.
+          (chat && !forms.length ? TRY_ASK.map(function (t) { return '<button type="button" class="as-ex">' + esc(t) + '</button>'; }).join('') : '') + '</div>' +
         '<button type="button" class="as-all">Show everything I can do \u203a</button>' +
       '</div>' +
       // The fallback: everything it can do, as a list (today's screen 1).
@@ -845,13 +843,14 @@
    * (spoken once); vague words show equal choices. Words the rules can't place could be the person's own business: the
    * forms are offered, Personal first. Nothing is sent before a form is picked, and never for Personal. Nothing reaches the band until that form's own button.
    */
+  // Each word under the thing it's about: typing under the box, talking under the mic.
+  var HINT = '<span>Tap to type</span> <span>Tap to talk</span>';
   function find(ov, dk, ta, sayStep, pickStep) {
     var step = ov.querySelector('.as-step-find'), bar = ov.querySelector('.as-find'), field = ov.querySelector('.as-field');
     var out = ov.querySelector('.as-results'), tryBox = ov.querySelector('.as-try'), mic = ov.querySelector('.as-mic'), hint = ov.querySelector('.as-mic-hint');
     var timer = null, s0 = S.seq, chat = talkOn() && !S.from;
     var grow = function () { bar.style.height = 'auto'; bar.style.height = Math.min(120, bar.scrollHeight) + 'px'; };
-    var HINT = 'Tap the mic and say it, or type it.';
-    var setHint = function (t, tip) { hint.textContent = t; hint.classList.toggle('as-tip', !!tip); };
+    var setHint = function (t, tip) { if (t === HINT) hint.innerHTML = t; else hint.textContent = t; hint.classList.toggle('as-two', t === HINT); hint.classList.toggle('as-tip', !!tip); };
     var state = function () {
       var has = !!bar.value.trim();
       field.classList.toggle('as-on', has);
@@ -1565,8 +1564,7 @@
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
 
   W.OOT_ASSIST_UI = {
-    ICON: ICON,
-    /** Home ⋮ shows "Ask Riffley" when this is true: the staging build, in a band. */
+    /** Riffley can open now: his files are in, and a band is open (Home ⋮ and the button on Home ask this). */
     offered: function () { return on() && inBand(); },
     open: open, close: close, openAction: openAction, decorate: decorate,
     /** RIFFLEY-EVERYWHERE: the form now on screen that this can fill: { host, before, action, … } or null. */

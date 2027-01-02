@@ -92,7 +92,7 @@ test('CX1 the leader cancels the next gig from Home\'s pill and the next rehears
   await J.addRehearsal(lp, { months: R.months, day: R.day, title: 'Rehearsal', loc: 'Dana\'s garage', start: '7:00 PM', end: '9:00 PM' });
   const B = await bandId(BAND);
 
-  // ── Calendar header: Gold Leaf badges with the shared event-type icons, and the key drawing on the left, under the logo (Rich, Dec 10) ──
+  // ── Calendar header: Gold Leaf badges with the shared event-type icons, and the key drawing in the bottom right corner (CAL-KEY-CORNER, Jan 2) ──
   await J.openTab(lp, 'cal', '#sc-cal .dc');
   await lp.waitForSelector('#cal-next-gig-widget:visible');
   assert.equal(await lp.locator('#cal-next-gig-widget .cnx-ico svg[data-evt="gig"]').count(), 1, 'the ticket for Next gig');
@@ -100,7 +100,7 @@ test('CX1 the leader cancels the next gig from Home\'s pill and the next rehears
   assert.equal(flat(await lp.innerText('#calendar-hero-menu-btn')), '', 'no word chip on the key');
   assert.ok(await lp.isVisible('#calendar-hero-menu-btn .calendar-key-img'), 'the key drawing shows');
   const keySide = await lp.evaluate(() => { const h = document.getElementById('calendar-hero').getBoundingClientRect(), k = document.getElementById('calendar-hero-menu-btn').getBoundingClientRect(); return (k.left + k.width / 2) - (h.left + h.width / 2); });
-  assert.ok(keySide < 0, 'the key sits on the left half of the header');
+  assert.ok(keySide > 0, 'the key sits on the right half of the header');
   // Tapping the key opens the standard sheet (MENU-CONSISTENCY, Dec 11; it was a dropdown under the key): gold title
   // "Calendar key" and a round × in the sheet's header, fully on screen; × closes it.
   await lp.click('#calendar-hero-menu-btn');

@@ -181,7 +181,7 @@ test('TUT-TOUR The overview can show all seven tabs with a real gig, rehearsal, 
     await shot('calendar-personal', '#sc-cal .dc');
     await p.click('#calendar-hero-menu-btn');
     await p.locator('#cal-legend-panel .cal-legend-personal').waitFor({ state: 'visible' });
-    assert.deepEqual((await p.locator('#cal-legend-panel .cal-legend-item').allInnerTexts()).map((t) => t.trim()), ['Gig', 'Rehearsal', 'Blackout', 'Custom', 'Personal', 'Holiday', 'Birthday'], 'the key, in order');
+    assert.deepEqual((await p.locator('#cal-legend-panel .cal-legend-item').allInnerTexts()).map((t) => t.trim()), ['Gig', 'Rehearsal', 'Blackout', 'Custom', 'Personal', 'Bandmate busy', 'Holiday', 'Birthday'], 'the key, in order');
     await shot('calendar-key', '#cal-legend-panel');
     await p.click('#cal-key-sheet .songs-sheet-x');   // the key's × closes it
     await p.locator('#cal-key-backdrop').waitFor({ state: 'detached' });

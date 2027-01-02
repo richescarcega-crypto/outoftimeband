@@ -113,16 +113,16 @@ test('TUT-ASSIST Ask Riffley: Pat types a booked gig, the New gig form fills its
   R.say(pat, 'open');
   // Timing review of 824dc46d (B6): the logo came up 3 frames after the screen; the film cuts to the drawn screen.
   { const h = { g }; trimNextTap(R, pat, h, async () => { await p.waitForSelector('#oot-assist .as-step-find:not([hidden]) .as-find'); await imagesReady(p); await clearTapRing(p); await p.waitForTimeout(400); });
-    await P.tap(pat, asItem, 'Ask Riffley', asItem.getByText('Ask Riffley', { exact: true }).first()); g = h.g; }
+    await P.tap(pat, asItem, 'Ask Riffley', asItem.locator('.oot-rif-pill')); g = h.g; }
   await p.waitForSelector('#oot-assist .as-step-find:not([hidden]) .as-find');
   // TRUTH: the first opening, so Riffley's hello and logo are there ("the AI assistant that fills in forms for you").
   assert.equal(flat(await p.innerText('#oot-assist .as-hello')), 'Hi, I’m Riffley, your GigLine AI Assistant. Tell me what you need, and I’ll fill in the form.');
   // The locked logo (request 550, Dec 30), its small line drawn in it: the one that shows in dark, loaded, at its own size.
-  assert.deepEqual(await p.locator('#oot-assist .as-logo img:visible').evaluateAll((l) => l.map((i) => [i.getAttribute('src'), i.complete && i.naturalWidth > 0, i.offsetWidth, i.offsetHeight])), [['brand/Riffley-dark.svg', true, 99, 40]]);
+  assert.deepEqual(await p.locator('#oot-assist .as-logo img:visible').evaluateAll((l) => l.map((i) => [i.getAttribute('src'), i.complete && i.naturalWidth > 0, i.offsetWidth, i.offsetHeight])), [['brand/Riffley.svg', true, 99, 40]]);
   await still('riffley');
   const bar = p.locator('#oot-assist .as-find'), mic = p.locator('#oot-assist .as-mic');
   assert.equal(await bar.getAttribute('placeholder'), 'What do you want to do?');
-  assert.equal(flat(await p.innerText('#oot-assist .as-mic-hint')), 'Tap the mic and say it, or type it.');
+  assert.equal(flat(await p.innerText('#oot-assist .as-mic-hint')), 'Tap to type Tap to talk');
   R.say(pat, 'bar');   // the bar, then the mic, each ringed as it's named
   await RR.along(pat, 'bar', [[ringNow(bar), 'Type what'], [ringNow(mic), 'tap the mic']], 0, true);
   // Truth review of 824dc46d (A1): in the app installed on an iPhone the gold mic only puts the cursor in the box (iosApp in
@@ -307,7 +307,7 @@ test('TUT-ASSIST Ask Riffley: Pat types a booked gig, the New gig form fills its
     await P.tap(sam, addEv, 'Add event'); g = h.g; }
   await link.waitFor({ state: 'visible', timeout: 10000 });
   assert.match(flat(await link.innerText()), /^Auto-fill form/);
-  assert.deepEqual(await link.locator('img:visible').evaluateAll((l) => l.map((i) => [i.getAttribute('src'), i.complete && i.naturalWidth > 0])), [['brand/Riffley-dark.svg', true]]);
+  assert.deepEqual(await link.locator('img:visible').evaluateAll((l) => l.map((i) => [i.getAttribute('src'), i.complete && i.naturalWidth > 0])), [['brand/Riffley.svg', true]]);
   { const at = await rows(); if (resting) console.log('# [TUT-ASSIST rows] pointer resting', JSON.stringify(resting), 'pointer away', JSON.stringify(at));
     assert.equal(new Set(at.map((x) => x[1])).size, 1, 'every row of the list starts at the same place'); }
   await still('link', sp);

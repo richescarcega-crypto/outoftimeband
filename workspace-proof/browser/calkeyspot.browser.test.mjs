@@ -26,7 +26,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, openProposalsMenu } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -35,7 +35,7 @@ const J = journeys(() => server);
 const BAND = 'Copper Lanterns (fictional)';
 const FIX = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'media');
 const PHONE = { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
-const SIZES = [[360, 780, 'upright 360'], [412, 915, 'upright 412'], [800, 360, 'sideways 800']];
+const SIZES = [[360, 780, 'upright 360'], [412, 915, 'upright 412'], [430, 932, 'upright 430'], [800, 360, 'sideways 800']];
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -90,6 +90,10 @@ async function eachSize(page, fn) {
  * CAL-LOGO-SIZE (the bandleader, Dec 27: "the logo on the calendar app header is too small it's smaller than all the other
  * ones"): the logo, or the initials circle of a band with none, is the size it is on Setlists; upright it clears the key.
  */
+/** Upright the key is always in the bottom right corner, with or without the pills (CAL-KEY-CORNER). */
+function assertCorner(h, label) {
+  assert.ok(Math.abs(h.hero.x + h.hero.width - h.key.x - h.key.width) < 3 && Math.abs(h.hero.y + h.hero.height - h.key.y - h.key.height) < 3, label + ': the key is in the bottom right corner ' + JSON.stringify(h));
+}
 async function sameLogo(page, part, label) {
   const got = [];
   for (const [w, hgt, size] of SIZES) {
@@ -97,7 +101,11 @@ async function sameLogo(page, part, label) {
     await J.openTab(page, 'sets', '#setlists-menu-btn');
     const sets = await box(page, '#sc-sets ' + part);
     await J.openTab(page, 'cal', '#sc-cal .dc'); await page.waitForTimeout(400);
-    got.push({ w, size, sets, cal: await box(page, '#calendar-hero ' + part), key: await box(page, '#calendar-hero-menu-btn'), hero: await box(page, '#calendar-hero') });
+    const tabs = {};
+    for (const t of ['songs', 'chat', 'band', 'pay']) { await page.click('#tb-' + t); await page.waitForTimeout(400); tabs[t] = await box(page, (t === 'songs' && part === '.oot-hero-logo' ? '#songs-hero-logo' : `#sc-${t} ${part}`)); }
+    tabs.sets = sets;
+    await J.openTab(page, 'cal', '#sc-cal .dc'); await page.waitForTimeout(400);
+    got.push({ w, size, sets, tabs, pic: await box(page, '#calendar-hero-menu-btn .calendar-key-img'), cal: await box(page, '#calendar-hero ' + part), key: await box(page, '#calendar-hero-menu-btn'), hero: await box(page, '#calendar-hero') });
     if (process.env.OOT_VER_SHOTS) await page.screenshot({ path: `${process.env.OOT_VER_SHOTS}/callogo-${label.replace(/\W+/g, '-')}-${w}.png` });
   }
   await page.setViewportSize(PHONE.viewport);
@@ -107,6 +115,11 @@ async function sameLogo(page, part, label) {
     if (g.w > 600) continue;   // sideways the Calendar has its own one-band header
     assert.ok(Math.abs(g.cal.width - g.sets.width) < 1 && Math.abs(g.cal.height - g.sets.height) < 1, label + ', ' + g.size + ': the same size as on Setlists ' + JSON.stringify(g));
     assert.ok(g.cal.y >= g.hero.y, label + ', ' + g.size + ': inside the header');
+    // CAL-LOGO-STILL (Jan 2, the bandleader: the logo "gives the effect of moving" on this tab): the same spot on all six.
+    for (const [tab, b] of Object.entries(g.tabs)) assert.ok(b && ['x', 'y', 'width', 'height'].every((k) => Math.abs(b[k] - g.cal[k]) < 0.6), `${label}, ${g.size}: the logo does not move between the Calendar and ${tab} ` + JSON.stringify([g.cal, b]));
+    // "Use bottom right corner" (Jan 2): the key's drawing ends in line with the pills' right edge (12 px in), by the bottom.
+    const r = g.hero.x + g.hero.width - (g.pic.x + g.pic.width), d = g.hero.y + g.hero.height - (g.pic.y + g.pic.height);
+    assert.ok(r >= 5 && r <= 10 && d >= 3 && d <= 9, label + ', ' + g.size + ': the key is in the bottom right corner ' + JSON.stringify([r, d]));
   }
 }
 /** Opens the key; returns its rows (word, icon class, in view) and closes it with its ×. */
@@ -147,10 +160,10 @@ test('CKS1 the calendar key stays off the band logo (no pills, with pills, uprig
   await J.openTab(page, 'cal', '#sc-cal .dc');
   assert.match(await page.getAttribute('#calendar-hero .oot-hero-logo', 'class'), /oot-band-logo-on/, 'the Calendar header shows the uploaded logo');
 
-  // 1. No next gig or rehearsal yet: the key was on the logo here. Upright it is bottom left, under the logo, in the same
-  //    spot as with the pills (CAL-KEY-ONE-SPOT, Dec 27: it used to jump to the top right); sideways top right.
+  // 1. No next gig or rehearsal yet: the key was on the logo here. Upright it is in the bottom right corner, the same
+  //    spot as with the pills (CAL-KEY-CORNER, Jan 2); sideways top right.
   await eachSize(page, async (h, label, w) => {
-    if (w < 600) assert.ok(h.key.y >= h.logo.y + h.logo.height && h.key.x < h.hero.x + h.hero.width / 2, label + ', no pills: the key is under the logo, on the left, as with the pills');
+    if (w < 600) assertCorner(h, label + ', no pills');
     assert.equal(h.pills.length, 0, label + ': no pills yet');
     assertClear(h, label + ', no pills');
   });
@@ -181,8 +194,8 @@ test('CKS1 the calendar key stays off the band logo (no pills, with pills, uprig
   assert.deepEqual(sideways.filter((r) => !r.inView).map((r) => r.word), [], 'sideways: every row of the key shows without scrolling');
   await page.setViewportSize(PHONE.viewport);
 
-  // 3. A gig and a rehearsal ahead: the two pills show. Upright the key is under the logo (Rich, Dec 10); sideways
-  //    (one short band, no room under the logo) just left of the pills.
+  // 3. A gig and a rehearsal ahead: the two pills show. Upright the key stays in the corner under them; sideways
+  //    (one short band) just left of the pills.
   const gig = plus(9), reh = plus(4);
   await J.addGig(page, { months: monthsFrom(gig), day: gig.getDate(), name: 'Harbor Lights Night', venue: 'Pier Nine Hall' });
   await J.addRehearsal(page, { months: monthsFrom(reh), day: reh.getDate(), title: 'Rehearsal', loc: 'Garage', start: '7:00 PM', end: '9:00 PM' });
@@ -190,13 +203,22 @@ test('CKS1 the calendar key stays off the band logo (no pills, with pills, uprig
   await eachSize(page, async (h, label, w) => {
     assert.equal(h.pills.length, 2, label + ': Next gig and Next rehearsal show');
     assertClear(h, label + ', pills');
-    if (w < 600) assert.ok(h.key.y >= h.logo.y + h.logo.height && h.key.x < h.hero.x + h.hero.width / 2, label + ': the key is under the logo, on the left (Rich, Dec 10)');
+    if (w < 600) assertCorner(h, label + ', pills');
     else assert.ok(h.key.x + h.key.width <= Math.min(...h.pills.map((p) => p.x)), label + ': the key is just left of the pills');
   });
   await sameLogo(page, '.oot-hero-logo', 'logo, with pills');
   await J.toMonth(page, 1);
-  await eachSize(page, async (h, label) => assertClear(h, label + ', pills, another month'));
+  await eachSize(page, async (h, label, w) => { assertClear(h, label + ', pills, another month'); if (w < 600) assertCorner(h, label + ', pills, another month'); });
   await J.toMonth(page, 0);
+
+  // Rehearsal proposals opens over the header's corner: its × is under nothing (the key's box lay over it, Jan 2).
+  await page.setViewportSize(PHONE.viewport);
+  await openProposalsMenu(page);
+  const shut = page.locator('#proposals-list .r828-proposal-close-btn');
+  await shut.waitFor({ state: 'visible' });
+  await shut.click({ timeout: 5000 });
+  await page.waitForSelector('#proposals-list', { state: 'hidden' });
+  assert.ok((await keyRows(page)).length, 'and the key still opens');
 
   // 4. A bandmate joins: on her phone the key is clear of the band's logo too.
   const dana = await J.phone('CKS1-dana', [], null, PHONE);

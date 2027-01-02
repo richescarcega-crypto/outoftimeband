@@ -240,7 +240,7 @@
       words: 'facebook instagram youtube channel social media links website band links', go: { menu: 'home', item: /^(Band links|Add social links)/ } },
     { id: 'band-activity', name: 'Band activity', where: 'Home → ⋮ → Band activity', tab: 'home',
       words: 'activity log history who changed what', go: { menu: 'home', item: 'Band activity', missing: 'Band activity is for the band\u2019s owners and admins.' } },
-    { id: 'assistant', name: 'Ask Riffley', where: 'Home → ⋮ → Ask Riffley', tab: 'home',
+    { id: 'assistant', name: 'Ask Riffley', where: 'Home → Riffley, on the band photo or in ⋮', tab: 'home',
       words: 'riffley assistant ai ask smart voice fill form type it', lesson: 'assistant', go: { menu: 'home', item: 'Ask Riffley', missing: 'Riffley isn\u2019t switched on for this band yet.' } },
     { id: 'display', name: 'Light or dark mode', where: 'Home → ⋮ → Display mode', tab: 'home',
       words: 'dark light theme display mode night colors colours bright', go: { menu: 'home', item: 'Display mode' } },
