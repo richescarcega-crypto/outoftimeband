@@ -712,7 +712,7 @@ test('DBG26 the app open twice on one phone: the copy left in the background com
   let slow = 0; const weak = async (route) => { if (route.request().resourceType() === 'document' && !slow++) await new Promise((r) => setTimeout(r, 6000)); await route.fallback(); };
   await one.route('**/*', weak); await freeze(true, two.page);
   await one.evaluate(() => { document.getElementById('send-btn').click(); window.__sleep(false); });   // the first thing they do as it wakes
-  await reloaded(s, a); await one.unroute('**/*', weak); assert.equal(slow, 1, 'its page came slowly');
+  await reloaded(s, a); assert.equal(slow, 1, 'its page came slowly');   // `weak` stays on and lets everything else by: taken off while a request passes through it, Playwright answers that one twice
   await toastLike(one, /^Reconnected\. Your last change is saved\.$/);
   assert.ok(lost.one > 0, 'the first one did lose the saved copy');
   await seesInChat(sam.page, 'From the first one');
