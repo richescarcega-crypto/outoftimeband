@@ -111,13 +111,13 @@ async function openUnavailableFor(page, date) {
 /** Opens an existing entry the way tapping it on Calendar does. */
 async function openEntry(page, id) {
   await closeProposals(page);
-  await page.click('#tb-cal');
+  await page.click('#tb-cal'); await page.waitForSelector('#sc-cal.on');
   await page.evaluate((eid) => editEv(eid), id);
   await page.waitForSelector('#gd-body[data-av-editor] .av-save');
 }
 /** BLACKOUT-VIEW: an entry this person can't change opens read-only (no inputs, no Save, no dropdown). */
 async function openView(page, id) {
-  await page.click('#tb-cal');
+  await page.click('#tb-cal'); await page.waitForSelector('#sc-cal.on');
   await page.evaluate((eid) => editEv(eid), id);
   await page.waitForSelector('#gig-detail-modal.on #gd-body[data-av-view]');
 }
@@ -388,7 +388,7 @@ test('AL1 legacy (r968): the shared availability list is still read and the blac
   await resetData();
   const s = await newMusicianPage('AL1-legacy', server.origin);
   await openApp(s.page, '', server.origin);
-  await s.page.click('#tb-cal');
+  await s.page.click('#tb-cal'); await s.page.waitForSelector('#sc-cal.on');
   await s.page.evaluate((d) => { CY = Number(d.slice(0, 4)); CM = Number(d.slice(5, 7)) - 1; rCal(); openNewEventModal(Number(d.slice(8, 10))); }, D4);
   await s.page.locator('#eex button', { hasText: 'BLACKOUT' }).click();
   await s.page.waitForSelector('#gd-body #bo-member');
@@ -406,7 +406,7 @@ test('AL2 legacy (r968) in Berlin: a blackout range saves the days picked, not t
   await resetData();
   const s = await newMusicianPage('AL2-berlin', server.origin, { timezoneId: 'Europe/Berlin' });
   await openApp(s.page, '', server.origin);
-  await s.page.click('#tb-cal');
+  await s.page.click('#tb-cal'); await s.page.waitForSelector('#sc-cal.on');
   await s.page.evaluate((d) => { CY = Number(d.slice(0, 4)); CM = Number(d.slice(5, 7)) - 1; rCal(); openNewEventModal(Number(d.slice(8, 10))); }, D4);
   await s.page.locator('#eex button', { hasText: 'BLACKOUT' }).click();
   await s.page.waitForSelector('#gd-body #bo-start');

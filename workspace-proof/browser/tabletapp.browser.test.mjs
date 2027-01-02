@@ -399,7 +399,7 @@ test('TA4 Chat: each conversation keeps its own unsent words, and an alert opens
   await p.click('#chat-threads .chat-band-row .chat-thread-open'); await pause(p); assert.ok(await atNewest(p) < 3, 'opened at the newest');
   await tab(p, 'home'); await tab(p, 'chat'); assert.ok(await atNewest(p) < 3, 'the tab opened again');
   await p.click('#chat-threads .chat-member-row:has-text("Sam Okafor") .chat-thread-open'); await p.click('#chat-threads .chat-band-row .chat-thread-open'); await pause(p); assert.ok(await atNewest(p) < 3, 'another one and back');
-  for (const [w, h] of [[834, 1194], [1194, 834]]) { await size(p, w, h); assert.ok(await atNewest(p) < 3, 'turned to ' + w + ' x ' + h); }
+  for (const [w, h] of [[834, 1194], [1024, 768], [1280, 800], [1194, 834]]) { await size(p, w, h); assert.ok(await atNewest(p) < 3, 'turned to ' + w + ' x ' + h); }
   const jump = async (t) => { await jo.click('#chat-threads .chat-band-row .chat-thread-open'); await pause(jo); await jo.fill('#cin', t); await jo.click('#send-btn'); await p.waitForFunction((t) => document.getElementById('cmsgs').textContent.includes(t), t, { timeout: 10000 }); await pause(p, 500); };
   await windowOn(p, 1194, 500, 1194, 834);   // short, so the talk is longer than the window
   await jump('Load-in door is open.'); assert.ok(await atNewest(p) < 3, 'a new message while at the newest: it is in view');
@@ -408,6 +408,11 @@ test('TA4 Chat: each conversation keeps its own unsent words, and an alert opens
   const place = await reading(); assert.ok(await atNewest(p) > 100, 'reading older messages');
   await jump('Bring the long XLR.'); assert.deepEqual(await reading(), place, 'a new message while reading older ones: nothing moves');
   await windowOn(p, 1194, 834, 1194, 834); await p.click('#chat-threads .chat-member-row:has-text("Jo Marsh") .chat-thread-open'); await pause(p);
+  // Reading older ones, the tablet turned each way: the same message is at the top.
+  await p.click('#chat-threads .chat-band-row .chat-thread-open'); await pause(p); await p.evaluate(() => { document.getElementById('cmsgs').scrollTop = 900; }); await pause(p);
+  const older = await reading(); assert.ok(await atNewest(p) > 100, 'reading older messages again');
+  for (const [w, h] of [[834, 1194], [1194, 834]]) { await size(p, w, h); assert.deepEqual(await reading(), older, 'reading older messages, turned to ' + w + ' x ' + h); }
+  await p.click('#chat-threads .chat-member-row:has-text("Jo Marsh") .chat-thread-open'); await pause(p);
   // Unsent words stay with their conversation.
   await p.fill('#cin', 'In the blue case'); await p.click('#chat-threads .chat-band-row .chat-thread-open'); await pause(p);
   assert.equal(await p.inputValue('#cin'), ''); await p.fill('#cin', 'Great, see you all');
@@ -1101,7 +1106,9 @@ test('TA24 Setlists: a card pressed while the list draws itself again opens, onc
   // The bandleader has a change ready to save: the real thing, once with a mouse and once with a finger.
   const ready = async () => { await tab(pat, 'sets'); await pat.click(card(NYE)); await pause(pat); await pat.click('#sl-pane .sl-add-song'); await pat.waitForSelector('#picker-list .pk-t'); await pat.locator('#picker-list > div:not(:has(.pk-in))').first().click(); };
   const redraws = { none: async () => {}, once: () => jo.evaluate(() => rSets()), twice: () => jo.evaluate(() => { rSets(); rSets(); }), 'a bandmate saves': async () => { await jo.evaluate(() => { window.__was = document.querySelector('#sll .slc'); }); await pat.click('#song-picker > button.sb'); await jo.waitForFunction(() => !window.__was.isConnected, null, { timeout: 15000 }); },
-    'the window changes': async () => { await jo.evaluate(() => { window.__was = document.querySelector('#sll .slc'); }); await jo.setViewportSize({ width: 390, height: 844 }); await jo.setViewportSize({ width: 1194, height: 834 }); await jo.waitForFunction(() => !window.__was.isConnected, null, { timeout: 5000 }); } };
+    'the window changes': async () => { await jo.evaluate(() => { window.__was = document.querySelector('#sll .slc'); }); await jo.setViewportSize({ width: 390, height: 844 }); await jo.setViewportSize({ width: 1194, height: 834 });
+      // Both changes drawn, not the first alone: for a moment the window is wide and the page still laid out for a phone, and the pointer is over nothing (so nothing opens, rightly).
+      await jo.waitForFunction(() => !window.__was.isConnected && document.documentElement.classList.contains('oot-tablet') && document.querySelector('#sl-pane .sl-name'), null, { timeout: 5000 }); } };
   // The New Year's gig, moved to another day as its bandleader does it: the form is filled in and Save tapped; the last tap is the answer to what Save asks.
   const moves = [], first = (n) => jo.waitForFunction((n) => { const c = document.querySelector('#sll .slc'); return c && c.innerText.includes(n); }, n, { timeout: 15000 });
   const gigForm = async (date) => {

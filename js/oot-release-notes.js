@@ -19,6 +19,8 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'Moving from tab to tab is much quicker, most of all on a tablet and with a long song list. The button lights as soon as you touch it.'] },
+    { date: '2027-01-02', notes: [
       'If the app ever stops saving, it now notices and reconnects. It finishes your last change when it can, and asks you to check it when it can\u2019t be sure. If you were typing, it asks before it reconnects.',
       'Creating an account, starting a band or joining one no longer gets stuck if the app stops saving. It reconnects and carries on.',
       'If you change or delete a personal event with no signal and close the app, your bands now see the right busy time once your signal is back.',

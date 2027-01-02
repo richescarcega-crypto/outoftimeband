@@ -3,6 +3,8 @@
   var G = window.OOT_GUIDE; if (!G) return;
   function vis(sel) { var e = document.querySelector(sel); if (!e) return false; var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
   var typed = '';
+  // Kept as it is typed: a message sent between two looks (they are a quarter of a second apart) still ends the lesson.
+  if (typeof document !== 'undefined') document.addEventListener('input', function (e) { if (e.target && e.target.id === 'cin' && e.target.value.trim()) typed = e.target.value.trim(); }, true);
   G.add('chat', {
     title: 'Band chat and direct messages',
     steps: [

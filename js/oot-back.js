@@ -308,7 +308,10 @@
     root.addEventListener('popstate', onPop);
     // Entries are armed at a tap (Chrome keeps those). The click runs first, then whatever it opened is counted.
     ['click', 'touchend', 'keydown'].forEach(function (t) {
-      root.addEventListener(t, function () { sync(true); setTimeout(function () { sync(true); }, 0); setTimeout(function () { sync(false); }, 350); }, false);
+      root.addEventListener(t, function (e) {
+        // TAP-LIGHT: a tab lights first and is drawn after that, so there is nothing to count yet (and counting measures the page, which would hold the light back).
+        if (e.target && e.target.closest && e.target.closest('#tabs')) { setTimeout(function () { sync(true); }, 350); return; }
+        sync(true); setTimeout(function () { sync(true); }, 0); setTimeout(function () { sync(false); }, 350); }, false);
     });
     // A level opened or closed without a tap (a notice, a deep link, a timer, a Save that closes its sheet).
     // MENU-RETURN-FLASH: a screen opened from a menu that has just been taken away is looked at in the same moment

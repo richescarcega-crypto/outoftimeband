@@ -3,10 +3,10 @@
 #oot-onboard{position:fixed;inset:0;z-index:20000;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(circle at 30% 0%,#13306a 0%,#060e1c 60%);padding:28px 16px 40px;box-sizing:border-box;}
 /* LEAVE-DELETE-ERRORS (Dec 24): notes shown as this screen opens ("You left X.", "X was deleted by the person who ran it.",
    "Your account is deleted.") were hidden under it. While it shows, a note sits above it. */
-body:has(#oot-onboard[style*="flex"]) #app-toast{z-index:20001 !important;}
+body #app-toast#app-toast.tn-onb:where([style*="display: block"]){z-index:20001 !important;}
 /* DELETE-ACCOUNT-CUT-OFF: finishing a deletion can start on "Create my band" or "Your bands": its question and sheets are on top of them. */
-body:has(#oot-onboard[style*="flex"]) :is(#oot-del-reauth,#oot-del-owned,#oot-del-hand,#oot-close-band){z-index:20001 !important;}
-body:has(#oot-onboard[style*="flex"]) #app-confirm{z-index:20002 !important;}
+body :is(#oot-del-reauth,#oot-del-owned,#oot-del-hand,#oot-close-band):is(:has(~ #oot-onboard[style*="flex"]),#oot-onboard[style*="flex"] ~ *){z-index:20001 !important;}
+body #app-confirm:is(:has(~ #oot-onboard[style*="flex"]),#oot-onboard[style*="flex"] ~ *){z-index:20002 !important;}
 .onb-card{width:min(440px,100%);background:linear-gradient(180deg,rgba(14,26,58,.97),rgba(6,14,28,.98));border:1px solid rgba(74,158,255,.35);border-radius:18px;padding:20px;color:#e8f0ff;font-family:'Exo 2',sans-serif;box-sizing:border-box;box-shadow:0 18px 50px rgba(0,0,0,.5);}
 .onb-logo{display:block;margin:2px auto 14px;height:auto;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(245,197,24,.35);}
 .onb-logo.is-big{width:148px;}.onb-logo.is-mid{width:112px;}.onb-logo.is-small{width:84px;border-radius:16px;}
@@ -1066,8 +1066,10 @@ body.light #gig-detail-modal .oot-share-reh,body.light .oot-share-reh{background
 body.light .oot-edit-inline{background:#f5c518 !important;border-color:#b8900f !important;}
 .oot-edit-inline{min-height:34px;border-radius:17px;padding:6px 14px;font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:.5px;border:1px solid #f5c518;background:#f5c518;color:#0d2050;white-space:nowrap;cursor:pointer;touch-action:manipulation;}
 /* Editing from the show view: the editor (and its review) open above it. */
-body:has(#oot-show) #gig-detail-modal.ov.on{z-index:9995;}
-body:has(#oot-show) #oot-edit-review{z-index:9996;}
+/* WINDOW-HAS: windows are side by side in the page, so "is that one open?" is asked of the window itself, never as body:has(…): that one left every
+   small change restyling the whole tab until the app was opened again. Same weight as before (test/window-has.unit.test.mjs keeps it so). */
+body #gig-detail-modal.ov.on:is(:has(~ #oot-show),#oot-show ~ *){z-index:9995;}
+body #oot-edit-review:is(:has(~ #oot-show),#oot-show ~ *){z-index:9996;}
 #oot-edit-review{z-index:9994;}
 #oot-edit-review .er-lines{margin:8px 0;}
 body.light #oot-edit-review .er-lines .gc-line{color:var(--sh-value);}   /* EDIT-REVIEW-PALE: was near white on white */
@@ -1547,7 +1549,7 @@ body.light #oot-twin .oot-pill-vote .op-k,body.light #oot-vote-strip .vs-k{color
 #oot-daylist .dl-cal{margin-top:10px;}
 body.light #oot-daylist .dl-circle{color:#1a2a4a;}
 body.light #oot-daylist .dl-t{color:#8a6200;}
-body:has(#oot-daylist) #gig-detail-modal.ov.on{z-index:9995;}
+body #gig-detail-modal.ov.on:is(:has(~ #oot-daylist),#oot-daylist ~ *){z-index:9995;}
 #oot-show .sv-count{margin:6px 0 2px;font-size:14px;color:#ffe9a8;}
 
 .oot-cal{margin:10px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(110,160,230,.35);background:rgba(10,24,46,.6);color:#dbe6f7;font-size:13px;line-height:1.4;text-align:left;}

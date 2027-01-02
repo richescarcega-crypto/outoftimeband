@@ -20,7 +20,7 @@ html.oot-tablet{
   --oot-tabs-h:calc(64px + env(safe-area-inset-bottom,0px)) !important;
 }
 html.oot-tablet.oot-side{--tab-chat:calc(var(--tab-w) * .45);--tab-col:clamp(316px,33.2vw,380px);--tab-left:calc(88px + env(safe-area-inset-left,0px));--oot-tabs-h:0px !important;}
-html.oot-tablet:has(body.light){--tab-ring:#1a3a8a;--tab-sel:#dfeafe;--tab-edge:#b9cce8;--tab-line:#cfdcef;--tab-ink:#0b1830;--tab-soft:#455879;--tab-gold:#7a5800;}
+html.oot-tablet body.light{--tab-ring:#1a3a8a;--tab-sel:#dfeafe;--tab-edge:#b9cce8;--tab-line:#cfdcef;--tab-ink:#0b1830;--tab-soft:#455879;--tab-gold:#7a5800;}
 
 /* ── The frame ──────────────────────────────────────────────────────────────────────────────────────────────────── */
 html.oot-tablet #app{max-width:none !important;}
@@ -42,7 +42,7 @@ html.oot-tablet:not(.oot-side) #tabs{box-sizing:border-box !important;height:var
 html.oot-tablet #tabs .tb .i{font-size:22px !important;line-height:25px !important;height:25px !important;}
 html.oot-tablet #tabs .tb .oot-ico-band{width:34px !important;height:25px !important;}
 html.oot-tablet #tabs .tb.on::before{content:"" !important;position:absolute !important;left:0 !important;right:0 !important;top:0 !important;bottom:auto !important;width:auto !important;height:3px !important;background:#f5c518 !important;border-radius:0 !important;}
-html.oot-tablet:has(body.light) #tabs .tb.on::before{background:#1a3a8a !important;}
+html.oot-tablet body.light #tabs .tb.on::before{background:#1a3a8a !important;}
 /* … and down the left edge sideways. */
 html.oot-tablet.oot-side #tabs{flex-direction:column !important;width:auto !important;height:auto !important;min-height:0 !important;border-top:0 !important;border-right:1px solid rgba(245,197,24,.42) !important;padding:0 0 env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px) !important;overflow-y:auto !important;scrollbar-width:none !important;}
 html.oot-tablet.oot-side body.oot-kb #tabs{display:flex !important;}   /* a phone's tabs step aside for the keyboard; down the side they take no height from it */
@@ -81,10 +81,10 @@ html.oot-tablet #sc-cal.cal-header-fit.on:not(:has(#proposals-list[style*="displ
 /* Notes and the way back sit in the middle of the page, not of the page and the tabs. */
 html.oot-tablet :is(#app-toast,#oot-offline-note){left:calc((100vw + var(--tab-left)) / 2) !important;max-width:min(560px,calc(100vw - var(--tab-left) - 32px)) !important;}
 html.oot-tablet #app-toast{bottom:calc(var(--oot-tabs-h) + 12px) !important;}
-html.oot-tablet body:has(#sc-chat.on,#sc-sets.on.sl-editing) #app-toast{bottom:calc(var(--oot-tabs-h) + 100px) !important;}   /* not over the message box or Save order */
-html.oot-tablet body:has(.oot-sheet-ov:not([style*="display: none"]):not([style*="display:none"]), #oot-invite, #oot-r968-links, #oot-r968-pick, #oot-fb, :is(#oot-media, #oot-venue):not([style*="display: none"]):not([style*="display:none"]), .ov.on:not(.oot-docked), #reh-sheet, .oot-action-backdrop, #oot-stagemode) #app-toast{bottom:auto !important;left:50vw !important;}   /* over an open window: at the top, as on a phone */
-html.oot-tablet body:has(#sc-chat.on,#sc-sets.on) #oot-offline-note{left:calc(var(--tab-left) + var(--tab-gap) + var(--tab-col) / 2) !important;box-sizing:border-box !important;max-width:var(--tab-col) !important;}   /* under the list, never over the message box */
-html.oot-tablet body:has(#sc-chat.on) #oot-offline-note{left:calc(var(--tab-left) + var(--tab-gap) + var(--tab-chat) / 2) !important;max-width:var(--tab-chat) !important;}
+html.oot-tablet body #app-toast#app-toast.tn-box.tn-box:where([style*="display: block"]){bottom:calc(var(--oot-tabs-h) + 100px) !important;}   /* not over the message box or Save order */
+html.oot-tablet body #app-toast#app-toast.tn-top.tn-top:where([style*="display: block"]){bottom:auto !important;left:50vw !important;}   /* over an open window: at the top, as on a phone */
+html.oot-tablet body #oot-offline-note#oot-offline-note.on-list{left:calc(var(--tab-left) + var(--tab-gap) + var(--tab-col) / 2) !important;box-sizing:border-box !important;max-width:var(--tab-col) !important;}   /* under the list, never over the message box */
+html.oot-tablet body #oot-offline-note#oot-offline-note.on-chat{left:calc(var(--tab-left) + var(--tab-gap) + var(--tab-chat) / 2) !important;max-width:var(--tab-chat) !important;}
 html.oot-tablet #oot-trail-back{left:calc(var(--tab-left) + 14px) !important;bottom:calc(var(--oot-tabs-h) + 14px) !important;min-height:44px !important;font-size:14px !important;}
 
 html.oot-tablet #cnt>#sc-chat{--tab-col:var(--tab-chat);}
@@ -237,7 +237,7 @@ html.oot-tablet #song-picker>button.sb{min-height:50px !important;font-size:16px
 
 /* ── Chat: the list ─────────────────────────────────────────────────────────────────────────────────────────────── */
 html.oot-tablet #chat-threads>.chat-thread-row{box-sizing:border-box !important;min-height:72px !important;margin:0 0 var(--tab-gap) !important;padding:0 14px 0 13px !important;gap:12px !important;border-radius:14px !important;border-left:4px solid var(--tab-ring) !important;}
-html.oot-tablet:has(body.light) #chat-threads>.chat-thread-row{border-left-color:#c99a00 !important;}
+html.oot-tablet body.light #chat-threads>.chat-thread-row{border-left-color:#c99a00 !important;}
 html.oot-tablet #chat-threads>.chat-thread-row.is-open{background:var(--tab-sel) !important;border-color:var(--tab-ring) !important;box-shadow:0 0 0 3px var(--tab-ring),0 4px 14px rgba(0,0,0,.3) !important;}
 html.oot-tablet #chat-threads .chat-thread-art{width:46px !important;height:46px !important;border-radius:12px !important;overflow:visible !important;}
 html.oot-tablet #chat-threads .chat-thread-art :is(img,.chat-photo-avatar){border-radius:10px !important;}
@@ -290,9 +290,11 @@ html.oot-tablet #sc-cal.on:has(#proposals-list[style*="display: block"])::after{
 html.oot-tablet #sc-cal.on:has(#proposals-list[style*="display: block"]) :is(#cal-drawer,.oot-hero-actions,#calendar-hero-menu-btn,#calendar-hero-today){visibility:visible !important;opacity:1 !important;z-index:auto !important;}
 html.oot-tablet #sc-cal.on.cal-header-fit:has(#proposals-list[style*="display: block"]) #proposals-list{left:max(10px,calc((100vw - 480px) / 2)) !important;right:max(10px,calc((100vw - 480px) / 2)) !important;}   /* in the middle of what it dims, as every other window */
 
-html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on{--tab-cal-row:84px;grid-template-columns:minmax(0,1fr) !important;grid-template-rows:repeat(6,auto) minmax(min-content,1fr) !important;row-gap:0 !important;overflow-x:hidden !important;overflow-y:auto !important;scrollbar-width:none !important;}
+html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal{--tab-cal-row:84px;}
+html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on{grid-template-columns:minmax(0,1fr) !important;grid-template-rows:repeat(6,auto) minmax(min-content,1fr) !important;row-gap:0 !important;overflow-x:hidden !important;overflow-y:auto !important;scrollbar-width:none !important;}
 /* A day open under the month: every week keeps its whole height; the day takes what is left and scrolls, and never gets less than 240 px (then the page scrolls). */
-html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on.day-open:not(.cal-agenda-on){--tab-cal-row:clamp(62px,(100vh - 760px) / 6,96px);grid-template-rows:repeat(6,auto) min-content minmax(240px,1fr) !important;}
+html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.day-open:not(.cal-agenda-on){--tab-cal-row:clamp(62px,(100vh - 760px) / 6,96px);}
+html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on.day-open:not(.cal-agenda-on){grid-template-rows:repeat(6,auto) min-content minmax(240px,1fr) !important;}
 html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal.on.cal-agenda-on:not(.day-open){grid-template-rows:repeat(6,auto) minmax(0,1fr) !important;}
 html.oot-tablet:not(.oot-side) body.oot-band-mode #sc-cal>#cal-drawer{grid-column:1 !important;grid-row:8 !important;margin-top:var(--tab-gap) !important;}
 html.oot-tablet body.oot-band-mode #sc-cal.cal-agenda-on.day-open>#cal-drawer{display:flex !important;}
@@ -373,37 +375,37 @@ html.oot-tablet #sc-cal #cgrid-wrap #cgrid .cal-names .cn-more3,html.oot-tablet 
 html.oot-tablet #sc-cal #cgrid-wrap #cgrid .cal-names.n4 .cn-more3{display:block !important;}
 html.oot-tablet #sc-cal #cgrid-wrap #cgrid .cal-names .cn-more2{display:none !important;}
 html.oot-tablet #sc-cal #cgrid-wrap #cgrid .cn-gig{color:#ffe08a !important;}
-html.oot-tablet:has(body.light) #sc-cal #cgrid-wrap #cgrid .cn-gig{color:#6b4c00 !important;}
+html.oot-tablet body.light #sc-cal #cgrid-wrap #cgrid .cn-gig{color:#6b4c00 !important;}
 html.oot-tablet #sc-cal #cgrid-wrap #cgrid .cn-rehearsal{color:#a9d0ff !important;}
-html.oot-tablet:has(body.light) #sc-cal #cgrid-wrap #cgrid .cn-rehearsal{color:#14468f !important;}
+html.oot-tablet body.light #sc-cal #cgrid-wrap #cgrid .cn-rehearsal{color:#14468f !important;}
 html.oot-tablet #sc-cal #cgrid-wrap #cgrid .cn-away{color:#ffb0b8 !important;}
-html.oot-tablet:has(body.light) #sc-cal #cgrid-wrap #cgrid .cn-away{color:#a00d25 !important;}
+html.oot-tablet body.light #sc-cal #cgrid-wrap #cgrid .cn-away{color:#a00d25 !important;}
 html.oot-tablet #sc-cal #cgrid-wrap #cgrid .cn-custom{color:#8ff0d4 !important;}
-html.oot-tablet:has(body.light) #sc-cal #cgrid-wrap #cgrid .cn-custom{color:#03634a !important;}
+html.oot-tablet body.light #sc-cal #cgrid-wrap #cgrid .cn-custom{color:#03634a !important;}
 html.oot-tablet #sc-cal #cgrid-wrap #cgrid .cn-mine{color:#d0c2ff !important;}
-html.oot-tablet:has(body.light) #sc-cal #cgrid-wrap #cgrid .cn-mine{color:#5a3fc4 !important;}
+html.oot-tablet body.light #sc-cal #cgrid-wrap #cgrid .cn-mine{color:#5a3fc4 !important;}
 html.oot-tablet #sc-cal #cgrid-wrap #cgrid .cn-other{color:#d8e4f8 !important;}
-html.oot-tablet:has(body.light) #sc-cal #cgrid-wrap #cgrid .cn-other{color:#455879 !important;}
+html.oot-tablet body.light #sc-cal #cgrid-wrap #cgrid .cn-other{color:#455879 !important;}
 html.oot-tablet #sc-cal #cgrid-wrap #cgrid .cn-busy{color:#d8e4f8 !important;}
-html.oot-tablet:has(body.light) #sc-cal #cgrid-wrap #cgrid .cn-busy{color:#455879 !important;}
+html.oot-tablet body.light #sc-cal #cgrid-wrap #cgrid .cn-busy{color:#455879 !important;}
 html.oot-tablet #sc-cal #cgrid-wrap #cgrid .cn-day{color:#d8e4f8 !important;}
-html.oot-tablet:has(body.light) #sc-cal #cgrid-wrap #cgrid .cn-day{color:#455879 !important;}
+html.oot-tablet body.light #sc-cal #cgrid-wrap #cgrid .cn-day{color:#455879 !important;}
 html.oot-tablet #sc-cal #cgrid-wrap #cgrid .cn-off{text-decoration:line-through !important;opacity:.85 !important;}
-html.oot-tablet:has(body.light) #sc-cal #cgrid-wrap #cgrid .cn-more{color:#455879 !important;}
+html.oot-tablet body.light #sc-cal #cgrid-wrap #cgrid .cn-more{color:#455879 !important;}
 html.oot-tablet #sc-cal #cgrid-wrap #cgrid .dc.td:not(.sel){border-width:1px !important;border-color:rgba(90,140,230,.22) !important;box-shadow:none !important;}   /* today is its gold number; the gold ring is the day that is open */
 html.oot-tablet #sc-cal #cgrid-wrap #cgrid .dc.td:not(.sel).has-gig{box-shadow:inset 0 -3px 0 #f5c518 !important;}
 html.oot-tablet #sc-cal #cgrid-wrap #cgrid .dc.td:not(.sel).has-rehearsal:not(.has-gig){box-shadow:inset 0 -3px 0 #4a9eff !important;}
 html.oot-tablet #sc-cal #cgrid-wrap #cgrid .dc.sel{border:2px solid var(--tab-ring) !important;background:linear-gradient(180deg,#17439a,#0a1c44) !important;box-shadow:0 0 0 2px var(--tab-ring) !important;}
 html.oot-tablet #sc-cal #cgrid-wrap #cgrid .dc.sel.has-gig{background:linear-gradient(180deg,#17439a 45%,#6a5716) !important;}
-html.oot-tablet:has(body.light) #sc-cal #cgrid-wrap #cgrid .dc.sel{background:#dfeafe !important;}
-html.oot-tablet:has(body.light) #sc-cal #cgrid-wrap #cgrid .dc.sel.has-gig{background:linear-gradient(180deg,#dfeafe 50%,#ffe9a6) !important;}
+html.oot-tablet body.light #sc-cal #cgrid-wrap #cgrid .dc.sel{background:#dfeafe !important;}
+html.oot-tablet body.light #sc-cal #cgrid-wrap #cgrid .dc.sel.has-gig{background:linear-gradient(180deg,#dfeafe 50%,#ffe9a6) !important;}
 html.oot-tablet:not(.oot-side) #sc-cal #cgrid-wrap #cgrid .cal-names{margin-top:0 !important;--tab-cn:2;}
 html.oot-tablet:not(.oot-side) #sc-cal #cgrid-wrap #cgrid .cn{font-size:13px !important;line-height:14.5px !important;}
 html.oot-tablet:not(.oot-side) #sc-cal #cgrid-wrap #cgrid .cal-names:is(.n3,.n4) .cn:nth-child(n+2):not(.cn-more2){display:none !important;}
 html.oot-tablet:not(.oot-side) #sc-cal #cgrid-wrap #cgrid .cal-names:is(.n3,.n4) .cn-more2.cn-more2.cn-more2.cn-more2{display:block !important;}
 /* The day. */
 html.oot-tablet #cal-drawer.backstage-pass{position:static !important;inset:auto !important;box-sizing:border-box !important;flex-direction:column !important;width:auto !important;max-width:none !important;height:auto !important;max-height:none !important;min-width:0 !important;min-height:0 !important;margin:0 !important;padding:0 !important;overflow:hidden !important;border-radius:20px !important;border:1px solid var(--tab-edge) !important;background:linear-gradient(180deg,#17439a,#143a86) !important;box-shadow:0 4px 12px rgba(0,0,0,.2) !important;animation:none !important;}
-html.oot-tablet:has(body.light) #cal-drawer.backstage-pass{background:#f4f8ff !important;}
+html.oot-tablet body.light #cal-drawer.backstage-pass{background:#f4f8ff !important;}
 html.oot-tablet #cal-drawer::before,html.oot-tablet #cal-drawer::after{display:none !important;}
 html.oot-tablet #cal-drawer .cal-drawer-head{flex:0 0 auto !important;box-sizing:border-box !important;min-height:95px !important;display:flex !important;align-items:center !important;gap:10px !important;margin:0 !important;padding:0 14px 0 18px !important;border:0 !important;border-bottom:1px solid var(--tab-line) !important;border-radius:0 !important;background:none !important;box-shadow:none !important;cursor:default !important;}
 html.oot-tablet #cal-drawer .cal-drawer-title{display:block !important;flex:1 1 auto !important;min-width:0 !important;margin:0 !important;font:400 27px/1.15 "Russo One",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;color:var(--tab-gold) !important;-webkit-text-fill-color:currentColor !important;text-shadow:none !important;}
@@ -411,7 +413,7 @@ html.oot-tablet #cal-drawer .cal-drawer-kicker{display:block !important;margin:0
 html.oot-tablet #cal-drawer .cal-drawer-head button{box-sizing:border-box !important;min-height:48px !important;margin:0 !important;padding:0 16px !important;border-radius:14px !important;border:1px solid rgba(205,223,250,.75) !important;background:rgba(8,28,74,.35) !important;color:#fff !important;font:700 16px/1.2 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;text-shadow:none !important;box-shadow:none !important;white-space:nowrap !important;flex:0 0 auto !important;width:auto !important;}
 html.oot-tablet #cal-drawer .cal-drawer-head .cal-drawer-back{flex:0 0 auto !important;min-width:44px !important;min-height:44px !important;padding:0 !important;border-radius:22px !important;}
 html.oot-tablet #cal-drawer .cal-drawer-head .cal-drawer-back:not([aria-label="Close event details"]){padding:0 16px !important;}
-html.oot-tablet:has(body.light) #cal-drawer .cal-drawer-head button{border-color:#1a4f9a !important;background:#fff !important;color:#14468f !important;}
+html.oot-tablet body.light #cal-drawer .cal-drawer-head button{border-color:#1a4f9a !important;background:#fff !important;color:#14468f !important;}
 html.oot-tablet #cal-drawer .cal-body{flex:1 1 auto !important;min-height:0 !important;overflow-x:hidden !important;overflow-y:auto !important;overscroll-behavior:contain !important;-webkit-overflow-scrolling:touch !important;scrollbar-width:none !important;display:flex !important;flex-direction:column !important;gap:8px !important;padding:10px 18px 16px !important;}
 html.oot-tablet #cal-drawer .cal-body>*{flex:0 0 auto !important;margin:0 !important;}
 html.oot-tablet #cal-drawer .cal-body>div[style*="height:1px"],html.oot-tablet #cal-drawer .cal-body>div[style*="height: 1px"]{display:none !important;}
@@ -428,7 +430,7 @@ html.oot-tablet #cal-drawer .r366-gig-hero .oot-detail-kebab{grid-area:1 / 4 / 3
 html.oot-tablet #cal-drawer .gd-quick{grid-area:3 / 1 / 4 / 5 !important;display:flex !important;gap:10px !important;margin:4px 0 0 !important;}
 html.oot-tablet #cal-drawer .gd-quick:not(:has(.gd-q:not([style*="none"]))){display:none !important;}
 html.oot-tablet #cal-drawer .gd-q{box-sizing:border-box !important;min-height:48px !important;margin:0 !important;padding:0 16px !important;border-radius:14px !important;border:1px solid rgba(205,223,250,.75) !important;background:rgba(8,28,74,.35) !important;color:#fff !important;font:700 16px/1.2 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;text-shadow:none !important;box-shadow:none !important;white-space:nowrap !important;flex:1 1 0 !important;min-width:0 !important;min-height:50px !important;padding:4px 12px !important;display:flex !important;align-items:center !important;gap:8px !important;text-align:left !important;}
-html.oot-tablet:has(body.light) #cal-drawer .gd-q{border-color:#1a4f9a !important;background:#fff !important;color:#14468f !important;}
+html.oot-tablet body.light #cal-drawer .gd-q{border-color:#1a4f9a !important;background:#fff !important;color:#14468f !important;}
 html.oot-tablet #cal-drawer .gd-q[style*="display: none"],html.oot-tablet #cal-drawer .gd-q[style*="display:none"]{display:none !important;}
 html.oot-tablet #cal-drawer .gd-q-ico{flex:0 0 auto !important;width:auto !important;font-size:20px !important;}
 html.oot-tablet #cal-drawer .gd-q-thumb{flex:0 0 auto !important;width:36px !important;height:36px !important;border-radius:7px !important;object-fit:cover !important;}
@@ -436,7 +438,7 @@ html.oot-tablet #cal-drawer .gd-q-txt{display:flex !important;flex-direction:col
 html.oot-tablet #cal-drawer .gd-q-txt small{font:700 14px/18px "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;color:var(--tab-gold) !important;opacity:1 !important;}
 html.oot-tablet #cal-drawer .gd-q-txt b{font:700 16px/20px "Exo 2",sans-serif !important;letter-spacing:0 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;}
 html.oot-tablet #cal-drawer :is(.r366-gig-field,.r366-gig-notes-card){box-sizing:border-box !important;min-width:0 !important;margin:0 !important;padding:11px 15px !important;border:0 !important;border-radius:14px !important;background:#1f50ac !important;box-shadow:none !important;}
-html.oot-tablet:has(body.light) #cal-drawer :is(.r366-gig-field:not(.gd-where *),.r366-gig-notes-card){background:#fff !important;box-shadow:0 0 0 1px var(--tab-line) !important;}
+html.oot-tablet body.light #cal-drawer :is(.r366-gig-field:not(.gd-where *),.r366-gig-notes-card){background:#fff !important;box-shadow:0 0 0 1px var(--tab-line) !important;}
 html.oot-tablet #cal-drawer .r366-gig-field[hidden]{display:none !important;}
 html.oot-tablet #cal-drawer .r366-gig-label{font:700 14px/18px "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;color:var(--tab-gold) !important;opacity:1 !important;margin:0 0 2px !important;}
 html.oot-tablet #cal-drawer :is(.r366-gig-value,.r366-gig-notes){font:700 17px/22px "Exo 2",sans-serif !important;color:var(--tab-ink) !important;overflow-wrap:anywhere !important;}
@@ -445,11 +447,11 @@ html.oot-tablet #cal-drawer .oot-empty{font-weight:400 !important;color:var(--ta
 html.oot-tablet #cal-drawer .gd-times{display:grid !important;grid-template-columns:1fr 1.18fr 1fr !important;gap:8px !important;}
 html.oot-tablet #cal-drawer .gd-times .r366-gig-field{padding-right:6px !important;}
 html.oot-tablet #cal-drawer .gd-times .r366-gig-value:not(.oot-empty){font-size:18px !important;white-space:nowrap !important;}
-html.oot-tablet:is(.oot-side,:has(#sc-cal.cal-agenda-on)) #cal-drawer :is(.gd-a,.gd-b){display:contents !important;}   /* what changed sits right under the venue */
-html.oot-tablet:is(.oot-side,:has(#sc-cal.cal-agenda-on)) #cal-drawer .cal-gd-gig :is(.gd-venue,#oot-gc-box,.oot-cal){order:1 !important;}
-html.oot-tablet:is(.oot-side,:has(#sc-cal.cal-agenda-on)) #cal-drawer .cal-gd-gig :is(.r366-gig-grid,.gc-daycontact){order:2 !important;}
-html.oot-tablet:is(.oot-side,:has(#sc-cal.cal-agenda-on)) #cal-drawer .cal-gd-gig .oot-pt-card{order:3 !important;}
-html.oot-tablet:is(.oot-side,:has(#sc-cal.cal-agenda-on)) #cal-drawer .gd-b>.r366-gig-notes-card{order:4 !important;}
+html.oot-tablet:is(.oot-side,#_._) #cal-drawer :is(.gd-a,.gd-b),html.oot-tablet #sc-cal.cal-agenda-on #cal-drawer :is(.gd-a,.gd-b){display:contents !important;}   /* what changed sits right under the venue */
+html.oot-tablet:is(.oot-side,#_._) #cal-drawer .cal-gd-gig :is(.gd-venue,#oot-gc-box,.oot-cal),html.oot-tablet #sc-cal.cal-agenda-on #cal-drawer .cal-gd-gig :is(.gd-venue,#oot-gc-box,.oot-cal){order:1 !important;}
+html.oot-tablet:is(.oot-side,#_._) #cal-drawer .cal-gd-gig :is(.r366-gig-grid,.gc-daycontact),html.oot-tablet #sc-cal.cal-agenda-on #cal-drawer .cal-gd-gig :is(.r366-gig-grid,.gc-daycontact){order:2 !important;}
+html.oot-tablet:is(.oot-side,#_._) #cal-drawer .cal-gd-gig .oot-pt-card,html.oot-tablet #sc-cal.cal-agenda-on #cal-drawer .cal-gd-gig .oot-pt-card{order:3 !important;}
+html.oot-tablet:is(.oot-side,#_._) #cal-drawer .gd-b>.r366-gig-notes-card,html.oot-tablet #sc-cal.cal-agenda-on #cal-drawer .gd-b>.r366-gig-notes-card{order:4 !important;}
 html.oot-tablet:not(.oot-side) #sc-cal:not(.cal-agenda-on) #cal-drawer :is(.gd-a,.gd-b){display:flex !important;flex-direction:column !important;gap:8px !important;min-width:0 !important;}
 html.oot-tablet #cal-drawer .gd-venue{display:flex !important;align-items:center !important;gap:10px !important;padding-right:11px !important;}
 html.oot-tablet #cal-drawer .gd-where{flex:1 1 auto !important;min-width:0 !important;}
@@ -459,7 +461,7 @@ html.oot-tablet #cal-drawer .gd-where [data-f="street"]:not(:has(+[data-f="city"
 html.oot-tablet #cal-drawer .gd-where [data-f="street"] .r366-gig-label,html.oot-tablet #cal-drawer .gd-where [data-f="city"] .r366-gig-label,html.oot-tablet #cal-drawer .gd-where :is([data-f="street"],[data-f="city"]):has(.oot-empty){display:none !important;}
 html.oot-tablet #cal-drawer .gd-where :is([data-f="street"],[data-f="city"]) .r366-gig-value{font-weight:400 !important;font-size:15px !important;line-height:20px !important;color:var(--tab-soft) !important;}
 html.oot-tablet #cal-drawer :is(#r366-gig-map,.pt-acts button,.gc-follow,.gc-flyer-open){box-sizing:border-box !important;min-height:48px !important;margin:0 !important;padding:0 16px !important;border-radius:14px !important;border:1px solid rgba(205,223,250,.75) !important;background:rgba(8,28,74,.35) !important;color:#fff !important;font:700 16px/1.2 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;text-shadow:none !important;box-shadow:none !important;white-space:nowrap !important;width:auto !important;min-height:44px !important;padding:0 14px !important;}
-html.oot-tablet:has(body.light) #cal-drawer :is(#r366-gig-map,.pt-acts button,.gc-follow,.gc-flyer-open){border-color:#1a4f9a !important;background:#fff !important;color:#14468f !important;}
+html.oot-tablet body.light #cal-drawer :is(#r366-gig-map,.pt-acts button,.gc-follow,.gc-flyer-open){border-color:#1a4f9a !important;background:#fff !important;color:#14468f !important;}
 html.oot-tablet #cal-drawer .r366-gig-grid{display:flex !important;flex-direction:column !important;gap:8px !important;margin:0 !important;}
 html.oot-tablet #cal-drawer .cal-gd-gig .r366-gig-grid:not(:has([data-f="contact"]:not([style*="none"]),.pt-ownfield:not([hidden]))),html.oot-tablet #cal-drawer .r366-gig-field[style*="none"]{display:none !important;}
 html.oot-tablet #cal-drawer .cal-gd-rehearsal .r366-gig-grid{display:grid !important;grid-template-columns:1fr 1fr !important;gap:8px !important;}
@@ -469,7 +471,7 @@ html.oot-tablet #cal-drawer #oot-gc-box:not(:has(.gc-canceled,.gc-mine,.gc-statu
 html.oot-tablet #cal-drawer .gc-leader{display:contents !important;}
 html.oot-tablet #cal-drawer .gc-notes:not(:has(.gc-vnotes *)){display:none !important;}
 html.oot-tablet #cal-drawer :is(.gc-mine,.gc-status,.gc-canceled,.gc-flyer,.gc-notes:has(.gc-vnotes *)){box-sizing:border-box !important;margin:0 !important;padding:10px 14px !important;border-radius:14px !important;border:1px solid rgba(245,197,24,.55) !important;background:#1f50ac !important;font:400 15px/20px "Exo 2",sans-serif !important;color:var(--tab-ink) !important;}
-html.oot-tablet:has(body.light) #cal-drawer :is(.gc-mine,.gc-status,.gc-canceled,.gc-flyer,.gc-notes:has(.gc-vnotes *)){background:#fff !important;border-color:#c99a00 !important;}
+html.oot-tablet body.light #cal-drawer :is(.gc-mine,.gc-status,.gc-canceled,.gc-flyer,.gc-notes:has(.gc-vnotes *)){background:#fff !important;border-color:#c99a00 !important;}
 html.oot-tablet #cal-drawer .gc-kicker{margin:0 0 3px !important;font:700 13.5px/18px "Exo 2",sans-serif !important;letter-spacing:0 !important;color:var(--tab-gold) !important;}
 html.oot-tablet #cal-drawer .gc-line{font:700 16px/21px "Exo 2",sans-serif !important;color:var(--tab-ink) !important;}
 html.oot-tablet #cal-drawer .gc-group{margin-top:4px !important;font-size:15px !important;line-height:20px !important;}
@@ -477,7 +479,7 @@ html.oot-tablet #cal-drawer .gc-group b{display:inline !important;margin-right:6
 html.oot-tablet #cal-drawer .gc-name{margin:0 8px 0 0 !important;padding:0 !important;background:none !important;font-size:15px !important;color:var(--tab-ink) !important;}
 html.oot-tablet #cal-drawer .gc-name :is(.gc-phone,.gc-reminded){display:inline !important;margin-left:5px !important;font-size:13px !important;color:var(--tab-soft) !important;opacity:1 !important;}
 html.oot-tablet #cal-drawer .gc-acked{font-size:14.5px !important;}
-html.oot-tablet:has(body.light) #cal-drawer :is(.gc-mine .ns-note,.gc-status .gc-seen-wait){color:var(--tab-soft) !important;}   /* the leader's note, and "Checking who's seen it": they kept the dark card's pale ink on the white one */
+html.oot-tablet body.light #cal-drawer :is(.gc-mine .ns-note,.gc-status .gc-seen-wait){color:var(--tab-soft) !important;}   /* the leader's note, and "Checking who's seen it": they kept the dark card's pale ink on the white one */
 html.oot-tablet #cal-drawer .gc-follow{width:100% !important;margin-top:8px !important;}
 html.oot-tablet #cal-drawer .gc-ack{width:100% !important;min-height:48px !important;border-radius:14px !important;font-size:17px !important;}
 html.oot-tablet #cal-drawer .pt-card-head{display:flex !important;align-items:center !important;justify-content:space-between !important;gap:8px !important;}
@@ -485,10 +487,10 @@ html.oot-tablet #cal-drawer .pt-sum{font-weight:700 !important;font-size:17px !i
 html.oot-tablet #cal-drawer .pt-acts{display:flex !important;gap:8px !important;margin-top:8px !important;}
 html.oot-tablet #cal-drawer .cal-kinds>div:first-child{margin:4px 0 8px !important;font:700 17px/22px "Exo 2",sans-serif !important;letter-spacing:0 !important;text-align:left !important;color:var(--tab-gold) !important;}
 html.oot-tablet #cal-drawer .cal-kinds>button{box-sizing:border-box !important;min-height:62px !important;margin:0 0 8px !important;padding:8px 14px !important;border-radius:14px !important;}
-html.oot-tablet:has(body.light) #cal-drawer .cal-kinds>button:not(.rl){background:#fff !important;border-top-color:#c4d2ea !important;border-right-color:#c4d2ea !important;border-bottom-color:#c4d2ea !important;}   /* its own wash ends in the dark page's navy, over the words */
+html.oot-tablet body.light #cal-drawer .cal-kinds>button:not(.rl){background:#fff !important;border-top-color:#c4d2ea !important;border-right-color:#c4d2ea !important;border-bottom-color:#c4d2ea !important;}   /* its own wash ends in the dark page's navy, over the words */
 html.oot-tablet #cal-drawer .evt-pick-l{font:700 17px/21px "Exo 2",sans-serif !important;letter-spacing:0 !important;}
 html.oot-tablet #cal-drawer .evt-pick-l+div{font-size:14.5px !important;line-height:18px !important;color:#d8e4f8 !important;}
-html.oot-tablet:has(body.light) #cal-drawer .evt-pick-l+div{color:#455879 !important;}
+html.oot-tablet body.light #cal-drawer .evt-pick-l+div{color:#455879 !important;}
 html.oot-tablet #cal-drawer .cal-event-detail-card{padding:12px 14px !important;border-radius:14px !important;gap:8px !important;}
 html.oot-tablet #cal-drawer .cal-event-title{font-size:18px !important;line-height:23px !important;}
 html.oot-tablet #cal-drawer :is(.cal-event-meta,.cal-event-note){font:400 15px/20px "Exo 2",sans-serif !important;letter-spacing:0 !important;}
@@ -652,18 +654,20 @@ html.oot-tablet.oot-side #home-rehvote .rvc-k:has(.rvc-tag)>span:first-child{fle
 html.oot-tablet.oot-side #home-rehvote .rvc-tag{order:3 !important;margin-top:-4px !important;}
 html.oot-tablet #announce-card .ann-b-text{font-size:16px !important;line-height:22px !important;}
 html.oot-tablet #announce-card .ann-b-open{padding-top:11px !important;padding-bottom:11px !important;margin-top:-9px !important;margin-bottom:-11px !important;}
-html.oot-tablet:has(body.light) #home-menu-btn{text-shadow:none !important;}
+html.oot-tablet body.light #home-menu-btn{text-shadow:none !important;}
 html.oot-tablet #sc-home>:is(#oot-home-needs,#oot-home-notices,#oot-cal-stale,#home-suggestion-notice,#home-verify-notice,#home-leaver-notice){min-height:56px !important;padding:10px 16px !important;border-radius:16px !important;font-size:16px !important;}
-html.oot-tablet:has(body:not(.light)) #sc-home>#oot-home-notices:not([data-info]){background:linear-gradient(110deg,#4a1330,#0a1628) !important;}   /* its red over the page's blue turned purple */
+html.oot-tablet body:not(.light) #sc-home>#oot-home-notices:not([data-info]){background:linear-gradient(110deg,#4a1330,#0a1628) !important;}   /* its red over the page's blue turned purple */
 html.oot-tablet #sc-home :is(#oot-home-needs,#oot-home-notices) b{font-size:15px !important;}
 html.oot-tablet #oot-home-needs .nd-one{font-size:16px !important;}
 html.oot-tablet #sc-home :is(.nd-sub,.hn-sub){font-size:14px !important;}
 
 /* ── Songs: the list, and Song details beside it ────────────────────────────────────────────────────────────────── */
-html.oot-tablet #cnt>#sc-songs.on{--tab-col:var(--tab-w);--tab-song-l:var(--tab-gap);--tab-song-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));display:flex !important;flex-direction:column !important;gap:var(--tab-gap) !important;padding:var(--tab-gap) var(--tab-song-r) 0 var(--tab-song-l) !important;overflow:hidden !important;}
-@media (min-width:1600px){html.oot-tablet #cnt>#sc-songs.on{--tab-song-l:calc((100% - 1480px) / 2);--tab-song-r:calc((100% - 1480px) / 2);}}
+/* TAP-SPEED: a tab's own sizes (--tab-…) are on it whether it shows or not: if they came and went with .on, every row in it would be worked out again at each tap. */
+html.oot-tablet #cnt>#sc-songs{--tab-col:var(--tab-w);--tab-song-l:var(--tab-gap);--tab-song-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));}
+html.oot-tablet #cnt>#sc-songs.on{display:flex !important;flex-direction:column !important;gap:var(--tab-gap) !important;padding:var(--tab-gap) var(--tab-song-r) 0 var(--tab-song-l) !important;overflow:hidden !important;}
+@media (min-width:1600px){html.oot-tablet #cnt>#sc-songs{--tab-song-l:calc((100% - 1480px) / 2);--tab-song-r:calc((100% - 1480px) / 2);}}
 html.oot-tablet #sc-songs>:is(#songs-hero,#song-search-wrap,#songs-find-missing,#library-list){box-sizing:border-box !important;width:var(--tab-col) !important;max-width:none !important;margin:0 !important;}
-html.oot-tablet.oot-side #cnt>#sc-songs.on{--tab-col:calc(var(--tab-w) - var(--tab-gap) - max(384px,var(--tab-w) * .4));}   /* the list is the wider side; Song details takes 40%, and never less than its boxes need */
+html.oot-tablet.oot-side #cnt>#sc-songs{--tab-col:calc(var(--tab-w) - var(--tab-gap) - max(384px,var(--tab-w) * .4));}   /* the list is the wider side; Song details takes 40%, and never less than its boxes need */
 html.oot-tablet #cnt #sc-songs>#songs-hero{margin:0 !important;}
 html.oot-tablet #sc-songs>#song-search-wrap{flex:0 0 52px !important;height:52px !important;min-height:52px !important;}
 html.oot-tablet #sc-songs #song-search{box-sizing:border-box !important;height:44px !important;}   /* a tap anywhere in the box, not only on its words */
@@ -829,30 +833,31 @@ html.oot-tablet:not(.oot-side) #oot-help .hlp-cap{grid-area:3 / 1 !important;mar
 html.oot-tablet:not(.oot-side) #oot-help .hlp-about{display:none !important;}
 
 /* A new band's Pay: how it works, step by step, where the open payout will be. */
-html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first){--tab-pay-l:var(--tab-gap);--tab-pay-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));padding:var(--tab-gap) var(--tab-pay-r) 0 var(--tab-pay-l) !important;overflow:hidden !important;display:flex !important;flex-direction:column !important;}
-@media (min-width:1600px){html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first){--tab-pay-l:calc((100% - 1480px) / 2);--tab-pay-r:calc((100% - 1480px) / 2);}}
+html.oot-tablet #cnt>#sc-pay:has(#pay-actions.pay-first){--tab-pay-l:var(--tab-gap);--tab-pay-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));}
+html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first){padding:var(--tab-gap) var(--tab-pay-r) 0 var(--tab-pay-l) !important;overflow:hidden !important;display:flex !important;flex-direction:column !important;}
+@media (min-width:1600px){html.oot-tablet #cnt>#sc-pay:has(#pay-actions.pay-first){--tab-pay-l:calc((100% - 1480px) / 2);--tab-pay-r:calc((100% - 1480px) / 2);}}
 html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first)>#pay-hero{box-sizing:border-box !important;flex:0 0 auto !important;max-width:none !important;margin-left:0 !important;margin-right:0 !important;}
 html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first)>#pay-body{position:static !important;flex:1 1 0 !important;min-height:0 !important;display:flex !important;flex-direction:column !important;box-sizing:border-box !important;margin:0 !important;padding:0 0 var(--tab-gap) !important;overflow:visible !important;}
 html.oot-tablet.oot-side #cnt>#sc-pay.on:has(#pay-actions.pay-first)>:is(#pay-hero,#pay-body){width:var(--tab-col) !important;}
 html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first) #pay-actions{order:-1 !important;box-sizing:border-box !important;flex:1 1 0 !important;min-height:0 !important;display:flex !important;flex-direction:column !important;margin:0 !important;padding:0 !important;border:1px solid var(--tab-edge) !important;border-radius:20px !important;background:var(--tab-sel) !important;box-shadow:0 4px 12px rgba(0,0,0,.2) !important;overflow:hidden !important;}
-html.oot-tablet:has(body.light) #cnt>#sc-pay.on:has(#pay-actions.pay-first) #pay-actions{background:#f8fafe !important;}
+html.oot-tablet body.light #cnt>#sc-pay.on:has(#pay-actions.pay-first) #pay-actions{background:#f8fafe !important;}
 html.oot-tablet.oot-side #cnt>#sc-pay.on #pay-actions.pay-first{position:absolute !important;top:var(--tab-gap) !important;bottom:var(--tab-gap) !important;left:calc(var(--tab-pay-l) + var(--tab-col) + var(--tab-gap)) !important;right:var(--tab-pay-r) !important;}
 html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first) .pay-first-t{flex:1 1 0 !important;min-height:0 !important;display:flex !important;flex-direction:column !important;margin:0 !important;overflow-y:auto !important;scrollbar-width:none !important;}
-html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first) .pay-first-t>h2{box-sizing:border-box !important;flex:0 0 auto !important;min-height:94px !important;margin:0 !important;padding:12px 18px !important;display:flex !important;align-items:center !important;border-bottom:1px solid var(--tab-line) !important;font:400 26px/30px 'Russo One',sans-serif !important;color:var(--sh-title) !important;}
+html.oot-tablet #cnt>#sc-pay[id]:has(#pay-actions.pay-first) .pay-first-t>h2{box-sizing:border-box !important;flex:0 0 auto !important;min-height:94px !important;margin:0 !important;padding:12px 18px !important;display:flex !important;align-items:center !important;border-bottom:1px solid var(--tab-line) !important;font:400 26px/30px 'Russo One',sans-serif !important;color:var(--sh-title) !important;}
 html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first) .pay-steps{flex:1 0 auto !important;display:flex !important;flex-direction:column !important;gap:12px !important;margin:0 !important;padding:16px !important;list-style:none !important;}
-html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first) .pay-steps>li{box-sizing:border-box !important;flex:1 0 auto !important;min-height:84px !important;max-height:270px !important;display:flex !important;align-items:center !important;gap:20px !important;padding:12px 22px !important;border:1px solid var(--sh-card-edge) !important;border-radius:14px !important;background:var(--sh-card) !important;color:var(--sh-value) !important;font:400 20px/1.4 'Exo 2',sans-serif !important;}
-html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first) .pay-steps>li>i{flex:0 0 52px !important;box-sizing:border-box !important;height:52px !important;display:flex !important;align-items:center !important;justify-content:center !important;border:2px solid var(--tab-ring) !important;border-radius:50% !important;font:400 24px 'Russo One',sans-serif !important;color:var(--sh-title) !important;}
-html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first) .pay-steps>li>span{flex:1 1 0 !important;min-width:0 !important;}
-html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first) .pay-steps b{color:var(--sh-title) !important;}
-html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first) .pay-steps svg{flex:0 0 42px !important;width:42px !important;height:42px !important;fill:none !important;stroke:var(--sh-title) !important;stroke-width:1.6 !important;stroke-linecap:round !important;stroke-linejoin:round !important;opacity:.85 !important;}
+html.oot-tablet #cnt>#sc-pay[id]:has(#pay-actions.pay-first) .pay-steps>li{box-sizing:border-box !important;flex:1 0 auto !important;min-height:84px !important;max-height:270px !important;display:flex !important;align-items:center !important;gap:20px !important;padding:12px 22px !important;border:1px solid var(--sh-card-edge) !important;border-radius:14px !important;background:var(--sh-card) !important;color:var(--sh-value) !important;font:400 20px/1.4 'Exo 2',sans-serif !important;}
+html.oot-tablet #cnt>#sc-pay[id]:has(#pay-actions.pay-first) .pay-steps>li>i{flex:0 0 52px !important;box-sizing:border-box !important;height:52px !important;display:flex !important;align-items:center !important;justify-content:center !important;border:2px solid var(--tab-ring) !important;border-radius:50% !important;font:400 24px 'Russo One',sans-serif !important;color:var(--sh-title) !important;}
+html.oot-tablet #cnt>#sc-pay[id]:has(#pay-actions.pay-first) .pay-steps>li>span{flex:1 1 0 !important;min-width:0 !important;}
+html.oot-tablet #cnt>#sc-pay[id]:has(#pay-actions.pay-first) .pay-steps b{color:var(--sh-title) !important;}
+html.oot-tablet #cnt>#sc-pay[id]:has(#pay-actions.pay-first) .pay-steps svg{flex:0 0 42px !important;width:42px !important;height:42px !important;fill:none !important;stroke:var(--sh-title) !important;stroke-width:1.6 !important;stroke-linecap:round !important;stroke-linejoin:round !important;opacity:.85 !important;}
 html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first) #pay-actions>button.ab{flex:0 0 auto !important;box-sizing:border-box !important;width:auto !important;min-height:52px !important;margin:14px 16px !important;position:relative !important;overflow:visible !important;}
 html.oot-tablet #cnt>#sc-pay.on:has(#pay-actions.pay-first) #pay-actions>button.ab::before{content:"" !important;position:absolute !important;left:-16px !important;right:-16px !important;top:-15px !important;height:1px !important;background:var(--tab-line) !important;pointer-events:none !important;}
 
 /* ── Before a band is open: sign in, create an account, join or create a band ───────────────────────────────────── */
 html.oot-tablet #oot-onboard{align-items:flex-start !important;padding:12px 16px !important;background:linear-gradient(180deg,#1a7ff0,#1258c9 22%,#04307f 54%,#1258c9 82%,#1a7ff0) !important;}
-html.oot-tablet:has(body.light) #oot-onboard{background:#eef2fb !important;}
+html.oot-tablet body.light #oot-onboard{background:#eef2fb !important;}
 html.oot-tablet #oot-onboard .onb-card{box-sizing:border-box !important;width:min(480px,100%) !important;margin:auto !important;padding:26px 32px 22px !important;border-radius:24px !important;background:var(--tab-sel) !important;border-color:var(--tab-edge) !important;box-shadow:0 18px 60px rgba(0,0,0,.4) !important;}
-html.oot-tablet:has(body.light) #oot-onboard .onb-card{background:#f8fafe !important;box-shadow:0 18px 60px rgba(20,40,90,.22) !important;}
+html.oot-tablet body.light #oot-onboard .onb-card{background:#f8fafe !important;box-shadow:0 18px 60px rgba(20,40,90,.22) !important;}
 html.oot-tablet #oot-onboard .onb-card.has-ctl{padding-top:62px !important;}
 html.oot-tablet #oot-onboard .onb-card.has-ctl:has(>.onb-logo){padding-top:26px !important;}   /* ‹ Back is beside the logo, not over it */
 html.oot-tablet #oot-onboard .onb-topback{top:18px !important;left:20px !important;font-size:16px !important;}
@@ -1010,8 +1015,9 @@ html.oot-tablet .gof-part>i{position:absolute !important;left:0 !important;top:0
 /* ── Mates: the roster, and Contacts or the bandmate who is open beside it ─────────────────────────────────────── */
 html.oot-tablet #sc-band #mates-contacts-heading{display:none !important;}
 html.oot-tablet body[data-cant~="contacts.read"] #contacts-pane{display:none !important;}
-html.oot-tablet body #cnt>#sc-band.on{--tab-col:calc(var(--tab-w) - var(--tab-gap) - max(344px,var(--tab-w) * .4));--tab-mates-l:var(--tab-gap);--tab-mates-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));display:flex !important;flex-direction:column !important;padding:var(--tab-gap) var(--tab-mates-r) 0 var(--tab-mates-l) !important;overflow:hidden !important;}
-@media (min-width:1600px){html.oot-tablet body #cnt>#sc-band.on{--tab-mates-l:calc((100% - 1480px) / 2);--tab-mates-r:calc((100% - 1480px) / 2);}}
+html.oot-tablet body #cnt>#sc-band{--tab-col:calc(var(--tab-w) - var(--tab-gap) - max(344px,var(--tab-w) * .4));--tab-mates-l:var(--tab-gap);--tab-mates-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));}
+html.oot-tablet body #cnt>#sc-band.on{display:flex !important;flex-direction:column !important;padding:var(--tab-gap) var(--tab-mates-r) 0 var(--tab-mates-l) !important;overflow:hidden !important;}
+@media (min-width:1600px){html.oot-tablet body #cnt>#sc-band{--tab-mates-l:calc((100% - 1480px) / 2);--tab-mates-r:calc((100% - 1480px) / 2);}}
 html.oot-tablet body #sc-band>:is(#band-hero,#band-body){box-sizing:border-box !important;width:var(--tab-col) !important;max-width:none !important;margin-left:0 !important;margin-right:0 !important;}
 html.oot-tablet :is(#contacts-pane,#mate-pane){box-sizing:border-box !important;position:absolute !important;top:var(--tab-gap) !important;bottom:var(--tab-gap) !important;left:calc(var(--tab-mates-l) + var(--tab-col) + var(--tab-gap)) !important;right:var(--tab-mates-r) !important;display:flex !important;flex-direction:column !important;border-radius:20px !important;border:1px solid var(--tab-edge) !important;overflow:hidden !important;background:var(--tab-sel) !important;box-shadow:0 4px 12px rgba(0,0,0,.2) !important;}
 html.oot-tablet body.light :is(#contacts-pane,#mate-pane){background:#f8fafe !important;}
@@ -1044,7 +1050,7 @@ html.oot-tablet #ml .band-member-photo-tap{width:46px !important;height:46px !im
 html.oot-tablet #ml .oot-pop-kebab{width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;}
 html.oot-tablet #sc-band.mate-open #contacts-pane,html.oot-tablet #sc-band:not(.mate-open) #mate-pane{display:none !important;}
 /* Held upright the roster has the page; Contacts or a bandmate opens over it, as a song does. */
-html.oot-tablet:not(.oot-side) body #cnt>#sc-band.on{--tab-col:var(--tab-w);}
+html.oot-tablet:not(.oot-side) body #cnt>#sc-band{--tab-col:var(--tab-w);}
 html.oot-tablet:not(.oot-side) #sc-band:not(.mates-over) :is(#contacts-pane,#mate-pane){display:none !important;}
 html.oot-tablet #mates-scrim,html.oot-tablet.oot-side .mates-x{display:none !important;}
 html.oot-tablet:not(.oot-side) #sc-band.mates-over>#mates-scrim{display:block !important;position:fixed !important;inset:0 !important;z-index:400 !important;background:var(--tab-scrim) !important;}
@@ -1089,10 +1095,11 @@ html.oot-tablet .mp-body .mbr-nj-t{font-size:16px !important;line-height:22px !i
 html.oot-tablet .mp-body .mbr-nj .onb-primary{min-height:48px !important;font-size:17px !important;}
 /* ── Pay: the Pay log on the page, and a payout open beside it (none yet: one column) ───────────────────────────── */
 html.oot-tablet #sc-pay.pay-none :is(#pay-log-head,#pl,#pay-pane){display:none !important;}
-html.oot-tablet #cnt>#sc-pay.on:not(.pay-none){--tab-col:var(--tab-w);--tab-pay-l:var(--tab-gap);--tab-pay-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));display:flex !important;flex-direction:column !important;padding:var(--tab-gap) var(--tab-pay-r) 0 var(--tab-pay-l) !important;overflow:hidden !important;}
-@media (min-width:1600px){html.oot-tablet #cnt>#sc-pay.on:not(.pay-none){--tab-pay-l:calc((100% - 1480px) / 2);--tab-pay-r:calc((100% - 1480px) / 2);}}
+html.oot-tablet #cnt>#sc-pay:not(.pay-none){--tab-col:var(--tab-w);--tab-pay-l:var(--tab-gap);--tab-pay-r:calc(var(--tab-gap) + env(safe-area-inset-right,0px));}
+html.oot-tablet #cnt>#sc-pay.on:not(.pay-none){display:flex !important;flex-direction:column !important;padding:var(--tab-gap) var(--tab-pay-r) 0 var(--tab-pay-l) !important;overflow:hidden !important;}
+@media (min-width:1600px){html.oot-tablet #cnt>#sc-pay:not(.pay-none){--tab-pay-l:calc((100% - 1480px) / 2);--tab-pay-r:calc((100% - 1480px) / 2);}}
 html.oot-tablet #sc-pay:not(.pay-none)>:is(#pay-hero,#pay-body){box-sizing:border-box !important;width:var(--tab-col) !important;max-width:none !important;margin-left:0 !important;margin-right:0 !important;}
-html.oot-tablet.oot-side #cnt>#sc-pay.on.pay-open:not(.pay-none){--tab-col:calc(var(--tab-w) - var(--tab-gap) - max(400px,var(--tab-w) * .4));}   /* a payout that was tapped, beside the log; until then the log has the page */
+html.oot-tablet.oot-side #cnt>#sc-pay.pay-open:not(.pay-none){--tab-col:calc(var(--tab-w) - var(--tab-gap) - max(400px,var(--tab-w) * .4));}   /* a payout that was tapped, beside the log; until then the log has the page */
 html.oot-tablet #sc-pay:not(.pay-open)>#pay-pane{display:none !important;}
 html.oot-tablet #sc-pay:not(.pay-none)>#pay-body{width:calc(var(--tab-col) + 8px) !important;margin-left:-4px !important;padding-left:4px !important;padding-right:4px !important;}   /* room for the ring on the open row */
 html.oot-tablet #sc-pay:not(.pay-none) #pay-body>#pl{display:block !important;padding:4px 0 10px !important;margin:-4px 0 0 !important;}
@@ -1119,7 +1126,7 @@ html.oot-tablet #pay-pane{position:absolute !important;top:var(--tab-gap) !impor
 html.oot-tablet:not(.oot-side) #sc-pay.pay-open>#pay-pane{position:fixed !important;inset:0 !important;z-index:400 !important;padding:var(--tab-over-t) var(--tab-gap) var(--tab-over-b) !important;background:var(--tab-scrim) !important;justify-content:center !important;align-items:flex-start !important;}
 html.oot-tablet #oot-pay-split.oot-docked{position:static !important;display:flex !important;flex:1 1 0 !important;min-width:0 !important;padding:0 !important;background:none !important;}
 html.oot-tablet #oot-pay-split.oot-docked>.oot-sheet-card{box-sizing:border-box !important;gap:0 !important;position:static !important;display:flex !important;flex-direction:column !important;flex:1 1 0 !important;min-width:0 !important;width:auto !important;max-width:none !important;height:100% !important;max-height:none !important;margin:0 !important;padding:0 !important;border-radius:20px !important;border:1px solid var(--tab-edge) !important;overflow:hidden !important;background:var(--sh-bg) !important;box-shadow:0 4px 12px rgba(0,0,0,.2) !important;transform:none !important;animation:none !important;}
-html.oot-tablet:has(body.light) #oot-pay-split.oot-docked>.oot-sheet-card{background:#f8fafe !important;}
+html.oot-tablet body.light #oot-pay-split.oot-docked>.oot-sheet-card{background:#f8fafe !important;}
 html.oot-tablet #pay-pane .pp-head{box-sizing:border-box !important;flex:0 0 auto !important;min-height:94px !important;display:flex !important;align-items:center !important;gap:10px !important;padding:12px 14px 12px 18px !important;border-bottom:1px solid var(--tab-line) !important;}
 html.oot-tablet #pay-pane .pp-t{flex:1 1 0 !important;min-width:0 !important;}
 html.oot-tablet #pay-pane .pp-t>.onb-brand{margin:0 !important;color:var(--sh-title) !important;letter-spacing:.02em !important;font-family:'Russo One',sans-serif !important;font-weight:400 !important;font-size:26px !important;line-height:30px !important;overflow-wrap:anywhere !important;display:-webkit-box !important;-webkit-box-orient:vertical !important;-webkit-line-clamp:2 !important;overflow:hidden !important;}

@@ -142,7 +142,7 @@ function toast(message, opts){
   }
   // TOAST-SPOT (the bandleader's yes, Dec 28): the note sits just above the tab bar, never on its buttons.
   try { var _tb = document.getElementById('tabs'), _tr = _tb && _tb.getBoundingClientRect(); el.style.setProperty('--toast-tabs', (_tr && _tr.height && _tr.top < window.innerHeight && !_ootSideTabs() ? Math.round(window.innerHeight - _tr.top) : 0) + 'px'); } catch(e){}
-  el.style.display = 'block';
+  el.style.display = 'block'; _ootToastPlace();
   requestAnimationFrame(function(){
     el.style.opacity = '1';
     el.style.transform = 'translateX(-50%) translateY(0)';
@@ -151,6 +151,18 @@ function toast(message, opts){
   var T = window.OOT_TOAST_TIME;
   _toastArm(T ? T.ms(message, opts) : Math.max(opts.duration || 0, 4000));
   _toastHoldWire();
+}
+/** TOAST-PLACE: where the note goes depends on what is open under it (css: #app-toast.tn-…): a window, a pay sheet, sign-up, a guide, the
+ *  message box. Asked when it shows, and again at any change in the page while it is up, before the page is drawn. */
+var _ootToastOver = {
+  top: '.oot-sheet-ov:not([style*="display: none"]):not([style*="display:none"]), #oot-invite, #oot-r968-links, #oot-r968-pick, #oot-fb, :is(#oot-media, #oot-venue):not([style*="display: none"]):not([style*="display:none"]), .ov.on:not(.oot-docked), #reh-sheet, .oot-action-backdrop, #oot-stagemode',
+  pay: '.oot-pay-sheet, #oot-fb', onb: '#oot-onboard[style*="flex"]', guide: '#oot-guide', box: '#sc-chat.on, #sc-sets.on.sl-editing'
+}, _ootToastEye = null;
+function _ootToastPlace(){
+  var el = document.getElementById('app-toast'), up = !!el && el.style.display === 'block';
+  if(up) Object.keys(_ootToastOver).forEach(function(k){ el.classList.toggle('tn-' + k, !!document.body.querySelector(_ootToastOver[k])); });
+  if(up && !_ootToastEye){ _ootToastEye = new MutationObserver(_ootToastPlace); _ootToastEye.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'id'] }); }
+  if(!up && _ootToastEye){ _ootToastEye.disconnect(); _ootToastEye = null; }
 }
 // ACK-NOTE-WRAP (publish-setlist frame review, Dec 23): the note's last short word or number ("it", "to 4") is kept with
 // the word before it, so a note never ends on a lone word; css/oot-app.css balances the lines. The text is unchanged.
@@ -4766,7 +4778,14 @@ function _tabEditOnPointerDown(e){
   window.addEventListener('pointerup',   cancelOnUp,   true);
   window.addEventListener('pointercancel', cancelOnUp, true);
 
-  _tabEdit.pressTimer = setTimeout(function(){
+  // Only time the page was free to notice the finger lifting counts as holding. While a tab was being drawn on a slow
+  // tablet, a quick tap's lift waited its turn, the half second ran out first, and the tap was taken for a hold: the tabs
+  // went into moving, and taps did nothing for 8 seconds.
+  var held = 0, last = performance.now();
+  _tabEdit.pressTimer = setTimeout(function tick(){
+    var now = performance.now(), gone = now - last; last = now;
+    if(gone < 100 && !_ootTabWaiting) held += gone;
+    if(held < TAB_EDIT_LONG_PRESS_MS){ _tabEdit.pressTimer = setTimeout(tick, 50); return; }
     _tabEdit.pressTimer = null;
     window.removeEventListener('pointermove', cancelOnMove, true);
     window.removeEventListener('pointerup',   cancelOnUp,   true);
@@ -4775,7 +4794,7 @@ function _tabEditOnPointerDown(e){
     // Auto-start a drag on the long-pressed tab so user can keep dragging
     // without lifting their finger.
     _tabEditStartDrag(tb, { clientX: startX, clientY: startY, pointerId: e.pointerId });
-  }, TAB_EDIT_LONG_PRESS_MS);
+  }, 50);
 }
 
 // While in edit mode, intercept taps on tabs so they don't navigate.
@@ -5114,8 +5133,19 @@ function _ootRenderTrailChip(){
   chip.textContent = '‹ Back to ' + _ootTrailLabel(top);
   chip.setAttribute('aria-label', 'Back to ' + _ootTrailLabel(top));
 }
+/** TAP-SPEED: for a part of a tab that isn't showing (the open conversation, the setlist editor, a day's drawer): 'open' or
+ *  'shut' as its own style says, without having the hidden tab styled and laid out to ask. '' for anything else. */
+function _ootInHiddenTab(el){
+  var sc = el.closest('.sc'); if(!sc || sc.classList.contains('on')) return '';
+  for(var p = el; p && p !== sc; p = p.parentElement) if(p.hidden || p.style.display === 'none') return 'shut';
+  return 'open';
+}
 /** Shown, and not marked on its way out (OOT_BACK.closing: a layer whose close animates is passed over by the next Back). */
-function _ootBackVis(el){ return !!el && !el.classList.contains('oot-docked') && !(window.OOT_BACK && OOT_BACK.closingNow(el)) && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0; }
+function _ootBackVis(el){
+  if(!el || el.classList.contains('oot-docked') || (window.OOT_BACK && OOT_BACK.closingNow(el))) return false;
+  var h = _ootInHiddenTab(el); if(h) return h === 'open';
+  return getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0;
+}
 /**
  * Any other screen laid over the app (CLOSE-BACK-ALL): a fixed layer straight under <body> that covers a third of the
  * screen or more, or says it's a modal dialog (What's new, the lyrics editor, Set lyrics to scroll, Practice this song, a portrait,
@@ -5180,6 +5210,8 @@ function _ootBackLevels(){
 }
 /** The phone's Back: dismiss the top layer only. Never leaves the app (as r968). */
 function _ootBackOne(){
+  _ootLateTap++;   // a screen still loading doesn't open after Back
+  if(_ootTabRun) _ootTabRun();   // Back in the moment after a tab was tapped: that tab first, then back from it
   var vis = _ootBackVis;
   // STAGE-GIG-FIXES: Stage mode covers everything, so the phone's Back closes it (its settings first) before anything
   // underneath; Back used to close the sheet or tab under it while Stage mode stayed open.
@@ -6139,7 +6171,20 @@ function _ootRenderVoteStrip(el, v, showStrip){
 /** HOME-PILL-TITLES (request 492): the shortcuts' titles, and their date lines, always show whole. When one is too wide for
  *  its box (a narrow phone, large text, a wider stand-in font), that line gets a little smaller in both, so they still match. */
 function _ootTwinFit(el){
-  if(!el || !el.clientWidth) return;
+  if(!el) return;
+  // TAP-SPEED: Home isn't showing: measured as it comes back (go), not on every change behind another tab. Home draws these
+  // cards three times as it opens: measured once, after the last (still before anything is on screen).
+  el._fitDue = true;
+  if(el._fitAsked || !(document.getElementById('sc-home') || document.body).classList.contains('on')) return;
+  el._fitAsked = true;
+  Promise.resolve().then(function(){ el._fitAsked = false; if(el.isConnected && document.getElementById('sc-home').classList.contains('on')) _ootTwinFitNow(el); });
+}
+function _ootTwinFitNow(el){
+  // Nearly always the same words: the sizes found for them are kept.
+  var key = window.innerWidth + '|' + el.innerHTML;
+  if(el._fitKey === key){ el._fitDue = false; el._fit.forEach(function(f){ el.querySelectorAll(f[0]).forEach(function(x){ x.style.fontSize = f[1]; }); }); return; }
+  if(!el.clientWidth) return;
+  el._fitDue = false; el._fitKey = key; el._fit = [];
   ['.op-k', '.op-s'].forEach(function(sel){
     var lines = Array.prototype.slice.call(el.querySelectorAll(sel)), over = 1, size = 0;
     lines.forEach(function(x){ x.style.fontSize = ''; });
@@ -6150,11 +6195,13 @@ function _ootTwinFit(el){
       size = parseFloat(getComputedStyle(x).fontSize);
       if(room > 0) over = Math.max(over, rg.getBoundingClientRect().width / (room - 1));
     });
-    if(over > 1) lines.forEach(function(x){ x.style.fontSize = (Math.floor(size / over * 10) / 10) + 'px'; });
+    var to = over > 1 ? (Math.floor(size / over * 10) / 10) + 'px' : '';
+    el._fit.push([sel, to]);
+    if(to) lines.forEach(function(x){ x.style.fontSize = to; });
   });
   if(!el._fitWatch && window.ResizeObserver){
-    var w = 0; el._fitWatch = new ResizeObserver(function(){ if(el.clientWidth !== w){ w = el.clientWidth; _ootTwinFit(el); } }); el._fitWatch.observe(el);
-    try { document.fonts.addEventListener('loadingdone', function(){ _ootTwinFit(document.getElementById('oot-twin')); }); } catch(e){}
+    var w = 0; el._fitWatch = new ResizeObserver(function(){ if(el.clientWidth !== w){ w = el.clientWidth; el._fitKey = ''; _ootTwinFit(el); } }); el._fitWatch.observe(el);
+    try { document.fonts.addEventListener('loadingdone', function(){ var t = document.getElementById('oot-twin'); if(t) t._fitKey = ''; _ootTwinFit(t); }); } catch(e){}
   }
 }
 function _ootRenderTwin(){
@@ -6626,7 +6673,6 @@ function initApp() {
   listenPersonalNotes();
   listenReactions();
   loadDarkMode();
-  loadLastRead();
   listenAgendas();
   listenSuggestions();
   listenImportantDates();
@@ -6707,6 +6753,7 @@ function _resetBandScrollAfterContactsCollapse(reason){
     if(!shouldReset) return;
     function doReset(){
       try{
+        var tab = document.getElementById('sc-band'); if(tab && !tab.classList.contains('on')) return;   // hidden: done as Mates opens
         sc.scrollTop = 0;
         if(typeof sc.scrollTo === 'function') sc.scrollTo({top:0, behavior:'auto'});
       }catch(e){}
@@ -6724,30 +6771,32 @@ function _collapseBandContactsForReset(reason){
   // Band page to the roster-first position so CONTACTS is back below the roster.
   try {
     if(/^init-.*-after-go$/.test(reason || '')) return;   // FAST-OPEN: the same reset just ran, before going Home
+    // TAP-SPEED: Mates is being left, or is about to be drawn: its places are put back once, after it has been drawn ('enter-band-after-render').
+    var going = /^(tab-leave-band|enter-band)$/.test(reason || ''), beside = _ootTab() && !!document.getElementById('contacts-pane');   // beside: a tablet's Contacts stays up; only its open rows close
     if(typeof cardStates !== 'undefined'){
-      cardStates['contacts-list'] = true;
+      cardStates['contacts-list'] = !beside;
       Object.keys(cardStates).forEach(function(k){
         if(/^ct_/.test(k)) cardStates[k] = true;
       });
     }
     var list = document.getElementById('contacts-list');
     if(list){
-      list.style.display = 'none';
+      if(list.style.display !== 'none' && !going) list.scrollTop = 0;   // closed already: it is at its top (asking would lay out the page)
+      if(!beside) list.style.display = 'none';
       list.style.removeProperty('max-height');
       list.style.removeProperty('padding-bottom');
       list.style.removeProperty('scroll-padding-bottom');
-      list.scrollTop = 0;
     }
     var addBtn = document.getElementById('contacts-add-btn');
-    if(addBtn) addBtn.style.display = 'none';
+    if(addBtn && !beside) addBtn.style.display = 'none';
     var pill = document.getElementById('contacts-pill');
     if(pill) pill.setAttribute('aria-expanded', 'false');
     var sub = document.getElementById('contacts-pill-sub');
     var sc = document.getElementById('sc-band');
-    if(sc) sc.classList.remove('contacts-open');
-    if(typeof _ootContactsPillText === 'function') _ootContactsPillText(); else if(sub) sub.textContent = 'Tap to view phone numbers · emails · band contact info';
+    if(sc && !beside) sc.classList.remove('contacts-open');
+    if(typeof _ootContactsPillText === 'function'){ if(!(going && beside)) _ootContactsPillText(); } else if(sub) sub.textContent = 'Tap to view phone numbers · emails · band contact info';
     if(typeof rContacts === 'function') rContacts();
-    if(typeof _resetBandScrollAfterContactsCollapse === 'function') _resetBandScrollAfterContactsCollapse(reason || 'contacts-reset');
+    if(typeof _resetBandScrollAfterContactsCollapse === 'function' && !going) _resetBandScrollAfterContactsCollapse(reason || 'contacts-reset');
     if(_ootTab()) OOT_TABLET_PANES.mates();
   } catch(e){}
 }
@@ -6991,7 +7040,50 @@ function _ootLinkifyInto(el, text){
   if(last < text.length) el.appendChild(document.createTextNode(text.slice(last)));
 }
 // TAB NAVIGATION
+/* TAP-LIGHT (the bandleader, Jan 1: "the tab didn't light up … took 4 seconds to light up and navigate"). A tab lights as the
+   finger comes down, and that is on screen before the tab itself is drawn. The last tab tapped wins: one tapped and passed
+   by before it was drawn is never drawn. Only a person's tap on the seven buttons waits that moment; the app's own taps and
+   everything else open at once, as before, and take the place of a tab still waiting. Back opens the waiting tab first, and so
+   does the next tap or key anywhere else. The tab that is already open is lit already, so tapping it again waits for nothing. */
+var _ootTabTaps = 0, _ootTabWaiting = '', _ootTabDone = 0, _ootTabRun = null, _ootTabDowns = 0;
+function _ootTabLight(id){ ['home', 'cal', 'songs', 'sets', 'chat', 'band', 'pay'].forEach(function(t){ var b = document.getElementById('tb-' + t); if(b && b.classList.contains('on') !== (t === id)) b.classList.toggle('on', t === id); }); }
+function _ootTabTap(id, btn){
+  var sc = document.getElementById('sc-' + id), again = !_ootTabWaiting && !!sc && sc.classList.contains('on');
+  var n = ++_ootTabTaps, done = false; _ootTabWaiting = id; _ootTabLight(id);
+  var run = function(){ if(done) return; done = true; if(n !== _ootTabTaps) return; _ootTabWaiting = ''; _ootTabRun = null; window._ootTabDrawing = id; try { go(id, btn); } finally { window._ootTabDrawing = ''; _ootTabDone = performance.now(); } };
+  // This tap came while the tab tapped before it was being drawn: that one is passed over, so this is drawn before the next picture.
+  // The app's own tap (Find anything, Help, a walkthrough) goes on to what is in that tab, so it is open at once.
+  var e = window.event; if(again || (e && e.type === 'click' && (!e.isTrusted || e.timeStamp < _ootTabDone))){ run(); return; }
+  _ootTabRun = run;
+  requestAnimationFrame(function(){ setTimeout(run, 0); });
+  setTimeout(run, 300);   // no frames are being made (the app is behind another window)
+}
+(function(){
+  var bar = document.getElementById('tabs'); if(!bar) return;
+  bar.addEventListener('pointerdown', function(e){
+    var b = e.isPrimary !== false && e.target.closest && e.target.closest('.tb'); if(!b || _tabEdit.active) return;
+    _ootTabDowns++; _ootTabLight(b.id.replace('tb-', ''));
+  }, { passive: true });
+  // A tap or a key anywhere else in the moment after a tap on a tab: that tab opens first, so nothing opens under the one before
+  // and is put away again. What was touched on the tab before is gone with it: that tap presses nothing, in either tab.
+  var gone = false, first = function(e){
+    gone = false; if(!_ootTabRun || !e.isTrusted || (e.type !== 'keydown' && e.target.closest && e.target.closest('.tb'))) return;   // another tab: the last one tapped wins
+    var sc = e.target.closest && e.target.closest('.sc'); _ootTabRun(); gone = !!sc && !sc.classList.contains('on');
+  };
+  ['pointerdown', 'keydown'].forEach(function(k){ window.addEventListener(k, first, true); });
+  ['mousedown', 'click'].forEach(function(k){ window.addEventListener(k, function(e){
+    if(!gone) first(e);   // a finger that was down before the tab was tapped
+    if(!gone || !e.isTrusted) return; if(k === 'click') gone = false; e.preventDefault(); e.stopImmediatePropagation();
+  }, true); });
+  window.addEventListener('pointercancel', function(){ gone = false; }, true);   // it became a scroll: no click is coming, so the next one is kept
+  // The finger slid away, or held to move the tabs: nothing was tapped, so the tab that is open is lit again.
+  ['pointerup', 'pointercancel'].forEach(function(k){ window.addEventListener(k, function(){ var n = _ootTabDowns; setTimeout(function(){
+    if(n !== _ootTabDowns) return;   // another tab has been touched since: its light stays
+    var sc = document.querySelector('.sc.on'); if(!_ootTabWaiting && sc) _ootTabLight(sc.id.replace('sc-', ''));
+  }, 400); }, { passive: true }); });
+})();
 function go(id, btn) {
+  if(_ootTabWaiting && !window._ootTabDrawing){ _ootTabTaps++; _ootTabWaiting = ''; _ootTabRun = null; }   // an alert or a link opened this in the moment after a tap: the tab that was waiting doesn't open over it
   // GUEST-UI: Pay isn't a guest's (the rules deny the read); any route there (a restored tab, a link) lands on Home.
   if(id === 'pay' && typeof _ootCan === 'function' && !_ootCanPay()){ id = 'home'; btn = document.getElementById('tb-home'); }
   if(id === 'cal'){ setTimeout(function(){ try { _ootSizeAgendaList(); } catch(e){} }, 60); setTimeout(function(){ try { _ootSizeAgendaList(); } catch(e){} }, 450); }
@@ -7006,9 +7098,10 @@ function go(id, btn) {
   // r260: never let the Calendar legend persist into another tab.
   if(id !== 'cal'){ try { closeCalLegend(); } catch(e){} }
   // r443: Contacts should not remain expanded behind another tab.
-  if(id !== 'band'){ try { _collapseBandContactsForReset('tab-leave-band'); if(_ootTab()) OOT_TABLET_PANES.matesLeft(); } catch(e){} }
+  // TAP-SPEED: only when Mates is the tab being left (entering Mates collapses it again); from any other tab there is nothing to put away.
+  if(id !== 'band' && (document.getElementById('sc-band') || document.body).classList.contains('on')){ try { _collapseBandContactsForReset('tab-leave-band'); if(_ootTab()) OOT_TABLET_PANES.matesLeft(); } catch(e){} }
   // PAY-LOG-SHUT: nor a tablet's Pay log.
-  if(id !== 'pay' && _ootTab()){ try { OOT_TABLET_PANES.payLeft(); } catch(e){} }
+  if(id !== 'pay' && _ootTab() && (document.getElementById('sc-pay') || document.body).classList.contains('on')){ try { OOT_TABLET_PANES.payLeft(); } catch(e){} }
   document.querySelectorAll('.sc').forEach(function(s) { s.classList.remove('on'); });
   document.querySelectorAll('.tb').forEach(function(b) { b.classList.remove('on'); });
   var sc = document.getElementById('sc-' + id);
@@ -7019,6 +7112,7 @@ function go(id, btn) {
     try {
       if (typeof enterHomeTab === 'function') enterHomeTab('go');
       else if (typeof rHome === 'function') rHome();
+      var _tw = document.getElementById('oot-twin'); if(_tw && _tw._fitDue) _ootTwinFit(_tw);   // changed, or turned, behind another tab
     } catch(e){}
   }
   else if (id === 'cal') {
@@ -8813,14 +8907,28 @@ function getThreadId(msg){
   return ids.join('-');
 }
 
-/** CHAT-READ-PERSIST (Rich, Dec 12): a message's time in seconds (server time when it has one). */
-function _ootMsgSecs(m){ return m && m.ts ? (m.ts.seconds || (typeof m.ts.toMillis === 'function' ? Math.floor(m.ts.toMillis()/1000) : 0) || 0) : 0; }
+/** CHAT-READ-PERSIST (Rich, Dec 12): a message's server time in seconds, to the millisecond; 0 while it has none yet. */
+function _ootMsgSecs(m){ var t = m && m.ts; return !t ? 0 : (typeof t.toMillis === 'function' ? t.toMillis() : (t.seconds || 0) * 1000 + Math.floor((t.nanoseconds || 0) / 1e6)) / 1000 || 0; }
+/** The time of the newest message from a bandmate in this thread: what is read when it is looked at (my own never count as unread). */
+function _ootNewestFrom(threadId){
+  var me = String(ME), top = 0;
+  (msgs || []).forEach(function(m){ if(String(m.who) !== me && getThreadId(m) === threadId) top = Math.max(top, _ootMsgSecs(m)); });
+  return top;
+}
 /** The read mark for one thread: what this phone saw this session or saved before (looked up when needed, so a
  *  thread whose bandmate arrived after start-up still finds its saved mark — the old start-up-only restore missed
  *  every direct-message thread when the roster loaded after it, and their badges came back on every reopen). */
 function _ootReadMark(threadId){
   var mem = lastReadTs[threadId] || 0, saved = 0;
-  try { saved = parseInt(localStorage.getItem(_ootLastReadKey(threadId)) || '0', 10) || 0; } catch(e){}
+  try {
+    var raw = localStorage.getItem(_ootLastReadKey(threadId)) || ''; saved = parseFloat(raw) || 0;
+    // CHAT-DOT-SECOND: a mark saved before marks had milliseconds is a whole second of this phone's own clock. It covers all of
+    // that second, and nothing newer than what is here now, so a clock that runs ahead stops hiding what comes next.
+    if(saved && raw.indexOf('.') < 0){
+      saved += 0.999; var top = _ootNewestFrom(threadId);
+      if(top){ saved = Math.min(saved, top); localStorage.setItem(_ootLastReadKey(threadId), saved.toFixed(3)); }
+    }
+  } catch(e){}
   return Math.max(mem, saved);
 }
 /** Every thread id one conversation in the Chat list is made of: the bandmate's, plus their original-app stand-ins. */
@@ -8851,10 +8959,10 @@ function calcUnread(){
   msgs.forEach(function(m){
     // Only count messages NOT sent by me
     if(m.who === ME || String(m.who) === meStr) return;
+    var threadId = getThreadId(m);
+    if(!marks.hasOwnProperty(threadId)) marks[threadId] = _ootReadMark(threadId);   // for every thread, read or not: an older version's mark is put right before anything new arrives
     // Read on any of my phones (the message records who has seen it), so the badge stays clear everywhere.
     if(m.seenBy && m.seenBy.map && m.seenBy.map(String).indexOf(meStr) >= 0) return;
-    var threadId = getThreadId(m);
-    if(!marks.hasOwnProperty(threadId)) marks[threadId] = _ootReadMark(threadId);
     if(_ootMsgSecs(m) > marks[threadId]){
       unreadCounts[threadId] = (unreadCounts[threadId]||0) + 1;
     }
@@ -8867,15 +8975,14 @@ function calcUnread(){
   rUnreadBadges();
 }
 
-/** Saves the read mark: now, or the newest message in the thread if that is later (a phone whose clock runs behind
- *  the server would otherwise leave the message it just read counted as unread). Never moves backwards. */
+/** Saves the read mark: the newest message from a bandmate that is here. CHAT-DOT-SECOND (Jan 1): never this phone's clock. The
+ *  mark used to be the clock's whole second, so a reply in the same second as the last look, or any sent while a fast clock was
+ *  still ahead, counted as read and never lit the dot. Never moves backwards. */
 function _ootSaveReadMark(threadId){
-  var mark = Math.floor(Date.now()/1000);
-  (msgs || []).forEach(function(m){ if(getThreadId(m) === threadId){ var t = _ootMsgSecs(m); if(t > mark) mark = t; } });
-  mark = Math.max(mark, _ootReadMark(threadId));
+  var top = _ootNewestFrom(threadId); unreadCounts[threadId] = 0; if(!top) return;   // nothing from a bandmate here yet: nothing read
+  var mark = Math.max(top, _ootReadMark(threadId));
   lastReadTs[threadId] = mark;
-  try { localStorage.setItem(_ootLastReadKey(threadId), String(mark)); } catch(e){}
-  unreadCounts[threadId] = 0;
+  try { localStorage.setItem(_ootLastReadKey(threadId), mark.toFixed(3)); } catch(e){}
 }
 function markThreadRead(threadId){
   _ootSaveReadMark(threadId);
@@ -8884,16 +8991,6 @@ function markThreadRead(threadId){
 
 // Back in front with a conversation open: what arrived meanwhile is now read.
 try { document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible' && _ootViewingConversation() && typeof msgs !== 'undefined') calcUnread(); }); } catch(e){}
-function loadLastRead(){
-  // Read marks are looked up per thread when counts are worked out (_ootReadMark); this warms the ones known now.
-  ['band'].concat((members || []).map(function(m){
-    return [String(ME), String(m.id)].sort().join('-');
-  })).forEach(function(tid){
-    var v = _ootReadMark(tid);
-    if(v) lastReadTs[tid] = v;
-  });
-}
-
 function rUnreadBadges(){
   // Update badge on each pill in chat-to-row
   var el = document.getElementById('chat-to-row');
@@ -11332,6 +11429,12 @@ function _ootRehCard(p, st, opts){
 }
 
 // ── Sheets: vote, propose/edit, confirm, remind ──
+/** WINDOW-HAS: the Calendar is told while this sheet is over it, so the proposals under it aren't dimmed twice (css/oot-menu-consistency.css).
+ *  Taken off when the sheet is gone, whoever took it away. */
+function _ootRehOver(){
+  var cal = document.getElementById('sc-cal'); if(!cal) return; cal.classList.add('reh-over');
+  new MutationObserver(function(list, eye){ if(document.getElementById('reh-sheet')) return; eye.disconnect(); cal.classList.remove('reh-over'); }).observe(document.body, { childList: true });
+}
 function _ootRehSheet(title, build, proposalId){
   var ov = document.getElementById('reh-sheet');
   if(!ov){
@@ -11339,7 +11442,7 @@ function _ootRehSheet(title, build, proposalId){
     ov.id = 'reh-sheet';
     ov.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;';
     ov.onclick = function(e){ if(e.target === ov) _ootRehCloseSheet(); };
-    document.body.appendChild(ov);
+    document.body.appendChild(ov); _ootRehOver();
   }
   // Opened from a proposal's status (Edit, Vote, Nudge): closing it — Save, ×, phone Back — returns to that status.
   if(ov.getAttribute('data-status-sheet') === '1') _ootRehStatusReturn = title === 'Confirm rehearsal' ? null : ov.getAttribute('data-proposal-id');
@@ -13452,7 +13555,14 @@ function _ootRenderBandHomeImages(){
     var lb = ls.querySelector('.oot-logo-btn');
     if(lb) lb.onclick = function(e){ e.stopPropagation(); _ootOpenMediaEditor('logo'); };
     var limg = ls.querySelector('#oot-band-logo');
-    if(limg && adminL) limg.onclick = function(e){ e.stopPropagation(); _ootOpenMediaEditor('logo'); };
+    // LOGO-EARLY-TAP: the logo is drawn from the phone's saved copy before the app knows who you are. A tap then waits: a bandleader's
+    // sheet opens as soon as it's known, unless they have gone on; for a musician or a sub the logo does nothing, as always.
+    if(limg) limg.onclick = function(e){
+      if(_ootIsBandAdmin()){ e.stopPropagation(); ++_ootLateTap; _ootOpenMediaEditor('logo'); return; }
+      if(_ootMyBandRole()) return;
+      var band = _ootBandIdNow();
+      _ootOpenLate('', function(){ return !!_ootMyBandRole(); }, function(){ if(_ootIsBandAdmin() && _ootBandIdNow() === band) _ootOpenMediaEditor('logo'); });
+    };
     // Request 279: what the opening screen shows next time this phone starts the app (the band's logo and name).
     if(_ootBrand.ready){ try {
       var spLogo = _ootBrand.logoSrc && String(_ootBrand.logoSrc).length < 400000 ? String(_ootBrand.logoSrc) : '';
@@ -22153,7 +22263,7 @@ function toggleCard(contentId, arrowId) {
     if(contactsPill) contactsPill.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     if(contactsSub) contactsSub.textContent = isOpen ? 'Tap to hide contact list' : 'Tap to view phone numbers · emails · band contact info';
     if(bandSc){
-      if(isOpen) bandSc.classList.add('contacts-open');
+      if(isOpen){ bandSc.classList.add('contacts-open'); if(typeof rContacts === 'function') rContacts(); }   // TAP-SPEED: drawn as it opens, if it changed while closed
       else bandSc.classList.remove('contacts-open');
     }
     if(typeof _ootContactsPillText === 'function') _ootContactsPillText();
@@ -30997,6 +31107,16 @@ function _ootChatBubbleCss(isMe){
   var bubShadow = isMe ? '0 6px 16px rgba(37,99,214,.30)' : '0 6px 16px rgba(0,0,0,.26)';
   return 'padding:10px 14px;border-radius:'+(isMe?'20px 20px 5px 20px':'20px 20px 20px 5px')+';background:'+bubBg+';border:'+bubBorder+';box-shadow:'+bubShadow+';cursor:pointer;backdrop-filter:blur(10px);';
 }
+/** Everything a conversation is drawn from, as one text: the same text, the same picture. '' when it can't be told (then it is drawn). */
+function _ootChatSig(list){
+  try {
+    var pic = function(x){ x = String(x || ''); return x.length + x.slice(-40); }, gigs = list.some(function(m){ return m.shareType || /\d/.test(m.txt || ''); });
+    return JSON.stringify([chatTo, ME, _ootBandIdNow(), _ootIsBandMode(), _ootIsBandAdmin(), document.body.classList.contains('light'), new Date().toDateString(), READ_RECEIPTS_ENABLED, READ_RECEIPTS_ENABLED_AT,
+      _chatSelectMode, _chatSelected, _ootGigChangedFromMsg, members.length, list.map(function(m){ return [m, reactions[String(m.id)]]; }),
+      members.concat(_ootFormerMembers || []).map(function(m){ return [m, pic(_chatPortraitSrc(m))]; }), (sets || []).map(function(x){ return x.id; }), gigs ? [events, gigDetails, msgs.filter(function(m){ return /^flyer:/.test(m.shareType || ''); })] : 0],
+      function(k, v){ return typeof v === 'string' && v.length > 5000 ? pic(v) : v; });
+  } catch(e){ return ''; }
+}
 function rChat() {
   var el=document.getElementById('cmsgs');
   if(!el) return;
@@ -31004,6 +31124,7 @@ function rChat() {
   var nearBottom = (el.scrollHeight - el.scrollTop - el.clientHeight) < 150;
   // Also default to "near bottom" on first render (when scrollHeight==0)
   if(el.scrollHeight === 0 || el.scrollHeight === el.clientHeight) nearBottom = true;
+  if(el._endAt === el.scrollTop) nearBottom = true;   // it was at the newest message, and only the screen's size has changed since (turned behind another tab)
   if(el.dataset) el.dataset.wasNearBottom = nearBottom ? '1' : '0';
   // The confirmed musician's earlier messages (under their stand-in) show in the same conversation.
   var _dmIds = chatTo==='band' ? [] : [String(chatTo)].concat(_ootLinkedStandIns(chatTo).map(function(x){ return String(x.id); }));
@@ -31014,7 +31135,15 @@ function rChat() {
     if(_dmIds.indexOf(mWho) >= 0 && mTo===meStr) return true;
     return (mWho===meStr&&_dmIds.indexOf(mTo) >= 0);
   });
+  var _sig = _ootChatSig(filtered);
+  if(_sig && el._sig === _sig && el.firstChild){   // TAP-SPEED: nothing in it has changed since it was drawn: it stays, at the newest message if it was there
+    el.querySelectorAll('[id^="emoji-picker-"]').forEach(function(x){ x.remove(); });   // a reaction strip left open closes, as a redraw closed it
+    if(nearBottom) el.scrollTop = el.scrollHeight;
+    if(el.dataset) el.dataset.wasNearBottom = '0';
+    return;
+  }
   while(el.firstChild) el.removeChild(el.firstChild);
+  el._sig = _sig;
   if(!filtered.length){
     var empty=document.createElement('div');
     empty.style.cssText='text-align:center;color:'+(document.body.classList.contains('light')?'#5a6a85':'#8aa8d6')+';font-size:13px;padding:30px 0;';
@@ -31245,11 +31374,15 @@ function updateChatComposer(el){
   el = el || document.getElementById('cin');
   if(!el) return;
   try{
+    // TAP-SPEED: an empty box at the height an empty box was given at this width: nothing to measure.
+    var bare = window.innerWidth + '|' + el.placeholder;
+    if(!el.value && el._bare === bare && el.style.height === el._bareH) return;
     el.style.height = 'auto';
     var maxH = 108;
-    var nextH = Math.min(el.scrollHeight, maxH);
-    el.style.height = Math.max(42, nextH) + 'px';
-    el.style.overflowY = (el.scrollHeight > maxH) ? 'auto' : 'hidden';
+    var need = el.scrollHeight;   // read once: a second reading after the height is set lays the whole screen out again
+    el.style.height = Math.max(42, Math.min(need, maxH)) + 'px';
+    el.style.overflowY = (need > maxH) ? 'auto' : 'hidden';
+    if(!el.value && need){ el._bare = bare; el._bareH = el.style.height; }
   }catch(e){}
 }
 
@@ -33004,14 +33137,17 @@ function _ootDrawLib() {
   songs.sort(function(a,b){return String(a.title || "").localeCompare(String(b.title || ""));});
   var el=document.getElementById('library-list');if(!el)return;
   // A redraw (a bandmate's change, or the server's answer after the phone's saved copy) keeps the list where you were.
-  var scSongs=document.getElementById('sc-songs'), keepTop=el.scrollTop, keepSc=scSongs?scSongs.scrollTop:0;
-  el.innerHTML='';
+  // TAP-SPEED: a row that would come out the same is left as it is, so a redraw costs only what changed (all 80 songs used
+  // to be made again, twice, on every Save). Behind another tab nothing is measured: the list keeps its place by itself.
+  var scSongs=document.getElementById('sc-songs'), shows=!scSongs||scSongs.classList.contains('on'), keepTop=shows?el.scrollTop:0, keepSc=shows&&scSongs?scSongs.scrollTop:0;
+  var was=el._rows || {}, rows=el._rows={}, at=null, turn=el._turn=(el._turn || 0) + 1;
   var countEl = document.getElementById('lib-count');
   if(countEl) countEl.textContent = _ootIsBandMode() ? _ootSongsHeadLine(songs) : songs.length + ' songs';
   var findMissing = document.getElementById('songs-find-missing');
   if(findMissing) findMissing.hidden = !_ootIsBandMode() || !library.length || ['owner', 'admin', 'member'].indexOf(_ootMyBandRole()) < 0;
   try { if(window.OOT_SONG_FIXES && OOT_SONG_FIXES.refresh) OOT_SONG_FIXES.refresh(); } catch(e){}   // STILL-MISSING: (N), or the quiet line
   if(!songs.length){
+    el._rows = null;
     el.innerHTML = (library.length || q)
       ? '<div class="song-no-results">No songs match your search.</div>'
       : (_ootIsBandMode() && !_ootCan('library.create') ? '<div class="song-no-results oot-first" data-library-state="empty"><b>No songs yet.</b> The band\'s songs show here once a bandmate adds them.</div>'   // GUEST-UI
@@ -33019,13 +33155,15 @@ function _ootDrawLib() {
         : '<div class="song-no-results" data-library-state="empty">No songs yet. Use ⋮ → Add new song to add your first song.</div>');
     return;
   }
-  songs.forEach(function(s){
+  // The next row goes after the last one placed (at); a row already there isn't touched.
+  var place = function(row){ var next = at ? at.nextSibling : el.firstChild; if(next !== row) el.insertBefore(row, next); at = row; };
+  var draw=function(s){
     var row=document.createElement('div');
     row.className='song-lib-card';
     row.setAttribute('data-song', String(s.id));
     row.style.cssText='padding:7px 10px 7px 8px;margin:0;cursor:pointer;min-height:56px;display:flex;align-items:center;overflow:visible;flex:0 0 auto;';
 
-    row.innerHTML =
+    var html =
       '<div class="song-card-shell">'
         + (typeof _songArtMarkup === 'function' ? _songArtMarkup(s) : _songIconMarkup(s))
         + '<div class="song-card-main">'
@@ -33036,6 +33174,13 @@ function _ootDrawLib() {
         + '</div>'
         + '<button class="song-youtube-btn" type="button" aria-label="Play on YouTube" title="Play on YouTube"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="1.5" y="5" width="21" height="14" rx="3.5" fill="#ff0000"/><polygon points="10,9 16,12 10,15" fill="#fff"/></svg></button>'
       + '</div>';
+
+    var key = String(s.id), old = was[key], sig = html + '|' + (s.yt || '');
+    // A picture that couldn't load (no signal) is asked for again: that row is made anew.
+    var failed = old && (old.row.querySelector('.song-video-thumb[hidden]') || (/ has-art/.test(html) && !old.row.querySelector('.has-art')));
+    if(old && !failed && old.sig === sig && old.row.parentNode === el){ rows[key] = old; place(old.row); return; }
+    rows[key] = { sig: sig, row: row };
+    row.innerHTML = html;
 
     // r411: Song title/text tap opens the Song resources/options sheet; album art remains YouTube.
     // Private bands (approved): the title opens Song details; the album art (and ▶) plays it on YouTube.
@@ -33066,8 +33211,22 @@ function _ootDrawLib() {
         else { _openExternalUrl('https://www.youtube.com/results?search_query='+encodeURIComponent(song.title+' '+(song.artist||'')), returnCtx); }
       }; })(s);
     }
-    el.appendChild(row);
-  });
+    place(row);
+  };
+  // TAP-SPEED: the first time a tap opens Songs, the songs on the screen come first and the rest straight after, a few at a
+  // time. Anything else that draws the list (a search, a change, coming back to a place in it) draws it whole.
+  var first = window._ootTabDrawing === 'songs' && !el._whole && !el.querySelector('.song-lib-card') && !q ? Math.ceil(window.innerHeight / 40) + 4 : songs.length;
+  songs.slice(0, first).forEach(draw); el._whole = first >= songs.length;
+  while(at.nextSibling) el.removeChild(at.nextSibling);
+  if(!el._whole) setTimeout(function more(){
+    if(el._turn !== turn) return;   // drawn whole since
+    if(_ootTabWaiting){ setTimeout(more, 120); return; }   // a tap goes first
+    songs.slice(first, first + 16).forEach(draw); first += 16;
+    if(first < songs.length){ setTimeout(more, 16); return; }
+    el._whole = true;
+    if(typeof _hydrateSongArtwork === 'function') _hydrateSongArtwork();
+    if(_ootTab()) OOT_TABLET_PANES.songFill();
+  }, 60);
   if(q === rLib._lastQ){ if(keepTop) el.scrollTop=keepTop; if(keepSc && scSongs) scSongs.scrollTop=keepSc; }   // a new search starts at the top
   rLib._lastQ = q;
   if(typeof _preloadCachedSongArtwork === 'function') _preloadCachedSongArtwork(90);
@@ -34499,8 +34658,8 @@ function _ootBetaTick(){
   var key = u && band ? u.uid + '|' + band : '';
   if(key !== R.key){ _ootBetaStop(); _ootBetaUnwatch(); R.key = key; R.uid = u ? u.uid : ''; R.band = band; R.inBeta = !!(typeof OOT_BETA_GATE !== 'undefined' && OOT_BETA_GATE.inBeta[band]); R.answer = null; if(key) _ootBetaLoad(); }
   try { _ootFbSync(); } catch(e){}
+  var tr = R.tracker; if(!tr) return;   // TAP-SPEED: a band outside the study has nothing to look at twice a second
   var scr = key ? _ootBetaScreenNow() : null;
-  var tr = R.tracker; if(!tr) return;
   tr.visible(R.docVisible && scr !== null);
   if(scr && scr === R.cand) tr.screen(scr); // seen twice in a row (half a second apart): not a flicker
   R.cand = scr;
@@ -36076,6 +36235,25 @@ try {
 
 // ── Home tab kebab menu (r36) ─────────────────────────────────────
 /**
+ * Home ⋮ rows whose own files load after the first screen (js/oot-later.js: Riffley, the beta dashboard). The row is there from
+ * the start; tapped before its files are in, the screen opens as they arrive. Once: a second tap takes the first one's place and
+ * asks for the files again. Not at all once the person has gone on (a button, another tab or screen, Back), and after 12 seconds
+ * it says so. With no name it waits without a word: the band logo on Home, before the app knows who you are (LOGO-EARLY-TAP).
+ */
+var _ootLateTap = 0;
+function _ootOpenLate(name, ready, open){
+  var n = ++_ootLateTap; if(ready()){ open(); return; }
+  var tab = document.querySelector('.sc.on'), deep = _ootBackLevels(), say, stop, look;
+  var end = function(){ clearTimeout(say); clearTimeout(stop); clearInterval(look); window.removeEventListener('click', other, true); if(n === _ootLateTap) _ootLateTap++; };
+  var other = function(e){ if(e.target.closest && e.target.closest('button, a, input, textarea, select, [onclick], [role="button"]')) end(); };
+  say = setTimeout(function(){ if(name && n === _ootLateTap) toast(name + ' is still loading. It opens in a moment.', {tone:'info'}); }, 500);
+  stop = setTimeout(function(){ var mine = n === _ootLateTap; end(); if(mine && name) toast(name + ' can’t open right now. Check your signal and try again.', {tone:'error'}); }, 12000);
+  setTimeout(function(){ if(n === _ootLateTap) window.addEventListener('click', other, true); }, 0);   // not the tap that is opening it
+  if(name) _ootLater();
+  // Its own files only: one it doesn't need may still be missing.
+  look = setInterval(function(){ var mine = n === _ootLateTap; if(mine && !ready()) return; end(); if(mine && document.querySelector('.sc.on') === tab && _ootBackLevels() <= deep){ if(document.getElementById('app-toast').textContent.indexOf(name + ' is still loading') === 0) _toastArm(0); open(); } }, 100);
+}
+/**
  * Home ⋮ (Dec 10, Rich: "a 3rd format" — design review: the same bottom sheet as every other tab, grouped, Help first).
  * The backdrop is #home-menu-popup (closing any pop menu closes it); the sheet is #home-action-sheet. Groups, top to
  * bottom: Help · Band · Make it yours (leaders) · Me · Bands · About · Admin (beta administrator, collapsed) · Sign out.
@@ -36138,7 +36316,7 @@ function toggleHomeMenu(ev){
     gYours.items.push(mk(_ootHasBandLinks() ? 'Band links (Facebook, Instagram, YouTube)' : 'Add social links', '🔗', function(){ _ootOpenBandLinks(); }, { sub: 'Shown on the Home photo' }));
   }
   // ASSIST-P2 (staging only): the Assistant box first in Band (js/oot-assist-ui.js).
-  if(band && window.OOT_ASSIST_UI && OOT_ASSIST_UI.offered()) gBand.items.unshift(mk('Ask ' + OOT_BRAND.assistant, OOT_ASSIST_UI.ICON, function(){ OOT_ASSIST_UI.open(); }, { cls: 'hm-assist', sub: 'Your AI assistant: say it, and the form is filled in' }));
+  if(band && window.OOT_ASSIST && OOT_ASSIST.on && OOT_ASSIST.on() && _ootBandIdNow()) gBand.items.unshift(mk('Ask ' + OOT_BRAND.assistant, OOT_ASSIST.ICON, function(){ _ootOpenLate(OOT_BRAND.assistant, function(){ return !!window.OOT_ASSIST_UI && OOT_ASSIST_UI.offered(); }, function(){ OOT_ASSIST_UI.open(); }); }, { cls: 'hm-assist', sub: 'Your AI assistant: say it, and the form is filled in' }));
   if(!band) gYours.items.push(mk('Band image', '🖼', function(){ if(typeof showBandImageModal === 'function') showBandImageModal(); }));
   // Me
   gMe.items.push(mk(band ? 'My notifications' : 'Notifications', '🔔', function(){ if(typeof showNotificationsModal === 'function') showNotificationsModal(); }, { cls: 'hm-notif', sub: 'Choose what you hear about' }));
@@ -36154,7 +36332,7 @@ function toggleHomeMenu(ev){
   try { _ootBetaTick(); } catch(e){}
   var admin = document.createElement('details'); admin.className = 'hm-admin';
   var summary = document.createElement('summary'); summary.textContent = 'Admin'; admin.appendChild(summary);
-  if(_ootBetaRun.admin && window.OOT_BETA_DASH) admin.appendChild(mk('Beta dashboard', '📊', function(){ window.OOT_BETA_DASH.open(db); }));
+  if(_ootBetaRun.admin) admin.appendChild(mk('Beta dashboard', '📊', function(){ _ootOpenLate('The dashboard', function(){ return !!window.OOT_BETA_DASH; }, function(){ window.OOT_BETA_DASH.open(db); }); }));
   if(_ootBetaRun.admin && window._ootWelcomeTut) admin.appendChild(mk('Preview tutorials welcome', '▶', function(){ window._ootWelcomeTut.preview(); }));
   if(_ootPracticeOffered()) admin.appendChild(mk('Fill practice band', '🎸', function(){ _ootFillPracticeBand(); }));
   if(!band && typeof isMeAdmin === 'function' && isMeAdmin()){

@@ -229,7 +229,7 @@ body.light{
 /* The name wraps beside the button, whatever it says and in any letters (one very long word breaks); the songs start under it. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-gigmode ~ b{ overflow-wrap: anywhere; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-gigmode ~ .sv-songs{ clear: both; }
-body:has(#oot-show) #oot-pub.oot-sheet-ov{ z-index: 9994 !important; }   /* "Send changes first", asked from the Tonight page (9993), opens over it, not behind it */
+body #oot-pub.oot-sheet-ov:is(:has(~ #oot-show),#oot-show ~ *){ z-index: 9994 !important; }   /* "Send changes first", asked from the Tonight page (9993), opens over it, not behind it */
 /* Size E (the bandleader's pick of five): the gear in its own column, the small line starting under the S of Stage. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-stageset{ align-items: flex-start !important; justify-content: flex-start !important; gap: 7px !important; padding: 9px 16px !important; text-align: left !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-stageset :is(.ss-g, .ss-t){ font-size: 22px !important; line-height: 1.2 !important; }

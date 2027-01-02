@@ -8,9 +8,10 @@
  "browser/riffley-private.browser.test.mjs": 66,
  "browser/guide-who.browser.test.mjs": 66,
  "browser/setlists.browser.test.mjs": 47,
+ "browser/tapspeed.browser.test.mjs": 510,
  "browser/gigs.browser.test.mjs": 56,
  "browser/flyeroriginal.browser.test.mjs": 15,
- "browser/tablogo.browser.test.mjs": 29,
+ "browser/tablogo.browser.test.mjs": 145,
  "browser/phoneaudit.browser.test.mjs": 255,
  "browser/home-calendar.browser.test.mjs": 49,
  "browser/songs.browser.test.mjs": 74,
@@ -265,5 +266,6 @@
  "browser/tutorial-filldetails.browser.test.mjs": 67,
  "browser/tutorial-musicians.browser.test.mjs": 18,
  "browser/tutorial-profilephoto.browser.test.mjs": 61,
- "browser/tutorial-subgig.browser.test.mjs": 63
+ "browser/tutorial-subgig.browser.test.mjs": 63,
+ "browser/dbcrash.browser.test.mjs": 660
 }

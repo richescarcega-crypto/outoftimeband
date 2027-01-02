@@ -8,7 +8,9 @@ export function appVersion(root, now = new Date()) {
   const git = (...a) => execFileSync('git', ['-C', root, ...a], { encoding: 'utf8' }).trim();
   // On GitHub the count must be right (it is what bands see); a partial copy on a developer's machine may count low.
   if (process.env.GITHUB_ACTIONS && git('rev-parse', '--is-shallow-repository') === 'true') throw new Error('the version number needs the full git history (fetch-depth: 0)');
-  const n = Number(git('rev-list', '--count', 'HEAD', '--', 'production/publish-request.json'));
+  // Every side of the history counts. Without --full-history git skips one side of a join, and the Jan 1 and Jan 2
+  // releases both came out as 1043 (VERSION-SAME).
+  const n = Number(git('rev-list', '--full-history', '--no-merges', '--count', 'HEAD', '--', 'production/publish-request.json'));
   if (process.env.GITHUB_ACTIONS && !(n > 0)) throw new Error('no publish requests found in the history: cannot number this version');
   return { n: LAST_ORIGINAL + n + 1, at: now.toISOString() };
 }

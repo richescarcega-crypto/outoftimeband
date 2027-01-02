@@ -282,7 +282,7 @@ test('SG2 add songs, edit key and BPM, build a setlist, reorder, and reopen both
   const v = await editorValues(r.page);
   assert.deepEqual({ key: v.key, bpm: v.bpm, mine: v.mine }, { key: 'A', bpm: '124', mine: 'Count in slow' });
   await closeSongEditor(r.page);
-  await r.page.click('#tb-sets');
+  await r.page.click('#tb-sets'); await r.page.waitForSelector('#sc-sets.on');
   await openEditor(r.page, 'First Rehearsal');
   assert.deepEqual(await editorSongIds(r.page), order);
   const rows = await visibleText(r.page, '#ssl');
@@ -433,7 +433,7 @@ test('SG5 "Delete from library": accurate confirmation, success only after the d
   // What the confirmation said: the setlist keeps its copy.
   const set = await readDoc(testEnv, `bands/${FRESH}/setlists/test-set`);
   assert.deepEqual(set.songs.map((x) => x.t), ['Glass Harbor', 'Northbound']);
-  await s.page.click('#tb-sets');
+  await s.page.click('#tb-sets'); await s.page.waitForSelector('#sc-sets.on');
   await openEditor(s.page, 'Test Set');
   assert.match(await visibleText(s.page, '#ssl'), /Northbound/);
   await goSongs(s.page);
@@ -477,7 +477,7 @@ test('SL1 legacy mode: empty shared library is still seeded once, and Songs + pi
     await goSongs(p.page);
     await p.page.waitForFunction(() => document.querySelectorAll('#library-list .song-lib-card').length === 83, null, { timeout: 15000 });
     const out = { songs: await songTitles(p.page) };
-    await p.page.click('#tb-sets');
+    await p.page.click('#tb-sets'); await p.page.waitForSelector('#sc-sets.on');
     await p.page.evaluate(() => { aSL = null; showPicker(); });
     out.picker = await p.page.$$eval('#picker-list > div', (rows) => rows.map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
     assert.deepEqual(await forbiddenSeen(p.page), [], 'no band data in legacy mode');

@@ -255,7 +255,7 @@ export async function startWatchedPage(label, forbidden, origin, contextOptions)
     window.__forbiddenMarkers = markers;
     const tick = () => {
       try {
-        const text = document.body ? document.body.innerText : '';
+        const text = document.body && (window.__forbiddenMarkers || []).length ? document.body.innerText : '';   // nothing to look for: the page isn't read (each reading lays it out)
         (window.__forbiddenMarkers || []).forEach((m) => {
           if (text.includes(m) && !window.__forbiddenSeen.includes(m)) window.__forbiddenSeen.push(m);
         });
