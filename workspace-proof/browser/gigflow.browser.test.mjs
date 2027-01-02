@@ -21,7 +21,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, editFromCard, editFromDetails, closeEditorDiscarding, flyerText, mediaMenu } from './journeys.mjs';
+import { journeys, editFromCard, editFromDetails, closeEditorDiscarding, flyerText, mediaMenu, editorReady } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -102,7 +102,7 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   await page.click('#oot-show .sv-close');
   await openDay(page, sat);
   await editFromCard(page);
-  await page.waitForSelector('#gig-detail-modal.on #gd-date');
+  await page.waitForSelector('#gig-detail-modal.on #gd-date'); await editorReady(page);
   await page.fill('#gd-date', ymd(sun));
   await page.fill('#gd-loadin', '5:00'); await page.locator('#gd-loadin').blur();
   await page.click('#r366-gig-save');

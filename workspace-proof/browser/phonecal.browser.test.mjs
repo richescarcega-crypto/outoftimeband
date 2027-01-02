@@ -25,7 +25,7 @@ import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { startPushSender } from './push-sender.mjs';
 import { configureHarness, waitForToast, gigMenu } from './app-page.mjs';
-import { journeys, editFromCard, shareSchedule } from './journeys.mjs';
+import { journeys, editFromCard, shareSchedule, editorReady } from './journeys.mjs';
 
 // Gig changes only: adding a gig also sends a "new gig" alert request (event-added, ALERTS-PLAN step 1).
 const gigChanges = (sender) => sender.got.filter((g) => g.body.kind === 'gig-change');
@@ -152,7 +152,7 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   // The venue moves Harbor Night to Sunday with load-in 5:00: one change, Save and tell the band.
   await openDay(page, sat);
   await editFromCard(page, page.locator('#cal-drawer .cal-event-detail-card', { has: page.locator('.cal-event-title', { hasText: 'Harbor Night' }) }));
-  await page.waitForSelector('#gig-detail-modal.on #gd-date');
+  await page.waitForSelector('#gig-detail-modal.on #gd-date'); await editorReady(page);
   await page.fill('#gd-date', ymd(sun));
   await page.fill('#gd-loadin', '5:00 PM'); await page.locator('#gd-loadin').blur();
   await page.click('#r366-gig-save');
@@ -265,7 +265,7 @@ async function pc2(sender) {
   const moveTo = async (d, loadin) => {
     await openDay(page, d === sun ? sat : sun);
     await editFromCard(page, page.locator('#cal-drawer .cal-event-detail-card', { has: page.locator('.cal-event-title', { hasText: 'Harbor Night' }) }));
-    await page.waitForSelector('#gig-detail-modal.on #gd-date');
+    await page.waitForSelector('#gig-detail-modal.on #gd-date'); await editorReady(page);
     await page.fill('#gd-date', ymd(d));
     await page.fill('#gd-loadin', loadin); await page.locator('#gd-loadin').blur();
     await page.click('#r366-gig-save');
@@ -346,7 +346,7 @@ test('PC-FULL Dana downloads the full band schedule; Rich then moves the gig, an
 
   await openDay(page, sat);
   await editFromCard(page, page.locator('#cal-drawer .cal-event-detail-card', { has: page.locator('.cal-event-title', { hasText: 'Harbor Night' }) }));
-  await page.waitForSelector('#gig-detail-modal.on #gd-date');
+  await page.waitForSelector('#gig-detail-modal.on #gd-date'); await editorReady(page);
   await page.fill('#gd-date', ymd(sun));
   await page.click('#r366-gig-save');
   await page.waitForSelector('#oot-edit-review .er-save');

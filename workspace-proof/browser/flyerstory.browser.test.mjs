@@ -34,7 +34,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, isSuccess } from './app-page.mjs';
-import { homeMenuImage, homeMenuItem, journeys, editFromCard, flyerPanel, flyerDone, flyerShare, flyerText as J_flyerText } from './journeys.mjs';
+import { homeMenuImage, homeMenuItem, journeys, editFromCard, flyerPanel, flyerDone, flyerShare, flyerText as J_flyerText, editorReady } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -420,7 +420,7 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: /^12$/ }) }).first().click();
   await page.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
   await editFromCard(page);
-  await page.waitForSelector('#gig-detail-modal.on #gd-date');
+  await page.waitForSelector('#gig-detail-modal.on #gd-date'); await editorReady(page);
   await page.fill('#gd-date', dayKey(1, 19));
   await page.click('#gig-detail-modal #r366-gig-save');
   await page.waitForSelector('#oot-edit-review .er-attn-fly', { timeout: 15000 });

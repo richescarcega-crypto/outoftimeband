@@ -18,7 +18,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, editorReady } from './journeys.mjs';
 import { lessonBand, CLOCK, reopened } from './lesson-band.mjs';
 import { clockScript } from './tutorial-kit.mjs';
 
@@ -75,7 +75,7 @@ test('RL2 the songs to work on: buttons a finger can hit, words that can be read
   const bad = [];
   for (const [w, h] of SIZES) {
     await fresh(w, h); await p.click('#tb-cal'); await p.waitForTimeout(300); await day(22); await p.waitForTimeout(400);
-    await kind('Practice, run-through'); await p.waitForSelector('#gig-detail-modal.on #rh-date');
+    await kind('Practice, run-through'); await p.waitForSelector('#gig-detail-modal.on #rh-date'); await editorReady(p);
     for (const n of ['Africa', 'Brown Eyed Girl', 'Get Lucky']) { await p.locator('#gd-body button', { hasText: /^Add$/ }).click(); await p.locator('#r384-rh-song-picker button', { hasText: n }).first().click(); await p.waitForTimeout(300); if (await p.locator('#r384-rh-song-picker').count()) { await p.goBack(); await p.waitForTimeout(400); } }
     const songs = () => p.locator('#rh-agenda-list > div').evaluateAll((r) => r.map((x) => x.textContent.replace(/[▲▼✕]/g, '').trim()));
     assert.deepEqual((await songs()).map((s) => s.slice(0, 6)), ['1.Afri', '2.Brow', '3.Get ']);

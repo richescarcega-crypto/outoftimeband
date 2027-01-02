@@ -419,9 +419,10 @@ test('TS14 a page opened as an update goes out, with js/oot-app.js still the one
   } finally { await page.unroute('**/js/oot-app.js*'); await page.reload(); await J.homeShows(page, BAND); }
 });
 
+// The opening logo has gone first: taking it away has the browser look at the whole page once, as it has since long before (a slow machine measured just then).
 test('TS15 after a note, one small change still has the browser look at a few things, not the whole page', { timeout: 120000 }, async () => {
   const { page } = S, cdp = await S.ctx.newCDPSession(page);
-  await page.reload(); await page.waitForFunction((N) => library.length >= N.songs && contacts.length >= N.contacts, BIG, { timeout: 30000 }); await tab(page, 'songs');   // (or more: TS3 adds one of each)
+  await page.reload(); await page.waitForSelector('#oot-splash', { state: 'detached', timeout: 20000 }); await page.waitForFunction((N) => library.length >= N.songs && contacts.length >= N.contacts, BIG, { timeout: 30000 }); await tab(page, 'songs');   // (or more: TS3 adds one of each)
   const one = async () => { await page.waitForTimeout(1500); const ev = [], on = (e) => ev.push(...e.value); cdp.on('Tracing.dataCollected', on); await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline'] } });
     await page.evaluate(() => new Promise((r) => { const n = document.querySelectorAll('#library-list .song-cover-box')[3]; n.style.backgroundImage = n.style.backgroundImage ? '' : "url('ts15.png')"; n.classList.toggle('has-art'); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 30))); }));   // as a song's picture arriving
     const done = new Promise((r) => cdp.once('Tracing.tracingComplete', r)); await cdp.send('Tracing.end'); await done; cdp.off('Tracing.dataCollected', on); return Math.max(...ev.filter((e) => e.name === 'UpdateLayoutTree').map((e) => e.args.elementCount || 0)); };
@@ -441,7 +442,7 @@ test('TS15 after a note, one small change still has the browser look at a few th
 // signal is cut by the test; the proposals list is shown by the test.
 test('TS16 after a gig, a setlist to publish, Invite, no signal and the rest were opened and closed, small changes and Songs are as quick as before', { timeout: 400000 }, async () => {
   const { page } = S, cdp = await S.ctx.newCDPSession(page);
-  await page.reload(); await page.waitForFunction((N) => library.length >= N.songs && sets.length >= N.sets && events.length > 20, BIG, { timeout: 30000 }); await page.evaluate(() => { window._ootLater && _ootLater(); window.__forbiddenMarkers = []; });
+  await page.reload(); await page.waitForSelector('#oot-splash', { state: 'detached', timeout: 20000 }); await page.waitForFunction((N) => library.length >= N.songs && sets.length >= N.sets && events.length > 20, BIG, { timeout: 30000 }); await page.evaluate(() => { window._ootLater && _ootLater(); window.__forbiddenMarkers = []; });
   const styled = async (f) => { const ev = [], on = (e) => ev.push(...e.value); cdp.on('Tracing.dataCollected', on); await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline'] } }); await f(); const done = new Promise((r) => cdp.once('Tracing.tracingComplete', r)); await cdp.send('Tracing.end'); await done; cdp.off('Tracing.dataCollected', on); return ev.filter((e) => e.name === 'UpdateLayoutTree').map((e) => e.args.elementCount || 0); };
   // Opening Songs, and then one small change in it. Before any window: the least of three (something else can be arriving during one). After each
   // window: its first opening, as it comes, so a slowdown that lasts one tab change counts too.

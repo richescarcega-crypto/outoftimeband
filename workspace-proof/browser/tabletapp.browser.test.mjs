@@ -63,7 +63,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
-import { journeys, openInvite } from './journeys.mjs';
+import { journeys, openInvite, editorReady } from './journeys.mjs';
 import { lessonBand, CLOCK } from './lesson-band.mjs';
 import { clockScript } from './tutorial-kit.mjs';
 import { openShowMe, guideSteps, guideEnded } from './guide-walk.mjs';
@@ -549,7 +549,7 @@ test('TA10 Calendar: an empty day, a new event on it, editing and moving a gig, 
   assert.match(await p.evaluate(() => Array.from(document.querySelectorAll('.ov.on input')).map((i) => i.value).join('|')), /2026-12-28/, 'on the day that was open');
   await p.goBack(); await pause(p, 600); assert.equal(await p.locator('.ov.on').count(), 0); assert.match(await calDay(p), /December 28$/, 'Back: that day again');
   // Its gig, edited to another day.
-  await tapDay(p, 31); await p.click('#cal-drawer .r366-gig-hero .oot-detail-kebab'); await p.click('#detail-action-sheet >> text=Edit gig'); await p.waitForSelector('#gig-detail-modal.on #gd-date'); await pause(p, 500);
+  await tapDay(p, 31); await p.click('#cal-drawer .r366-gig-hero .oot-detail-kebab'); await p.click('#detail-action-sheet >> text=Edit gig'); await p.waitForSelector('#gig-detail-modal.on #gd-date'); await editorReady(p); await pause(p, 500);
   await p.fill('#gd-date', '2026-12-30'); await p.locator('#gig-detail-modal button:visible', { hasText: /Save/ }).last().click(); await pause(p, 1500);
   const review = p.locator('#oot-edit-review button:visible, #oot-gc button:visible').filter({ hasText: /without|Just save|Save only|Not now/i }).first(); if (await review.count()) { await review.click(); await pause(p, 900); }
   await p.waitForFunction(() => /December 30/.test(document.querySelector('#cal-drawer .cal-drawer-title').textContent) && !document.querySelector('.ov.on, .oot-sheet-ov'), null, { timeout: 10000 });
@@ -1106,14 +1106,16 @@ test('TA24 Setlists: a card pressed while the list draws itself again opens, onc
   // The bandleader has a change ready to save: the real thing, once with a mouse and once with a finger.
   const ready = async () => { await tab(pat, 'sets'); await pat.click(card(NYE)); await pause(pat); await pat.click('#sl-pane .sl-add-song'); await pat.waitForSelector('#picker-list .pk-t'); await pat.locator('#picker-list > div:not(:has(.pk-in))').first().click(); };
   const redraws = { none: async () => {}, once: () => jo.evaluate(() => rSets()), twice: () => jo.evaluate(() => { rSets(); rSets(); }), 'a bandmate saves': async () => { await jo.evaluate(() => { window.__was = document.querySelector('#sll .slc'); }); await pat.click('#song-picker > button.sb'); await jo.waitForFunction(() => !window.__was.isConnected, null, { timeout: 15000 }); },
-    'the window changes': async () => { await jo.evaluate(() => { window.__was = document.querySelector('#sll .slc'); }); await jo.setViewportSize({ width: 390, height: 844 }); await jo.setViewportSize({ width: 1194, height: 834 });
+    'the window changes': async () => { await jo.evaluate(() => { window.__was = document.querySelector('#sll .slc'); }); await jo.setViewportSize({ width: 390, height: 844 });
+      // Narrow first, seen by the page: on a busy machine the two changes reached it as one (1 time in 200), nothing had changed, and nothing was drawn again, rightly.
+      await jo.waitForFunction(() => !document.documentElement.classList.contains('oot-tablet'), null, { timeout: 15000 }); await jo.setViewportSize({ width: 1194, height: 834 });
       // Both changes drawn, not the first alone: for a moment the window is wide and the page still laid out for a phone, and the pointer is over nothing (so nothing opens, rightly).
       await jo.waitForFunction(() => !window.__was.isConnected && document.documentElement.classList.contains('oot-tablet') && document.querySelector('#sl-pane .sl-name'), null, { timeout: 5000 }); } };
   // The New Year's gig, moved to another day as its bandleader does it: the form is filled in and Save tapped; the last tap is the answer to what Save asks.
   const moves = [], first = (n) => jo.waitForFunction((n) => { const c = document.querySelector('#sll .slc'); return c && c.innerText.includes(n); }, n, { timeout: 15000 });
   const gigForm = async (date) => {
     const was = await pat.evaluate(() => events.find((e) => /New Year/.test(e.title)).date); await tab(pat, 'home'); await tab(pat, 'cal'); await tapDay(pat, +was.slice(8));
-    await pat.click('#cal-drawer .r366-gig-hero .oot-detail-kebab'); await pat.click('#detail-action-sheet >> text=Edit gig'); await pat.waitForSelector('#gig-detail-modal.on #gd-date'); await pause(pat, 500); await pat.fill('#gd-date', date);
+    await pat.click('#cal-drawer .r366-gig-hero .oot-detail-kebab'); await pat.click('#detail-action-sheet >> text=Edit gig'); await pat.waitForSelector('#gig-detail-modal.on #gd-date'); await editorReady(pat); await pause(pat, 500); await pat.fill('#gd-date', date);
     await pat.locator('#gig-detail-modal button:visible', { hasText: /Save/ }).last().click(); await answer().waitFor({ timeout: 10000 }); await pause(pat, 400);
   };
   // Save asks how to tell the band first; the gig is saved with that answer.

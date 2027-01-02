@@ -25,7 +25,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs, readDoc, LEGACY_COLLECTIONS } from './emulator-helpers.mjs';
 import { configureHarness, startWatchedPage, waitForToast, pageErrors } from './app-page.mjs';
-import { journeys, editFromCard, openProposalsMenu } from './journeys.mjs';
+import { journeys, editFromCard, openProposalsMenu, editorReady } from './journeys.mjs';
 import { openDb, exportTree, restoreTree, diffTrees, diffTreesIgnoringAppUse, toPlain } from '../migration/store.mjs';
 import { buildRepresentativeSnapshot, loadSource, migrate, OOT_TAGLINE } from '../migration/migrate-r968.mjs';
 import { encodeR968Images, r968HomePreset, r968HomeCrop } from '../migration/images-r968.mjs';
@@ -387,7 +387,7 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   // Move the gig a week later: the flyer now says Update; revise it, the r968 poster stays as version 1.
   await openDay(page, gigDate);
   await editFromCard(page);
-  await page.waitForSelector('#gig-detail-modal.on #gd-date');
+  await page.waitForSelector('#gig-detail-modal.on #gd-date'); await editorReady(page);
   const moved = new Date(gigDate + 'T12:00:00'); moved.setDate(moved.getDate() + 7);
   const movedKey = moved.getFullYear() + '-' + String(moved.getMonth() + 1).padStart(2, '0') + '-' + String(moved.getDate()).padStart(2, '0');
   await page.fill('#gd-date', movedKey);

@@ -12,7 +12,7 @@
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { openProposalsMenu, editFromCard, closeEditorDiscarding } from './journeys.mjs';
+import { openProposalsMenu, editFromCard, closeEditorDiscarding, editorReady } from './journeys.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -144,7 +144,7 @@ test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved 
   await page.click('#oot-twin .oot-pill-gig');
   await page.click('#oot-show .sv-kebab');
   await page.click('.cal-ev-menu .sv-m-edit');
-  await page.waitForSelector('#gig-detail-modal.on #gd-date');
+  await page.waitForSelector('#gig-detail-modal.on #gd-date'); await editorReady(page);
   await page.fill('#gd-date', B.key);
   await page.click('#gig-detail-modal #r366-gig-save');
   // Save shows the review first: the date change, Dana ticked, the linked setlist. Saved quietly here (GF1 tells the band).
@@ -222,7 +222,7 @@ test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda
   let D = await drawer(page);
   assert.deepEqual([D.cards[0].tag, D.cards[0].edit], ['REHEARSAL', ''], 'Edit rehearsal is in the card\'s ⋮ (no pill)');
   await editFromCard(page);
-  await page.waitForSelector('#gig-detail-modal.on #rh-date');
+  await page.waitForSelector('#gig-detail-modal.on #rh-date'); await editorReady(page);
   const filled = await page.evaluate(() => ['rh-date', 'rh-title', 'rh-loc', 'rh-start', 'rh-end'].map((id) => document.getElementById(id).value));
   assert.deepEqual(filled, [C.key, 'Run-through', 'Garage', '7:00 PM', '9:00 PM'], 'the rehearsal, filled in');
   await page.fill('#rh-date', Dd.key);
@@ -284,7 +284,7 @@ test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda
   D = await drawer(page);
   assert.deepEqual(D.cards.map((c) => [c.title, c.edit]), [['Harmony Session', '']]);
   await editFromCard(page);
-  await page.waitForSelector('#gig-detail-modal.on #rh-date');
+  await page.waitForSelector('#gig-detail-modal.on #rh-date'); await editorReady(page);
   assert.deepEqual(await page.evaluate(() => ['rh-date', 'rh-title', 'rh-loc'].map((id) => document.getElementById(id).value)), [E.key, 'Harmony Session', 'Studio B']);
   await page.fill('#rh-date', F.key);
   await page.click('#gig-detail-modal #gd-body .oot-rh-save');

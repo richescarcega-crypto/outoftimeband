@@ -6,6 +6,10 @@ import { startWatchedPage } from './app-page.mjs';
 export const PW = 'band-pass-123';
 export const OOT_ROSTER = ['Jim Loughrie', 'Amy Eisenberg', 'Rich Escarcega', 'Ed Escarcega', 'Rachel Cervantes', 'Zach Dennert'];
 
+/** An event editor that has noted what it opened with. It does so in the moment after it opens; a field filled before that (no person is that quick, a
+ *  test on a slow machine is) counted as unchanged, and Save stayed dim: CHECKLIST EDIT-BEFORE-NOTED. */
+export const editorReady = (page) => page.waitForFunction(() => !window._ootEditorCtx || window._ootEditorCtx.snap != null, null, { timeout: 15000 });
+
 // The popup must already be open. Expand Admin only for entries inside it.
 export async function homeMenuItem(page, label) {
   const item = page.locator('#home-menu-popup button', { hasText: label });

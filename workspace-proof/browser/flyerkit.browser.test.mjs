@@ -31,7 +31,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, isSuccess } from './app-page.mjs';
-import { homeMenuItem, journeys, editFromCard, flyerPanel, flyerDone, flyerShare, flyerSize, flyerMadeFor } from './journeys.mjs';
+import { homeMenuItem, journeys, editFromCard, flyerPanel, flyerDone, flyerShare, flyerSize, flyerMadeFor, editorReady } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -348,7 +348,7 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: /^12$/ }) }).first().click();
   await page.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
   await editFromCard(page);
-  await page.waitForSelector('#gig-detail-modal.on #gd-date');
+  await page.waitForSelector('#gig-detail-modal.on #gd-date'); await editorReady(page);
   await page.fill('#gd-date', dayKey(1, 19));
   await page.click('#gig-detail-modal #r366-gig-save');
   await page.waitForSelector('#oot-edit-review .er-save', { timeout: 15000 });

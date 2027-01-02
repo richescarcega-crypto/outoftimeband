@@ -16,7 +16,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs, readDoc, seed } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, editFromCard, flyerFill } from './journeys.mjs';
+import { journeys, editFromCard, flyerFill, editorReady } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -122,7 +122,7 @@ test('FS2 the flyer button: MAKE before a flyer, after a draft closed unsaved to
   // The gig moves: UPDATE on both.
   await openDay(page, 1, 14);
   await editFromCard(page);
-  await page.waitForSelector('#gig-detail-modal.on #gd-date');
+  await page.waitForSelector('#gig-detail-modal.on #gd-date'); await editorReady(page);
   await page.fill('#gd-date', dayKey(1, 21));
   await page.click('#gig-detail-modal #r366-gig-save');
   await page.waitForSelector('#oot-edit-review .er-quiet', { timeout: 15000 });

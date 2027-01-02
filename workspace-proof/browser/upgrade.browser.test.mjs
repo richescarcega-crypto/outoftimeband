@@ -27,7 +27,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, startWatchedPage, pageErrors } from './app-page.mjs';
-import { journeys, editFromCard } from './journeys.mjs';
+import { journeys, editFromCard, editorReady } from './journeys.mjs';
 import { openDb } from '../migration/store.mjs';
 import { buildRepresentativeSnapshot, loadSource, OOT_TAGLINE } from '../migration/migrate-r968.mjs';
 import { standInImagesDir } from '../migration/band-images.mjs';
@@ -698,7 +698,7 @@ test('UPG10 rollback after new work: Zach posts in chat, Rich moves the familiar
   const G1 = S.ids.G1, gigDate = S.snap.collections.events[G1].date;
   await openDay(rich, gigDate);
   await editFromCard(rich);
-  await rich.waitForSelector('#gig-detail-modal.on #gd-date');
+  await rich.waitForSelector('#gig-detail-modal.on #gd-date'); await editorReady(rich);
   const moved = new Date(gigDate + 'T12:00:00'); moved.setDate(moved.getDate() + 7);
   const movedKey = moved.getFullYear() + '-' + String(moved.getMonth() + 1).padStart(2, '0') + '-' + String(moved.getDate()).padStart(2, '0');
   await rich.fill('#gd-date', movedKey);

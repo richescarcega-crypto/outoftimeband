@@ -26,7 +26,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, editFromCard, openInvite, openProposalsMenu, menuCameBack } from './journeys.mjs';
+import { journeys, editFromCard, openInvite, openProposalsMenu, menuCameBack, editorReady } from './journeys.mjs';
 
 // Gig changes only: adding a gig also sends a "new gig" alert request (event-added, ALERTS-PLAN step 1).
 const gigChanges = (sender) => sender.got.filter((g) => g.body.kind === 'gig-change');
@@ -222,7 +222,7 @@ async function rm1(sender) {
   await J.addGig(page, { months: monthsFrom(A), day: A.getDate(), name: 'Harbor Night', venue: 'Harbor Lights Supper Club', loadin: '5:30 PM', settime: '7:30 PM' });
   await openDay(page, A);
   await editFromCard(page, page.locator('#cal-drawer .cal-event-detail-card', { hasText: 'Harbor Night' }));
-  await page.waitForSelector('#gig-detail-modal.on #gd-date');
+  await page.waitForSelector('#gig-detail-modal.on #gd-date'); await editorReady(page);
   await page.fill('#gd-date', ymd(B));
   await page.fill('#gd-loadin', '5:00 PM'); await page.locator('#gd-loadin').blur();
   await page.click('#r366-gig-save');
