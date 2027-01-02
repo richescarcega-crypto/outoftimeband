@@ -1106,7 +1106,9 @@ test('TA24 Setlists: a card pressed while the list draws itself again opens, onc
   // The bandleader has a change ready to save: the real thing, once with a mouse and once with a finger.
   const ready = async () => { await tab(pat, 'sets'); await pat.click(card(NYE)); await pause(pat); await pat.click('#sl-pane .sl-add-song'); await pat.waitForSelector('#picker-list .pk-t'); await pat.locator('#picker-list > div:not(:has(.pk-in))').first().click(); };
   const redraws = { none: async () => {}, once: () => jo.evaluate(() => rSets()), twice: () => jo.evaluate(() => { rSets(); rSets(); }), 'a bandmate saves': async () => { await jo.evaluate(() => { window.__was = document.querySelector('#sll .slc'); }); await pat.click('#song-picker > button.sb'); await jo.waitForFunction(() => !window.__was.isConnected, null, { timeout: 15000 }); },
-    'the window changes': async () => { await jo.evaluate(() => { window.__was = document.querySelector('#sll .slc'); }); await jo.setViewportSize({ width: 390, height: 844 }); await jo.setViewportSize({ width: 1194, height: 834 }); await jo.waitForFunction(() => !window.__was.isConnected, null, { timeout: 5000 }); } };
+    'the window changes': async () => { await jo.evaluate(() => { window.__was = document.querySelector('#sll .slc'); }); await jo.setViewportSize({ width: 390, height: 844 }); await jo.setViewportSize({ width: 1194, height: 834 });
+      // Both changes drawn, not the first alone: for a moment the window is wide and the page still laid out for a phone, and the pointer is over nothing (so nothing opens, rightly).
+      await jo.waitForFunction(() => !window.__was.isConnected && document.documentElement.classList.contains('oot-tablet') && document.querySelector('#sl-pane .sl-name'), null, { timeout: 5000 }); } };
   // The New Year's gig, moved to another day as its bandleader does it: the form is filled in and Save tapped; the last tap is the answer to what Save asks.
   const moves = [], first = (n) => jo.waitForFunction((n) => { const c = document.querySelector('#sll .slc'); return c && c.innerText.includes(n); }, n, { timeout: 15000 });
   const gigForm = async (date) => {
